@@ -720,6 +720,7 @@
 /removeMemberService/enabled: true
 /updateMemberRoleService/enabled: true
 /listTeamMembersService/enabled: true
+/listInvitationsService/enabled: true
 /teamService/enabled: true
 /updateProfileService/enabled: true
 /changePasswordService/enabled: true
