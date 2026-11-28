@@ -140,5 +140,7 @@ class EmailLocaleTest {
         assertNull(EmailLocale.ofAcceptLanguage("*"));
         assertNull(EmailLocale.ofAcceptLanguage("it;q=0"));
         assertNull(EmailLocale.ofAcceptLanguage(",;,"));
+        assertNull(EmailLocale.ofAcceptLanguage(";"));
+        assertNull(EmailLocale.ofAcceptLanguage(";q=1"));
     }
 }

@@ -133,7 +133,8 @@ public final class EmailLocale {
         var bestQ = 0d;
 
         for (var range : header.split(",")) {
-            var parts = range.split(";");
+            // limit -1: ";" gives ["", ""], not an empty array
+            var parts = range.split(";", -1);
             var tag = parts[0].strip();
             var q = 1d;
 
