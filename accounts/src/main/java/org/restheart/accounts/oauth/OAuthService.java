@@ -9,6 +9,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.restheart.plugins.accounts.AccountsConfigData;
 import org.restheart.accounts.util.RequestOverrides;
+import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.OnInit;
@@ -19,6 +20,8 @@ import org.restheart.plugins.accounts.OAuthProvider;
 import org.restheart.plugins.accounts.OAuthProviderRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import io.undertow.util.Headers;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -56,7 +59,9 @@ import java.util.Map;
  *   "providerName":       "google",
  *   "created_at":         ISODate(...),         // TTL index (600 s)
  *   "pendingInviteToken": "abc123",             // optional
- *   "consentsAccepted":   true                  // optional, default false
+ *   "consentsAccepted":   true,                 // optional, default false
+ *   "returnTo":           "/oauth/consent",     // optional
+ *   "locale":             "it"                  // optional, since 9.19.0
  * }
  * }</pre>
  */
@@ -133,6 +138,8 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
      *       for a sign-in that starts somewhere other than the tenant's own app (the OAuth
      *       authorization page RESTHeart serves, for one). A path on this same host, nothing
      *       else: see {@link #validReturnTo}</li>
+     *   <li>{@code locale} — the user's language, since 9.19.0; without it, the browser's
+     *       {@code Accept-Language}: see {@link #localeOf}</li>
      * </ul>
      *
      * @param providerName the OAuth provider name (e.g. {@code "google"})
@@ -150,8 +157,9 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
         var consentsAccepted = "true".equalsIgnoreCase(queryParam(req, "consentsAccepted"));
 
         var returnTo = validReturnTo(queryParam(req, "returnTo"));
+        var locale = localeOf(req);
 
-        storeStateToken(state, providerName, teamDb, pendingInviteToken, consentsAccepted, returnTo);
+        storeStateToken(state, providerName, teamDb, pendingInviteToken, consentsAccepted, returnTo, locale);
 
         var url = provider.getAuthorizationUrl(cfg.clientId(), cfg.clientSecret(),
                 config.callbackUrl(providerName, apiBaseUrl), cfg.scope(), state);
@@ -204,7 +212,7 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
         try {
             var profile = provider.fetchUserProfile(cfg.clientId(), cfg.clientSecret(),
                     config.callbackUrl(providerName, apiBaseUrl), cfg.scope(), code);
-            return new CallbackResult(profile, token.pendingInviteToken(), token.consentsAccepted(), token.returnTo());
+            return new CallbackResult(profile, token.pendingInviteToken(), token.consentsAccepted(), token.returnTo(), token.locale());
         } catch (OAuthException e) {
             throw e;
         } catch (Exception e) {
@@ -237,8 +245,38 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
         return returnTo;
     }
 
+    /**
+     * The language of the user who starts the OAuth login (#834): the {@code locale} query
+     * parameter, else the first language of the browser's {@code Accept-Language}. The
+     * authorization is a navigation of the user's own browser, so the header is the user's.
+     *
+     * @param req the authorization request; may be {@code null}
+     * @return the language code in lower case, or {@code null} when there is none
+     * @throws OAuthException if {@code locale} is given and is not a language code
+     */
+    static String localeOf(ServiceRequest<?> req) throws OAuthException {
+        if (req == null) {
+            return null;
+        }
+
+        var param = queryParam(req, EmailLocale.FIELD);
+
+        if (param != null && !param.isBlank()) {
+            var locale = EmailLocale.normalize(param);
+            if (locale == null) {
+                throw new OAuthException("locale must be a language code of 2 to 5 letters, such as 'en' or 'it'");
+            }
+            return locale;
+        }
+
+        var header = req.getHeaders() == null ? null : req.getHeaders().get(Headers.ACCEPT_LANGUAGE);
+
+        return header == null || header.isEmpty() ? null : EmailLocale.ofAcceptLanguage(String.join(",", header));
+    }
+
     private void storeStateToken(String state, String providerName, String teamDb,
-                                 String pendingInviteToken, boolean consentsAccepted, String returnTo) {
+                                 String pendingInviteToken, boolean consentsAccepted, String returnTo,
+                                 String locale) {
         var doc = new BsonDocument()
                 .append("code", new BsonString(state))
                 .append("providerName", new BsonString(providerName))
@@ -250,6 +288,10 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
 
         if (returnTo != null) {
             doc.append("returnTo", new BsonString(returnTo));
+        }
+
+        if (locale != null) {
+            doc.append(EmailLocale.FIELD, new BsonString(locale));
         }
         try {
             oauthCodes(teamDb).insertOne(doc);
@@ -314,7 +356,10 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
         var returnTo = doc.containsKey("returnTo") && doc.get("returnTo").isString()
                 ? doc.getString("returnTo").getValue() : null;
 
-        return new StateToken(storedProvider, pendingInviteToken, consentsAccepted, returnTo);
+        var locale = doc.containsKey(EmailLocale.FIELD) && doc.get(EmailLocale.FIELD).isString()
+                ? EmailLocale.normalize(doc.getString(EmailLocale.FIELD).getValue()) : null;
+
+        return new StateToken(storedProvider, pendingInviteToken, consentsAccepted, returnTo, locale);
     }
 
     // ── Config helpers ────────────────────────────────────────────────────────
@@ -432,13 +477,15 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
     public record CallbackResult(org.bson.BsonDocument profile,
                                  String pendingInviteToken,
                                  boolean consentsAccepted,
-                                 String returnTo) {
+                                 String returnTo,
+                                 String locale) {
     }
 
     private record StateToken(String providerName,
                               String pendingInviteToken,
                               boolean consentsAccepted,
-                              String returnTo) {
+                              String returnTo,
+                              String locale) {
     }
 
     public static class OAuthException extends Exception {

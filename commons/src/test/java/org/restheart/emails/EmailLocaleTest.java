@@ -110,4 +110,35 @@ class EmailLocaleTest {
     void noLocaleAnywhereIsTheDefault() {
         assertTrue(bodyOf(EmailLocale.choose(user(null), null, "it")).contains("Ciao"));
     }
+
+    @Test
+    void acceptLanguageGivesTheFirstLanguageByQReducedToItsPrimarySubtag() {
+        assertEquals("it", EmailLocale.ofAcceptLanguage("it-IT,it;q=0.9,en;q=0.8"));
+        assertEquals("en", EmailLocale.ofAcceptLanguage("it;q=0.5, en-GB;q=0.9"));
+        assertEquals("pt", EmailLocale.ofAcceptLanguage("pt_BR"));
+        assertEquals("de", EmailLocale.ofAcceptLanguage("DE"));
+    }
+
+    @Test
+    void acceptLanguageWithEqualQKeepsTheOrderOfTheHeader() {
+        assertEquals("fr", EmailLocale.ofAcceptLanguage("fr, nl"));
+        assertEquals("nl", EmailLocale.ofAcceptLanguage("fr;q=0.7, nl;q=0.8, es;q=0.8"));
+    }
+
+    @Test
+    void acceptLanguageSkipsTheWildcardZeroQAndWhatIsNotALanguage() {
+        assertEquals("es", EmailLocale.ofAcceptLanguage("*, es;q=0.5"));
+        assertEquals("en", EmailLocale.ofAcceptLanguage("it;q=0, en;q=0.1"));
+        assertEquals("pl", EmailLocale.ofAcceptLanguage("x1-y, pl;q=0.3"));
+        assertEquals("en", EmailLocale.ofAcceptLanguage("it;q=abc, en;q=0.2"));
+    }
+
+    @Test
+    void acceptLanguageGivesNoneWhenTheHeaderHasNone() {
+        assertNull(EmailLocale.ofAcceptLanguage(null));
+        assertNull(EmailLocale.ofAcceptLanguage(" "));
+        assertNull(EmailLocale.ofAcceptLanguage("*"));
+        assertNull(EmailLocale.ofAcceptLanguage("it;q=0"));
+        assertNull(EmailLocale.ofAcceptLanguage(",;,"));
+    }
 }

@@ -14,6 +14,7 @@ import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.accounts.util.JwtHelper;
 import org.restheart.accounts.util.TokenDelivery;
+import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.ExchangeKeys.METHOD;
 import org.restheart.exchange.Request;
 import org.restheart.exchange.StringRequest;
@@ -186,6 +187,9 @@ public class OAuthCallback implements StringService {
             // 2. Find or create user (membership delegated to the provider)
             var focr = findOrCreateUser(req, profile, provider);
             var user = focr.user();
+
+            // 2b. The language of the login, ?locale or the browser's, for a user who has none (#834)
+            recordLocale(req, email, user, callbackResult.locale());
 
             // Check if user is unverified (invited or self-registered, not yet activated)
             var userRoles = user.containsKey("roles") && user.get("roles").isArray()
@@ -444,6 +448,25 @@ public class OAuthCallback implements StringService {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Writes the language of the OAuth login as the user's {@code locale}, unless the user has
+     * one already: a language the user chose always wins (#834). A failure, such as a users
+     * collection whose JSON Schema refuses {@code locale}, is logged and does not stop the login.
+     */
+    private void recordLocale(StringRequest req, String email, BsonDocument user, String locale) {
+        if (locale == null || EmailLocale.ofUser(user) != null) {
+            return;
+        }
+
+        try {
+            db(req).updateUser(email, new BsonDocument(EmailLocale.FIELD, new BsonString(locale)));
+            user.put(EmailLocale.FIELD, new BsonString(locale));
+            LOGGER.debug("OAuth login: locale '{}' recorded for <{}>", locale, email);
+        } catch (Exception e) {
+            LOGGER.warn("OAuth login: could not record locale '{}' for <{}>: {}", locale, email, e.getMessage());
+        }
+    }
 
     private DbHelper db(StringRequest req) {
         return new DbHelper(mclient, RequestOverrides.db(req, conf), RequestOverrides.usersCollection(req, conf), jsonSchemas);

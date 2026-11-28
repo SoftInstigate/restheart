@@ -111,6 +111,56 @@ public final class EmailLocale {
     private static final String INVALID = "locale must be a language code of 2 to 5 letters, such as 'en' or 'it'";
 
     /**
+     * The language of an {@code Accept-Language} header (since 9.19.0, #834): the first
+     * language by {@code q}, reduced to its primary subtag, {@code it-IT} giving {@code it}.
+     * Tags with equal {@code q} keep the order of the header.
+     *
+     * <p>Read only where the request is a navigation of the user's own browser, such as the
+     * OAuth authorization: a call made by a server, or by someone for another person, carries
+     * a header that is not the recipient's language.
+     *
+     * @param header the value of the header, several header lines joined with {@code ,}; or
+     *               {@code null}
+     * @return the language code in lower case, or {@code null} when the header gives none:
+     *         missing, blank, only {@code *}, only {@code q=0}, or malformed
+     */
+    public static String ofAcceptLanguage(String header) {
+        if (header == null || header.isBlank()) {
+            return null;
+        }
+
+        String best = null;
+        var bestQ = 0d;
+
+        for (var range : header.split(",")) {
+            var parts = range.split(";");
+            var tag = parts[0].strip();
+            var q = 1d;
+
+            for (var i = 1; i < parts.length; i++) {
+                var param = parts[i].strip();
+                if (param.startsWith("q=") || param.startsWith("Q=")) {
+                    try {
+                        q = Double.parseDouble(param.substring(2).strip());
+                    } catch (NumberFormatException e) {
+                        q = 0d;
+                    }
+                }
+            }
+
+            var primary = normalize(tag.split("[-_]", 2)[0]);
+
+            // a strictly greater q wins, so that equal ones keep the order of the header
+            if (primary != null && q > bestQ) {
+                best = primary;
+                bestQ = q;
+            }
+        }
+
+        return best;
+    }
+
+    /**
      * The {@code locale} stored on a user document.
      *
      * @param user the user document, or {@code null} when there is none
