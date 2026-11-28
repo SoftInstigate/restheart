@@ -94,9 +94,9 @@ class TeamsVarResolverTest {
     @Test
     void theWholeVariableIsEveryTeamAsATeamClaim() {
         var expected = new BsonArray(List.of(
-                new BsonDocument("_id", A).append("role", new BsonString("owner")),
-                new BsonDocument("_id", B).append("role", new BsonString("member")),
-                new BsonDocument("_id", C).append("role", new BsonString("owner"))));
+                new BsonDocument("_id", A).append("role", new BsonString("owner")).append("appRoles", new BsonArray()),
+                new BsonDocument("_id", B).append("role", new BsonString("member")).append("appRoles", new BsonArray()),
+                new BsonDocument("_id", C).append("role", new BsonString("owner")).append("appRoles", new BsonArray())));
 
         assertEquals(expected, threeTeams().resolve(request(ALICE), "@teams"));
     }
@@ -110,6 +110,30 @@ class TeamsVarResolverTest {
     void aRoleGivesTheTeamsWhereTheCallerHasIt() {
         assertEquals(array(A, C), threeTeams().resolve(request(ALICE), "@teams.owner"));
         assertEquals(array(B), threeTeams().resolve(request(ALICE), "@teams.member"));
+    }
+
+    /** Alice is a manager in A and B, a reviewer in B; the membership roles are as in threeTeams. */
+    private static TeamsVarResolver withAppRoles() {
+        return resolver("teams", providerWith(
+                new Membership(A, "Acme", null, "owner", false, List.of("manager")),
+                new Membership(B, "Beta", null, "member", true, List.of("manager", "reviewer")),
+                new Membership(C, "Core", null, "owner", false)));
+    }
+
+    @Test
+    void anApplicationRoleGivesTheTeamsWhereTheCallerHasIt() {
+        assertEquals(array(A, B), withAppRoles().resolve(request(ALICE), "@teams.manager"));
+        assertEquals(array(B), withAppRoles().resolve(request(ALICE), "@teams.reviewer"));
+        assertEquals(array(A, C), withAppRoles().resolve(request(ALICE), "@teams.owner"));
+    }
+
+    @Test
+    void eachTeamCarriesItsApplicationRoles() {
+        var teams = withAppRoles().resolve(request(ALICE), "@teams").asArray();
+
+        assertEquals(new BsonArray(List.of(new BsonString("manager"), new BsonString("reviewer"))),
+                teams.get(1).asDocument().get("appRoles"));
+        assertEquals(new BsonArray(), teams.get(2).asDocument().get("appRoles"));
     }
 
     @Test

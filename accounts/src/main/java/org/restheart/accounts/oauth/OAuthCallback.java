@@ -9,6 +9,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.restheart.accounts.AccountsService;
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.accounts.util.JwtHelper;
@@ -234,7 +235,7 @@ public class OAuthCallback implements StringService {
                     inviteDb.findInvitationByEmailAndToken(email, pendingInviteToken).ifPresent(invite -> {
                         var teamId = invite.get("teamId");
                         var role = invite.getString("role").getValue();
-                        accountsService.getMembershipProvider(req).addMember(email, teamId, role);
+                        accountsService.getMembershipProvider(req).addMember(email, teamId, role, AppRoles.of(invite));
                     });
                 }
 
@@ -279,7 +280,7 @@ public class OAuthCallback implements StringService {
                 var teamId = invite.get("teamId");
                 var role = invite.getString("role").getValue();
 
-                accountsService.getMembershipProvider(req).addMember(email, teamId, role);
+                accountsService.getMembershipProvider(req).addMember(email, teamId, role, AppRoles.of(invite));
                 db.deleteInvitation(invite.getObjectId("_id"));
 
                 LOGGER.info("Existing user <{}> accepted invitation to team={} via {} OAuth", email, teamId, provider);

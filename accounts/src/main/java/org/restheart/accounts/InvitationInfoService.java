@@ -1,8 +1,10 @@
 package org.restheart.accounts;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mongodb.client.MongoClient;
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.Errors;
 import org.restheart.accounts.util.RequestOverrides;
@@ -33,6 +35,7 @@ import org.slf4j.LoggerFactory;
  *   "email":     "bob@example.com",
  *   "teamName":   "Acme Corp",
  *   "role":      "member",
+ *   "appRoles":  ["manager"],
  *   "isNewUser": true,
  *   "expiresAt": "2026-06-24T10:00:00Z"
  * }
@@ -123,6 +126,9 @@ public class InvitationInfoService implements JsonService {
         body.addProperty("email", email);
         body.addProperty("teamName", teamName);
         body.addProperty("role", role);
+        var appRoles = new JsonArray();
+        AppRoles.of(invite).forEach(appRoles::add);
+        body.add("appRoles", appRoles);
         body.addProperty("isNewUser", isNewUser);
         body.addProperty("expiresAt", java.time.Instant.ofEpochMilli(expiresAt).toString());
 

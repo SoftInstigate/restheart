@@ -9,6 +9,7 @@ import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.restheart.plugins.accounts.AccountsConfigData;
 import org.restheart.emails.EmailSender;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.Errors;
 import org.restheart.accounts.util.RequestOverrides;
@@ -32,6 +33,7 @@ import org.slf4j.LoggerFactory;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.restheart.plugins.security.PasswordPolicy;
 
 /**
@@ -46,9 +48,11 @@ import org.restheart.plugins.security.PasswordPolicy;
  *
  * <p>Expected body:
  * <pre>{@code
- * { "email": "...", "role": "<memberRoleName>|<ownershipRole>", "locale": "it" }
+ * { "email": "...", "role": "<memberRoleName>|<ownershipRole>", "appRoles": ["manager"], "locale": "it" }
  * }</pre>
  * {@code role} is optional and defaults to the configured {@code member-role-name}.
+ * {@code appRoles} is optional (since 9.19.0): the application roles the member gets when the
+ * invitation is accepted, see {@link AppRoles}.
  *
  * <p>{@code locale} is optional: the language of the invitation email, see {@link EmailLocale}.
  * For a new user it is also stored on the user document this endpoint creates. For an existing
@@ -162,6 +166,17 @@ public class InviteService implements JsonService {
             }
         }
 
+        // the application roles the member gets on acceptance (#833)
+        List<String> appRoles = List.of();
+        if (jo.has(AppRoles.FIELD) && !jo.get(AppRoles.FIELD).isJsonNull()) {
+            try {
+                appRoles = AppRoles.parse(jo.get(AppRoles.FIELD), ownershipRole, defaultRole);
+            } catch (IllegalArgumentException e) {
+                Errors.error(res, HttpStatus.SC_BAD_REQUEST, e.getMessage());
+                return;
+            }
+        }
+
         String requestLocale;
         try {
             requestLocale = EmailLocale.ofRequest(jo);
@@ -212,7 +227,7 @@ public class InviteService implements JsonService {
         }
 
         // Always store the invite token in auth_invitations (single source of truth)
-        db(req).createInvitation(invitedEmail, inviteToken, callerTeam, role, INVITE_TTL_MS, isNewUser);
+        db(req).createInvitation(invitedEmail, inviteToken, callerTeam, role, appRoles, INVITE_TTL_MS, isNewUser);
         LOGGER.info("Invitation created for {} user <{}> to team={}", isNewUser ? "new" : "existing", invitedEmail, callerTeam);
 
         // 7. Load team name for the email

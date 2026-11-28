@@ -26,8 +26,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.Optional;
 
+import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.bson.BsonNull;
 import org.bson.BsonObjectId;
@@ -78,8 +80,23 @@ class TeamVarResolverTest {
     void theWholeVariableIsTheTeamClaimDocument() {
         var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "owner", true)));
 
-        assertEquals(new BsonDocument("_id", TEAM_ID).append("role", new BsonString("owner")),
+        assertEquals(new BsonDocument("_id", TEAM_ID).append("role", new BsonString("owner")).append("appRoles", new BsonArray()),
                 resolver.resolve(request("alice@example.com"), "@team"));
+    }
+
+    @Test
+    void theApplicationRolesAreAnArray() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true, List.of("manager", "reviewer"))));
+
+        assertEquals(new BsonArray(List.of(new BsonString("manager"), new BsonString("reviewer"))),
+                resolver.resolve(request("alice@example.com"), "@team.appRoles"));
+    }
+
+    @Test
+    void noApplicationRolesIsAnEmptyArrayNotAnUnresolvedValue() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true)));
+
+        assertEquals(new BsonArray(), resolver.resolve(request("alice@example.com"), "@team.appRoles"));
     }
 
     @Test

@@ -32,6 +32,7 @@ import org.bson.BsonObjectId;
 import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.bson.types.ObjectId;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.plugins.accounts.ConsentRecord;
 import org.restheart.plugins.accounts.Membership;
@@ -57,7 +58,7 @@ import com.mongodb.client.MongoClient;
  *   name: "Acme Corp",
  *   createdBy: "alice@example.com",
  *   createdAt: ISODate,
- *   members: [{ userId: "alice@example.com", role: "owner"|"member", joinedAt: ISODate }]
+ *   members: [{ userId: "alice@example.com", role: "owner"|"member", appRoles: ["manager"], joinedAt: ISODate }]
  * }
  *
  * // users collection
@@ -66,6 +67,9 @@ import com.mongodb.client.MongoClient;
  *   team: { _id: ObjectId }             // the active team: the user's own choice, so on the user
  * }
  * </pre>
+ *
+ * <p>{@code appRoles} (since 9.19.0) is optional: the application's own roles in the team, which
+ * this provider stores and returns and does not interpret.
  *
  * <p>Before 9.12.0 the user also carried {@code teams: [{ id, role }]} and the active role in
  * {@code team.role}: three copies, written with separate updates, that could disagree. They are
@@ -175,7 +179,13 @@ public class DefaultMembershipProvider implements MembershipProvider {
      */
     @Override
     public void addMember(String userId, BsonValue teamId, String role) {
-        db.addMemberToTeam(teamId, userId, role);
+        addMember(userId, teamId, role, List.of());
+    }
+
+    /** As {@link #addMember(String, BsonValue, String)}, with the member's {@code appRoles}, in one write. */
+    @Override
+    public void addMember(String userId, BsonValue teamId, String role, List<String> appRoles) {
+        db.addMemberToTeam(teamId, userId, role, appRoles);
         db.setActiveTeamIfAbsent(userId, teamId);
     }
 
@@ -253,6 +263,17 @@ public class DefaultMembershipProvider implements MembershipProvider {
                 userId, teamId, newRole);
     }
 
+    // ── updateMemberAppRoles ─────────────────────────────────────────────
+
+    /** Replaces the user's {@code appRoles} in the team's {@code members}: what {@code @team.appRoles} reads next. */
+    @Override
+    public void updateMemberAppRoles(String userId, BsonValue teamId, List<String> appRoles) {
+        db.updateMemberAppRolesInTeam(teamId, userId, appRoles);
+
+        LOGGER.info("DefaultMembershipProvider: updated appRoles of <{}> in team {} to {}",
+                userId, teamId, appRoles);
+    }
+
     // ── listTeamMembers ───────────────────────────────────────────────────
 
     /**
@@ -289,7 +310,7 @@ public class DefaultMembershipProvider implements MembershipProvider {
                     ? Instant.ofEpochMilli(e.getDateTime("joinedAt").getValue()) : null;
             var name = displayName(users.get(userId));
 
-            result.add(new TeamMember(userId, name, role, joinedAt));
+            result.add(new TeamMember(userId, name, role, joinedAt, AppRoles.of(e)));
         }
         return result;
     }
@@ -429,7 +450,7 @@ public class DefaultMembershipProvider implements MembershipProvider {
         var description = team.containsKey("description") && team.get("description").isString()
                 ? team.getString("description").getValue() : null;
 
-        return new Membership(teamId, name, description, roleOf(memberEntry), active);
+        return new Membership(teamId, name, description, roleOf(memberEntry), active, AppRoles.of(memberEntry));
     }
 
     /** Builds a display name ("name surname") from a user's profile, falling back to their email. */

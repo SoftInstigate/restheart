@@ -23,7 +23,9 @@ package org.restheart.accounts.acl;
 import java.util.List;
 
 import org.bson.BsonArray;
+import org.bson.BsonDocument;
 import org.bson.BsonNull;
+import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.restheart.accounts.AccountsService;
 import org.restheart.exchange.Request;
@@ -35,7 +37,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * All the caller's teams, as {@code @teams} (or {@code team-claim-name} followed by {@code s}):
- * one {@code { _id, role }} for each membership, from {@code MembershipProvider.listMemberships}.
+ * one {@code { _id, role, appRoles }} for each membership, from {@code MembershipProvider.listMemberships}.
  *
  * <p>{@code @team} is the active team, the one the user last switched to. It fits a person in a
  * browser; it does not fit a credential that should act in every team of its user, as a GitHub
@@ -43,10 +45,12 @@ import org.slf4j.LoggerFactory;
  * document and checked against all the caller's teams (#832):
  *
  * <ul>
- * <li>{@code @teams}: the array of {@code { _id, role }};</li>
+ * <li>{@code @teams}: the array of {@code { _id, role, appRoles }};</li>
  * <li>{@code @teams._id}: the array of the ids of all the caller's teams;</li>
  * <li>{@code @teams.<role>}: the array of the ids of the teams where the caller has that role,
- * e.g. {@code @teams.owner}. {@code _id} is not a role name, so the two forms never collide.</li>
+ * e.g. {@code @teams.owner}, or that application role, e.g. {@code @teams.manager} (since
+ * 9.19.0, #833). {@code _id} is neither a role nor an application role name, and an application
+ * role cannot be called like a membership role, so the forms never collide.</li>
  * </ul>
  *
  * <pre>{@code
@@ -84,6 +88,7 @@ public class TeamsVarResolver implements VarResolver {
 
     private static final String CACHE_KEY = "__accounts_teams_var_cache";
     private static final String ID = "_id";
+    private static final String APP_ROLES = "appRoles";
 
     private final AccountsService accountsService;
     private final String name;
@@ -143,20 +148,35 @@ public class TeamsVarResolver implements VarResolver {
         return ID.equals(suffix) ? ids(teams, null) : ids(teams, suffix);
     }
 
-    /** The ids of the teams, of all of them when {@code role} is null. */
+    /**
+     * The ids of the teams where the caller has {@code role} as its role or among its
+     * {@code appRoles}; of all of them when {@code role} is null.
+     */
     private static BsonArray ids(BsonArray teams, String role) {
         var ret = new BsonArray();
 
         for (var t : teams) {
             var team = t.asDocument();
-            var teamRole = team.get("role");
 
-            if (role == null || (teamRole != null && teamRole.isString() && role.equals(teamRole.asString().getValue()))) {
+            if (role == null || hasRole(team, role)) {
                 ret.add(team.get(ID));
             }
         }
 
         return ret;
+    }
+
+    private static boolean hasRole(BsonDocument team, String role) {
+        var teamRole = team.get("role");
+
+        if (teamRole != null && teamRole.isString() && role.equals(teamRole.asString().getValue())) {
+            return true;
+        }
+
+        var appRoles = team.get(APP_ROLES);
+
+        return appRoles != null && appRoles.isArray()
+                && appRoles.asArray().contains(new BsonString(role));
     }
 
     /** The teams of the caller, read once per request; a failure throws and is not kept. */
@@ -188,7 +208,7 @@ public class TeamsVarResolver implements VarResolver {
         if (memberships != null) {
             for (var m : memberships) {
                 if (m != null && m.teamId() != null && !m.teamId().isNull()) {
-                    ret.add(TeamClaim.of(m.teamId(), m.role()));
+                    ret.add(TeamClaim.of(m.teamId(), m.role(), m.appRoles()));
                 }
             }
         }

@@ -36,7 +36,7 @@ import java.util.Set;
  * <pre>{@code { "teamId": {"$oid": "64a1b2c3d4e5f6a7b8c9d0e2"} }}</pre>
  *
  * <p>Response: 200 with updated cookie. Body:
- * <pre>{@code { "team": {"$oid": "64a1b2c3d4e5f6a7b8c9d0e2"}, "role": "member" }}</pre>
+ * <pre>{@code { "team": { "_id": {"$oid": "64a1b2c3d4e5f6a7b8c9d0e2"}, "role": "member", "appRoles": [] } }}</pre>
  *
  * <p>Errors:
  * <ul>
@@ -185,10 +185,10 @@ public class SwitchTeamService implements JsonService {
                 req.getQueryParameterOrDefault("delivery", null), TokenDelivery.Mode.COOKIE,
                 TokenDelivery.Mode.BODY, conf);
 
-        // Response body: the team, as { _id, role }, is the answer to the action
+        // Response body: the team, as { _id, role, appRoles }, is the answer to the action
         var responseBody = new JsonObject();
         responseBody.add(conf.teamClaimName(),
-                JsonParser.parseString(BsonUtils.toJson(TeamClaim.of(matched.teamId(), matched.role()))));
+                JsonParser.parseString(BsonUtils.toJson(TeamClaim.of(matched.teamId(), matched.role(), matched.appRoles()))));
         if (delivery == TokenDelivery.Mode.BODY) {
             TokenDelivery.body(res, responseBody, conf, token);
         } else {

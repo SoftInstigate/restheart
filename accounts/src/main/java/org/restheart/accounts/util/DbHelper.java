@@ -338,10 +338,24 @@ public class DbHelper {
      * @return {@code true} if the member entry was added
      */
     public boolean addMemberToTeam(BsonValue teamId, String userId, String role) {
+        return addMemberToTeam(teamId, userId, role, List.of());
+    }
+
+    /**
+     * As {@link #addMemberToTeam(BsonValue, String, String)}, with the member's application
+     * roles, written in {@code appRoles} when there are any (since 9.19.0).
+     *
+     * @param appRoles the application roles; {@code null} or empty for none
+     * @return {@code true} if the member entry was added
+     */
+    public boolean addMemberToTeam(BsonValue teamId, String userId, String role, List<String> appRoles) {
         var memberDoc = new BsonDocument()
                 .append("userId", new BsonString(userId))
                 .append("role", new BsonString(role))
                 .append("joinedAt", new BsonDateTime(System.currentTimeMillis()));
+        if (appRoles != null && !appRoles.isEmpty()) {
+            memberDoc.append("appRoles", strings(appRoles));
+        }
         var result = teams().updateOne(
                 Filters.and(
                         eq("_id", teamId),
@@ -420,9 +434,38 @@ public class DbHelper {
         return result.getModifiedCount() > 0;
     }
 
+    /**
+     * Replaces the application roles of a member in the team's {@code members} array (since
+     * 9.19.0); an empty list removes the {@code appRoles} field.
+     *
+     * @param teamId   the team's {@code _id}
+     * @param userId   the member's user id
+     * @param appRoles the new application roles
+     * @return {@code true} if the member entry was found
+     */
+    public boolean updateMemberAppRolesInTeam(BsonValue teamId, String userId, List<String> appRoles) {
+        var update = appRoles == null || appRoles.isEmpty()
+                ? Updates.unset("members.$.appRoles")
+                : Updates.set("members.$.appRoles", strings(appRoles));
+        var result = teams().updateOne(
+                Filters.and(
+                        eq("_id", teamId),
+                        Filters.eq("members.userId", new BsonString(userId))
+                ),
+                update
+        );
+        return result.getMatchedCount() > 0;
+    }
+
     // -------------------------------------------------------------------------
     // Internal helpers
     // -------------------------------------------------------------------------
+
+    private static BsonArray strings(List<String> values) {
+        var arr = new BsonArray();
+        values.forEach(v -> arr.add(new BsonString(v)));
+        return arr;
+    }
 
     private MongoCollection<BsonDocument> users() {
         return mclient.getDatabase(db)
@@ -618,6 +661,16 @@ public class DbHelper {
      * @param isNewUser {@code true} if the user was created by this invite (no prior account)
      */
     public void createInvitation(String email, String token, BsonValue teamId, String role, long ttlMs, boolean isNewUser) {
+        createInvitation(email, token, teamId, role, List.of(), ttlMs, isNewUser);
+    }
+
+    /**
+     * Creates an invitation document that also carries the application roles the member gets
+     * on acceptance, in {@code appRoles} when there are any (since 9.19.0).
+     *
+     * @param isNewUser {@code true} if the user was created by this invite (no prior account)
+     */
+    public void createInvitation(String email, String token, BsonValue teamId, String role, List<String> appRoles, long ttlMs, boolean isNewUser) {
         var now = System.currentTimeMillis();
         var doc = new BsonDocument()
                 .append("_id", new org.bson.BsonObjectId())
@@ -628,6 +681,9 @@ public class DbHelper {
                 .append("isNewUser", new org.bson.BsonBoolean(isNewUser))
                 .append("createdAt", new BsonDateTime(now))
                 .append("expiresAt", new BsonDateTime(now + ttlMs));
+        if (appRoles != null && !appRoles.isEmpty()) {
+            doc.append("appRoles", strings(appRoles));
+        }
         invitations().insertOne(doc);
     }
 

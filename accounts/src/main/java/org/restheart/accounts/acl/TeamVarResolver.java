@@ -32,13 +32,15 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The caller's active team, as {@code @team} (or whatever {@code team-claim-name} says): the
- * {@code { _id, role }} document the accounts endpoints put in the JWT, built here from
+ * {@code { _id, role, appRoles }} document the accounts endpoints put in the JWT, built here from
  * {@code MembershipProvider.activeMembership} — never read from the token, nor from whatever
  * the provider stores on the user document.
  *
  * <p>It serves twice:
  * <ul>
- * <li>in ACL rules, as {@code @team._id} and {@code @team.role}: a {@code readFilter} on
+ * <li>in ACL rules, as {@code @team._id}, {@code @team.role} and {@code @team.appRoles}, the
+ * application roles in the team, always an array (since 9.19.0, #833), e.g.
+ * {@code in(value='manager', array=@team.appRoles)}; a {@code readFilter} on
  * {@code @team._id} returns the same documents whether the caller logged in with a password or
  * through OAuth, and whatever shape its token carries;</li>
  * <li>in tokens, through {@code jwtConfigProvider/account-properties-claims: ["@team"]}: {@code
@@ -139,7 +141,7 @@ public class TeamVarResolver implements VarResolver {
 
         return accountsService.getMembershipProvider(request)
                 .activeMembership(account.getPrincipal().getName())
-                .map(m -> TeamClaim.of(m.teamId(), m.role()))
+                .map(m -> TeamClaim.of(m.teamId(), m.role(), m.appRoles()))
                 .orElse(null);
     }
 

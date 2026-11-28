@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.RequestOverrides;
 
@@ -117,7 +118,7 @@ public class AcceptInviteService implements JsonService, Initializer {
 
         var membershipProvider = accountsService.getMembershipProvider(req);
         try {
-            membershipProvider.addMember(email, teamId, role);
+            membershipProvider.addMember(email, teamId, role, AppRoles.of(invite));
             membershipProvider.setActiveMembership(email, teamId);
         } catch (BadRequestException e) {
             sendError(res, e.getStatusCode(), e.getMessage());

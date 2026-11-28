@@ -1,6 +1,9 @@
 package org.restheart.accounts;
 
+import java.util.List;
+
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.Errors;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.exchange.JsonRequest;
@@ -27,6 +30,13 @@ import org.slf4j.LoggerFactory;
  * <p>Expected body:
  * <pre>{@code
  * { "email": "member@example.com", "role": "admin" }
+ * }</pre>
+ *
+ * <p>Since 9.19.0 the body may carry {@code appRoles}, the member's application roles in the
+ * team, which replace the ones it has; {@code []} removes them. {@code role} and {@code appRoles}
+ * are each optional, but at least one is required:
+ * <pre>{@code
+ * { "email": "member@example.com", "appRoles": ["manager", "reviewer"] }
  * }</pre>
  *
  * <p>This endpoint can be disabled via {@code accountsConfig.membership-endpoints-enabled: false}.
@@ -106,19 +116,31 @@ public class UpdateMemberRoleService implements JsonService {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "email is required");
             return;
         }
-        if (!jo.has("role") || jo.get("role").isJsonNull()) {
-            Errors.error(res, HttpStatus.SC_BAD_REQUEST, "role is required");
+        var hasRole = jo.has("role") && !jo.get("role").isJsonNull();
+        var hasAppRoles = jo.has(AppRoles.FIELD) && !jo.get(AppRoles.FIELD).isJsonNull();
+        if (!hasRole && !hasAppRoles) {
+            Errors.error(res, HttpStatus.SC_BAD_REQUEST, "role or " + AppRoles.FIELD + " is required");
             return;
         }
         var targetEmail = jo.get("email").getAsString().trim().toLowerCase();
-        var newRole = jo.get("role").getAsString().trim().toLowerCase();
+        var newRole = hasRole ? jo.get("role").getAsString().trim().toLowerCase() : null;
 
         // 4. Validate requested role — only memberRoleName or ownershipRole are accepted
         var memberRoleName = conf.memberRoleName();
-        if (!memberRoleName.equals(newRole) && !ownershipRole.equals(newRole)) {
+        if (newRole != null && !memberRoleName.equals(newRole) && !ownershipRole.equals(newRole)) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST,
                     "role must be '" + memberRoleName + "' or '" + ownershipRole + "'");
             return;
+        }
+
+        List<String> newAppRoles = null;
+        if (hasAppRoles) {
+            try {
+                newAppRoles = AppRoles.parse(jo.get(AppRoles.FIELD), ownershipRole, memberRoleName);
+            } catch (IllegalArgumentException e) {
+                Errors.error(res, HttpStatus.SC_BAD_REQUEST, e.getMessage());
+                return;
+            }
         }
 
         // 5. Target must be a member of the caller's team
@@ -127,11 +149,20 @@ public class UpdateMemberRoleService implements JsonService {
             return;
         }
 
-        // 6. Update role
-        membershipProvider.updateMemberRole(targetEmail, callerTeam, newRole);
+        // 6. Update role and application roles
+        if (newRole != null) {
+            membershipProvider.updateMemberRole(targetEmail, callerTeam, newRole);
 
-        LOGGER.info("Role of <{}> in team {} updated to '{}' by <{}>",
-                targetEmail, callerTeam, newRole, callerEmail);
+            LOGGER.info("Role of <{}> in team {} updated to '{}' by <{}>",
+                    targetEmail, callerTeam, newRole, callerEmail);
+        }
+
+        if (newAppRoles != null) {
+            membershipProvider.updateMemberAppRoles(targetEmail, callerTeam, newAppRoles);
+
+            LOGGER.info("appRoles of <{}> in team {} set to {} by <{}>",
+                    targetEmail, callerTeam, newAppRoles, callerEmail);
+        }
         res.setStatusCode(HttpStatus.SC_OK);
     }
 }

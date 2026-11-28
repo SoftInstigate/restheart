@@ -36,10 +36,12 @@ import java.util.stream.Collectors;
  * <p>Response body example:
  * <pre>{@code
  * [
- *   { "id": "abc123", "name": "Acme Corp", "role": "owner",  "active": true  },
- *   { "id": "def456", "name": "Other Co",  "role": "member", "active": false }
+ *   { "id": "abc123", "name": "Acme Corp", "role": "owner",  "active": true,  "appRoles": [] },
+ *   { "id": "def456", "name": "Other Co",  "role": "member", "active": false, "appRoles": ["manager"] }
  * ]
  * }</pre>
+ *
+ * {@code appRoles} (since 9.19.0) are the caller's application roles in the team.
  *
  * {@code active} marks the team currently encoded in the caller's JWT.
  *
@@ -148,6 +150,9 @@ public class GetTeamsService implements JsonService {
             obj.addProperty("name", m.displayName());
             obj.addProperty("role", m.role());
             obj.addProperty("active", m.active());
+            var appRoles = new JsonArray();
+            m.appRoles().forEach(appRoles::add);
+            obj.add("appRoles", appRoles);
             if (m.description() != null) {
                 obj.addProperty("description", m.description());
             }

@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mongodb.client.MongoClient;
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.Errors;
 import org.restheart.accounts.util.RequestOverrides;
@@ -25,8 +26,8 @@ import org.restheart.utils.HttpStatus;
  * <p>Response body example:
  * <pre>{@code
  * [
- *   { "email": "bob@example.com", "role": "member", "isNewUser": true, "createdAt": "2026-01-01T00:00:00Z", "expiresAt": "2026-01-02T00:00:00Z" },
- *   { "email": "carol@example.com", "role": "member", "isNewUser": false, "createdAt": "2026-01-01T00:00:00Z", "expiresAt": "2026-01-02T00:00:00Z" }
+ *   { "email": "bob@example.com", "role": "member", "appRoles": ["manager"], "isNewUser": true, "createdAt": "2026-01-01T00:00:00Z", "expiresAt": "2026-01-02T00:00:00Z" },
+ *   { "email": "carol@example.com", "role": "member", "appRoles": [], "isNewUser": false, "createdAt": "2026-01-01T00:00:00Z", "expiresAt": "2026-01-02T00:00:00Z" }
  * ]
  * }</pre>
  *
@@ -102,6 +103,9 @@ public class ListInvitationsService implements JsonService {
             var obj = new JsonObject();
             obj.addProperty("email", invite.getString("email").getValue());
             obj.addProperty("role", invite.getString("role").getValue());
+            var appRoles = new JsonArray();
+            AppRoles.of(invite).forEach(appRoles::add);
+            obj.add("appRoles", appRoles);
             obj.addProperty("isNewUser", invite.containsKey("isNewUser") && invite.getBoolean("isNewUser").getValue());
             if (invite.containsKey("createdAt")) {
                 obj.addProperty("createdAt", java.time.Instant.ofEpochMilli(invite.getDateTime("createdAt").getValue()).toString());

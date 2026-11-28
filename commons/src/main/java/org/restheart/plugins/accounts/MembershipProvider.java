@@ -72,6 +72,26 @@ public interface MembershipProvider {
     void addMember(String userId, BsonValue teamId, String role);
 
     /**
+     * Adds a user to a team with the specified role and application roles (since 9.19.0).
+     * Used when an invitation that carries {@code appRoles} is accepted.
+     *
+     * <p>The default implementation calls {@link #addMember(String, BsonValue, String)} and,
+     * when {@code appRoles} is not empty, {@link #updateMemberAppRoles}: a provider that keeps
+     * application roles should override it to write both at once.
+     *
+     * @param userId   the user's identifier
+     * @param teamId   the team identifier
+     * @param role     the role to assign
+     * @param appRoles the application roles to assign; {@code null} or empty for none
+     */
+    default void addMember(String userId, BsonValue teamId, String role, List<String> appRoles) {
+        addMember(userId, teamId, role);
+        if (appRoles != null && !appRoles.isEmpty()) {
+            updateMemberAppRoles(userId, teamId, appRoles);
+        }
+    }
+
+    /**
      * Returns the user's currently active membership, or {@link Optional#empty()} if
      * the user has no active team. Consumed by JWT issuance.
      *
@@ -133,6 +153,26 @@ public interface MembershipProvider {
      */
     default void updateMemberRole(String userId, BsonValue teamId, String newRole) {
         throw new UnsupportedOperationException("updateMemberRole not implemented by this provider");
+    }
+
+    /**
+     * Replaces the application roles of a user within the given team (since 9.19.0).
+     * Called by {@code PATCH /auth/member-role}.
+     *
+     * <p>Application roles are names the application defines, kept next to the membership
+     * {@code role}; restheart-accounts does not interpret them. ACL rules read them as
+     * {@code @team.appRoles} and {@code @teams.<appRole>} on the next request, and
+     * {@link #activeMembership}, {@link #listMemberships} and {@link #listTeamMembers} must
+     * return them in {@code appRoles}.
+     *
+     * <p>This method is a no-op if the user is not a member of the given team.
+     *
+     * @param userId   the user's identifier (email address)
+     * @param teamId   the team in which to set them
+     * @param appRoles the new application roles; empty removes them all
+     */
+    default void updateMemberAppRoles(String userId, BsonValue teamId, List<String> appRoles) {
+        throw new UnsupportedOperationException("updateMemberAppRoles not implemented by this provider");
     }
 
     /**
