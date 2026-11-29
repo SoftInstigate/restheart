@@ -40,6 +40,7 @@ import org.restheart.handlers.PipelinedHandler;
 import org.restheart.mongodb.MongoServiceConfiguration;
 import org.restheart.security.AclVarsInterpolator;
 import org.restheart.security.AggregationPipelineSecurityChecker;
+import org.restheart.security.EvaluationScope;
 import org.restheart.security.MongoPermissions;
 import org.restheart.mongodb.utils.StagesInterpolator;
 import org.restheart.mongodb.utils.StagesInterpolator.STAGE_OPERATOR;
@@ -97,7 +98,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
 
     /** The reason a stream under a permission with a readFilter is refused when it does not segregate, for the log. */
     static final String NOT_SEGREGATED = "this change stream is allowed by a permission with a readFilter, which change "
-            + "streams do not apply since 9.16: segregate the events with notify_when on @user._id, or in the stages, "
+            + "streams do not apply since 9.16: segregate the events with notify_when on a variable of the session, as @user._id, or in the stages, "
             + "or declare \"segregation\": \"none\" for a stream meant for every event";
 
     private static final HttpHandler WEBSOCKET_HANDLER = Handlers.websocket((exchange, channel) -> {
@@ -320,7 +321,8 @@ public class GetChangeStreamHandler extends PipelinedHandler {
      * Refuses a stream allowed by a permission with a {@code readFilter} when it does not segregate
      * visibly: change streams do not apply the {@code readFilter} since 9.16, and a stream that
      * relied on it would send every event to everyone, with no error. Segregating visibly means a
-     * {@code notify_when} on a {@code @user} variable, stages that use {@code @user} or
+     * {@code notify_when} on a variable the server resolves from the session (see
+     * {@link #segregatesBySession(String)}), stages that use {@code @user} or
      * {@code @mongoPermissions}, or {@code "segregation": "none"} for a stream meant for every event.
      *
      * <p>It looks at the definition, not at what the stages do: a guard for the upgrade, not a proof.
@@ -335,7 +337,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             return;
         }
 
-        if (evaluator != null && evaluator.getVarName().startsWith("@user")) {
+        if (evaluator != null && segregatesBySession(evaluator.getVarName())) {
             return;
         }
 
@@ -349,6 +351,19 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     }
 
     /** Finds the matching {@link ChangeStreamOperation} for the current request. */
+    /**
+     * Whether a {@code notify_when} on {@code varName} keeps clients apart: its value is resolved
+     * by the server from the session alone, never from the request, as {@code @user._id} or, with
+     * restheart-accounts, {@code @team._id}. A resolver says so with
+     * {@link EvaluationScope.Scope#LISTING}; one that reads the call, as {@code @qparams}, does not
+     * segregate, since the client chooses its value.
+     */
+    static boolean segregatesBySession(String varName) {
+        return varName != null
+                && varName.startsWith("@")
+                && AclVarsInterpolator.scopeOfVar(varName).orElse(EvaluationScope.Scope.CALL) == EvaluationScope.Scope.LISTING;
+    }
+
     /**
      * The stages of the requested stream, with its variables resolved from {@code avars}.
      */

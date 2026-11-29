@@ -40,6 +40,7 @@ import org.restheart.accounts.AccountsService;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.accounts.Membership;
 import org.restheart.plugins.accounts.MembershipProvider;
+import org.restheart.security.EvaluationScope;
 
 import io.undertow.security.idm.Account;
 
@@ -137,5 +138,12 @@ class TeamVarResolverTest {
         when(provider.activeMembership(any())).thenThrow(new IllegalStateException("database away"));
 
         assertEquals(BsonNull.VALUE, resolver("team", provider).resolve(request("alice@example.com"), "@team"));
+    }
+
+    @Test
+    void theTeamIsAValueOfTheSession() {
+        // read from the account's membership, never from the request: a change stream may keep
+        // teams apart with notify_when on it (#835)
+        assertEquals(EvaluationScope.Scope.LISTING, resolver("team", mock(MembershipProvider.class)).scope());
     }
 }

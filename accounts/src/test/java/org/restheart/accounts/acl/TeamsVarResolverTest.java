@@ -39,6 +39,7 @@ import org.restheart.accounts.AccountsService;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.accounts.Membership;
 import org.restheart.plugins.accounts.MembershipProvider;
+import org.restheart.security.EvaluationScope;
 
 import io.undertow.security.idm.Account;
 
@@ -175,5 +176,10 @@ class TeamsVarResolverTest {
         when(provider.listMemberships(any())).thenThrow(new IllegalStateException("database away"));
 
         assertEquals(new BsonArray(), resolver("teams", provider).resolve(request(ALICE), "@teams.owner"));
+    }
+
+    @Test
+    void theTeamsAreAValueOfTheSession() {
+        assertEquals(EvaluationScope.Scope.LISTING, resolver("teams", mock(MembershipProvider.class)).scope());
     }
 }

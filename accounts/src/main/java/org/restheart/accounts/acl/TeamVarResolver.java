@@ -26,6 +26,7 @@ import org.bson.BsonValue;
 import org.restheart.accounts.AccountsService;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.accounts.TeamClaim;
+import org.restheart.security.EvaluationScope;
 import org.restheart.security.VarResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,6 +84,16 @@ public class TeamVarResolver implements VarResolver {
     @Override
     public String name() {
         return name;
+    }
+
+    /**
+     * The team comes from the account's membership alone, never from the request: a value of the
+     * session. A change stream may then keep teams apart with {@code notify_when} on it, and an
+     * MCP listing resolves it for real.
+     */
+    @Override
+    public EvaluationScope.Scope scope() {
+        return EvaluationScope.Scope.LISTING;
     }
 
     @Override
