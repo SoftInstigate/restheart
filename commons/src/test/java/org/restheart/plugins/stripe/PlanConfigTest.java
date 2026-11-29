@@ -1,6 +1,7 @@
 package org.restheart.plugins.stripe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -88,5 +89,19 @@ class PlanConfigTest {
         bsonConvertedLike.put("seats", Map.of("mode", "capped", "max", 5));
 
         assertEquals(PlanConfig.fromMap(yamlLike), PlanConfig.fromMap(bsonConvertedLike));
+    }
+
+    @Test
+    void aTrialWithoutCardIsReadFromThePlan() {
+        // #837
+        var plan = PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "trial-period-days", 30, "trial-without-card", true));
+
+        assertTrue(plan.trialWithoutCard());
+    }
+
+    @Test
+    void aTrialAsksForACardUnlessThePlanSaysOtherwise() {
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "trial-period-days", 30)).trialWithoutCard());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).trialWithoutCard());
     }
 }

@@ -79,8 +79,9 @@ public class StripeCatalogCache {
      * @param plans  the effective plan catalog configuration
      */
     public Map<String, PlanDisplay> get(String apiKey, Map<String, PlanConfig> plans) {
+        // Cache.get gives null for a key not cached, which is the case of every first call
         var cached = fresh.get(apiKey);
-        if (cached.isPresent()) {
+        if (cached != null && cached.isPresent()) {
             return cached.get();
         }
 
@@ -104,7 +105,8 @@ public class StripeCatalogCache {
     private Map<String, PlanDisplay> build(String apiKey, Map<String, PlanConfig> plans) {
         var opts = RequestOptions.builder().setApiKey(apiKey).build();
         var expandProduct = PriceRetrieveParams.builder().addExpand("product").build();
-        var previousGood = lastKnownGood.get(apiKey).orElseGet(Map::of);
+        var known = lastKnownGood.get(apiKey);
+        var previousGood = known != null ? known.orElseGet(Map::of) : Map.<String, PlanDisplay>of();
 
         var result = new LinkedHashMap<String, PlanDisplay>();
         for (var entry : plans.entrySet()) {

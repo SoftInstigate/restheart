@@ -200,12 +200,22 @@ public class StripeCheckoutService implements BsonService {
 
         var trialDays = conf.effectiveTrialPeriodDays(planId);
         if (trialDays > 0) {
-            sessionBuilder.setSubscriptionData(
-                    SessionCreateParams.SubscriptionData.builder()
-                            .setTrialPeriodDays((long) trialDays)
-                            .putMetadata("owner_id", ownerId)
-                            .putMetadata("plan", planId)
-                            .build());
+            var subscriptionData = SessionCreateParams.SubscriptionData.builder()
+                    .setTrialPeriodDays((long) trialDays)
+                    .putMetadata("owner_id", ownerId)
+                    .putMetadata("plan", planId);
+            // trial-without-card: Checkout asks for no card, and a trial that ends with none
+            // cancels the subscription, so the entity goes back to the default plan
+            if (planConf.trialWithoutCard()) {
+                sessionBuilder.setPaymentMethodCollection(SessionCreateParams.PaymentMethodCollection.IF_REQUIRED);
+                subscriptionData.setTrialSettings(SessionCreateParams.SubscriptionData.TrialSettings.builder()
+                        .setEndBehavior(SessionCreateParams.SubscriptionData.TrialSettings.EndBehavior.builder()
+                                .setMissingPaymentMethod(
+                                        SessionCreateParams.SubscriptionData.TrialSettings.EndBehavior.MissingPaymentMethod.CANCEL)
+                                .build())
+                        .build());
+            }
+            sessionBuilder.setSubscriptionData(subscriptionData.build());
         }
 
         var opts = RequestOptions.builder()

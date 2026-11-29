@@ -45,7 +45,14 @@ public record PlanConfig(
         String priceIdAnnual,
         Integer trialPeriodDays,
         SeatsConfig seats,
-        Map<String, Object> limits) {
+        Map<String, Object> limits,
+        boolean trialWithoutCard) {
+
+    /** A plan whose trial asks for a card, as every plan did before {@code trial-without-card}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, false);
+    }
 
     /**
      * @return {@code true} if this plan has a price id for the given interval
@@ -67,7 +74,7 @@ public record PlanConfig(
     /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
-     * {@code seats.mode} / {@code seats.max}, {@code limits}.
+     * {@code trial-without-card}, {@code seats.mode} / {@code seats.max}, {@code limits}.
      *
      * <p>This is the <em>one</em> parser for a plan entry — {@code StripeConfig} (this module's
      * own YAML loader) and a multi-tenant deployment's own per-tenant config interceptor (which
@@ -91,7 +98,8 @@ public record PlanConfig(
                 configVal(planMap, "price-id-annual", (String) null),
                 configVal(planMap, "trial-period-days", (Integer) null),
                 seats,
-                limits);
+                limits,
+                Boolean.TRUE.equals(planMap.get("trial-without-card")));
     }
 
     private static SeatsConfig parseSeats(Map<String, Object> seatsMap) {
