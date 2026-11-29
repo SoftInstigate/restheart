@@ -224,7 +224,7 @@ public class TeamRepository {
 
         var updated = collection(scope).findOneAndUpdate(filter, update);
         if (updated == null) {
-            LOGGER.debug("[stripe] writeSubscriptionState skipped as stale for team {} (appliedAt={})", teamId, appliedAt);
+            LOGGER.info("[stripe] writeSubscriptionState skipped as stale for team {} (appliedAt={})", teamId, appliedAt);
         }
         return updated != null;
     }
@@ -250,17 +250,27 @@ public class TeamRepository {
 
         var updated = collection(scope).findOneAndUpdate(filter, Updates.combine(updates));
         if (updated == null) {
-            LOGGER.debug("[stripe] patchSubscriptionState skipped as stale for team {} (appliedAt={})", teamId, appliedAt);
+            LOGGER.info("[stripe] patchSubscriptionState skipped as stale for team {} (appliedAt={})", teamId, appliedAt);
         }
         return updated != null;
     }
 
-    private org.bson.conversions.Bson staleGuard(BsonValue teamId, Instant appliedAt) {
+    /**
+     * Matches the team unless it already applied an event newer than {@code appliedAt}.
+     *
+     * <p>An event with the same timestamp as the last applied one still applies. Stripe's event
+     * timestamps have a resolution of one second, and one action raises several events in the same
+     * second: a trial without a card emits {@code invoice.payment_succeeded} for the zero invoice and
+     * {@code customer.subscription.created} together, delivered in any order. With a strict
+     * comparison, the invoice applied first would make the subscription look stale, and the team
+     * would stay on its previous plan (#839).
+     */
+    static org.bson.conversions.Bson staleGuard(BsonValue teamId, Instant appliedAt) {
         return Filters.and(
                 Filters.eq("_id", teamId),
                 Filters.or(
                         Filters.exists(LAST_APPLIED_EVENT_AT, false),
-                        Filters.lt(LAST_APPLIED_EVENT_AT, new BsonDateTime(appliedAt.toEpochMilli()))));
+                        Filters.lte(LAST_APPLIED_EVENT_AT, new BsonDateTime(appliedAt.toEpochMilli()))));
     }
 
     private static BsonDocument toBson(SubscriptionState state, Instant appliedAt) {
