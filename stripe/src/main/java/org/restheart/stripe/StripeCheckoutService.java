@@ -19,6 +19,14 @@
  */
 package org.restheart.stripe;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
 import org.bson.BsonDocument;
 import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.BsonRequest;
@@ -220,17 +228,15 @@ public class StripeCheckoutService implements BsonService {
             sessionBuilder.setSubscriptionData(subscriptionData.build());
         }
 
+        var params = sessionBuilder.build();
         var opts = RequestOptions.builder()
                 .setApiKey(apiKey)
-                // the language is part of the key: Stripe refuses a key that comes back with
-                // other parameters, and the same checkout may be retried in another language
-                .setIdempotencyKey("stripe-checkout-" + ownerId + "-" + planId + "-" + interval
-                        + checkoutLocale.map(l -> "-" + l.getValue()).orElse(""))
+                .setIdempotencyKey(idempotencyKey(ownerId, params.toMap()))
                 .build();
 
         Session session;
         try {
-            session = Session.create(sessionBuilder.build(), opts);
+            session = Session.create(params, opts);
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to create Checkout session for owner {}: {}", ownerId, e.getMessage());
             res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
@@ -239,6 +245,41 @@ public class StripeCheckoutService implements BsonService {
 
         res.setStatusCode(HttpStatus.SC_CREATED);
         res.setContent(BsonUtils.document().put("url", session.getUrl()));
+    }
+
+    /**
+     * The idempotency key of a checkout: the owner and a hash of every parameter sent to Stripe.
+     *
+     * <p>A double click sends the same parameters and gets the same session. Any change (the plan,
+     * the interval, the language, the return addresses, the seats, the trial) gives a new key.
+     * Stripe keeps a key for 24 hours and refuses it with other parameters, so a key made of a few
+     * of them only (the owner, the plan, the interval, the language) blocked the owner's checkout
+     * for a day as soon as another parameter changed (#840).
+     */
+    static String idempotencyKey(String ownerId, Map<String, Object> params) {
+        try {
+            var digest = MessageDigest.getInstance("SHA-256").digest(canonical(params).getBytes(StandardCharsets.UTF_8));
+            return "stripe-checkout-" + ownerId + "-" + HexFormat.of().formatHex(digest, 0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
+    }
+
+    /** The parameters as a string whose map keys are sorted at every level, so equal maps give equal strings. */
+    private static String canonical(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            var sorted = new TreeMap<String, Object>();
+            map.forEach((k, v) -> sorted.put(String.valueOf(k), v));
+            var out = new StringBuilder("{");
+            sorted.forEach((k, v) -> out.append(k).append('=').append(canonical(v)).append(';'));
+            return out.append('}').toString();
+        }
+        if (value instanceof List<?> list) {
+            var out = new StringBuilder("[");
+            list.forEach(v -> out.append(canonical(v)).append(','));
+            return out.append(']').toString();
+        }
+        return String.valueOf(value);
     }
 
     private static String stringField(BsonDocument body, String key) {
