@@ -162,6 +162,7 @@ public class StripeWebhookService implements ByteArrayService {
                 stripeService.getSubscriptionOwnerProvider(),
                 RequestOverrides.scope(req, conf),
                 RequestOverrides.products(req, conf),
+                RequestOverrides.plans(req, conf),
                 RequestOverrides.defaultPlan(req, conf),
                 Instant.ofEpochSecond(event.getCreated() != null ? event.getCreated() : Instant.now().getEpochSecond()),
                 mclient);

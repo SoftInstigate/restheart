@@ -198,7 +198,9 @@ public class StripeCheckoutService implements BsonService {
                 requestLocale != null ? requestLocale : provider.locale(owner).orElse(null));
         checkoutLocale.ifPresent(sessionBuilder::setLocale);
 
-        var trialDays = conf.effectiveTrialPeriodDays(planId);
+        // the plan of this request, which on a multi-tenant node is the tenant's (RequestOverrides),
+        // not the node's own configuration: its trial first, then the node's default
+        var trialDays = planConf.trialPeriodDays() != null ? planConf.trialPeriodDays() : conf.effectiveTrialPeriodDays(planId);
         if (trialDays > 0) {
             var subscriptionData = SessionCreateParams.SubscriptionData.builder()
                     .setTrialPeriodDays((long) trialDays)

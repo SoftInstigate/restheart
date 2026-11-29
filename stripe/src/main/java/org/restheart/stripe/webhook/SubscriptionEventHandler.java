@@ -31,8 +31,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.restheart.emails.EmailSender;
 import org.restheart.plugins.stripe.NotificationConfig;
-import org.restheart.plugins.stripe.PriceAttribution;
-import org.restheart.plugins.stripe.StripeConfigData;
+import org.restheart.plugins.stripe.PlanConfig;
 import org.restheart.plugins.stripe.SubscriptionOwner;
 import org.restheart.plugins.stripe.SubscriptionState;
 import org.restheart.stripe.util.Seats;
@@ -118,7 +117,7 @@ public class SubscriptionEventHandler implements StripeEventHandler {
 
         var previous = ctx.provider().readSubscription(owner, ctx.defaultPlanId());
         var licensedCount = ctx.provider().licensedCount(owner);
-        var newState = buildState(subscription, previous, licensedCount, ctx.conf());
+        var newState = buildState(subscription, previous, licensedCount, ctx.plans());
 
         var applied = ctx.provider().writeSubscription(owner, newState, ctx.appliedAt());
         if (applied && enteredOverLimit(previous, newState)) {
@@ -128,7 +127,7 @@ public class SubscriptionEventHandler implements StripeEventHandler {
     }
 
     private void notifyOverLimit(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState state, int licensedCount) {
-        var planConf = ctx.conf().plan(state.plan());
+        var planConf = ctx.plans().get(state.plan());
         var limit = Seats.limit(planConf, state);
 
         var vars = new HashMap<String, String>();
@@ -156,7 +155,7 @@ public class SubscriptionEventHandler implements StripeEventHandler {
         var licensedCount = ctx.provider().licensedCount(owner);
 
         var freePreliminary = SubscriptionState.defaultFor(ctx.defaultPlanId());
-        var limit = Seats.limit(ctx.conf().plan(ctx.defaultPlanId()), freePreliminary);
+        var limit = Seats.limit(ctx.plans().get(ctx.defaultPlanId()), freePreliminary);
         var overLimitSince = computeOverLimitSince(previous.overLimitSince(), limit, licensedCount);
 
         var newState = new SubscriptionState(ctx.defaultPlanId(), null, "canceled", null, null, null, 1, false, overLimitSince);
@@ -193,7 +192,7 @@ public class SubscriptionEventHandler implements StripeEventHandler {
 
         var trialEnd = subscription.getTrialEnd() != null ? Instant.ofEpochSecond(subscription.getTrialEnd()) : null;
         var vars = new HashMap<String, String>();
-        vars.put("plan", ctx.conf().byPriceId(firstPriceId(subscription)).map(PriceAttribution::planId).orElse(""));
+        vars.put("plan", planOfPrice(ctx.plans(), firstPriceId(subscription)).orElse(""));
         vars.put("trial-end-date", trialEnd != null ? trialEnd.toString() : "");
         StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.TRIAL_WILL_END, owner, ctx.provider(), vars);
     }
@@ -243,18 +242,18 @@ public class SubscriptionEventHandler implements StripeEventHandler {
         return items.isEmpty() || items.get(0).getPrice() == null ? null : items.get(0).getPrice().getId();
     }
 
-    private SubscriptionState buildState(Subscription subscription, SubscriptionState previous, int licensedCount, StripeConfigData conf) {
+    private SubscriptionState buildState(Subscription subscription, SubscriptionState previous, int licensedCount, Map<String, PlanConfig> plans) {
         List<SubscriptionItem> items = subscription.getItems() != null
                 ? subscription.getItems().getData()
                 : List.of();
         var item = items.isEmpty() ? null : items.get(0);
 
         var priceId = item != null && item.getPrice() != null ? item.getPrice().getId() : null;
-        Optional<PriceAttribution> attribution = priceId != null ? conf.byPriceId(priceId) : Optional.empty();
+        var attribution = planOfPrice(plans, priceId);
 
         String planId;
         if (attribution.isPresent()) {
-            planId = attribution.get().planId();
+            planId = attribution.get();
         } else {
             planId = previous.plan();
             if (priceId != null) {
@@ -272,11 +271,25 @@ public class SubscriptionEventHandler implements StripeEventHandler {
 
         var limitProbe = new SubscriptionState(planId, priceId, subscription.getStatus(), subscription.getId(),
                 trialEnd, currentPeriodEnd, seats, cancelAtPeriodEnd, previous.overLimitSince());
-        var limit = Seats.limit(conf.plan(planId), limitProbe);
+        var limit = Seats.limit(plans.get(planId), limitProbe);
         var overLimitSince = computeOverLimitSince(previous.overLimitSince(), limit, licensedCount);
 
         return new SubscriptionState(planId, priceId, subscription.getStatus(), subscription.getId(),
                 trialEnd, currentPeriodEnd, seats, cancelAtPeriodEnd, overLimitSince);
+    }
+
+    /**
+     * The plan a price id belongs to, in the effective catalog of the delivery: on a multi-tenant
+     * node the tenant's plans, which the node's own configuration does not hold.
+     */
+    static Optional<String> planOfPrice(Map<String, PlanConfig> plans, String priceId) {
+        if (priceId == null || priceId.isBlank() || plans == null) {
+            return Optional.empty();
+        }
+        return plans.entrySet().stream()
+                .filter(e -> priceId.equals(e.getValue().priceIdMonthly()) || priceId.equals(e.getValue().priceIdAnnual()))
+                .map(Map.Entry::getKey)
+                .findFirst();
     }
 
     private static Instant computeOverLimitSince(Instant previousOverLimitSince, Integer limit, int licensedCount) {

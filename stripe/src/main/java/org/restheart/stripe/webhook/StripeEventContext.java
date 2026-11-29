@@ -24,6 +24,9 @@ import java.time.Instant;
 import org.restheart.exchange.ByteArrayRequest;
 import org.restheart.plugins.stripe.BillingScope;
 import org.restheart.plugins.stripe.ProductsConfig;
+import java.util.Map;
+
+import org.restheart.plugins.stripe.PlanConfig;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.plugins.stripe.SubscriptionOwnerProvider;
 
@@ -45,6 +48,9 @@ import com.mongodb.client.MongoClient;
  * @param products         the effective products configuration, pre-resolved via
  *                         {@code RequestOverrides.products(req, conf)}; {@code null} if products
  *                         mode is not configured for this request
+ * @param plans            the effective plan catalog, pre-resolved via
+ *                         {@code RequestOverrides.plans(req, conf)}: on a multi-tenant node the
+ *                         tenant's, which the static {@code conf} does not hold
  * @param defaultPlanId    the default plan id
  * @param appliedAt        the event's creation timestamp (for staleness guard)
  * @param mclient          the MongoDB client (for order/transaction operations)
@@ -55,6 +61,7 @@ public record StripeEventContext(
         SubscriptionOwnerProvider provider,
         BillingScope scope,
         ProductsConfig products,
+        Map<String, PlanConfig> plans,
         String defaultPlanId,
         Instant appliedAt,
         MongoClient mclient) {
