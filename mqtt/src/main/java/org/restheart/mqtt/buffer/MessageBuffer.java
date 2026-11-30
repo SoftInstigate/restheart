@@ -135,6 +135,14 @@ public class MessageBuffer {
     private final Semaphore bytes;
 
     private final ArrayBlockingQueue<Pending> queue;
+
+    /**
+     * Serializes the ring eviction in {@link #offerRing(Pending)} and {@link #clear()}. A private
+     * monitor, not the queue: the queue is a java.util.concurrent class that guards itself with its
+     * own internal lock, and locking its monitor too says nothing to the reader about what is
+     * protected (java:S2442).
+     */
+    private final Object evictionLock = new Object();
     private final Strategy strategy;
     private final int capacity;
     private final AtomicLong acceptedCount = new AtomicLong();
@@ -227,7 +235,7 @@ public class MessageBuffer {
 
     private boolean offerRing(Pending message) {
         var weight = weigh(message);
-        synchronized (queue) {
+        synchronized (evictionLock) {
             // room for both limits, made by dropping the oldest messages
             while (!bytes.tryAcquire(weight) || queue.remainingCapacity() == 0) {
                 Pending dropped = queue.poll();
@@ -400,7 +408,7 @@ public class MessageBuffer {
      * lifetime totals.
      */
     public void clear() {
-        synchronized (queue) {
+        synchronized (evictionLock) {
             List<Pending> discarded = new ArrayList<>();
             queue.drainTo(discarded);
             discarded.forEach(pending -> bytes.release(weigh(pending)));
