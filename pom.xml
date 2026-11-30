@@ -89,7 +89,7 @@
         <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <docker-maven-plugin.version>0.49.0</docker-maven-plugin.version>
-        <native-maven-plugin.version>1.1.18</native-maven-plugin.version>
+        <native-maven-plugin.version>1.1.20</native-maven-plugin.version>
         <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
         <versions-maven-plugin.version>2.23.0</versions-maven-plugin.version>
         <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
@@ -415,7 +415,7 @@
             <dependency>
                 <groupId>ch.qos.logback</groupId>
                 <artifactId>logback-classic</artifactId>
-                <version>1.6.6</version>
+                <version>1.6.8</version>
             </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>
@@ -475,7 +475,7 @@
             <dependency>
                 <groupId>io.github.classgraph</groupId>
                 <artifactId>classgraph</artifactId>
-                <version>4.8.199</version>
+                <version>4.8.200</version>
             </dependency>
             <dependency>
                 <groupId>org.graalvm.polyglot</groupId>
