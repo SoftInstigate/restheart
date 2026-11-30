@@ -236,8 +236,11 @@ public class MessageBuffer {
     private boolean offerRing(Pending message) {
         var weight = weigh(message);
         synchronized (evictionLock) {
-            // room for both limits, made by dropping the oldest messages
-            while (!bytes.tryAcquire(weight) || queue.remainingCapacity() == 0) {
+            // Room for both limits, made by dropping the oldest messages. The count is checked
+            // first, so that the bytes are acquired only when there is a slot for the message:
+            // acquiring them and then finding the queue full would acquire them a second time on
+            // the next iteration, and the first permits would never be returned.
+            while (queue.remainingCapacity() == 0 || !bytes.tryAcquire(weight)) {
                 Pending dropped = queue.poll();
                 if (dropped == null) {
                     // nothing left to evict: the queue is empty and this message still does not

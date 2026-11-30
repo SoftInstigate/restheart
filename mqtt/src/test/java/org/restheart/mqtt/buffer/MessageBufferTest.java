@@ -139,6 +139,27 @@ class MessageBufferTest {
                 "the dropped message must not still be in the buffer");
     }
 
+    @Test
+    @DisplayName("RING: overflowing by count does not leak byte permits")
+    void testRingOverflowByCountReturnsItsBytes() {
+        MessageBuffer buffer = new MessageBuffer(2, Strategy.RING, 0, 1_000_000);
+
+        for (int i = 0; i < 50; i++) {
+            buffer.offer(new Pending(msg("t", "payload-" + i), () -> {
+            }));
+        }
+        long heldByTwo = buffer.bytes();
+
+        assertEquals(2, buffer.size());
+        assertEquals(48, buffer.droppedCount());
+        // two messages of the same size hold twice what one holds, however many were evicted
+        buffer.drain(1);
+        assertEquals(heldByTwo / 2, buffer.bytes(), "bytes of evicted messages must have been returned");
+
+        buffer.drain(1);
+        assertEquals(0, buffer.bytes(), "an empty buffer must hold no bytes");
+    }
+
     // --- DROP_INCOMING strategy ---
 
     @Test
