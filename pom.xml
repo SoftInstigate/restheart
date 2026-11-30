@@ -55,8 +55,8 @@
         <mongodb.image>mongodb/mongodb-atlas-local</mongodb.image>
         <mongodb.version>preview</mongodb.version>
         <jdk.version>25</jdk.version>
-        <graalvm.version>25.4.4.1.1</graalvm.version>
-        <truffle.version>25.4.4.1.1</truffle.version> <!-- Truffle and Graal languages are compatible
+        <graalvm.version>25.6.5.1</graalvm.version>
+        <truffle.version>25.6.5.1</truffle.version> <!-- Truffle and Graal languages are compatible
         with the latest version of the GraalVM JDK as well as the latest LTS release.-->
         <!--
             mvn compile -DskipUpdateLicense=false add missing license headers
