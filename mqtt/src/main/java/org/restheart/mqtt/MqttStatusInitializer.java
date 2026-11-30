@@ -298,7 +298,7 @@ public class MqttStatusInitializer implements Initializer {
     }
 
     private static boolean containsActive(Set<? extends PluginRecord<?>> plugins, String name) {
-        return plugins.stream().anyMatch(pr -> name.equals(pr.getName()) && pr.isEnabled());
+        return plugins.stream().anyMatch(pr -> pr != null && name.equals(pr.getName()) && pr.isEnabled());
     }
 
     @SuppressWarnings("unchecked")
