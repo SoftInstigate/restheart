@@ -120,6 +120,7 @@ public class AcceptInviteService implements JsonService, Initializer {
         try {
             membershipProvider.addMember(email, teamId, role, AppRoles.of(invite));
             membershipProvider.setActiveMembership(email, teamId);
+            accountsService.memberAdded(req, email, teamId);
         } catch (BadRequestException e) {
             sendError(res, e.getStatusCode(), e.getMessage());
             return;

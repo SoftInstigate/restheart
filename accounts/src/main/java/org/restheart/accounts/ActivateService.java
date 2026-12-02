@@ -186,6 +186,7 @@ public class ActivateService implements JsonService {
         var teamId = invite.get("teamId");
         var orgRole = invite.getString("role").getValue();
         accountsService.getMembershipProvider(req).addMember(normalizedEmail, teamId, orgRole, AppRoles.of(invite));
+        accountsService.memberAdded(req, normalizedEmail, teamId);
 
         // 10. Delete the invitation from auth_invitations (one-shot token)
         db(req).deleteInvitation(invite.getObjectId("_id"));

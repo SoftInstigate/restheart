@@ -87,7 +87,7 @@ public record PlanConfig(
     /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
-     * {@code trial-without-card}, {@code adjustable-quantity}, {@code seats.mode} / {@code seats.max},
+     * {@code trial-without-card}, {@code adjustable-quantity}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
      * {@code limits}.
      *
      * <p>This is the <em>one</em> parser for a plan entry — {@code StripeConfig} (this module's
@@ -129,7 +129,8 @@ public record PlanConfig(
             mode = SeatsMode.UNLIMITED;
         }
         var max = configVal(seatsMap, "max", (Integer) null);
-        return new SeatsConfig(mode, max);
+        var autoLicense = Boolean.TRUE.equals(seatsMap.get("auto-license"));
+        return new SeatsConfig(mode, max, autoLicense);
     }
 
     @SuppressWarnings("unchecked")

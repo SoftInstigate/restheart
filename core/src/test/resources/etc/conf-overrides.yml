@@ -818,6 +818,10 @@
 /stripeConfig/subscriptions/plans/team/price-id-monthly: price_test_team_monthly
 /stripeConfig/subscriptions/plans/team/seats/mode: per_seat
 /stripeConfig/subscriptions/plans/team/seats/max: 5
+# a per-seat plan whose members get the free seats by themselves (#850)
+/stripeConfig/subscriptions/plans/crew/price-id-monthly: price_test_crew_monthly
+/stripeConfig/subscriptions/plans/crew/seats/mode: per_seat
+/stripeConfig/subscriptions/plans/crew/seats/auto-license: true
 
 # products mode. The catalog/orders/transactions collections live in restheart-test
 # (sourced from mongoRealmAuthenticator/users-db, same as everything else here).

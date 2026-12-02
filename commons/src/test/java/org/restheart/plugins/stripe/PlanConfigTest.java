@@ -36,6 +36,14 @@ class PlanConfigTest {
     }
 
     @Test
+    void fromMap_autoLicense_isOffUnlessTrue() {
+        assertEquals(true, PlanConfig.fromMap(Map.of("seats", Map.of("mode", "per_seat", "auto-license", true))).seats().autoLicense());
+        assertEquals(false, PlanConfig.fromMap(Map.of("seats", Map.of("mode", "per_seat"))).seats().autoLicense());
+        assertEquals(false, PlanConfig.fromMap(Map.of("seats", Map.of("mode", "per_seat", "auto-license", "yes"))).seats().autoLicense());
+        assertEquals(false, PlanConfig.fromMap(Map.of("price-id-monthly", "price_x")).seats().autoLicense());
+    }
+
+    @Test
     void fromMap_missingSeats_defaultsToUnlimitedWithNoMax() {
         var plan = PlanConfig.fromMap(Map.of("price-id-monthly", "price_x"));
 

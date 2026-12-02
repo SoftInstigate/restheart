@@ -22,10 +22,18 @@ package org.restheart.plugins.stripe;
 /**
  * Seat configuration for a single plan.
  *
- * @param mode how the seat limit is determined
- * @param max  the seat cap for {@link SeatsMode#CAPPED}, or an optional upper bound
- *             for {@link SeatsMode#PER_SEAT}; {@code null} for {@link SeatsMode#UNLIMITED}
- *             or when {@code PER_SEAT} has no upper bound
+ * @param mode        how the seat limit is determined
+ * @param max         the seat cap for {@link SeatsMode#CAPPED}, or an optional upper bound
+ *                    for {@link SeatsMode#PER_SEAT}; {@code null} for {@link SeatsMode#UNLIMITED}
+ *                    or when {@code PER_SEAT} has no upper bound
+ * @param autoLicense {@code seats.auto-license}: whoever joins a team on this plan gets a seat
+ *                    licence when a seat is free, and the members without one get the seats that
+ *                    become free when the subscription changes. Default {@code false}: licences
+ *                    are granted only through {@code POST /stripe/licenses}
  */
-public record SeatsConfig(SeatsMode mode, Integer max) {
+public record SeatsConfig(SeatsMode mode, Integer max, boolean autoLicense) {
+    /** Without {@code auto-license}, as before 9.21.0. */
+    public SeatsConfig(SeatsMode mode, Integer max) {
+        this(mode, max, false);
+    }
 }

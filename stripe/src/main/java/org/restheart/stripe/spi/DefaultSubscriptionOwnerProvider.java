@@ -187,6 +187,11 @@ public class DefaultSubscriptionOwnerProvider implements SubscriptionOwnerProvid
     }
 
     @Override
+    public List<String> unlicensedUserIds(SubscriptionOwner owner) {
+        return repo.unlicensedUserIds(owner.scope(), owner.id());
+    }
+
+    @Override
     public boolean isLicensed(SubscriptionOwner owner, String userId) {
         return repo.isLicensed(owner.scope(), owner.id(), userId);
     }

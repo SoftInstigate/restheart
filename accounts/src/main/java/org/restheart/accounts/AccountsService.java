@@ -68,6 +68,9 @@ public class AccountsService implements Provider<AccountsService>, MembershipPro
 
     private volatile MembershipProvider membershipProvider;
 
+    private final java.util.List<org.restheart.plugins.accounts.MembershipListener> membershipListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
     @OnInit
     public void onInit() {
         // Install the default provider; custom providers can replace it later via
@@ -89,6 +92,33 @@ public class AccountsService implements Provider<AccountsService>, MembershipPro
         if (provider == null) throw new IllegalArgumentException("provider must not be null");
         this.membershipProvider = provider;
         LOGGER.info("Custom MembershipProvider registered: {}", provider.getClass().getName());
+    }
+
+    @Override
+    public void registerMembershipListener(org.restheart.plugins.accounts.MembershipListener listener) {
+        if (listener == null) throw new IllegalArgumentException("listener must not be null");
+        membershipListeners.add(listener);
+        LOGGER.info("MembershipListener registered: {}", listener.getClass().getName());
+    }
+
+    /**
+     * Tells the registered listeners that a user joined a team. Called by the services that add a
+     * member, after the membership is written. A listener that throws is logged: the membership
+     * stays and the request goes on.
+     *
+     * @param req    the request that added the member
+     * @param userId the id of the user who joined
+     * @param teamId the {@code _id} of the team
+     */
+    public void memberAdded(org.restheart.exchange.ServiceRequest<?> req, String userId, org.bson.BsonValue teamId) {
+        for (var listener : membershipListeners) {
+            try {
+                listener.memberAdded(req, userId, teamId);
+            } catch (RuntimeException e) {
+                LOGGER.warn("MembershipListener {} failed for user {} in team {}: {}",
+                        listener.getClass().getName(), userId, teamId, e.getMessage(), e);
+            }
+        }
     }
 
     /**

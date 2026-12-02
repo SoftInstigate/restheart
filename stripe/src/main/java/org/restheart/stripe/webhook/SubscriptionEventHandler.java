@@ -34,6 +34,7 @@ import org.restheart.plugins.stripe.NotificationConfig;
 import org.restheart.plugins.stripe.PlanConfig;
 import org.restheart.plugins.stripe.SubscriptionOwner;
 import org.restheart.plugins.stripe.SubscriptionState;
+import org.restheart.stripe.util.AutoLicense;
 import org.restheart.stripe.util.Seats;
 import org.restheart.stripe.util.StripeCatalogCache;
 import org.restheart.stripe.util.StripeNotifications;
@@ -123,6 +124,14 @@ public class SubscriptionEventHandler implements StripeEventHandler {
         if (applied && enteredOverLimit(previous, newState)) {
             LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), newState.plan());
             notifyOverLimit(ctx, owner, newState, licensedCount);
+        }
+        if (applied) {
+            // seats.auto-license: a trial started or seats added in the portal free seats for the
+            // members without a licence
+            var granted = AutoLicense.grantFreeSeats(ctx.provider(), owner, ctx.plans(), ctx.defaultPlanId());
+            if (granted > 0) {
+                LOGGER.info("[stripe] auto-license: {} licence(s) granted in entity {} (plan={})", granted, owner.id(), newState.plan());
+            }
         }
     }
 

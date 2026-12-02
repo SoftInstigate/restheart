@@ -245,6 +245,7 @@ public class OAuthCallback implements StringService {
                         var teamId = invite.get("teamId");
                         var role = invite.getString("role").getValue();
                         accountsService.getMembershipProvider(req).addMember(email, teamId, role, AppRoles.of(invite));
+                        accountsService.memberAdded(req, email, teamId);
                     });
                 }
 
@@ -290,6 +291,7 @@ public class OAuthCallback implements StringService {
                 var role = invite.getString("role").getValue();
 
                 accountsService.getMembershipProvider(req).addMember(email, teamId, role, AppRoles.of(invite));
+                accountsService.memberAdded(req, email, teamId);
                 db.deleteInvitation(invite.getObjectId("_id"));
 
                 LOGGER.info("Existing user <{}> accepted invitation to team={} via {} OAuth", email, teamId, provider);

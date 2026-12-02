@@ -415,6 +415,32 @@ public class TeamRepository {
     }
 
     /**
+     * @return the ids of the members without a seat licence, in the order of the {@code members}
+     *         array (the order they joined); empty if the team is not found
+     */
+    public java.util.List<String> unlicensedUserIds(BillingScope scope, BsonValue teamId) {
+        var teamDoc = collection(scope).find(Filters.eq("_id", teamId)).first();
+        if (teamDoc == null || !teamDoc.containsKey(MEMBERS) || !teamDoc.get(MEMBERS).isArray()) {
+            return java.util.List.of();
+        }
+
+        var ids = new ArrayList<String>();
+        for (var m : teamDoc.getArray(MEMBERS)) {
+            if (!m.isDocument()) {
+                continue;
+            }
+            var entry = m.asDocument();
+            var licensed = entry.containsKey("licensed") && entry.get("licensed").isBoolean()
+                    && entry.getBoolean("licensed").getValue();
+            var userId = str(entry, "userId", null);
+            if (!licensed && userId != null) {
+                ids.add(userId);
+            }
+        }
+        return ids;
+    }
+
+    /**
      * @return {@code true} if the given member currently holds a seat licence
      */
     public boolean isLicensed(BillingScope scope, BsonValue teamId, String userId) {

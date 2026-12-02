@@ -200,6 +200,18 @@ public interface SubscriptionOwnerProvider {
     List<String> licensedUserIds(SubscriptionOwner owner);
 
     /**
+     * The members without a seat licence, in the order they joined: the ones
+     * {@code seats.auto-license} licenses when seats are free. A provider that does not override
+     * this gets no automatic licences.
+     *
+     * @param owner the entity
+     * @return the ids of the members without a licence
+     */
+    default List<String> unlicensedUserIds(SubscriptionOwner owner) {
+        return List.of();
+    }
+
+    /**
      * @param owner  the entity
      * @param userId a member id
      * @return {@code true} if that member currently holds a seat licence

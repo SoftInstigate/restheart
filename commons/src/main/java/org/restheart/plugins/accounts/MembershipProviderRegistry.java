@@ -26,6 +26,19 @@ package org.restheart.plugins.accounts;
  */
 public interface MembershipProviderRegistry {
     /**
+     * Adds a listener told whenever a user joins a team: an invitation accepted, an account
+     * activated from an invitation, an OAuth sign-in that accepts one. restheart-stripe uses it to
+     * grant a seat licence on plans with {@code seats.auto-license}. Must be called from an
+     * {@code Initializer.init()} method.
+     *
+     * @param listener the listener; must not be {@code null}
+     * @throws UnsupportedOperationException if this registry does not announce new members
+     */
+    default void registerMembershipListener(MembershipListener listener) {
+        throw new UnsupportedOperationException("registerMembershipListener not implemented by this registry");
+    }
+
+    /**
      * Replaces the active {@link MembershipProvider} with a custom implementation.
      * Must be called from an {@code Initializer.init()} method.
      *
