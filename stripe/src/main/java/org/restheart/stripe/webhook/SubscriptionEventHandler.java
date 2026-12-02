@@ -118,7 +118,7 @@ public class SubscriptionEventHandler implements StripeEventHandler {
 
         var previous = ctx.provider().readSubscription(owner, ctx.defaultPlanId());
         var licensedCount = ctx.provider().licensedCount(owner);
-        var newState = buildState(subscription, previous, licensedCount, ctx.plans());
+        var newState = fitted(buildState(subscription, previous, licensedCount, ctx.plans()), ctx);
 
         var applied = ctx.provider().writeSubscription(owner, newState, ctx.appliedAt());
         if (applied && enteredOverLimit(previous, newState)) {
@@ -126,12 +126,33 @@ public class SubscriptionEventHandler implements StripeEventHandler {
             notifyOverLimit(ctx, owner, newState, licensedCount);
         }
         if (applied) {
-            // seats.auto-license: a trial started or seats added in the portal free seats for the
-            // members without a licence
-            var granted = AutoLicense.grantFreeSeats(ctx.provider(), owner, ctx.plans(), ctx.defaultPlanId());
-            if (granted > 0) {
-                LOGGER.info("[stripe] auto-license: {} licence(s) granted in entity {} (plan={})", granted, owner.id(), newState.plan());
-            }
+            autoLicense(ctx, owner, newState);
+        }
+    }
+
+    /**
+     * On a plan with seats.auto-license the licences are brought within the seats right after the
+     * state is written (see {@link #autoLicense}), so the team is never over the limit: no
+     * over-limit date, and no over-limit notification.
+     */
+    private static SubscriptionState fitted(SubscriptionState state, StripeEventContext ctx) {
+        if (state.overLimitSince() == null || !AutoLicense.enabled(ctx.plans().get(state.plan()))) {
+            return state;
+        }
+        return new SubscriptionState(state.plan(), state.priceId(), state.status(), state.stripeSubscriptionId(),
+                state.trialEnd(), state.currentPeriodEnd(), state.seats(), state.cancelAtPeriodEnd(), null);
+    }
+
+    /**
+     * seats.auto-license after a subscription change: a trial started or seats added give the free
+     * seats to the members without a licence; seats removed, or a return to a smaller plan, revoke
+     * the licences of the last ones to join.
+     */
+    private void autoLicense(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState state) {
+        var result = AutoLicense.fit(ctx.provider(), owner, ctx.plans(), ctx.defaultPlanId());
+        if (result.changed()) {
+            LOGGER.info("[stripe] auto-license: {} licence(s) granted, {} revoked in entity {} (plan={})",
+                    result.granted(), result.revoked(), owner.id(), state.plan());
         }
     }
 
@@ -167,13 +188,15 @@ public class SubscriptionEventHandler implements StripeEventHandler {
         var limit = Seats.limit(ctx.plans().get(ctx.defaultPlanId()), freePreliminary);
         var overLimitSince = computeOverLimitSince(previous.overLimitSince(), limit, licensedCount);
 
-        var newState = new SubscriptionState(ctx.defaultPlanId(), null, "canceled", null, null, null, 1, false, overLimitSince);
+        var newState = fitted(new SubscriptionState(ctx.defaultPlanId(), null, "canceled", null, null, null, 1, false, overLimitSince), ctx);
         var applied = ctx.provider().writeSubscription(owner, newState, ctx.appliedAt());
         if (applied) {
             if (enteredOverLimit(previous, newState)) {
                 LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), newState.plan());
                 notifyOverLimit(ctx, owner, newState, licensedCount);
             }
+            // back on the default plan: its seats.auto-license, if any, keeps the licences within its seats
+            autoLicense(ctx, owner, newState);
             var vars = Map.of("plan", previous.plan() != null ? previous.plan() : "");
             StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.SUBSCRIPTION_CANCELED, owner, ctx.provider(), vars);
         }

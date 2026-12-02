@@ -428,7 +428,9 @@ public class OAuthCallback implements StringService {
         db(req).insertUser(userDoc);
 
         // Delegate team creation and membership linking to the MembershipProvider
-        accountsService.getMembershipProvider(req).createInitialTeam(email, name + "'s Team");
+        var teamRef = accountsService.getMembershipProvider(req).createInitialTeam(email, name + "'s Team");
+        // the new user is the team's first member
+        accountsService.memberAdded(req, email, teamRef.id());
 
         LOGGER.info("New user created via {} OAuth: <{}>", provider, email);
 

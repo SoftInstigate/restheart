@@ -121,6 +121,37 @@ Scenario: the trial gives the owner a seat, invited members take the free ones, 
     And match response.subscription.seats == 3
     And match licensedOf(response)[secondEmail] == true
 
+    # 5. seats removed at the renewal: the last one to join loses the seat, the team is not over the limit
+    * def reduced = karate.toString(subscriptionEvent('customer.subscription.updated', 'evt_crew_reduced_' + run, customerId, 2, 1700000200))
+    Given path '/stripe/webhook'
+    And header Stripe-Signature = sign(webhookSecret, reduced)
+    And request reduced
+    When method POST
+    Then status 200
+
+    Given path '/teams/' + teamId
+    And header Authorization = adminAuth
+    When method GET
+    Then status 200
+    And match response.subscription.seats == 2
+    And match response.subscription.over_limit_since == '#notpresent'
+    And match licensedOf(response)[ownerEmail] == true
+    And match licensedOf(response)[firstEmail] == true
+    And match licensedOf(response)[secondEmail] == false
+
+    # 6. a member removed frees the seat for the one without
+    Given path '/auth/remove-member'
+    And header Authorization = 'Bearer ' + owner.jwt
+    And request { "email": "#(firstEmail)" }
+    When method DELETE
+    Then status 200
+
+    Given path '/teams/' + teamId
+    And header Authorization = adminAuth
+    When method GET
+    Then status 200
+    And match licensedOf(response)[secondEmail] == true
+
     # cleanup
     Given path '/teams/' + teamId
     And header Authorization = adminAuth

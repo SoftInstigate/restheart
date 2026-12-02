@@ -43,7 +43,7 @@ class AutoLicenseTest {
         when(provider.grantLicense(TEAM, "b", 2)).thenReturn(LicenseGrantResult.GRANTED);
         when(provider.grantLicense(TEAM, "c", 2)).thenReturn(LicenseGrantResult.NO_SEAT_AVAILABLE);
 
-        assertEquals(2, AutoLicense.grantFreeSeats(provider, TEAM, PLANS, "free"));
+        assertEquals(new AutoLicense.Result(2, 0), AutoLicense.fit(provider, TEAM, PLANS, "free"));
         // no seat for c: d is not tried
         verify(provider, never()).grantLicense(TEAM, "d", 2);
     }
@@ -56,23 +56,36 @@ class AutoLicenseTest {
         when(provider.grantLicense(TEAM, "b", 3)).thenReturn(LicenseGrantResult.MEMBER_NOT_FOUND);
         when(provider.grantLicense(TEAM, "c", 3)).thenReturn(LicenseGrantResult.GRANTED);
 
-        assertEquals(1, AutoLicense.grantFreeSeats(provider, TEAM, PLANS, "free"));
+        assertEquals(new AutoLicense.Result(1, 0), AutoLicense.fit(provider, TEAM, PLANS, "free"));
+    }
+
+    @Test
+    void revokesTheLastToJoinWhenTheSeatsGoDown() {
+        var provider = providerOn("crew", 2);
+        when(provider.licensedUserIds(TEAM)).thenReturn(List.of("owner", "a", "b", "c"));
+
+        assertEquals(new AutoLicense.Result(0, 2), AutoLicense.fit(provider, TEAM, PLANS, "free"));
+        verify(provider).revokeLicense(TEAM, "c");
+        verify(provider).revokeLicense(TEAM, "b");
+        verify(provider, never()).revokeLicense(TEAM, "a");
+        verify(provider, never()).revokeLicense(TEAM, "owner");
     }
 
     @Test
     void doesNothingOnAPlanWithoutTheOption() {
         var provider = providerOn("team", 5);
 
-        assertEquals(0, AutoLicense.grantFreeSeats(provider, TEAM, PLANS, "free"));
+        assertEquals(new AutoLicense.Result(0, 0), AutoLicense.fit(provider, TEAM, PLANS, "free"));
         verify(provider, never()).unlicensedUserIds(any());
         verify(provider, never()).grantLicense(any(), anyString(), any());
+        verify(provider, never()).revokeLicense(any(), anyString());
     }
 
     @Test
     void doesNothingOnAnUnknownPlan() {
         var provider = providerOn("gone", 5);
 
-        assertEquals(0, AutoLicense.grantFreeSeats(provider, TEAM, PLANS, "free"));
+        assertEquals(new AutoLicense.Result(0, 0), AutoLicense.fit(provider, TEAM, PLANS, "free"));
         verify(provider, never()).unlicensedUserIds(any());
     }
 }

@@ -323,6 +323,8 @@ public class RegisterService implements JsonService {
         // note: this adds 'teams' and 'team' to the user document, after it has
         // been validated against the collection's JSON Schema
         var teamRef = membership(req).createInitialTeam(email, teamName);
+        // the new user is the team's first member
+        accountsService.memberAdded(req, email, teamRef.id());
         var teamId = teamRef.id().isString()
                 ? teamRef.id().asString().getValue()
                 : teamRef.id().asObjectId().getValue().toHexString();

@@ -26,8 +26,9 @@ package org.restheart.plugins.accounts;
  */
 public interface MembershipProviderRegistry {
     /**
-     * Adds a listener told whenever a user joins a team: an invitation accepted, an account
-     * activated from an invitation, an OAuth sign-in that accepts one. restheart-stripe uses it to
+     * Adds a listener told whenever a user joins a team: a team created by them, an invitation
+     * accepted, an account activated from an invitation, an OAuth sign-in that creates an account
+     * or accepts an invitation. restheart-stripe uses it to
      * grant a seat licence on plans with {@code seats.auto-license}. Must be called from an
      * {@code Initializer.init()} method.
      *

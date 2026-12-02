@@ -122,6 +122,25 @@ public class AccountsService implements Provider<AccountsService>, MembershipPro
     }
 
     /**
+     * Tells the registered listeners that a member was removed from a team, after the membership
+     * is deleted. A listener that throws is logged and the request goes on.
+     *
+     * @param req    the request that removed the member
+     * @param userId the id of the user removed
+     * @param teamId the {@code _id} of the team
+     */
+    public void memberRemoved(org.restheart.exchange.ServiceRequest<?> req, String userId, org.bson.BsonValue teamId) {
+        for (var listener : membershipListeners) {
+            try {
+                listener.memberRemoved(req, userId, teamId);
+            } catch (RuntimeException e) {
+                LOGGER.warn("MembershipListener {} failed on the removal of user {} from team {}: {}",
+                        listener.getClass().getName(), userId, teamId, e.getMessage(), e);
+            }
+        }
+    }
+
+    /**
      * Returns the currently active {@link MembershipProvider}.
      * This is the custom provider if one has been registered, or the
      * {@link DefaultMembershipProvider} otherwise.

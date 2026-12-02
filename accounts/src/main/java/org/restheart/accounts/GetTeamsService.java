@@ -188,6 +188,8 @@ public class GetTeamsService implements JsonService {
         }
 
         var teamRef = accountsService.getMembershipProvider(req).createTeam(email, teamName);
+        // the creator is the team's first member
+        accountsService.memberAdded(req, email, teamRef.id());
 
         LOGGER.info("Team '{}' ({}) created by <{}>", teamName, teamRef.id(), email);
 

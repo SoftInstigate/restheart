@@ -30,7 +30,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * {@code seats.auto-license} on joining: when restheart-accounts adds a user to a team whose plan
- * has the option, the team's free seats go to its members without a licence, the new one included.
+ * has the option (the creator of a new team included), the team's free seats go to its members
+ * without a licence, the new one included.
  *
  * <p>Registered by {@link StripeInitializer} with the {@code accountsService} provider. It reads the
  * plans and the database of the request that added the member, so per-tenant settings apply.
@@ -48,6 +49,16 @@ class AutoLicenseListener implements MembershipListener {
 
     @Override
     public void memberAdded(ServiceRequest<?> req, String userId, BsonValue teamId) {
+        fit(req, teamId, userId + " joined");
+    }
+
+    /** A member removed frees their seat for a member without one. */
+    @Override
+    public void memberRemoved(ServiceRequest<?> req, String userId, BsonValue teamId) {
+        fit(req, teamId, userId + " left");
+    }
+
+    private void fit(ServiceRequest<?> req, BsonValue teamId, String why) {
         if (RequestOverrides.subscriptionsDisabled(req)) {
             return;
         }
@@ -65,10 +76,11 @@ class AutoLicenseListener implements MembershipListener {
             return;
         }
 
-        var granted = AutoLicense.grantFreeSeats(provider, owner.get(),
+        var result = AutoLicense.fit(provider, owner.get(),
                 RequestOverrides.plans(req, conf), RequestOverrides.defaultPlan(req, conf));
-        if (granted > 0) {
-            LOGGER.info("[stripe] auto-license: {} licence(s) granted in team {} after {} joined", granted, teamIdHex, userId);
+        if (result.changed()) {
+            LOGGER.info("[stripe] auto-license: {} licence(s) granted, {} revoked in team {} after {}",
+                    result.granted(), result.revoked(), teamIdHex, why);
         }
     }
 }

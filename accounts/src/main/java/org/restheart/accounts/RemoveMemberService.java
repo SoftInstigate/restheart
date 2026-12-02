@@ -123,6 +123,7 @@ public class RemoveMemberService implements JsonService {
         // 6. Remove
         try {
             membershipProvider.removeMember(targetEmail, callerTeam);
+            accountsService.memberRemoved(req, targetEmail, callerTeam);
         } catch (BadRequestException e) {
             Errors.error(res, e);
             return;
