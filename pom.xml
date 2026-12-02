@@ -339,7 +339,7 @@
             <dependency>
                 <groupId>org.json</groupId>
                 <artifactId>json</artifactId>
-                <version>20251224</version>
+                <version>20260814</version>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
