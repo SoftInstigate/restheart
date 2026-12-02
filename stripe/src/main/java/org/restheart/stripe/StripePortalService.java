@@ -28,6 +28,7 @@ import org.restheart.plugins.Inject;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.SeatChange;
 import org.restheart.stripe.util.StripeLocales;
 import org.restheart.utils.BsonUtils;
 import org.restheart.utils.HttpStatus;
@@ -35,6 +36,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.stripe.exception.StripeException;
+import com.stripe.model.Subscription;
 import com.stripe.model.billingportal.Session;
 import com.stripe.net.RequestOptions;
 import com.stripe.param.billingportal.SessionCreateParams;
@@ -52,6 +54,12 @@ import com.stripe.param.billingportal.SessionCreateParams;
  * <p>Gated on {@code canManageBilling}: the Portal gives full control over the subscription
  * (cancel it, change plan, see every invoice and the billing address on them) — not
  * something every member of an entity should be able to do.
+ *
+ * <p>Optional body field {@code seats} (#851): on a {@code per_seat} plan, the session opens on
+ * Stripe's confirmation of that quantity ({@code subscription_update_confirm}), and goes back to
+ * the return url once confirmed. The checks of {@link SeatChange} run first: {@code 409} without
+ * an active per-seat subscription, {@code 400} outside the bounds or for the current quantity.
+ * Stripe applies the portal configuration's proration and end-of-period rules.
  *
  * <p>{@code 404} when {@code rh-stripe-subscriptions-disabled} is attached — see
  * {@link RequestOverrides}.
@@ -99,14 +107,23 @@ public class StripePortalService implements BsonService {
             res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
-        // The body is optional, and so is its only field: the language of the page the caller
-        // is on, for the portal.
+        // The body is optional, and so are its fields: the language of the page the caller is
+        // on, for the portal, and the seats to confirm (#851).
         String requestLocale;
+        Long seats = null;
         try {
             requestLocale = req.getContent() instanceof BsonDocument body ? EmailLocale.ofRequest(body) : null;
         } catch (IllegalArgumentException e) {
             res.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
             return;
+        }
+        if (req.getContent() instanceof BsonDocument body && body.containsKey("seats")) {
+            var s = body.get("seats");
+            if (s == null || !(s.isInt32() || s.isInt64())) {
+                res.setInError(HttpStatus.SC_BAD_REQUEST, "'seats' must be an integer");
+                return;
+            }
+            seats = s.isInt32() ? s.asInt32().getValue() : s.asInt64().getValue();
         }
 
         var provider = stripeService.getSubscriptionOwnerProvider();
@@ -127,6 +144,18 @@ public class StripePortalService implements BsonService {
         if (owner.stripeCustomerId() == null || owner.stripeCustomerId().isBlank()) {
             res.setStatusCode(HttpStatus.SC_PAYMENT_REQUIRED);
             return;
+        }
+
+        // the seats are checked before anything is asked of Stripe (#851)
+        String subscriptionId = null;
+        if (seats != null) {
+            var state = provider.readSubscription(owner, RequestOverrides.defaultPlan(req, conf));
+            var refusal = SeatChange.check(state, RequestOverrides.plans(req, conf), provider.licensedCount(owner), seats);
+            if (refusal != null) {
+                res.setInError(refusal.status(), refusal.message());
+                return;
+            }
+            subscriptionId = state.stripeSubscriptionId();
         }
 
         var apiKey = RequestOverrides.secretKey(req, conf);
@@ -160,9 +189,42 @@ public class StripePortalService implements BsonService {
         StripeLocales.portal(requestLocale != null ? requestLocale : provider.locale(owner).orElse(null))
                 .ifPresent(paramsBuilder::setLocale);
 
-        var params = paramsBuilder.build();
-
         var opts = RequestOptions.builder().setApiKey(apiKey).build();
+
+        if (subscriptionId != null) {
+            // Stripe confirms a change of one item, by its id: the subscription is read for it
+            String itemId;
+            try {
+                var items = Subscription.retrieve(subscriptionId, opts).getItems().getData();
+                if (items.size() != 1) {
+                    res.setInError(HttpStatus.SC_CONFLICT, "the subscription has " + items.size() + " items: change its seats in the portal");
+                    return;
+                }
+                itemId = items.get(0).getId();
+            } catch (StripeException e) {
+                LOGGER.error("[stripe] failed to read subscription {}: {}", subscriptionId, e.getMessage());
+                res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+                return;
+            }
+            paramsBuilder.setFlowData(SessionCreateParams.FlowData.builder()
+                    .setType(SessionCreateParams.FlowData.Type.SUBSCRIPTION_UPDATE_CONFIRM)
+                    .setSubscriptionUpdateConfirm(SessionCreateParams.FlowData.SubscriptionUpdateConfirm.builder()
+                            .setSubscription(subscriptionId)
+                            .addItem(SessionCreateParams.FlowData.SubscriptionUpdateConfirm.Item.builder()
+                                    .setId(itemId)
+                                    .setQuantity(seats)
+                                    .build())
+                            .build())
+                    .setAfterCompletion(SessionCreateParams.FlowData.AfterCompletion.builder()
+                            .setType(SessionCreateParams.FlowData.AfterCompletion.Type.REDIRECT)
+                            .setRedirect(SessionCreateParams.FlowData.AfterCompletion.Redirect.builder()
+                                    .setReturnUrl(returnUrl)
+                                    .build())
+                            .build())
+                    .build());
+        }
+
+        var params = paramsBuilder.build();
 
         Session session;
         try {
