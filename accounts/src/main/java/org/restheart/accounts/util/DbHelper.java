@@ -84,11 +84,21 @@ public class DbHelper {
      * @return the user document, or {@link Optional#empty()} if not found
      */
     public Optional<BsonDocument> findUser(String email) {
-        return Optional.ofNullable(
-                users()
-                        .find(eq("_id", new BsonString(email)))
-                        .first()
-        );
+        if (email == null) {
+            return Optional.empty();
+        }
+        var normalized = Emails.normalize(email);
+        // the id is the lowercase email; a user stored with capitals before 9.20.0 is still found
+        // by the email as given
+        var filter = normalized.equals(email)
+                ? eq("_id", new BsonString(email))
+                : Filters.in("_id", new BsonString(normalized), new BsonString(email));
+        var found = new java.util.ArrayList<BsonDocument>();
+        users().find(filter).into(found);
+        return found.stream()
+                .filter(u -> normalized.equals(u.getString("_id", new BsonString("")).getValue()))
+                .findFirst()
+                .or(() -> found.stream().findFirst());
     }
 
     /**
@@ -120,7 +130,14 @@ public class DbHelper {
         }
         var result = new HashMap<String, BsonDocument>();
         var idsFilter = new java.util.ArrayList<BsonString>();
-        emails.forEach(e -> idsFilter.add(new BsonString(e)));
+        // the lowercase id, and the email as given for a user stored with capitals before 9.20.0
+        emails.forEach(e -> {
+            idsFilter.add(new BsonString(e));
+            var normalized = Emails.normalize(e);
+            if (!normalized.equals(e)) {
+                idsFilter.add(new BsonString(normalized));
+            }
+        });
         users().find(Filters.in("_id", idsFilter))
                 .forEach(u -> result.put(u.getString("_id").getValue(), u));
         return result;

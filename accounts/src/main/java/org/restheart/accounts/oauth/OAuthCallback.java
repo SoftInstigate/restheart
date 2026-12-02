@@ -1,5 +1,6 @@
 package org.restheart.accounts.oauth;
 
+import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
@@ -180,13 +181,17 @@ public class OAuthCallback implements StringService {
             // 1. Exchange code + verify state → user profile + invite context
             var callbackResult = oauthService.handleCallback(provider, code, state, req);
             var profile = callbackResult.profile();
-            var email = profile.getString("email").getValue();
+            // the email is the user id: lowercase, whatever case the provider returned (#846)
+            profile.put("email", new BsonString(Emails.normalize(profile.getString("email").getValue())));
+            var providerEmail = profile.getString("email").getValue();
 
-            LOGGER.info("OAuth callback: authenticated {} via {}", email, provider);
+            LOGGER.info("OAuth callback: authenticated {} via {}", providerEmail, provider);
 
             // 2. Find or create user (membership delegated to the provider)
             var focr = findOrCreateUser(req, profile, provider);
             var user = focr.user();
+            // from here on the stored id: a user saved with capitals before 9.20.0 keeps theirs
+            var email = user.getString("_id", new BsonString(providerEmail)).getValue();
 
             // 2b. The language of the login, ?locale or the browser's, for a user who has none (#834)
             recordLocale(req, email, user, callbackResult.locale());
@@ -382,8 +387,8 @@ public class OAuthCallback implements StringService {
 
         var existing = db(req).findUser(email);
         if (existing.isPresent()) {
-            // Optionally update name / avatar from provider on every login
-            maybeUpdateProfile(req, email, profile);
+            // Optionally update name / avatar from provider on every login, on the stored id
+            maybeUpdateProfile(req, existing.get().getString("_id").getValue(), profile);
             return new FindOrCreateResult(existing.get(), false);
         }
 

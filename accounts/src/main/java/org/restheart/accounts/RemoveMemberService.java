@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import org.restheart.plugins.accounts.AccountsConfigData;
 import org.restheart.accounts.util.Errors;
 import org.restheart.accounts.util.RequestOverrides;
@@ -105,7 +106,7 @@ public class RemoveMemberService implements JsonService {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "email is required");
             return;
         }
-        var targetEmail = jo.get("email").getAsString().trim().toLowerCase();
+        var targetEmail = Emails.normalize(jo.get("email").getAsString());
 
         // 4. Owner cannot remove themselves
         if (callerEmail.equalsIgnoreCase(targetEmail) && membershipRole.equals(ownershipRole)) {

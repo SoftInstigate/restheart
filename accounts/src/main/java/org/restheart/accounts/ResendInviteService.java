@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import org.restheart.accounts.config.AccountsEmailPolicy;
 
 import com.google.gson.JsonObject;
@@ -130,7 +131,7 @@ public class ResendInviteService implements JsonService {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "email is required");
             return;
         }
-        var email = jo.get("email").getAsString().trim().toLowerCase();
+        var email = Emails.normalize(jo.get("email").getAsString());
 
         // the language of the email when the invited user has no locale, see EmailLocale
         String requestLocale;

@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mongodb.client.MongoClient;
@@ -89,7 +90,7 @@ public class InvitationInfoService implements JsonService {
             return;
         }
 
-        var email = emailParam.getFirst().trim().toLowerCase();
+        var email = Emails.normalize(emailParam.getFirst());
         var token = tokenParam.getFirst().trim();
 
         var db = new DbHelper(mclient, RequestOverrides.db(req, conf), RequestOverrides.usersCollection(req, conf));

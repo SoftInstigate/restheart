@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import org.restheart.accounts.config.AccountsEmailPolicy;
 
 import com.google.gson.JsonObject;
@@ -217,7 +218,7 @@ public class RegisterService implements JsonService {
         var firstName = extractString(body, "firstName");
         var lastName = extractString(body, "lastName");
         var teamName = extractString(body, "teamName");
-        var email = extractString(body, "email");
+        var email = Emails.normalize(extractString(body, "email"));
         var password = extractString(body, "password");
 
         if (firstName == null) {

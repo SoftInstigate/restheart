@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import org.restheart.accounts.config.AccountsEmailPolicy;
 
 import com.mongodb.client.MongoClient;
@@ -153,7 +154,7 @@ public class InviteService implements JsonService {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "email is required");
             return;
         }
-        var invitedEmail = jo.get("email").getAsString().trim().toLowerCase();
+        var invitedEmail = Emails.normalize(jo.get("email").getAsString());
 
         var defaultRole = conf.memberRoleName();
         var role = defaultRole;

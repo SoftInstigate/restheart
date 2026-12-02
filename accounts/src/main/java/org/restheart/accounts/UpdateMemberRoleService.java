@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import java.util.List;
 
 import org.restheart.plugins.accounts.AccountsConfigData;
@@ -122,7 +123,7 @@ public class UpdateMemberRoleService implements JsonService {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "role or " + AppRoles.FIELD + " is required");
             return;
         }
-        var targetEmail = jo.get("email").getAsString().trim().toLowerCase();
+        var targetEmail = Emails.normalize(jo.get("email").getAsString());
         var newRole = hasRole ? jo.get("role").getAsString().trim().toLowerCase() : null;
 
         // 4. Validate requested role — only memberRoleName or ownershipRole are accepted

@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
@@ -114,7 +115,7 @@ public class ActivateService implements JsonService {
         }
         var jo = body.getAsJsonObject();
 
-        var email = stringField(jo, "email");
+        var email = Emails.normalize(stringField(jo, "email"));
         var token = stringField(jo, "token");
         var password = stringField(jo, "password");
 
@@ -131,7 +132,7 @@ public class ActivateService implements JsonService {
             return;
         }
 
-        var normalizedEmail = email.trim().toLowerCase();
+        var normalizedEmail = email;
 
         // 2. Find invitation by (email, token) in auth_invitations
         var inviteOpt = db(req).findInvitationByEmailAndToken(normalizedEmail, token);

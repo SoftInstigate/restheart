@@ -53,6 +53,23 @@ Feature: POST /auth/register
     Then status 409
 
   # ---------------------------------------------------------------------------
+  Scenario: the email is the id in lowercase — the same email with capitals returns 409 (#846)
+  # ---------------------------------------------------------------------------
+    * def local = 'reg-case-' + java.util.UUID.randomUUID()
+    * def lower = local + '@example.com'
+    * def upper = local.toUpperCase() + '@Example.COM'
+
+    Given path '/auth/register'
+    And request { firstName: 'Ilaria', lastName: 'Case', teamName: 'Case Corp', email: '#(upper)', password: 'Password123!' }
+    When method POST
+    Then status 201
+
+    Given path '/auth/register'
+    And request { firstName: 'Ilaria', lastName: 'Case', teamName: 'Case Corp', email: '#(lower)', password: 'Password123!' }
+    When method POST
+    Then status 409
+
+  # ---------------------------------------------------------------------------
   Scenario: missing password — returns 400
   # ---------------------------------------------------------------------------
     * def email = 'reg-nopwd-' + java.util.UUID.randomUUID() + '@example.com'

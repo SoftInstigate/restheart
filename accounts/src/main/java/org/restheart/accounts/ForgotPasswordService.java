@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import org.restheart.accounts.config.AccountsEmailPolicy;
 
 import java.net.URLEncoder;
@@ -113,7 +114,7 @@ public class ForgotPasswordService implements JsonService {
             return;
         }
         var obj = body.getAsJsonObject();
-        var email = obj.has("email") ? obj.get("email").getAsString() : null;
+        var email = obj.has("email") ? Emails.normalize(obj.get("email").getAsString()) : null;
         if (email == null || email.isBlank()) {
             Errors.error(res, 400, "email is required");
             return;
@@ -173,7 +174,8 @@ public class ForgotPasswordService implements JsonService {
             return;
         }
 
-        sendPasswordReset(req, email, requestLocale, dbName, usersColl, user);
+        // the stored id: a user saved with capitals before 9.20.0 is found by the email as given
+        sendPasswordReset(req, user.getString("_id").getValue(), requestLocale, dbName, usersColl, user);
     }
 
     /**
