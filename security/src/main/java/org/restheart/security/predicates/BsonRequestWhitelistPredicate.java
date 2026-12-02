@@ -29,6 +29,7 @@ import com.google.common.collect.Sets;
 import org.bson.BsonDocument;
 import org.bson.BsonValue;
 import org.restheart.exchange.BsonRequest;
+import org.restheart.security.AclBody;
 import org.restheart.exchange.Request;
 import org.restheart.security.EvaluationScope;
 import org.restheart.utils.BsonUtils;
@@ -61,7 +62,7 @@ public class BsonRequestWhitelistPredicate implements Predicate {
             LOGGER.warn("bson-request-whitelist predicate not invoked on BsonRequest but {}, it won't allow the request", _request == null ? _request : _request.getClass().getSimpleName());
             return false;
         } else {
-            return areAllKeysWhitelisted(this.whitelist, ((BsonRequest) _request).getContent());
+            return areAllKeysWhitelisted(this.whitelist, AclBody.content(_request));
         }
     }
 

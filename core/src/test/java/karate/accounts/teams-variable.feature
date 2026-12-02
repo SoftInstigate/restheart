@@ -5,7 +5,8 @@ Feature: @teams, all the caller's teams, by id and by role, in ACL rules (#832)
   # user names the team in the document, and the rules check it against @teams.
   #
   # The rules on /restheart-test/teams-scoped live in conf-overrides.yml: a POST passes only when
-  # the team in the body is one the caller owns, in(value=@request.body.team, array=@teams.owner);
+  # the team in the body is one the caller owns, in(value=@request.body.team, array=@teams.owner),
+  # checked on each document of a bulk insert (#847);
   # a GET reads {"team": {"$in": "@teams._id"}}.
   #
   # owner-test owns the first team and, after setup-second-team, is a member of the second one,
@@ -73,14 +74,32 @@ Feature: @teams, all the caller's teams, by id and by role, in ACL rules (#832)
     Then status 403
 
   # ---------------------------------------------------------------------------
-  Scenario: a bulk insert is refused, even when every document names a team the caller owns
+  Scenario: a bulk insert passes when every document names a team the caller owns (#847)
   # ---------------------------------------------------------------------------
-    # an array body leaves @request.body unbound, so the rule cannot hold
+    # the rule is evaluated once per element, with @request.body bound to it
     Given path '/restheart-test/teams-scoped'
     And header Authorization = 'Bearer ' + ownerJwt
     And request [{ "title": "one", "team": "#(firstTeamId)" }, { "title": "two", "team": "#(firstTeamId)" }]
     When method POST
+    Then status 200
+
+  # ---------------------------------------------------------------------------
+  Scenario: a bulk insert is refused whole when one document names a team the caller does not own (#847)
+  # ---------------------------------------------------------------------------
+    # owner-test is a member of the second team, not its owner: that element fails, and nothing is written
+    Given path '/restheart-test/teams-scoped'
+    And header Authorization = 'Bearer ' + ownerJwt
+    And request [{ "title": "mine", "team": "#(firstTeamId)" }, { "title": "theirs", "team": "#(secondTeamId)" }]
+    When method POST
     Then status 403
+
+    Given path '/restheart-test/teams-scoped'
+    And header Authorization = adminAuth
+    And param rep = 's'
+    And param filter = '{"title": "mine"}'
+    When method GET
+    Then status 200
+    And match response == []
 
   # ---------------------------------------------------------------------------
   Scenario: a read sees the documents of every team of the caller, and only those; leaving a team takes its documents away at the next request

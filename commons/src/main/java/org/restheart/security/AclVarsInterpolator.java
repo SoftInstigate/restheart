@@ -990,6 +990,11 @@ public class AclVarsInterpolator {
      * @return A BsonDocument containing the request body, or null if no body is available or not supported
      */
     static BsonDocument getRequestBodyDocument(Request<?> request) throws BadRequestException {
+        // on a bulk POST the permission is evaluated per element: @request.body is that element (#847)
+        var element = AclBody.element(request);
+        if (element != null) {
+            return element.isDocument() ? element.asDocument() : null;
+        }
         return switch (request) {
             case null -> null;
             case BsonRequest bsonRequest -> {

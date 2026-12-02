@@ -28,6 +28,7 @@ import com.google.common.collect.Sets;
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.restheart.exchange.BsonRequest;
+import org.restheart.security.AclBody;
 import org.restheart.exchange.Request;
 import org.restheart.security.EvaluationScope;
 import org.restheart.security.AclVarsInterpolator;
@@ -78,12 +79,12 @@ public class BsonRequestArrayContainsPredicate implements Predicate {
         }
 
         if (_request instanceof BsonRequest bsonRequest) {
-            if (bsonRequest.getContent() == null) {
+            if (AclBody.content(bsonRequest) == null) {
                 LOGGER.warn("bson-request-array-contains predicate invoked on a BsonRequest with null content");
                 return false;
             }
 
-            if (bsonRequest.getContent() instanceof BsonDocument contentDoc) {
+            if (AclBody.content(bsonRequest) instanceof BsonDocument contentDoc) {
                 var _values = BsonUtils.get(contentDoc, this.key);
 
                 if (_values.isPresent()) {
@@ -98,7 +99,7 @@ public class BsonRequestArrayContainsPredicate implements Predicate {
                     return false;
                 }
             } else {
-                LOGGER.warn("bson-request-array-contains predicate invoked on a BsonRequest with content {}, it requires a BsonDocument", bsonRequest.getContent().getClass().getSimpleName());
+                LOGGER.warn("bson-request-array-contains predicate invoked on a BsonRequest with content {}, it requires a BsonDocument", AclBody.content(bsonRequest).getClass().getSimpleName());
                 return false;
             }
 

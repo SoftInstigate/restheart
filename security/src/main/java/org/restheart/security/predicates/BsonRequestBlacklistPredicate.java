@@ -27,6 +27,7 @@ import java.util.Set;
 import com.google.common.collect.Sets;
 
 import org.restheart.exchange.BsonRequest;
+import org.restheart.security.AclBody;
 import org.restheart.exchange.Request;
 import org.restheart.security.EvaluationScope;
 import org.restheart.utils.BsonUtils;
@@ -63,7 +64,7 @@ public class BsonRequestBlacklistPredicate implements Predicate {
             return false;
         }
 
-        return !BsonUtils.containsKeys(((BsonRequest) _request).getContent(), this.blacklist, false);
+        return !BsonUtils.containsKeys(AclBody.content(_request), this.blacklist, false);
     }
 
 

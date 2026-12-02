@@ -296,6 +296,66 @@ class CatalogVisibilityTest {
         assertEquals(List.of("actor"), other.get("server_sets"));
     }
 
+    /** A rule that reads {@code @request.body.team} refuses a call without it: the field is required (#847). */
+    @Test
+    void aWriteRequiresTheBodyFieldsEveryRuleReads() {
+        var create = action(a -> a.method("POST").pathTemplate(""));
+
+        var one = CatalogVisibility.verdict(List.of(
+                        permission("path('/comments') and method(POST) and in(value=@request.body.team, array=@teams._id)")),
+                listing("/comments", "POST", Map.of()), create, "/comments");
+        assertEquals(List.of("team"), one.get("body_requires"));
+        assertEquals(List.of("body"), one.get("depends_on"));
+
+        // two rules could apply, reading different fields: only what both read is surely needed
+        var two = CatalogVisibility.verdict(List.of(
+                        permission("path('/comments') and method(POST) and equals(@request.body.team, 'a') and equals(@request.body.kind, 'x')"),
+                        permission("path('/comments') and method(POST) and equals(@request.body.team, 'b')")),
+                listing("/comments", "POST", Map.of()), create, "/comments");
+        assertEquals(List.of("team"), two.get("body_requires"));
+
+        // a field the server sets is not the caller's to send
+        var merged = CatalogVisibility.verdict(List.of(
+                        permission("path('/comments') and method(POST) and equals(@request.body.team, 'a')",
+                                "{mongo: {mergeRequest: {team: 'a'}}}")),
+                listing("/comments", "POST", Map.of()), create, "/comments");
+        assertNull(merged.get("body_requires"));
+    }
+
+    /** With {@code not bson-request-is-array()} on every rule that could apply, a create is one document (#847). */
+    @Test
+    void aCreateIsOneDocumentWhenEveryRuleRefusesArrays() {
+        var create = action(a -> a.method("POST").pathTemplate(""));
+
+        var refusing = CatalogVisibility.verdict(List.of(
+                        permission("path('/orders') and method(POST) and not bson-request-is-array()")),
+                listing("/orders", "POST", Map.of()), create, "/orders");
+        assertEquals(true, refusing.get("single_document"));
+
+        var oneAllows = CatalogVisibility.verdict(List.of(
+                        permission("path('/orders') and method(POST) and bson-request-is-document()"),
+                        permission("path('/orders') and method(POST) and roles(admin)")),
+                listing("/orders", "POST", Map.of()), create, "/orders");
+        assertNull(oneAllows.get("single_document"), "an array may pass by the second rule");
+    }
+
+    @Test
+    void theArrayRefusalIsReadOffAPredicateWithNoOr() {
+        assertTrue(CatalogVisibility.refusesArrays("method(POST) and not bson-request-is-array()"));
+        assertTrue(CatalogVisibility.refusesArrays("method(POST) and bson-request-is-document()"));
+        assertFalse(CatalogVisibility.refusesArrays("method(POST) and bson-request-is-array()"));
+        assertFalse(CatalogVisibility.refusesArrays("method(POST) and not bson-request-is-document()"));
+        assertFalse(CatalogVisibility.refusesArrays("bson-request-is-document() or roles(admin)"),
+                "with an or, an array may pass by another branch");
+    }
+
+    @Test
+    void theBodyFieldsAPredicateReads() {
+        assertEquals(Set.of("team", "amount"),
+                CatalogVisibility.bodyFieldsOf("in(value=@request.body.team, array=@teams._id) and lte(@request.body.amount.value, 10)"));
+        assertEquals(Set.of(), CatalogVisibility.bodyFieldsOf("path('/todos') and method(GET)"));
+    }
+
     @Test
     void aReadHasNoFieldsTheServerSets() {
         var read = action(a -> a.method("GET").pathTemplate(""));
@@ -339,6 +399,7 @@ class CatalogVisibilityTest {
         assertEquals(List.of("export", "body"),
                 CatalogVisibility.callInputsOf("qparams-contain(export) and bson-request-contains(status)"));
         assertEquals(List.of(), CatalogVisibility.callInputsOf("path('/todos') and method(GET)"));
+        assertEquals(List.of("body"), CatalogVisibility.callInputsOf("in(value=@request.body.team, array=@teams._id)"));
     }
 
     @Test
