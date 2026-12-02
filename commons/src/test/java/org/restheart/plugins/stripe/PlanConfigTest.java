@@ -104,4 +104,10 @@ class PlanConfigTest {
         assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "trial-period-days", 30)).trialWithoutCard());
         assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).trialWithoutCard());
     }
+
+    @Test
+    void fromMap_adjustableQuantity_defaultsToTrue_andReadsFalse() {
+        assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).adjustableQuantity());
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "adjustable-quantity", false)).adjustableQuantity());
+    }
 }

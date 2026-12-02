@@ -39,6 +39,11 @@ import java.util.Map;
  * @param limits             arbitrary additional plan limits (e.g. {@code max-projects}),
  *                            opaque to the module — surfaced via {@code GET /stripe/plans}
  *                            and {@code @subscription} for the deployment's own ACL rules
+ * @param trialWithoutCard   whether Checkout asks for no card during the trial
+ * @param adjustableQuantity for a {@code per_seat} plan, whether the Stripe Checkout page lets
+ *                            the buyer change the quantity ({@code adjustable-quantity}, default
+ *                            {@code true}); with {@code false} it shows the seats the application
+ *                            chose with {@code quantity}, without the control (#848)
  */
 public record PlanConfig(
         String priceIdMonthly,
@@ -46,7 +51,15 @@ public record PlanConfig(
         Integer trialPeriodDays,
         SeatsConfig seats,
         Map<String, Object> limits,
-        boolean trialWithoutCard) {
+        boolean trialWithoutCard,
+        boolean adjustableQuantity) {
+
+    /** A plan whose Checkout quantity the buyer can change, as every plan did before {@code adjustable-quantity}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits, boolean trialWithoutCard) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, true);
+    }
+
 
     /** A plan whose trial asks for a card, as every plan did before {@code trial-without-card}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
@@ -74,7 +87,8 @@ public record PlanConfig(
     /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
-     * {@code trial-without-card}, {@code seats.mode} / {@code seats.max}, {@code limits}.
+     * {@code trial-without-card}, {@code adjustable-quantity}, {@code seats.mode} / {@code seats.max},
+     * {@code limits}.
      *
      * <p>This is the <em>one</em> parser for a plan entry — {@code StripeConfig} (this module's
      * own YAML loader) and a multi-tenant deployment's own per-tenant config interceptor (which
@@ -99,7 +113,8 @@ public record PlanConfig(
                 configVal(planMap, "trial-period-days", (Integer) null),
                 seats,
                 limits,
-                Boolean.TRUE.equals(planMap.get("trial-without-card")));
+                Boolean.TRUE.equals(planMap.get("trial-without-card")),
+                !Boolean.FALSE.equals(planMap.get("adjustable-quantity")));
     }
 
     private static SeatsConfig parseSeats(Map<String, Object> seatsMap) {

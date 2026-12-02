@@ -36,6 +36,7 @@ import org.restheart.plugins.Inject;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.SeatsMode;
 import org.restheart.plugins.stripe.StripeConfigData;
+import org.restheart.stripe.util.SeatBounds;
 import org.restheart.stripe.util.CustomerProvisioning;
 import org.restheart.stripe.util.RequestOverrides;
 import org.restheart.stripe.util.StripeLocales;
@@ -121,6 +122,17 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
 
+        // optional, for a per-seat plan: the seats the application chose (#848)
+        Long requestedQuantity = null;
+        if (body.containsKey("quantity")) {
+            var q = body.get("quantity");
+            if (q == null || !(q.isInt32() || q.isInt64())) {
+                res.setInError(HttpStatus.SC_BAD_REQUEST, "'quantity' must be an integer");
+                return;
+            }
+            requestedQuantity = q.isInt32() ? q.asInt32().getValue() : q.asInt64().getValue();
+        }
+
         // optional: the language of the page the caller is on, for the Checkout page
         String requestLocale;
         try {
@@ -159,6 +171,18 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
 
+        var seatsMode = planConf.seats() != null ? planConf.seats().mode() : SeatsMode.UNLIMITED;
+        var isPerSeat = seatsMode == SeatsMode.PER_SEAT;
+        // the seats asked for are checked before anything is created on Stripe (#848)
+        var bounds = SeatBounds.of(planConf, isPerSeat ? provider.licensedCount(owner) : 0);
+        if (isPerSeat && requestedQuantity != null) {
+            var violation = bounds.violation(requestedQuantity);
+            if (violation != null) {
+                res.setInError(HttpStatus.SC_BAD_REQUEST, violation);
+                return;
+            }
+        }
+
         var apiKey = RequestOverrides.secretKey(req, conf);
         var ownerId = StripeIds.toIdString(owner.id());
 
@@ -172,22 +196,28 @@ public class StripeCheckoutService implements BsonService {
         }
 
         var priceId = planConf.priceId(interval);
-        var seatsMode = planConf.seats() != null ? planConf.seats().mode() : SeatsMode.UNLIMITED;
-        var isPerSeat = seatsMode == SeatsMode.PER_SEAT;
 
-        // Pre-fill with the current licensed count for per-seat plans (at least 1) — the
-        // buyer can still adjust it in the hosted page, since adjustable_quantity is enabled
-        // only for per-seat. For capped plans the price already includes the cap: quantity
-        // must stay 1, and adjustable_quantity must stay disabled, or the buyer could
-        // multiply the cap by raising it.
-        var quantity = isPerSeat ? Math.max(1, provider.licensedCount(owner)) : 1;
+        // Per-seat plans: the seats the application chose (#848), within the bounds, else the
+        // current licensed count (at least 1). The buyer can change it on the hosted page unless
+        // the plan says adjustable-quantity: false, and never below the seats in use. For capped
+        // plans the price already includes the cap: quantity must stay 1, and
+        // adjustable_quantity must stay disabled, or the buyer could multiply the cap by raising it.
+        long quantity = 1;
+        var adjustable = SessionCreateParams.LineItem.AdjustableQuantity.builder().setEnabled(false);
+        if (isPerSeat) {
+            quantity = requestedQuantity != null ? requestedQuantity : bounds.min();
+            if (planConf.adjustableQuantity()) {
+                adjustable = SessionCreateParams.LineItem.AdjustableQuantity.builder()
+                        .setEnabled(true)
+                        .setMinimum((long) bounds.min())
+                        .setMaximum((long) bounds.max());
+            }
+        }
 
         var lineItemBuilder = SessionCreateParams.LineItem.builder()
                 .setPrice(priceId)
-                .setQuantity((long) quantity)
-                .setAdjustableQuantity(SessionCreateParams.LineItem.AdjustableQuantity.builder()
-                        .setEnabled(isPerSeat)
-                        .build());
+                .setQuantity(quantity)
+                .setAdjustableQuantity(adjustable.build());
 
         var sessionBuilder = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
