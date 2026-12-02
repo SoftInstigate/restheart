@@ -112,7 +112,9 @@ public class TeamVarResolver implements VarResolver {
             var prefix = "@" + name;
 
             if (prefix.equals(var)) {
-                return team;
+                // the whole document keeps its shape, { _id, role, appRoles }: it also goes into
+                // tokens, where a licence would go stale; licensed is read as @team.licensed only
+                return TeamClaim.withoutLicensed(team);
             }
 
             if (var.startsWith(prefix + ".")) {
@@ -152,7 +154,7 @@ public class TeamVarResolver implements VarResolver {
 
         return accountsService.getMembershipProvider(request)
                 .activeMembership(account.getPrincipal().getName())
-                .map(m -> TeamClaim.of(m.teamId(), m.role(), m.appRoles()))
+                .map(m -> TeamClaim.of(m.teamId(), m.role(), m.appRoles(), m.licensed()))
                 .orElse(null);
     }
 

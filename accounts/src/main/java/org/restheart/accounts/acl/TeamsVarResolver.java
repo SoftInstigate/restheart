@@ -153,10 +153,19 @@ public class TeamsVarResolver implements VarResolver {
         }
 
         if (suffix == null) {
-            return teams;
+            // each document keeps its shape, { _id, role, appRoles }; licensed is read as
+            // @teams.licensed only, as @team.licensed
+            var ret = new BsonArray();
+            teams.forEach(t -> ret.add(TeamClaim.withoutLicensed(t.asDocument())));
+            return ret;
         }
 
-        return ID.equals(suffix) ? ids(teams, null) : ids(teams, suffix);
+        if (ID.equals(suffix)) {
+            return ids(teams, null);
+        }
+
+        // @teams.licensed: the teams where the caller holds a seat licence (since 9.20.0)
+        return TeamClaim.LICENSED.equals(suffix) ? licensedIds(teams) : ids(teams, suffix);
     }
 
     /**
@@ -170,6 +179,21 @@ public class TeamsVarResolver implements VarResolver {
             var team = t.asDocument();
 
             if (role == null || hasRole(team, role)) {
+                ret.add(team.get(ID));
+            }
+        }
+
+        return ret;
+    }
+
+    private static BsonArray licensedIds(BsonArray teams) {
+        var ret = new BsonArray();
+
+        for (var t : teams) {
+            var team = t.asDocument();
+            var licensed = team.get(TeamClaim.LICENSED);
+
+            if (licensed != null && licensed.isBoolean() && licensed.asBoolean().getValue()) {
                 ret.add(team.get(ID));
             }
         }
@@ -219,7 +243,7 @@ public class TeamsVarResolver implements VarResolver {
         if (memberships != null) {
             for (var m : memberships) {
                 if (m != null && m.teamId() != null && !m.teamId().isNull()) {
-                    ret.add(TeamClaim.of(m.teamId(), m.role(), m.appRoles()));
+                    ret.add(TeamClaim.of(m.teamId(), m.role(), m.appRoles(), m.licensed()));
                 }
             }
         }

@@ -21,6 +21,7 @@
 package org.restheart.accounts.acl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -29,6 +30,7 @@ import java.security.Principal;
 import java.util.List;
 
 import org.bson.BsonArray;
+import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonNull;
 import org.bson.BsonObjectId;
@@ -181,5 +183,26 @@ class TeamsVarResolverTest {
     @Test
     void theTeamsAreAValueOfTheSession() {
         assertEquals(EvaluationScope.Scope.LISTING, resolver("teams", mock(MembershipProvider.class)).scope());
+    }
+
+    /** Alice holds a seat licence in A and B, none in C (since 9.20.0). */
+    private static TeamsVarResolver withLicences() {
+        return resolver("teams", providerWith(
+                new Membership(A, "Acme", null, "owner", false, List.of(), true),
+                new Membership(B, "Beta", null, "member", true, List.of(), true),
+                new Membership(C, "Core", null, "owner", false, List.of(), false)));
+    }
+
+    @Test
+    void licensedGivesTheTeamsWhereTheCallerHoldsASeat() {
+        assertEquals(array(A, B), withLicences().resolve(request(ALICE), "@teams.licensed"));
+        assertEquals(array(), threeTeams().resolve(request(ALICE), "@teams.licensed"));
+    }
+
+    @Test
+    void theWholeVariableKeepsItsShapeWithoutLicensed() {
+        var teams = withLicences().resolve(request(ALICE), "@teams").asArray();
+
+        assertFalse(teams.get(0).asDocument().containsKey("licensed"), "licensed is not in the documents, which also go into tokens");
     }
 }

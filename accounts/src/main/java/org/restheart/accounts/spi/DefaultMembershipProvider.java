@@ -450,7 +450,10 @@ public class DefaultMembershipProvider implements MembershipProvider {
         var description = team.containsKey("description") && team.get("description").isString()
                 ? team.getString("description").getValue() : null;
 
-        return new Membership(teamId, name, description, roleOf(memberEntry), active, AppRoles.of(memberEntry));
+        // the seat licence restheart-stripe keeps on the same members entry, false without it
+        var licensed = memberEntry.containsKey("licensed") && memberEntry.get("licensed").isBoolean()
+                && memberEntry.getBoolean("licensed").getValue();
+        return new Membership(teamId, name, description, roleOf(memberEntry), active, AppRoles.of(memberEntry), licensed);
     }
 
     /** Builds a display name ("name surname") from a user's profile, falling back to their email. */

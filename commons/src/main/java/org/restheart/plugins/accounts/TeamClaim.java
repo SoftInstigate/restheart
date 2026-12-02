@@ -61,4 +61,28 @@ public final class TeamClaim {
         }
         return doc;
     }
+
+    /**
+     * Builds the {@code { _id, role, appRoles, licensed }} document the ACL variables read
+     * (since 9.20.0): {@code @team.licensed} says whether the caller holds a seat licence in that
+     * team, {@code @teams.licensed} lists the teams where it does. Not a claim: a token and a
+     * response carry {@link #withoutLicensed(BsonDocument)}, since a licence changes while a token
+     * stays valid.
+     *
+     * @param licensed whether the caller holds a seat licence in that team
+     * @return the document, with {@code licensed}
+     */
+    public static BsonDocument of(BsonValue teamId, String role, List<String> appRoles, boolean licensed) {
+        return of(teamId, role, appRoles).append(LICENSED, org.bson.BsonBoolean.valueOf(licensed));
+    }
+
+    /** The field of a team document that says whether the caller holds a seat licence. */
+    public static final String LICENSED = "licensed";
+
+    /** The team document as a claim and a response carry it: {@code { _id, role, appRoles }}. */
+    public static BsonDocument withoutLicensed(BsonDocument team) {
+        var doc = team.clone();
+        doc.remove(LICENSED);
+        return doc;
+    }
 }

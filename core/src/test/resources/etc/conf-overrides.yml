@@ -213,6 +213,14 @@
         readFilter: >
           {"team": {"$in": "@teams._id"}}
 
+    # #849: @teams.licensed, the teams where the caller holds a seat licence. An insert passes only
+    # for such a team. Exercised by stripe/licenses-and-subscription.feature.
+    - role: user
+      predicate: >
+        path-prefix[path="/restheart-test/licensed-scoped"] and method[value="POST"]
+        and in(value=@request.body.team, array=@teams.licensed)
+      priority: 100
+
     # #833: the application roles of a membership. An insert passes only for a caller that is a
     # manager in its active team; a read sees the documents of the teams where the caller is a
     # manager. Exercised by app-roles.feature.

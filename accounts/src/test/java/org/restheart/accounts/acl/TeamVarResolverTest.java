@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.bson.BsonArray;
+import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonNull;
 import org.bson.BsonObjectId;
@@ -145,5 +146,22 @@ class TeamVarResolverTest {
         // read from the account's membership, never from the request: a change stream may keep
         // teams apart with notify_when on it (#835)
         assertEquals(EvaluationScope.Scope.LISTING, resolver("team", mock(MembershipProvider.class)).scope());
+    }
+
+    /** Since 9.20.0: @team.licensed, read fresh, while the whole document keeps its claim shape. */
+    @Test
+    void licensedIsReadAsAPathAndNotPutInTheDocument() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true, List.of(), true)));
+
+        assertEquals(BsonBoolean.TRUE, resolver.resolve(request("alice@example.com"), "@team.licensed"));
+        assertEquals(new BsonDocument("_id", TEAM_ID).append("role", new BsonString("member")).append("appRoles", new BsonArray()),
+                resolver.resolve(request("alice@example.com"), "@team"));
+    }
+
+    @Test
+    void licensedIsFalseWithoutALicence() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true)));
+
+        assertEquals(BsonBoolean.FALSE, resolver.resolve(request("alice@example.com"), "@team.licensed"));
     }
 }

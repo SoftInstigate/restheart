@@ -65,4 +65,11 @@ class AppRolesTest {
 
         assertEquals(List.of("manager", "reviewer"), AppRoles.of(doc));
     }
+
+    /** @teams.licensed lists the teams with a seat licence (since 9.20.0): no application role can be called so. */
+    @org.junit.jupiter.api.Test
+    void licensedIsReserved() {
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> AppRoles.parse(com.google.gson.JsonParser.parseString("[\"licensed\"]"), "owner", "member"));
+    }
 }

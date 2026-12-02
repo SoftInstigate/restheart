@@ -16,10 +16,18 @@ import org.bson.BsonValue;
  * @param appRoles    the application roles of the user in this team (since 9.19.0): names the
  *                    application defines and restheart-accounts does not interpret; never
  *                    {@code null}, empty when there are none
+ * @param licensed    whether the user holds a seat licence in this team (since 9.20.0): the
+ *                    {@code licensed} flag restheart-stripe keeps on the team's {@code members}
+ *                    entry; {@code false} when absent, as without restheart-stripe
  */
-public record Membership(BsonValue teamId, String displayName, String description, String role, boolean active, List<String> appRoles) {
+public record Membership(BsonValue teamId, String displayName, String description, String role, boolean active, List<String> appRoles, boolean licensed) {
     public Membership {
         appRoles = appRoles == null ? List.of() : List.copyOf(appRoles);
+    }
+
+    /** A membership without a seat licence, the shape before 9.20.0. */
+    public Membership(BsonValue teamId, String displayName, String description, String role, boolean active, List<String> appRoles) {
+        this(teamId, displayName, description, role, active, appRoles, false);
     }
 
     /** A membership without application roles, the shape before 9.19.0. */

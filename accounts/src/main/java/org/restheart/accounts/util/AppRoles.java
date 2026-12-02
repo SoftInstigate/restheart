@@ -57,8 +57,9 @@ public final class AppRoles {
                 throw new IllegalArgumentException(FIELD + " name '" + name + "' cannot contain '.' or start with '$'");
             }
 
-            if ("_id".equals(name) || name.equals(ownershipRole) || name.equals(memberRole)) {
-                throw new IllegalArgumentException(FIELD + " name '" + name + "' is reserved: it is '_id' or a membership role");
+            // licensed: @teams.licensed lists the teams with a seat licence (since 9.20.0)
+            if ("_id".equals(name) || "licensed".equals(name) || name.equals(ownershipRole) || name.equals(memberRole)) {
+                throw new IllegalArgumentException(FIELD + " name '" + name + "' is reserved: it is '_id', 'licensed' or a membership role");
             }
 
             ret.add(name);
