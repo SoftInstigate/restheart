@@ -32,6 +32,7 @@ import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.plugins.stripe.BillingScope;
 import org.restheart.plugins.stripe.LicenseGrantResult;
+import org.restheart.plugins.stripe.StoredSubscription;
 import org.restheart.plugins.stripe.SubscriptionOwner;
 import org.restheart.plugins.stripe.SubscriptionOwnerProvider;
 import org.restheart.plugins.stripe.SubscriptionState;
@@ -155,13 +156,19 @@ public class DefaultSubscriptionOwnerProvider implements SubscriptionOwnerProvid
     }
 
     @Override
-    public boolean writeSubscription(SubscriptionOwner owner, SubscriptionState state, Instant appliedAt) {
-        return repo.writeSubscriptionState(owner.scope(), owner.id(), state, appliedAt);
+    public StoredSubscription readStoredSubscription(SubscriptionOwner owner, String defaultPlanId) {
+        var doc = repo.findTeamByObjectId(owner.scope(), owner.id()).orElse(null);
+        return new StoredSubscription(repo.readSubscriptionState(doc, defaultPlanId), TeamRepository.revision(doc));
     }
 
     @Override
-    public boolean patchSubscription(SubscriptionOwner owner, BsonDocument changes, Instant appliedAt) {
-        return repo.patchSubscriptionState(owner.scope(), owner.id(), changes, appliedAt);
+    public boolean writeSubscription(SubscriptionOwner owner, SubscriptionState state, long revision) {
+        return repo.writeSubscriptionState(owner.scope(), owner.id(), state, revision);
+    }
+
+    @Override
+    public boolean markTrialWillEndNotified(SubscriptionOwner owner, Instant trialEnd) {
+        return repo.markTrialWillEndNotified(owner.scope(), owner.id(), trialEnd);
     }
 
     // ── seat licensing ───────────────────────────────────────────────────────

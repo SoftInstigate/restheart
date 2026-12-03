@@ -73,6 +73,9 @@ Scenario: the trial gives the owner a seat, invited members take the free ones, 
 
     # 1. the trial starts with 2 seats: the owner, the only member, gets one
     * def payload = karate.toString(subscriptionEvent('customer.subscription.created', 'evt_crew_created_' + run, customerId, 2, 1700000000))
+    # what Stripe has: the webhook reads the subscription from Stripe, not from the event (#853)
+    * def stripeSub = karate.fromString(payload).data.object
+    * call read('helpers/stripe-has.feature') { id: '#(stripeSub.id)', sub: '#(stripeSub)' }
     Given path '/stripe/webhook'
     And header Stripe-Signature = sign(webhookSecret, payload)
     And request payload
@@ -108,6 +111,9 @@ Scenario: the trial gives the owner a seat, invited members take the free ones, 
 
     # 4. a seat added in the portal goes to the member without one
     * def updated = karate.toString(subscriptionEvent('customer.subscription.updated', 'evt_crew_updated_' + run, customerId, 3, 1700000100))
+    # what Stripe has: the webhook reads the subscription from Stripe, not from the event (#853)
+    * def stripeSub = karate.fromString(updated).data.object
+    * call read('helpers/stripe-has.feature') { id: '#(stripeSub.id)', sub: '#(stripeSub)' }
     Given path '/stripe/webhook'
     And header Stripe-Signature = sign(webhookSecret, updated)
     And request updated
@@ -123,6 +129,9 @@ Scenario: the trial gives the owner a seat, invited members take the free ones, 
 
     # 5. seats removed at the renewal: the last one to join loses the seat, the team is not over the limit
     * def reduced = karate.toString(subscriptionEvent('customer.subscription.updated', 'evt_crew_reduced_' + run, customerId, 2, 1700000200))
+    # what Stripe has: the webhook reads the subscription from Stripe, not from the event (#853)
+    * def stripeSub = karate.fromString(reduced).data.object
+    * call read('helpers/stripe-has.feature') { id: '#(stripeSub.id)', sub: '#(stripeSub)' }
     Given path '/stripe/webhook'
     And header Stripe-Signature = sign(webhookSecret, reduced)
     And request reduced

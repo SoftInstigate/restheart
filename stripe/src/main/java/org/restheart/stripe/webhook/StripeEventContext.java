@@ -52,8 +52,11 @@ import com.mongodb.client.MongoClient;
  *                         {@code RequestOverrides.plans(req, conf)}: on a multi-tenant node the
  *                         tenant's, which the static {@code conf} does not hold
  * @param defaultPlanId    the default plan id
- * @param appliedAt        the event's creation timestamp (for staleness guard)
+ * @param appliedAt        the event's creation timestamp, for the orders; the subscriptions do
+ *                         not use it: Stripe tells integrations not to order events by it (#853)
  * @param mclient          the MongoDB client (for order/transaction operations)
+ * @param subscriptions    reads a customer's subscription in force from Stripe, with the API key
+ *                         of this delivery
  */
 public record StripeEventContext(
         ByteArrayRequest req,
@@ -64,5 +67,6 @@ public record StripeEventContext(
         Map<String, PlanConfig> plans,
         String defaultPlanId,
         Instant appliedAt,
-        MongoClient mclient) {
+        MongoClient mclient,
+        SubscriptionReader subscriptions) {
 }

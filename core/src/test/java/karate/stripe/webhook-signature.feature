@@ -128,6 +128,9 @@ Scenario: customer.subscription.updated for a linked team updates its persisted 
     }
     """
     * def payload = karate.toString(event)
+    # what Stripe has: the webhook reads the subscription from Stripe, not from the event (#853)
+    * def stripeSub = karate.fromString(payload).data.object
+    * call read('helpers/stripe-has.feature') { id: '#(stripeSub.id)', sub: '#(stripeSub)' }
     * def sig = sign(webhookSecret, payload)
 
     Given path '/stripe/webhook'

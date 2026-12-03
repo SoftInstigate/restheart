@@ -71,6 +71,9 @@ Scenario: seats outside the bounds of the plan, or the current ones, are refused
     }
     """
     * def payload = karate.toString(event)
+    # what Stripe has: the webhook reads the subscription from Stripe, not from the event (#853)
+    * def stripeSub = karate.fromString(payload).data.object
+    * call read('helpers/stripe-has.feature') { id: '#(stripeSub.id)', sub: '#(stripeSub)' }
     Given path '/stripe/webhook'
     And header Stripe-Signature = sign(webhookSecret, payload)
     And request payload

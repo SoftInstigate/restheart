@@ -797,9 +797,11 @@
 
 # restheart-stripe — db/teams-collection are sourced from mongoRealmAuthenticator
 # (see /mongoRealmAuthenticator/users-db above), same "teams" collection accountsConfig
-# uses. secret-key is a fake sk_test_ value: the karate suite only exercises paths that
-# never call the real Stripe API (webhook signature verification against
-# webhook-secret, and the auth checks on checkout/portal/licenses).
+# uses. secret-key is a fake sk_test_ value: the karate suite never calls the real Stripe
+# API. The webhook reads the subscriptions from the stand-in fakeStripe (test-plugins),
+# where each test sets what Stripe "has" before it delivers an event (#853).
+/fakeStripe/enabled: true
+/stripeWebhookService/stripe-api-base: http://localhost:8080/test-stripe
 /stripeConfig/enabled: true
 /stripeConfig/secret-key: sk_test_fake_key_for_tests_only
 /stripeConfig/webhook-secret: whsec_test_secret_for_karate_tests

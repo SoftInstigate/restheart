@@ -1,38 +1,41 @@
-Feature: POST /stripe/webhook — plan attribution and staleness guard
+Feature: POST /stripe/webhook — the subscription state is read from Stripe at each event (#853)
+
+# An event says that something changed for a customer. What changed is read from Stripe: here from
+# the stand-in fakeStripe (test-plugins), where each scenario first says what Stripe "has" and then
+# delivers events, in any order and more than once. The payload of an event gives the customer only.
 
 Background:
     * url 'http://localhost:8080'
-    * def webhookSecret = 'whsec_test_secret_for_karate_tests'
+    * def adminAuth = 'Basic ' + java.util.Base64.getEncoder().encodeToString('admin:secret'.getBytes())
 
-    * def basic =
+    # a subscription as Stripe returns it
+    * def stripeSub =
     """
-    function(creds) {
-      var temp = creds.username + ':' + creds.password;
-      var Base64 = Java.type('java.util.Base64');
-      var encoded = Base64.getEncoder().encodeToString(temp.toString().getBytes());
-      return 'Basic ' + encoded;
+    function(customer, status, price, quantity, created, trialEnd) {
+      return {
+        object: 'subscription', customer: customer, status: status, created: created,
+        cancel_at_period_end: false, trial_end: trialEnd || null,
+        items: { object: 'list', data: [ {
+          id: 'si_' + customer, object: 'subscription_item', quantity: quantity,
+          current_period_end: 1702592400, price: { id: price, object: 'price' }
+        } ] }
+      };
     }
     """
-    * def adminAuth = basic({ username: 'admin', password: 'secret' })
-
-    * def sign =
+    # the object of an invoice event of a subscription
+    * def invoiceOf =
     """
-    function(secret, payload) {
-      var timestamp = Math.floor(new Date().getTime() / 1000);
-      var signedPayload = timestamp + '.' + payload;
-      var SecretKeySpec = Java.type('javax.crypto.spec.SecretKeySpec');
-      var Mac = Java.type('javax.crypto.Mac');
-      var mac = Mac.getInstance('HmacSHA256');
-      mac.init(new SecretKeySpec(secret.getBytes(), 'HmacSHA256'));
-      var hmacBytes = mac.doFinal(signedPayload.getBytes());
-      var hex = '';
-      for (var i = 0; i < hmacBytes.length; i++) {
-        var b = hmacBytes[i] & 0xff;
-        var s = b.toString(16);
-        if (s.length === 1) s = '0' + s;
-        hex += s;
-      }
-      return 't=' + timestamp + ',v1=' + hex;
+    function(customer, subscription, amountPaid) {
+      return {
+        id: 'in_' + subscription, object: 'invoice', customer: customer, amount_paid: amountPaid, status: 'paid',
+        parent: { type: 'subscription_details', subscription_details: { subscription: subscription } }
+      };
+    }
+    """
+    * def storedTeam =
+    """
+    function(teamId) {
+      return karate.call('classpath:karate/stripe/helpers/get-team.feature', { teamId: teamId }).response;
     }
     """
 
@@ -46,495 +49,214 @@ Background:
     When method PUT
     * match [200, 201] contains responseStatus
 
+Scenario: a trial stays a trial, whichever of its events is delivered last
+    # The incident of 2026-12-03. A trial starts with an invoice of zero, paid, while the subscription
+    # is trialing; Stripe emits invoice.payment_succeeded and customer.subscription.created in the
+    # same second, in any order. The invoice must not make the subscription active.
+    * def teamId = '507f191e810c19729de86101'
+    * def customerId = 'cus_test_trial_order_1'
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: { stripe_customer_id: '#(customerId)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] } }
+
+    * def trialing = stripeSub(customerId, 'trialing', 'price_test_gold_monthly', 1, 1700000000, 1702592000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_trial_order_1', sub: '#(trialing)' }
+
+    # the subscription's event first, the invoice's last: same second
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.created', object: '#(trialing)', eventCreated: 1700000000 }
+    * match r1.delivered == 200
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'invoice.payment_succeeded', object: '#(invoiceOf(customerId, "sub_trial_order_1", 0))', eventCreated: 1700000000 }
+    * match r2.delivered == 200
+
+    * def team = storedTeam(teamId)
+    * match team.subscription.status == 'trialing'
+    * match team.subscription.plan == 'gold'
+    * match team.subscription.trial_end == '#present'
+    * match team.subscription.last_applied_event_at == '#notpresent'
+
+    # and the other way round, on a second team
+    * def teamId2 = '507f191e810c19729de86102'
+    * def customerId2 = 'cus_test_trial_order_2'
+    * call read('helpers/put-team.feature') { teamId: '#(teamId2)', team: { stripe_customer_id: '#(customerId2)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] } }
+    * def trialing2 = stripeSub(customerId2, 'trialing', 'price_test_gold_monthly', 1, 1700000000, 1702592000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_trial_order_2', sub: '#(trialing2)' }
+
+    * def r3 = call read('helpers/deliver-event.feature') { type: 'invoice.payment_succeeded', object: '#(invoiceOf(customerId2, "sub_trial_order_2", 0))', eventCreated: 1700000000 }
+    * match r3.delivered == 200
+    * def r4 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.created', object: '#(trialing2)', eventCreated: 1700000000 }
+    * match r4.delivered == 200
+    * match storedTeam(teamId2).subscription.status == 'trialing'
+
+Scenario: an old event delivered late changes nothing: the state is Stripe's, not the event's
+    # Stripe has 3 seats. The event of the earlier change to 2 seats arrives after the one to 3,
+    # with a payload that still says 2 and a timestamp of the same second.
+    * def teamId = '507f191e810c19729de86103'
+    * def customerId = 'cus_test_late_event_1'
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: { stripe_customer_id: '#(customerId)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] } }
+
+    * call read('helpers/stripe-has.feature') { id: 'sub_late_1', sub: '#(stripeSub(customerId, "active", "price_test_team_monthly", 3, 1700000000))' }
+
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(stripeSub(customerId, "active", "price_test_team_monthly", 3, 1700000000))', eventCreated: 1700000500 }
+    * match r1.delivered == 200
+    * def stale = stripeSub(customerId, 'active', 'price_test_team_monthly', 2, 1700000000)
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(stale)', eventCreated: 1700000500 }
+    * match r2.delivered == 200
+
+    * def team = storedTeam(teamId)
+    * match team.subscription.seats == 3
+    * match team.subscription.plan == 'team'
+
+Scenario: the end of an old subscription does not send back to the default plan an entity that has a new one
+    # The customer canceled one subscription and started another. customer.subscription.deleted of
+    # the old one is delivered after the new one was stored.
+    * def teamId = '507f191e810c19729de86104'
+    * def customerId = 'cus_test_two_subs_1'
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: { stripe_customer_id: '#(customerId)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] } }
+
+    * def old = stripeSub(customerId, 'canceled', 'price_test_gold_monthly', 1, 1700000000)
+    * def current = stripeSub(customerId, 'active', 'price_test_gold_annual', 1, 1700005000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_two_old', sub: '#(old)' }
+    * call read('helpers/stripe-has.feature') { id: 'sub_two_new', sub: '#(current)' }
+
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.created', object: '#(current)' }
+    * match r1.delivered == 200
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.deleted', object: '#(old)' }
+    * match r2.delivered == 200
+
+    * def team = storedTeam(teamId)
+    * match team.subscription.status == 'active'
+    * match team.subscription.stripe_subscription_id == 'sub_two_new'
+    * match team.subscription.price_id == 'price_test_gold_annual'
+
+Scenario: when the subscription ends the entity goes back to the default plan, and a late update does not bring it back
+    * def teamId = '507f191e810c19729de86105'
+    * def customerId = 'cus_test_ended_1'
+    * def team = { stripe_customer_id: '#(customerId)', subscription: { plan: 'gold', price_id: 'price_test_gold_monthly', status: 'active', stripe_subscription_id: 'sub_ended_1', seats: 1, cancel_at_period_end: false }, members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: '#(team)' }
+
+    * def ended = stripeSub(customerId, 'canceled', 'price_test_gold_monthly', 1, 1700000000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_ended_1', sub: '#(ended)' }
+
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.deleted', object: '#(ended)' }
+    * match r1.delivered == 200
+    # an update from before the end, redelivered: its payload still says active
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(stripeSub(customerId, "active", "price_test_gold_monthly", 1, 1700000000))' }
+    * match r2.delivered == 200
+
+    * def stored = storedTeam(teamId)
+    * match stored.subscription.plan == 'free'
+    * match stored.subscription.status == 'canceled'
+    * match stored.subscription.stripe_subscription_id == null
+
 Scenario: an unrecognised price id keeps the previous plan instead of falling back to the default
     * def teamId = '507f191e810c19729de860eb'
     * def customerId = 'cus_test_plan_attr_1'
+    * def team = { stripe_customer_id: '#(customerId)', subscription: { plan: 'gold', price_id: 'price_test_gold_monthly', status: 'active', stripe_subscription_id: 'sub_prior', seats: 1, cancel_at_period_end: false }, members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: '#(team)' }
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    * match [204, 404] contains responseStatus
+    * def other = stripeSub(customerId, 'active', 'price_totally_unrecognised', 1, 1700000000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_prior', sub: '#(other)' }
+    * def r = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(other)' }
+    * match r.delivered == 200
 
-    * def team =
-    """
-    {
-      stripe_customer_id: '#(customerId)',
-      subscription: {
-        plan: 'gold',
-        price_id: 'price_test_gold_monthly',
-        status: 'active',
-        stripe_subscription_id: 'sub_prior',
-        seats: 1,
-        cancel_at_period_end: false
-      },
-      members: [ { userId: 'u1', role: 'owner', licensed: true } ]
-    }
-    """
-    Given path '/teams/' + teamId
-    # PUT to a document defaults to write-mode 'update' (404 if absent) — 'upsert' is
-    # required to create it fresh. See MongoRequest#defaultWriteMode.
-    And param wm = 'upsert'
-    And header Authorization = adminAuth
-    And request team
-    When method PUT
-    * match [200, 201] contains responseStatus
-
-    * def event =
-    """
-    {
-      id: 'evt_unknown_price',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'customer.subscription.updated',
-      created: 1700000100,
-      data: {
-        object: {
-          id: 'sub_prior',
-          object: 'subscription',
-          customer: '#(customerId)',
-          status: 'active',
-          cancel_at_period_end: false,
-          items: {
-            object: 'list',
-            data: [
-              {
-                id: 'si_test_2',
-                object: 'subscription_item',
-                quantity: 1,
-                current_period_end: 1702592400,
-                price: { id: 'price_totally_unrecognised', object: 'price' }
-              }
-            ]
-          }
-        }
-      }
-    }
-    """
-    * def payload = karate.toString(event)
-    * def sig = sign(webhookSecret, payload)
-
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sig
-    And request payload
-    When method POST
-    Then status 200
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method GET
-    Then status 200
+    * def stored = storedTeam(teamId)
     # plan must stay 'gold' — an unrecognised price must never fall back to the default plan
-    And match response.subscription.plan == 'gold'
-    And match response.subscription.price_id == 'price_totally_unrecognised'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    Then status 204
-
-Scenario: an out-of-order subscription.updated delivered after subscription.deleted is skipped as stale, and the webhook still answers 200
-    * def teamId = '507f191e810c19729de860ec'
-    * def customerId = 'cus_test_staleness_1'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    * match [204, 404] contains responseStatus
-
-    * def team = { stripe_customer_id: '#(customerId)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
-    Given path '/teams/' + teamId
-    And param wm = 'upsert'
-    And header Authorization = adminAuth
-    And request team
-    When method PUT
-    * match [200, 201] contains responseStatus
-
-    # 1. subscription.deleted, event created at T=1700000300 — cancels the subscription.
-    * def deletedEvent =
-    """
-    {
-      id: 'evt_deleted_1',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'customer.subscription.deleted',
-      created: 1700000300,
-      data: {
-        object: {
-          id: 'sub_stale_1',
-          object: 'subscription',
-          customer: '#(customerId)',
-          status: 'canceled'
-        }
-      }
-    }
-    """
-    * def deletedPayload = karate.toString(deletedEvent)
-    * def deletedSig = sign(webhookSecret, deletedPayload)
-
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = deletedSig
-    And request deletedPayload
-    When method POST
-    Then status 200
-
-    # 2. A redelivered subscription.updated for the SAME subscription, but with an event
-    #    timestamp (T=1700000100) OLDER than the one already applied — must be skipped.
-    * def staleEvent =
-    """
-    {
-      id: 'evt_stale_update_1',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'customer.subscription.updated',
-      created: 1700000100,
-      data: {
-        object: {
-          id: 'sub_stale_1',
-          object: 'subscription',
-          customer: '#(customerId)',
-          status: 'active',
-          cancel_at_period_end: false,
-          items: {
-            object: 'list',
-            data: [
-              {
-                id: 'si_stale_1',
-                object: 'subscription_item',
-                quantity: 1,
-                current_period_end: 1702592400,
-                price: { id: 'price_test_gold_monthly', object: 'price' }
-              }
-            ]
-          }
-        }
-      }
-    }
-    """
-    * def stalePayload = karate.toString(staleEvent)
-    * def staleSig = sign(webhookSecret, stalePayload)
-
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = staleSig
-    And request stalePayload
-    When method POST
-    # A skipped-as-stale write is not an error — Stripe must not retry it.
-    Then status 200
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method GET
-    Then status 200
-    # the entity must stay canceled — the stale 'active' update must not have applied
-    And match response.subscription.status == 'canceled'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    Then status 204
+    * match stored.subscription.plan == 'gold'
+    * match stored.subscription.price_id == 'price_totally_unrecognised'
 
 Scenario: customer.subscription.created links a brand new subscription to its team
     * def teamId = '507f191e810c19729de860ed'
-    * def customerId = 'cus_test_sub_created_1'
+    * def customerId = 'cus_test_created_1'
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: { stripe_customer_id: '#(customerId)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] } }
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    * match [204, 404] contains responseStatus
+    * def brandNew = stripeSub(customerId, 'active', 'price_test_gold_monthly', 1, 1700000000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_created_1', sub: '#(brandNew)' }
+    * def r = call read('helpers/deliver-event.feature') { type: 'customer.subscription.created', object: '#(brandNew)' }
+    * match r.delivered == 200
 
-    * def team = { stripe_customer_id: '#(customerId)', members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
-    Given path '/teams/' + teamId
-    And param wm = 'upsert'
-    And header Authorization = adminAuth
-    And request team
-    When method PUT
-    * match [200, 201] contains responseStatus
+    * def stored = storedTeam(teamId)
+    * match stored.subscription.plan == 'gold'
+    * match stored.subscription.status == 'active'
+    * match stored.subscription.stripe_subscription_id == 'sub_created_1'
+    * match stored.subscription.sync_rev == 1
 
-    * def event =
-    """
-    {
-      id: 'evt_sub_created_1',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'customer.subscription.created',
-      created: 1700000900,
-      data: {
-        object: {
-          id: 'sub_created_1',
-          object: 'subscription',
-          customer: '#(customerId)',
-          status: 'active',
-          cancel_at_period_end: false,
-          items: {
-            object: 'list',
-            data: [
-              {
-                id: 'si_created_1',
-                object: 'subscription_item',
-                quantity: 1,
-                current_period_end: 1702592400,
-                price: { id: 'price_test_gold_monthly', object: 'price' }
-              }
-            ]
-          }
-        }
-      }
-    }
-    """
-    * def payload = karate.toString(event)
-    * def sig = sign(webhookSecret, payload)
+    # the same event again: the state is there, nothing is written
+    * def again = call read('helpers/deliver-event.feature') { type: 'customer.subscription.created', object: '#(brandNew)' }
+    * match again.delivered == 200
+    * match storedTeam(teamId).subscription.sync_rev == 1
 
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sig
-    And request payload
-    When method POST
-    Then status 200
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method GET
-    Then status 200
-    And match response.subscription.plan == 'gold'
-    And match response.subscription.status == 'active'
-    And match response.subscription.stripe_subscription_id == 'sub_created_1'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    Then status 204
-
-Scenario: customer.subscription.trial_will_end records the notification timestamp
+Scenario: customer.subscription.trial_will_end records the notice once for a trial end, and keeps it across later syncs
     * def teamId = '507f191e810c19729de860ee'
     * def customerId = 'cus_test_trial_end_1'
+    * def team = { stripe_customer_id: '#(customerId)', subscription: { plan: 'gold', price_id: 'price_test_gold_monthly', status: 'trialing', stripe_subscription_id: 'sub_trial_1', seats: 1, cancel_at_period_end: false }, members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: '#(team)' }
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    * match [204, 404] contains responseStatus
+    * def trialing = stripeSub(customerId, 'trialing', 'price_test_gold_monthly', 1, 1700000000, 1702592000)
+    * call read('helpers/stripe-has.feature') { id: 'sub_trial_1', sub: '#(trialing)' }
 
-    * def team =
-    """
-    {
-      stripe_customer_id: '#(customerId)',
-      subscription: {
-        plan: 'gold',
-        status: 'trialing',
-        stripe_subscription_id: 'sub_trial_1',
-        seats: 1,
-        cancel_at_period_end: false
-      },
-      members: [ { userId: 'u1', role: 'owner', licensed: true } ]
-    }
-    """
-    Given path '/teams/' + teamId
-    And param wm = 'upsert'
-    And header Authorization = adminAuth
-    And request team
-    When method PUT
-    * match [200, 201] contains responseStatus
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.trial_will_end', object: '#(trialing)' }
+    * match r1.delivered == 200
+    * def first = storedTeam(teamId)
+    * match first.subscription.trial_will_end_notified_at == '#present'
+    * match first.subscription.trial_will_end_notified_for == first.subscription.trial_end
 
-    * def event =
-    """
-    {
-      id: 'evt_trial_end_1',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'customer.subscription.trial_will_end',
-      created: 1700001000,
-      data: {
-        object: {
-          id: 'sub_trial_1',
-          object: 'subscription',
-          customer: '#(customerId)',
-          status: 'trialing'
-        }
-      }
-    }
-    """
-    * def payload = karate.toString(event)
-    * def sig = sign(webhookSecret, payload)
+    # delivered again: the record is the first one's
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.trial_will_end', object: '#(trialing)' }
+    * match r2.delivered == 200
+    * match storedTeam(teamId).subscription.trial_will_end_notified_at == first.subscription.trial_will_end_notified_at
 
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sig
-    And request payload
-    When method POST
-    Then status 200
+    # a later sync writes the state and leaves the record beside it
+    * call read('helpers/stripe-has.feature') { id: 'sub_trial_1', sub: '#(stripeSub(customerId, "trialing", "price_test_gold_monthly", 2, 1700000000, 1702592000))' }
+    * def r3 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(trialing)' }
+    * match r3.delivered == 200
+    * def later = storedTeam(teamId)
+    * match later.subscription.seats == 2
+    * match later.subscription.trial_will_end_notified_at == first.subscription.trial_will_end_notified_at
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method GET
-    Then status 200
-    And match response.subscription.trial_will_end_notified_at == '#present'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    Then status 204
-
-Scenario: invoice.payment_succeeded reactivates a past_due subscription
+Scenario: an invoice event takes the status from the subscription Stripe has, not from the invoice
     * def teamId = '507f191e810c19729de860ef'
     * def customerId = 'cus_test_invoice_ok_1'
+    * def team = { stripe_customer_id: '#(customerId)', subscription: { plan: 'gold', price_id: 'price_test_gold_monthly', status: 'past_due', stripe_subscription_id: 'sub_invoice_ok_1', seats: 1, cancel_at_period_end: false }, members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: '#(team)' }
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    * match [204, 404] contains responseStatus
+    # a payment succeeded and Stripe made the subscription active again
+    * call read('helpers/stripe-has.feature') { id: 'sub_invoice_ok_1', sub: '#(stripeSub(customerId, "active", "price_test_gold_monthly", 1, 1700000000))' }
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'invoice.payment_succeeded', object: '#(invoiceOf(customerId, "sub_invoice_ok_1", 500))' }
+    * match r1.delivered == 200
+    * match storedTeam(teamId).subscription.status == 'active'
 
-    * def team =
-    """
-    {
-      stripe_customer_id: '#(customerId)',
-      subscription: {
-        plan: 'gold',
-        status: 'past_due',
-        stripe_subscription_id: 'sub_invoice_ok_1',
-        seats: 1,
-        cancel_at_period_end: false
-      },
-      members: [ { userId: 'u1', role: 'owner', licensed: true } ]
-    }
-    """
-    Given path '/teams/' + teamId
-    And param wm = 'upsert'
-    And header Authorization = adminAuth
-    And request team
-    When method PUT
-    * match [200, 201] contains responseStatus
+    # a payment failed and Stripe made it past_due
+    * call read('helpers/stripe-has.feature') { id: 'sub_invoice_ok_1', sub: '#(stripeSub(customerId, "past_due", "price_test_gold_monthly", 1, 1700000000))' }
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'invoice.payment_failed', object: '#(invoiceOf(customerId, "sub_invoice_ok_1", 0))' }
+    * match r2.delivered == 200
+    * match storedTeam(teamId).subscription.status == 'past_due'
 
-    * def event =
-    """
-    {
-      id: 'evt_invoice_ok_1',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'invoice.payment_succeeded',
-      created: 1700001100,
-      data: {
-        object: {
-          id: 'in_test_ok_1',
-          object: 'invoice',
-          customer: '#(customerId)',
-          parent: {
-            type: 'subscription_details',
-            subscription_details: { subscription: 'sub_invoice_ok_1' }
-          }
-        }
-      }
-    }
-    """
-    * def payload = karate.toString(event)
-    * def sig = sign(webhookSecret, payload)
+    # a paid invoice with Stripe still past_due (another invoice is open): past_due it stays
+    * def r3 = call read('helpers/deliver-event.feature') { type: 'invoice.payment_succeeded', object: '#(invoiceOf(customerId, "sub_invoice_ok_1", 500))' }
+    * match r3.delivered == 200
+    * match storedTeam(teamId).subscription.status == 'past_due'
 
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sig
-    And request payload
-    When method POST
-    Then status 200
+Scenario: when Stripe cannot be read the webhook answers 500 and writes nothing, so that Stripe delivers again
+    * def teamId = '507f191e810c19729de86106'
+    # the stand-in answers 500 for a customer whose id contains stripe_down
+    * def customerId = 'cus_test_stripe_down_1'
+    * def team = { stripe_customer_id: '#(customerId)', subscription: { plan: 'gold', price_id: 'price_test_gold_monthly', status: 'active', stripe_subscription_id: 'sub_down_1', seats: 1, cancel_at_period_end: false }, members: [ { userId: 'u1', role: 'owner', licensed: true } ] }
+    * call read('helpers/put-team.feature') { teamId: '#(teamId)', team: '#(team)' }
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method GET
-    Then status 200
-    And match response.subscription.status == 'active'
+    * def r = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(stripeSub(customerId, "past_due", "price_test_gold_monthly", 1, 1700000000))' }
+    * match r.delivered == 500
 
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    Then status 204
+    * def stored = storedTeam(teamId)
+    * match stored.subscription.status == 'active'
+    * match stored.subscription.sync_rev == '#notpresent'
 
-Scenario: invoice.payment_failed marks an active subscription past_due
-    * def teamId = '507f191e810c19729de860f0'
-    * def customerId = 'cus_test_invoice_fail_1'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    * match [204, 404] contains responseStatus
-
-    * def team =
-    """
-    {
-      stripe_customer_id: '#(customerId)',
-      subscription: {
-        plan: 'gold',
-        status: 'active',
-        stripe_subscription_id: 'sub_invoice_fail_1',
-        seats: 1,
-        cancel_at_period_end: false
-      },
-      members: [ { userId: 'u1', role: 'owner', licensed: true } ]
-    }
-    """
-    Given path '/teams/' + teamId
-    And param wm = 'upsert'
-    And header Authorization = adminAuth
-    And request team
-    When method PUT
-    * match [200, 201] contains responseStatus
-
-    * def event =
-    """
-    {
-      id: 'evt_invoice_fail_1',
-      object: 'event',
-      api_version: '2026-07-29.dahlia',
-      type: 'invoice.payment_failed',
-      created: 1700001200,
-      data: {
-        object: {
-          id: 'in_test_fail_1',
-          object: 'invoice',
-          customer: '#(customerId)',
-          parent: {
-            type: 'subscription_details',
-            subscription_details: { subscription: 'sub_invoice_fail_1' }
-          }
-        }
-      }
-    }
-    """
-    * def payload = karate.toString(event)
-    * def sig = sign(webhookSecret, payload)
-
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sig
-    And request payload
-    When method POST
-    Then status 200
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method GET
-    Then status 200
-    And match response.subscription.status == 'past_due'
-
-    Given path '/teams/' + teamId
-    And header Authorization = adminAuth
-    When method DELETE
-    Then status 204
+Scenario: an event for a customer no entity is linked to is accepted
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'customer.subscription.updated', object: '#(stripeSub("cus_test_nobody", "active", "price_test_gold_monthly", 1, 1700000000))' }
+    * match r1.delivered == 200
+    # the invoice of a one-off payment: its customer is a buyer, not an entity
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'invoice.payment_succeeded', object: { id: 'in_oneoff', object: 'invoice', customer: 'cus_test_buyer' } }
+    * match r2.delivered == 200
 
 Scenario: product.updated and price.updated are accepted and just invalidate the catalog cache
-    * def productEvent =
-    """
-    { id: 'evt_product_updated_1', object: 'event', api_version: '2026-07-29.dahlia',
-      type: 'product.updated', created: 1700001300,
-      data: { object: { id: 'prod_test_1', object: 'product' } } }
-    """
-    * def p1 = karate.toString(productEvent)
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sign(webhookSecret, p1)
-    And request p1
-    When method POST
-    Then status 200
-
-    * def priceEvent =
-    """
-    { id: 'evt_price_updated_1', object: 'event', api_version: '2026-07-29.dahlia',
-      type: 'price.updated', created: 1700001400,
-      data: { object: { id: 'price_test_1', object: 'price' } } }
-    """
-    * def p2 = karate.toString(priceEvent)
-    Given path '/stripe/webhook'
-    And header Stripe-Signature = sign(webhookSecret, p2)
-    And request p2
-    When method POST
-    Then status 200
+    * def r1 = call read('helpers/deliver-event.feature') { type: 'product.updated', object: { id: 'prod_test_1', object: 'product' } }
+    * match r1.delivered == 200
+    * def r2 = call read('helpers/deliver-event.feature') { type: 'price.updated', object: { id: 'price_test_1', object: 'price' } }
+    * match r2.delivered == 200

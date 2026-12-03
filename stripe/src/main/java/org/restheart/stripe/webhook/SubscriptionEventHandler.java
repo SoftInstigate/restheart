@@ -19,16 +19,11 @@
  */
 package org.restheart.stripe.webhook;
 
-import java.time.Instant;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import org.bson.BsonDateTime;
-import org.bson.BsonDocument;
-import org.bson.BsonString;
 import org.restheart.emails.EmailSender;
 import org.restheart.plugins.stripe.NotificationConfig;
 import org.restheart.plugins.stripe.PlanConfig;
@@ -42,13 +37,18 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.stripe.model.Event;
-import com.stripe.model.Invoice;
-import com.stripe.model.Subscription;
-import com.stripe.model.SubscriptionItem;
-import com.stripe.model.checkout.Session;
 
 /**
  * Handles subscription-related Stripe webhook events.
+ *
+ * <p>Every event about a customer's subscription or its invoices does the same thing: it starts
+ * a {@link SubscriptionSync}, which reads the state from Stripe. The payload gives the customer
+ * and nothing else, so neither the order of the deliveries nor a duplicate changes the result
+ * (#853). An invoice event in particular says nothing by itself about the subscription: a trial
+ * starts with a paid invoice of zero while the subscription is {@code trialing}.
+ *
+ * <p>The notifications follow the change of the stored state, not the arrival of an event: a
+ * second delivery finds the state already there and sends nothing.
  */
 public class SubscriptionEventHandler implements StripeEventHandler {
 
@@ -79,13 +79,12 @@ public class SubscriptionEventHandler implements StripeEventHandler {
     @Override
     public void handle(Event event, StripeEventContext ctx) throws Exception {
         switch (event.getType()) {
-            case "checkout.session.completed" -> handleCheckoutSessionCompleted(event);
-            case "customer.subscription.created", "customer.subscription.updated" ->
-                handleSubscriptionUpsert(event, ctx);
-            case "customer.subscription.deleted" -> handleSubscriptionDeleted(event, ctx);
+            case "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted" ->
+                sync(event, ctx, true);
+            // a checkout of another mode, or an invoice that is not a subscription's, has a customer no entity is linked to
+            case "checkout.session.completed", "invoice.payment_succeeded", "invoice.payment_failed" ->
+                sync(event, ctx, false);
             case "customer.subscription.trial_will_end" -> handleTrialWillEnd(event, ctx);
-            case "invoice.payment_succeeded" -> handleInvoicePaymentSucceeded(event, ctx);
-            case "invoice.payment_failed" -> handleInvoicePaymentFailed(event, ctx);
             case "product.updated", "price.updated" -> catalogCache.invalidateAll();
             default -> LOGGER.debug("[stripe] unhandled event type: {}", event.getType());
         }
@@ -93,54 +92,63 @@ public class SubscriptionEventHandler implements StripeEventHandler {
 
     // ── Handlers ─────────────────────────────────────────────────────────────
 
-    private void handleCheckoutSessionCompleted(Event event) {
-        var session = EventPayloads.deserialize(event, Session.class);
-        if (session == null) {
-            return;
-        }
-        LOGGER.info("[stripe] checkout completed — owner={}, customer={}, subscription={}",
-                session.getClientReferenceId(), session.getCustomer(), session.getSubscription());
-    }
-
-    private void handleSubscriptionUpsert(Event event, StripeEventContext ctx) {
-        var subscription = EventPayloads.deserialize(event, Subscription.class);
-        if (subscription == null) {
-            return;
-        }
-
-        var ownerOpt = ctx.provider().byStripeCustomerId(ctx.scope(), subscription.getCustomer());
-        if (ownerOpt.isEmpty()) {
-            LOGGER.warn("[stripe] {} for unknown customer {} — no entity is linked to it",
-                    event.getType(), subscription.getCustomer());
-            return;
-        }
-        var owner = ownerOpt.get();
-
-        var previous = ctx.provider().readSubscription(owner, ctx.defaultPlanId());
-        var licensedCount = ctx.provider().licensedCount(owner);
-        var newState = fitted(buildState(subscription, previous, licensedCount, ctx.plans()), ctx);
-
-        var applied = ctx.provider().writeSubscription(owner, newState, ctx.appliedAt());
-        if (applied && enteredOverLimit(previous, newState)) {
-            LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), newState.plan());
-            notifyOverLimit(ctx, owner, newState, licensedCount);
-        }
-        if (applied) {
-            autoLicense(ctx, owner, newState);
-        }
+    /** The entity an event is about and its state after the sync the event started. */
+    private record Synced(SubscriptionOwner owner, SubscriptionSync.Outcome outcome) {
     }
 
     /**
-     * On a plan with seats.auto-license the licences are brought within the seats right after the
-     * state is written (see {@link #autoLicense}), so the team is never over the limit: no
-     * over-limit date, and no over-limit notification.
+     * Syncs the entity linked to the event's customer with Stripe, then brings the licences within
+     * the seats and sends the notifications of the change.
+     *
+     * @param expectOwner whether an event with no linked entity is worth a warning
+     * @return the entity and the outcome, or empty when the event's customer is linked to none
      */
-    private static SubscriptionState fitted(SubscriptionState state, StripeEventContext ctx) {
-        if (state.overLimitSince() == null || !AutoLicense.enabled(ctx.plans().get(state.plan()))) {
-            return state;
+    private Optional<Synced> sync(Event event, StripeEventContext ctx, boolean expectOwner) {
+        var customerId = EventPayloads.customerId(event);
+        if (customerId == null) {
+            LOGGER.debug("[stripe] {} {} names no customer: nothing to sync", event.getType(), event.getId());
+            return Optional.empty();
         }
-        return new SubscriptionState(state.plan(), state.priceId(), state.status(), state.stripeSubscriptionId(),
-                state.trialEnd(), state.currentPeriodEnd(), state.seats(), state.cancelAtPeriodEnd(), null);
+
+        var ownerOpt = ctx.provider().byStripeCustomerId(ctx.scope(), customerId);
+        if (ownerOpt.isEmpty()) {
+            if (expectOwner) {
+                LOGGER.warn("[stripe] {} for unknown customer {} — no entity is linked to it", event.getType(), customerId);
+            } else {
+                LOGGER.debug("[stripe] {} for customer {}, linked to no entity", event.getType(), customerId);
+            }
+            return Optional.empty();
+        }
+        var owner = ownerOpt.get();
+
+        var outcome = SubscriptionSync.run(ctx.provider(), owner, customerId, ctx.subscriptions(), ctx.plans(), ctx.defaultPlanId());
+
+        // every time, also when the state did not change: a delivery that failed after the write
+        // comes back, finds the state there, and still has the licences to settle
+        autoLicense(ctx, owner, outcome.current());
+
+        if (outcome.changed()) {
+            LOGGER.info("[stripe] {}: entity {} is now on plan {} ({}), {} seat(s)", event.getType(), owner.id(),
+                    outcome.current().plan(), outcome.current().status(), outcome.current().seats());
+            notifyChange(ctx, owner, outcome.previous(), outcome.current());
+        }
+        return Optional.of(new Synced(owner, outcome));
+    }
+
+    /** The notifications a change of the stored state calls for. */
+    private void notifyChange(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState previous, SubscriptionState current) {
+        if (current.overLimitSince() != null && !current.overLimitSince().equals(previous.overLimitSince())) {
+            LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), current.plan());
+            notifyOverLimit(ctx, owner, current);
+        }
+        if ("past_due".equals(current.status()) && !"past_due".equals(previous.status())) {
+            var vars = Map.of("plan", current.plan() != null ? current.plan() : "");
+            StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.PAYMENT_FAILED, owner, ctx.provider(), vars);
+        }
+        if (previous.stripeSubscriptionId() != null && current.stripeSubscriptionId() == null) {
+            var vars = Map.of("plan", previous.plan() != null ? previous.plan() : "");
+            StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.SUBSCRIPTION_CANCELED, owner, ctx.provider(), vars);
+        }
     }
 
     /**
@@ -156,189 +164,47 @@ public class SubscriptionEventHandler implements StripeEventHandler {
         }
     }
 
-    private void notifyOverLimit(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState state, int licensedCount) {
+    private void notifyOverLimit(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState state) {
         var planConf = ctx.plans().get(state.plan());
         var limit = Seats.limit(planConf, state);
 
         var vars = new HashMap<String, String>();
         vars.put("plan", state.plan());
         vars.put("seats-limit", limit != null ? String.valueOf(limit) : "∞");
-        vars.put("seats-licensed", String.valueOf(licensedCount));
+        vars.put("seats-licensed", String.valueOf(ctx.provider().licensedCount(owner)));
 
         StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.OVER_LIMIT, owner, ctx.provider(), vars);
     }
 
-    private void handleSubscriptionDeleted(Event event, StripeEventContext ctx) {
-        var subscription = EventPayloads.deserialize(event, Subscription.class);
-        if (subscription == null) {
-            return;
-        }
-
-        var ownerOpt = ctx.provider().byStripeCustomerId(ctx.scope(), subscription.getCustomer());
-        if (ownerOpt.isEmpty()) {
-            LOGGER.warn("[stripe] subscription.deleted for unknown customer {}", subscription.getCustomer());
-            return;
-        }
-        var owner = ownerOpt.get();
-
-        var previous = ctx.provider().readSubscription(owner, ctx.defaultPlanId());
-        var licensedCount = ctx.provider().licensedCount(owner);
-
-        var freePreliminary = SubscriptionState.defaultFor(ctx.defaultPlanId());
-        var limit = Seats.limit(ctx.plans().get(ctx.defaultPlanId()), freePreliminary);
-        var overLimitSince = computeOverLimitSince(previous.overLimitSince(), limit, licensedCount);
-
-        var newState = fitted(new SubscriptionState(ctx.defaultPlanId(), null, "canceled", null, null, null, 1, false, overLimitSince), ctx);
-        var applied = ctx.provider().writeSubscription(owner, newState, ctx.appliedAt());
-        if (applied) {
-            if (enteredOverLimit(previous, newState)) {
-                LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), newState.plan());
-                notifyOverLimit(ctx, owner, newState, licensedCount);
-            }
-            // back on the default plan: its seats.auto-license, if any, keeps the licences within its seats
-            autoLicense(ctx, owner, newState);
-            var vars = Map.of("plan", previous.plan() != null ? previous.plan() : "");
-            StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.SUBSCRIPTION_CANCELED, owner, ctx.provider(), vars);
-        }
-    }
-
+    /**
+     * The notice that a trial is about to end. It is the one notification that is not a change of
+     * state, so it is recorded: once for each trial end, whatever the number of deliveries. The
+     * trial end is the one Stripe has now; a trial that is over or was extended past the notice
+     * gets none from an event that comes late.
+     */
     private void handleTrialWillEnd(Event event, StripeEventContext ctx) {
-        var subscription = EventPayloads.deserialize(event, Subscription.class);
-        if (subscription == null) {
+        var synced = sync(event, ctx, true);
+        if (synced.isEmpty()) {
+            return;
+        }
+        var owner = synced.get().owner();
+        var state = synced.get().outcome().current();
+        if (!state.isTrialing() || state.trialEnd() == null) {
+            LOGGER.debug("[stripe] trial_will_end for entity {}, which is not in a trial now: no notice", owner.id());
+            return;
+        }
+        if (!ctx.provider().markTrialWillEndNotified(owner, state.trialEnd())) {
             return;
         }
 
-        var ownerOpt = ctx.provider().byStripeCustomerId(ctx.scope(), subscription.getCustomer());
-        if (ownerOpt.isEmpty()) {
-            LOGGER.warn("[stripe] trial_will_end for unknown customer {}", subscription.getCustomer());
-            return;
-        }
-        var owner = ownerOpt.get();
-
-        var changes = new BsonDocument().append("trial_will_end_notified_at",
-                new BsonDateTime(ctx.appliedAt().toEpochMilli()));
-        var applied = ctx.provider().patchSubscription(owner, changes, ctx.appliedAt());
-        if (!applied) {
-            return;
-        }
-
-        var trialEnd = subscription.getTrialEnd() != null ? Instant.ofEpochSecond(subscription.getTrialEnd()) : null;
         var vars = new HashMap<String, String>();
-        vars.put("plan", planOfPrice(ctx.plans(), firstPriceId(subscription)).orElse(""));
-        vars.put("trial-end-date", trialEnd != null ? trialEnd.toString() : "");
+        vars.put("plan", state.plan() != null ? state.plan() : "");
+        vars.put("trial-end-date", state.trialEnd().toString());
         StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.TRIAL_WILL_END, owner, ctx.provider(), vars);
     }
 
-    private void handleInvoicePaymentSucceeded(Event event, StripeEventContext ctx) {
-        var invoice = EventPayloads.deserialize(event, Invoice.class);
-        if (invoice == null || !hasSubscription(invoice)) {
-            return;
-        }
-
-        var ownerOpt = ctx.provider().byStripeCustomerId(ctx.scope(), invoice.getCustomer());
-        if (ownerOpt.isEmpty()) {
-            LOGGER.warn("[stripe] invoice.payment_succeeded for unknown customer {}", invoice.getCustomer());
-            return;
-        }
-
-        var changes = new BsonDocument().append("status", new BsonString("active"));
-        ctx.provider().patchSubscription(ownerOpt.get(), changes, ctx.appliedAt());
-    }
-
-    private void handleInvoicePaymentFailed(Event event, StripeEventContext ctx) {
-        var invoice = EventPayloads.deserialize(event, Invoice.class);
-        if (invoice == null || !hasSubscription(invoice)) {
-            return;
-        }
-
-        var ownerOpt = ctx.provider().byStripeCustomerId(ctx.scope(), invoice.getCustomer());
-        if (ownerOpt.isEmpty()) {
-            LOGGER.warn("[stripe] invoice.payment_failed for unknown customer {}", invoice.getCustomer());
-            return;
-        }
-        var owner = ownerOpt.get();
-
-        var changes = new BsonDocument().append("status", new BsonString("past_due"));
-        var applied = ctx.provider().patchSubscription(owner, changes, ctx.appliedAt());
-        if (applied) {
-            var state = ctx.provider().readSubscription(owner, ctx.defaultPlanId());
-            var vars = Map.of("plan", state.plan() != null ? state.plan() : "");
-            StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.PAYMENT_FAILED, owner, ctx.provider(), vars);
-        }
-    }
-
-    // ── Helpers ──────────────────────────────────────────────────────────────
-
-    private static String firstPriceId(Subscription subscription) {
-        var items = subscription.getItems() != null ? subscription.getItems().getData() : List.<SubscriptionItem>of();
-        return items.isEmpty() || items.get(0).getPrice() == null ? null : items.get(0).getPrice().getId();
-    }
-
-    private SubscriptionState buildState(Subscription subscription, SubscriptionState previous, int licensedCount, Map<String, PlanConfig> plans) {
-        List<SubscriptionItem> items = subscription.getItems() != null
-                ? subscription.getItems().getData()
-                : List.of();
-        var item = items.isEmpty() ? null : items.get(0);
-
-        var priceId = item != null && item.getPrice() != null ? item.getPrice().getId() : null;
-        var attribution = planOfPrice(plans, priceId);
-
-        String planId;
-        if (attribution.isPresent()) {
-            planId = attribution.get();
-        } else {
-            planId = previous.plan();
-            if (priceId != null) {
-                LOGGER.warn("[stripe] subscription {} carries unrecognised price id {} — keeping previous plan {}",
-                        subscription.getId(), priceId, planId);
-            }
-        }
-
-        var seats = item != null && item.getQuantity() != null ? item.getQuantity().intValue() : 1;
-        var currentPeriodEnd = item != null && item.getCurrentPeriodEnd() != null
-                ? Instant.ofEpochSecond(item.getCurrentPeriodEnd())
-                : null;
-        var trialEnd = subscription.getTrialEnd() != null ? Instant.ofEpochSecond(subscription.getTrialEnd()) : null;
-        var cancelAtPeriodEnd = Boolean.TRUE.equals(subscription.getCancelAtPeriodEnd());
-
-        var limitProbe = new SubscriptionState(planId, priceId, subscription.getStatus(), subscription.getId(),
-                trialEnd, currentPeriodEnd, seats, cancelAtPeriodEnd, previous.overLimitSince());
-        var limit = Seats.limit(plans.get(planId), limitProbe);
-        var overLimitSince = computeOverLimitSince(previous.overLimitSince(), limit, licensedCount);
-
-        return new SubscriptionState(planId, priceId, subscription.getStatus(), subscription.getId(),
-                trialEnd, currentPeriodEnd, seats, cancelAtPeriodEnd, overLimitSince);
-    }
-
-    /**
-     * The plan a price id belongs to, in the effective catalog of the delivery: on a multi-tenant
-     * node the tenant's plans, which the node's own configuration does not hold.
-     */
+    /** @see SubscriptionSync#planOfPrice */
     static Optional<String> planOfPrice(Map<String, PlanConfig> plans, String priceId) {
-        if (priceId == null || priceId.isBlank() || plans == null) {
-            return Optional.empty();
-        }
-        return plans.entrySet().stream()
-                .filter(e -> priceId.equals(e.getValue().priceIdMonthly()) || priceId.equals(e.getValue().priceIdAnnual()))
-                .map(Map.Entry::getKey)
-                .findFirst();
+        return SubscriptionSync.planOfPrice(plans, priceId);
     }
-
-    private static Instant computeOverLimitSince(Instant previousOverLimitSince, Integer limit, int licensedCount) {
-        if (limit == null || licensedCount <= limit) {
-            return null;
-        }
-        return previousOverLimitSince != null ? previousOverLimitSince : Instant.now();
-    }
-
-    private static boolean enteredOverLimit(SubscriptionState previous, SubscriptionState updated) {
-        return updated.overLimitSince() != null && !updated.overLimitSince().equals(previous.overLimitSince());
-    }
-
-    private static boolean hasSubscription(Invoice invoice) {
-        return invoice.getParent() != null
-                && invoice.getParent().getSubscriptionDetails() != null
-                && invoice.getParent().getSubscriptionDetails().getSubscription() != null;
-    }
-
 }
