@@ -34,6 +34,7 @@ import org.restheart.exchange.BsonResponse;
 import org.restheart.plugins.BsonService;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.RegisterPlugin;
+import org.restheart.plugins.stripe.PlanConfig;
 import org.restheart.plugins.stripe.SeatsMode;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.stripe.util.SeatBounds;
@@ -232,6 +233,11 @@ public class StripeCheckoutService implements BsonService {
         // The Checkout page is shown now, to the caller: the language the client names for this
         // request comes first, then the one of the billing contact. With neither, nothing is
         // set and Stripe follows the browser, as before.
+        // Managed Payments (#852): Stripe is the merchant of record of the subscription, and
+        // calculates and collects the taxes; this session sets none of the parameters it refuses
+        // (automatic_tax, tax_id_collection, invoice_creation, customer_update name/address)
+        managedPayments(sessionBuilder, planConf);
+
         var checkoutLocale = StripeLocales.checkout(
                 requestLocale != null ? requestLocale : provider.locale(owner).orElse(null));
         checkoutLocale.ifPresent(sessionBuilder::setLocale);
@@ -275,6 +281,17 @@ public class StripeCheckoutService implements BsonService {
 
         res.setStatusCode(HttpStatus.SC_CREATED);
         res.setContent(BsonUtils.document().put("url", session.getUrl()));
+    }
+
+    /**
+     * Sets {@code managed_payments[enabled]} on the subscription Checkout of a plan with
+     * {@code managed-payments: true} (#852): Stripe sells as merchant of record. A plan without it
+     * leaves the parameter out, as before.
+     */
+    static void managedPayments(SessionCreateParams.Builder sessionBuilder, PlanConfig planConf) {
+        if (planConf.managedPayments()) {
+            sessionBuilder.setManagedPayments(SessionCreateParams.ManagedPayments.builder().setEnabled(true).build());
+        }
     }
 
     /**

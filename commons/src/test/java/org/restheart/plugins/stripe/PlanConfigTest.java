@@ -114,6 +114,14 @@ class PlanConfigTest {
     }
 
     @Test
+    void fromMap_managedPayments_defaultsToFalse_andReadsTrue() {
+        // #852
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).managedPayments());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).managedPayments());
+        assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "managed-payments", true)).managedPayments());
+    }
+
+    @Test
     void fromMap_adjustableQuantity_defaultsToTrue_andReadsFalse() {
         assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).adjustableQuantity());
         assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "adjustable-quantity", false)).adjustableQuantity());

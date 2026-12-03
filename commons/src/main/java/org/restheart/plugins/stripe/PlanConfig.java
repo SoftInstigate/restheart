@@ -44,6 +44,9 @@ import java.util.Map;
  *                            the buyer change the quantity ({@code adjustable-quantity}, default
  *                            {@code true}); with {@code false} it shows the seats the application
  *                            chose with {@code quantity}, without the control (#848)
+ * @param managedPayments    whether the subscription Checkout of this plan uses Stripe Managed
+ *                            Payments, Stripe as merchant of record ({@code managed-payments},
+ *                            default {@code false}, #852)
  */
 public record PlanConfig(
         String priceIdMonthly,
@@ -52,7 +55,14 @@ public record PlanConfig(
         SeatsConfig seats,
         Map<String, Object> limits,
         boolean trialWithoutCard,
-        boolean adjustableQuantity) {
+        boolean adjustableQuantity,
+        boolean managedPayments) {
+
+    /** A plan sold without Managed Payments, as every plan was before {@code managed-payments}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, adjustableQuantity, false);
+    }
 
     /** A plan whose Checkout quantity the buyer can change, as every plan did before {@code adjustable-quantity}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
@@ -87,7 +97,7 @@ public record PlanConfig(
     /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
-     * {@code trial-without-card}, {@code adjustable-quantity}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
+     * {@code trial-without-card}, {@code adjustable-quantity}, {@code managed-payments}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
      * {@code limits}.
      *
      * <p>This is the <em>one</em> parser for a plan entry — {@code StripeConfig} (this module's
@@ -114,7 +124,8 @@ public record PlanConfig(
                 seats,
                 limits,
                 Boolean.TRUE.equals(planMap.get("trial-without-card")),
-                !Boolean.FALSE.equals(planMap.get("adjustable-quantity")));
+                !Boolean.FALSE.equals(planMap.get("adjustable-quantity")),
+                Boolean.TRUE.equals(planMap.get("managed-payments")));
     }
 
     private static SeatsConfig parseSeats(Map<String, Object> seatsMap) {
