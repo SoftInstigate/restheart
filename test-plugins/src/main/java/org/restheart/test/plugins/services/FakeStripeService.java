@@ -45,7 +45,9 @@ import com.google.gson.JsonObject;
  *   <li>{@code DELETE /test-stripe/subscriptions/{id}} — the test removes it;</li>
  *   <li>{@code GET /test-stripe/v1/subscriptions?customer=} — what the Stripe SDK calls: the
  *       customer's subscriptions, as a Stripe list. A customer whose id contains
- *       {@code stripe_down} gets a 500, as when Stripe cannot be read.</li>
+ *       {@code stripe_down} gets a 500, as when Stripe cannot be read;</li>
+ *   <li>{@code PUT /test-stripe/invoices/{id}} and {@code GET /test-stripe/v1/invoices?customer=}
+ *       — the same for the invoices, which {@code GET /stripe/portal/invoices} lists (#855).</li>
  * </ul>
  */
 @RegisterPlugin(
@@ -58,8 +60,11 @@ public class FakeStripeService implements JsonService {
 
     private static final String CONTROL = "/test-stripe/subscriptions/";
     private static final String LIST = "/test-stripe/v1/subscriptions";
+    private static final String INVOICES_CONTROL = "/test-stripe/invoices/";
+    private static final String INVOICES_LIST = "/test-stripe/v1/invoices";
 
     private final Map<String, JsonObject> subscriptions = new ConcurrentHashMap<>();
+    private final Map<String, JsonObject> invoices = new ConcurrentHashMap<>();
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
@@ -78,13 +83,22 @@ public class FakeStripeService implements JsonService {
             subscriptions.remove(path.substring(CONTROL.length()));
             response.setStatusCode(HttpStatus.SC_NO_CONTENT);
         } else if (path.equals(LIST) && request.isGet()) {
-            list(request, response);
+            list(request, response, subscriptions, "/v1/subscriptions");
+        } else if (path.startsWith(INVOICES_CONTROL) && request.isPut()) {
+            var id = path.substring(INVOICES_CONTROL.length());
+            var invoice = request.getContent().getAsJsonObject();
+            invoice.addProperty("id", id);
+            invoice.addProperty("object", "invoice");
+            invoices.put(id, invoice);
+            response.setStatusCode(HttpStatus.SC_OK);
+        } else if (path.equals(INVOICES_LIST) && request.isGet()) {
+            list(request, response, invoices, "/v1/invoices");
         } else {
             response.setStatusCode(HttpStatus.SC_NOT_FOUND);
         }
     }
 
-    private void list(JsonRequest request, JsonResponse response) {
+    private void list(JsonRequest request, JsonResponse response, Map<String, JsonObject> objects, String url) {
         var customer = request.getQueryParameterOrDefault("customer", "");
 
         if (customer.contains("stripe_down")) {
@@ -99,13 +113,13 @@ public class FakeStripeService implements JsonService {
         }
 
         var data = new JsonArray();
-        subscriptions.values().stream()
+        objects.values().stream()
                 .filter(s -> s.has("customer") && customer.equals(s.get("customer").getAsString()))
                 .forEach(data::add);
 
         var body = new JsonObject();
         body.addProperty("object", "list");
-        body.addProperty("url", "/v1/subscriptions");
+        body.addProperty("url", url);
         body.addProperty("has_more", false);
         body.add("data", data);
         response.setContent(body);

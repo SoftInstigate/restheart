@@ -100,3 +100,95 @@ Scenario: seats outside the bounds of the plan, or the current ones, are refused
     When method POST
     Then status 400
     And match response.msg contains 'already 2'
+
+    # the interval of the subscription, month or year, is in GET /stripe/subscription (#854)
+    Given path '/stripe/subscription'
+    And header Authorization = authHeader
+    When method GET
+    Then status 200
+    And match response.plan == 'team'
+    And match response.interval == 'month'
+
+    # the plan 'team' has a monthly price only: there is no yearly one to change to (#855)
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { interval: 'year' }
+    When method POST
+    Then status 409
+    And match response.msg contains 'no price billed by the year'
+
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { interval: 'month' }
+    When method POST
+    Then status 400
+    And match response.msg contains 'already billed by the month'
+
+Scenario: what to open is checked before Stripe: the interval, the page, and the two together (#855)
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { interval: 'week' }
+    When method POST
+    Then status 400
+    And match response.msg contains "'interval' must be 'month' or 'year'"
+
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { flow: 'invoices' }
+    When method POST
+    Then status 400
+    And match response.msg contains "'flow' must be one of"
+
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { flow: 'subscription_cancel', seats: 2 }
+    When method POST
+    Then status 400
+    And match response.msg contains 'cannot come with'
+
+    # no subscription yet: nothing to change, to update or to cancel
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { interval: 'year' }
+    When method POST
+    Then status 409
+
+    Given path '/stripe/portal'
+    And header Authorization = authHeader
+    And request { flow: 'subscription_cancel' }
+    When method POST
+    Then status 409
+    And match response.msg contains 'no active subscription'
+
+Scenario: GET /stripe/portal/invoices lists the invoices Stripe has for the team, without the drafts (#855)
+    * def paid = { customer: '#(customerId)', number: 'KRT-0001', created: 1700000000, status: 'paid', total: 610, currency: 'eur', hosted_invoice_url: 'https://invoice.stripe.example/i/1', invoice_pdf: 'https://invoice.stripe.example/i/1/pdf' }
+    * def draft = { customer: '#(customerId)', number: null, created: 1700000100, status: 'draft', total: 610, currency: 'eur' }
+    Given path '/test-stripe/invoices/in_' + run + '_1'
+    And request paid
+    When method PUT
+    Then status 200
+    Given path '/test-stripe/invoices/in_' + run + '_2'
+    And request draft
+    When method PUT
+    Then status 200
+
+    Given path '/stripe/portal/invoices'
+    And header Authorization = authHeader
+    When method GET
+    Then status 200
+    And match response == '#[1]'
+    And match response[0].number == 'KRT-0001'
+    And match response[0].status == 'paid'
+    And match response[0].total == 610
+    And match response[0].url == 'https://invoice.stripe.example/i/1'
+    And match response[0].pdf == 'https://invoice.stripe.example/i/1/pdf'
+
+    Given path '/stripe/portal/invoices'
+    And header Authorization = authHeader
+    And param limit = 500
+    When method GET
+    Then status 400
+
+    Given path '/stripe/portal/invoices'
+    When method GET
+    Then status 401
