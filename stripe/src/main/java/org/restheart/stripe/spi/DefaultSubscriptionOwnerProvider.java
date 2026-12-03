@@ -158,7 +158,7 @@ public class DefaultSubscriptionOwnerProvider implements SubscriptionOwnerProvid
     @Override
     public StoredSubscription readStoredSubscription(SubscriptionOwner owner, String defaultPlanId) {
         var doc = repo.findTeamByObjectId(owner.scope(), owner.id()).orElse(null);
-        return new StoredSubscription(repo.readSubscriptionState(doc, defaultPlanId), TeamRepository.revision(doc));
+        return new StoredSubscription(repo.readSubscriptionState(doc, defaultPlanId), TeamRepository.revision(doc), TeamRepository.syncedAt(doc));
     }
 
     @Override

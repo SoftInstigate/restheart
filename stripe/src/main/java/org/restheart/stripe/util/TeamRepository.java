@@ -70,6 +70,7 @@ import com.mongodb.client.model.Updates;
  *     "cancel_at_period_end":    false,
  *     "over_limit_since":        ISODate,
  *     "sync_rev":                3,        // revision of the state, for the conditional write of a sync (#853)
+ *     "synced_at":               ISODate,  // when the state was last read from Stripe (#857)
  *     "trial_will_end_notified_for": ISODate,  // the trial end whose notice was sent
  *     "trial_will_end_notified_at":  ISODate   // when it was sent
  *   },
@@ -92,6 +93,7 @@ public class TeamRepository {
     /** Written by the releases that ordered events by their timestamp; removed at the next sync (#853). */
     private static final String LAST_APPLIED_EVENT_AT = SUBSCRIPTION + ".last_applied_event_at";
     private static final String SYNC_REV = "sync_rev";
+    private static final String SYNCED_AT = "synced_at";
     private static final String TRIAL_NOTIFIED_FOR = SUBSCRIPTION + ".trial_will_end_notified_for";
     private static final String TRIAL_NOTIFIED_AT = SUBSCRIPTION + ".trial_will_end_notified_at";
 
@@ -230,6 +232,20 @@ public class TeamRepository {
     }
 
     /**
+     * When the stored subscription state was last read from Stripe (#857).
+     *
+     * @param teamDoc the team document, or {@code null}
+     * @return the moment, or {@code null} for a state no sync has stamped
+     */
+    public static Instant syncedAt(BsonDocument teamDoc) {
+        if (teamDoc == null || !teamDoc.containsKey(SUBSCRIPTION) || !teamDoc.get(SUBSCRIPTION).isDocument()) {
+            return null;
+        }
+        var at = teamDoc.getDocument(SUBSCRIPTION).get(SYNCED_AT);
+        return at != null && at.isDateTime() ? Instant.ofEpochMilli(at.asDateTime().getValue()) : null;
+    }
+
+    /**
      * Writes the subscription state if its revision is still {@code revision}, and increments it.
      *
      * <p>Each field of the state is set or removed on its own, so what is kept beside the state
@@ -291,6 +307,7 @@ public class TeamRepository {
         updates.add(dateOrUnset(SUBSCRIPTION + ".current_period_end", state.currentPeriodEnd()));
         updates.add(dateOrUnset(SUBSCRIPTION + ".over_limit_since", state.overLimitSince()));
         updates.add(Updates.set(SUBSCRIPTION + "." + SYNC_REV, new org.bson.BsonInt64(newRevision)));
+        updates.add(Updates.set(SUBSCRIPTION + "." + SYNCED_AT, new BsonDateTime(Instant.now().toEpochMilli())));
         updates.add(Updates.unset(LAST_APPLIED_EVENT_AT));
         return Updates.combine(updates);
     }

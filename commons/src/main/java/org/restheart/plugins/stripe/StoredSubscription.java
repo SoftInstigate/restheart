@@ -19,12 +19,21 @@
  */
 package org.restheart.plugins.stripe;
 
+import java.time.Instant;
+
 /**
  * A subscription state as it is stored, with the revision of that write.
  *
  * @param state    the stored state, the default plan's when there is none
  * @param revision how many times a sync has written the state; {@code 0} for a state that no
  *                 sync has written yet, which includes the ones stored before revisions (#853)
+ * @param syncedAt when the state was last read from Stripe, or {@code null} if never: what tells
+ *                 a state worth reading again from one just read (#857)
  */
-public record StoredSubscription(SubscriptionState state, long revision) {
+public record StoredSubscription(SubscriptionState state, long revision, Instant syncedAt) {
+
+    /** A stored state with no record of when it was read from Stripe. */
+    public StoredSubscription(SubscriptionState state, long revision) {
+        this(state, revision, null);
+    }
 }

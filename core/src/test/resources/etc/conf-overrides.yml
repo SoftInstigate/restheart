@@ -803,6 +803,7 @@
 /fakeStripe/enabled: true
 /stripeWebhookService/stripe-api-base: http://localhost:8080/test-stripe
 /stripePortalService/stripe-api-base: http://localhost:8080/test-stripe
+/stripeSubscriptionService/stripe-api-base: http://localhost:8080/test-stripe
 /stripeConfig/enabled: true
 /stripeConfig/secret-key: sk_test_fake_key_for_tests_only
 /stripeConfig/webhook-secret: whsec_test_secret_for_karate_tests

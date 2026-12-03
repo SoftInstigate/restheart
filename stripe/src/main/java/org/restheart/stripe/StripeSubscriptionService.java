@@ -19,15 +19,28 @@
  */
 package org.restheart.stripe;
 
+import java.time.Instant;
+import java.util.Map;
+
+import org.restheart.emails.EmailSender;
 import org.restheart.exchange.BsonRequest;
 import org.restheart.exchange.BsonResponse;
 import org.restheart.plugins.BsonService;
 import org.restheart.plugins.Inject;
+import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.StripeConfigData;
+import org.restheart.plugins.stripe.SubscriptionOwner;
+import org.restheart.plugins.stripe.SubscriptionOwnerProvider;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.StripeApi;
+import org.restheart.stripe.util.StripeSubscriptions;
 import org.restheart.stripe.util.SubscriptionView;
+import org.restheart.stripe.webhook.SubscriptionSync;
+import org.restheart.stripe.webhook.SubscriptionSyncRun;
 import org.restheart.utils.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * {@code GET /stripe/subscription} — returns the caller's entity's current subscription
@@ -48,10 +61,12 @@ import org.restheart.utils.HttpStatus;
  */
 @RegisterPlugin(
         name = "stripeSubscriptionService",
-        description = "GET /stripe/subscription — the caller's entity's subscription state",
+        description = "/stripe/subscription — the caller's entity's subscription state; POST reads it from Stripe now",
         defaultURI = "/stripe/subscription",
         enabledByDefault = false)
 public class StripeSubscriptionService implements BsonService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(StripeSubscriptionService.class);
 
     @Inject("stripeConfig")
     private StripeConfigData conf;
@@ -61,6 +76,20 @@ public class StripeSubscriptionService implements BsonService {
 
     @Inject("stripeInitTracker")
     private StripeInitTracker initTracker;
+
+    @Inject(value = "emails", required = false)
+    private EmailSender emailSender;
+
+    @Inject("config")
+    private Map<String, Object> config;
+
+    /** The address of the Stripe API, when not Stripe's own: {@code stripe-api-base}, for tests and stripe-mock. */
+    private String stripeApiBase;
+
+    @OnInit
+    public void onInit() {
+        stripeApiBase = StripeApi.base(config);
+    }
 
     @Override
     public void handle(BsonRequest req, BsonResponse res) throws Exception {
@@ -72,7 +101,7 @@ public class StripeSubscriptionService implements BsonService {
             res.setStatusCode(HttpStatus.SC_NOT_FOUND);
             return;
         }
-        if (!req.isGet()) {
+        if (!req.isGet() && !req.isPost()) {
             res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
@@ -96,9 +125,46 @@ public class StripeSubscriptionService implements BsonService {
         var owner = ownerOpt.get();
 
         var defaultPlanId = RequestOverrides.defaultPlan(req, conf);
+
+        if (req.isPost()) {
+            // sync now (#857): who comes back from Checkout or the portal does not wait for the webhook
+            if (!provider.canManageBilling(req, owner)) {
+                res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+                return;
+            }
+            if (hasCustomer(owner)) {
+                try {
+                    sync("sync on request", req, provider, owner, defaultPlanId);
+                } catch (SubscriptionSync.StripeUnreadable | SubscriptionSync.Contended e) {
+                    LOGGER.error("[stripe] sync on request of entity {} failed: {}", owner.id(), e.getMessage());
+                    res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+                    return;
+                }
+            }
+        } else if (hasCustomer(owner) && SubscriptionSync.isStale(provider.readStoredSubscription(owner, defaultPlanId), Instant.now())) {
+            // a state an event never updated is found at the next read: its trial or period ended
+            // since Stripe was last read, or that was more than a day ago (#857). A read that
+            // cannot reach Stripe serves what is stored: the next one tries again.
+            try {
+                sync("stale state read again", req, provider, owner, defaultPlanId);
+            } catch (SubscriptionSync.StripeUnreadable | SubscriptionSync.Contended e) {
+                LOGGER.warn("[stripe] stale state of entity {} not read again from Stripe: {}", owner.id(), e.getMessage());
+            }
+        }
+
         var state = provider.readSubscription(owner, defaultPlanId);
 
         res.setStatusCode(HttpStatus.SC_OK);
         res.setContent(SubscriptionView.build(provider, req, conf, owner, state));
+    }
+
+    private static boolean hasCustomer(SubscriptionOwner owner) {
+        return owner.stripeCustomerId() != null && !owner.stripeCustomerId().isBlank();
+    }
+
+    private void sync(String why, BsonRequest req, SubscriptionOwnerProvider provider, SubscriptionOwner owner, String defaultPlanId) {
+        var options = StripeApi.options(RequestOverrides.secretKey(req, conf), stripeApiBase);
+        SubscriptionSyncRun.run(why, emailSender, req, conf, provider, owner, owner.stripeCustomerId(),
+                customerId -> StripeSubscriptions.current(customerId, options), RequestOverrides.plans(req, conf), defaultPlanId);
     }
 }

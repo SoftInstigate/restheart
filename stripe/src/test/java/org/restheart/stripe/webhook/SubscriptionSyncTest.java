@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
@@ -98,16 +99,52 @@ class SubscriptionSyncTest {
     }
 
     @Test
-    void aDuplicateFindsTheStateThereAndWritesNothing() {
+    void aDuplicateChangesNothing_andStampsThatStripeWasRead() {
         var provider = storing(FREE, 0);
         var first = SubscriptionSync.run(provider, TEAM, "cus_1", c -> Optional.of(stripe("sub_1", "active", 2, null)), PLANS, "free");
 
         var again = storing(first.current(), 1);
         var outcome = SubscriptionSync.run(again, TEAM, "cus_1", c -> Optional.of(stripe("sub_1", "active", 2, null)), PLANS, "free");
 
-        assertFalse(outcome.changed());
+        assertFalse(outcome.changed(), "no change: no notification, whatever the number of deliveries");
         assertEquals(first.current(), outcome.current());
-        verify(again, never()).writeSubscription(any(), any(), anyLong());
+        // the same state is written again: the write records when Stripe was last read (#857)
+        assertEquals(first.current(), written(again, 1));
+    }
+
+    // ── a state worth reading again (#857) ──────────────────────────────────
+
+    private static final Instant NOW = Instant.parse("2027-01-10T12:00:00Z");
+
+    private static StoredSubscription stored(String trialEnd, String periodEnd, String syncedAt) {
+        var state = new SubscriptionState("pro", "price_month", trialEnd != null ? "trialing" : "active", "sub_1",
+                trialEnd != null ? Instant.parse(trialEnd) : null, periodEnd != null ? Instant.parse(periodEnd) : null, 1, false, null);
+        return new StoredSubscription(state, 3, syncedAt != null ? Instant.parse(syncedAt) : null);
+    }
+
+    @Test
+    void aStateJustReadIsNotStale() {
+        assertFalse(SubscriptionSync.isStale(stored(null, "2027-02-01T00:00:00Z", "2027-01-10T08:00:00Z"), NOW));
+    }
+
+    @Test
+    void aTrialOrAPeriodThatEndedSinceTheLastReadMakesTheStateStale() {
+        // the trial ended yesterday and the state still says trialing: the event never came
+        assertTrue(SubscriptionSync.isStale(stored("2027-01-10T09:00:00Z", "2027-01-10T09:00:00Z", "2027-01-10T08:00:00Z"), NOW));
+        assertTrue(SubscriptionSync.isStale(stored(null, "2027-01-10T11:59:00Z", "2027-01-10T08:00:00Z"), NOW));
+        // an end already past when Stripe was last read does not count again
+        assertFalse(SubscriptionSync.isStale(stored("2027-01-09T00:00:00Z", "2027-02-01T00:00:00Z", "2027-01-10T08:00:00Z"), NOW));
+    }
+
+    @Test
+    void aStateReadMoreThanADayAgo_orNeverStamped_isStale() {
+        assertTrue(SubscriptionSync.isStale(stored(null, "2027-02-01T00:00:00Z", "2027-01-09T11:00:00Z"), NOW));
+        assertTrue(SubscriptionSync.isStale(stored(null, "2027-02-01T00:00:00Z", null), NOW));
+    }
+
+    @Test
+    void anEntityWithoutASubscriptionHasNothingToReadAgain() {
+        assertFalse(SubscriptionSync.isStale(new StoredSubscription(FREE, 0, null), NOW));
     }
 
     @Test

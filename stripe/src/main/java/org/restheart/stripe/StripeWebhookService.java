@@ -34,6 +34,7 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.security.ACLRegistry;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.StripeApi;
 import org.restheart.stripe.util.StripeCatalogCache;
 import org.restheart.stripe.util.StripeSubscriptions;
 import org.restheart.stripe.webhook.OrderEventHandler;
@@ -47,7 +48,6 @@ import org.slf4j.LoggerFactory;
 
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.Event;
-import com.stripe.net.RequestOptions;
 import com.stripe.net.Webhook;
 
 /**
@@ -123,7 +123,7 @@ public class StripeWebhookService implements ByteArrayService {
             LOGGER.info("[stripe] 'emails' plugin not found or not enabled — billing notifications will not be sent");
         }
 
-        stripeApiBase = config != null && config.get("stripe-api-base") instanceof String base && !base.isBlank() ? base : null;
+        stripeApiBase = StripeApi.base(config);
         if (stripeApiBase != null) {
             LOGGER.warn("[stripe] the webhook reads subscriptions from {} instead of Stripe (stripe-api-base)", stripeApiBase);
         }
@@ -207,11 +207,7 @@ public class StripeWebhookService implements ByteArrayService {
 
     /** Reads a customer's subscription in force from Stripe with the secret key of this request, on a multi-tenant node the tenant's. */
     private SubscriptionReader subscriptionReader(ByteArrayRequest req) {
-        var options = RequestOptions.builder().setApiKey(RequestOverrides.secretKey(req, conf));
-        if (stripeApiBase != null) {
-            options.setBaseUrl(stripeApiBase);
-        }
-        var built = options.build();
+        var built = StripeApi.options(RequestOverrides.secretKey(req, conf), stripeApiBase);
         return customerId -> StripeSubscriptions.current(customerId, built);
     }
 }

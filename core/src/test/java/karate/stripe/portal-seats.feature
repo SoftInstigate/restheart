@@ -124,6 +124,40 @@ Scenario: seats outside the bounds of the plan, or the current ones, are refused
     Then status 400
     And match response.msg contains 'already billed by the month'
 
+    # sync now (#857): back from Stripe's page with 3 seats, the state is read from Stripe at once,
+    # with no webhook
+    * def threeSeats = karate.fromString(payload).data.object
+    * set threeSeats.items.data[0].quantity = 3
+    * call read('helpers/stripe-has.feature') { id: '#(threeSeats.id)', sub: '#(threeSeats)' }
+    Given path '/stripe/subscription'
+    And header Authorization = authHeader
+    When method POST
+    Then status 200
+    And match response.seats.limit == 3
+    And match response.plan == 'team'
+
+    # a state just read is served as it is: Stripe is not asked again at every read
+    * set threeSeats.items.data[0].quantity = 4
+    * call read('helpers/stripe-has.feature') { id: '#(threeSeats.id)', sub: '#(threeSeats)' }
+    Given path '/stripe/subscription'
+    And header Authorization = authHeader
+    When method GET
+    Then status 200
+    And match response.seats.limit == 3
+
+    # a state Stripe was last asked about more than a day ago is read again when it is served:
+    # an event that never arrived is made up for (#857)
+    Given path '/teams/' + teamId
+    And header Authorization = adminAuth
+    And request { "$set": { "subscription.synced_at": { "$date": 1700000000000 } } }
+    When method PATCH
+    Then status 200
+    Given path '/stripe/subscription'
+    And header Authorization = authHeader
+    When method GET
+    Then status 200
+    And match response.seats.limit == 4
+
 Scenario: what to open is checked before Stripe: the interval, the page, and the two together (#855)
     Given path '/stripe/portal'
     And header Authorization = authHeader

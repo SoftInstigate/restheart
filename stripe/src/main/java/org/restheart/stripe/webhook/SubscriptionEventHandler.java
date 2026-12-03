@@ -28,9 +28,6 @@ import org.restheart.emails.EmailSender;
 import org.restheart.plugins.stripe.NotificationConfig;
 import org.restheart.plugins.stripe.PlanConfig;
 import org.restheart.plugins.stripe.SubscriptionOwner;
-import org.restheart.plugins.stripe.SubscriptionState;
-import org.restheart.stripe.util.AutoLicense;
-import org.restheart.stripe.util.Seats;
 import org.restheart.stripe.util.StripeCatalogCache;
 import org.restheart.stripe.util.StripeNotifications;
 import org.slf4j.Logger;
@@ -121,59 +118,9 @@ public class SubscriptionEventHandler implements StripeEventHandler {
         }
         var owner = ownerOpt.get();
 
-        var outcome = SubscriptionSync.run(ctx.provider(), owner, customerId, ctx.subscriptions(), ctx.plans(), ctx.defaultPlanId());
-
-        // every time, also when the state did not change: a delivery that failed after the write
-        // comes back, finds the state there, and still has the licences to settle
-        autoLicense(ctx, owner, outcome.current());
-
-        if (outcome.changed()) {
-            LOGGER.info("[stripe] {}: entity {} is now on plan {} ({}), {} seat(s)", event.getType(), owner.id(),
-                    outcome.current().plan(), outcome.current().status(), outcome.current().seats());
-            notifyChange(ctx, owner, outcome.previous(), outcome.current());
-        }
+        var outcome = SubscriptionSyncRun.run(event.getType(), emailSender, ctx.req(), ctx.conf(), ctx.provider(), owner, customerId,
+                ctx.subscriptions(), ctx.plans(), ctx.defaultPlanId());
         return Optional.of(new Synced(owner, outcome));
-    }
-
-    /** The notifications a change of the stored state calls for. */
-    private void notifyChange(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState previous, SubscriptionState current) {
-        if (current.overLimitSince() != null && !current.overLimitSince().equals(previous.overLimitSince())) {
-            LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), current.plan());
-            notifyOverLimit(ctx, owner, current);
-        }
-        if ("past_due".equals(current.status()) && !"past_due".equals(previous.status())) {
-            var vars = Map.of("plan", current.plan() != null ? current.plan() : "");
-            StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.PAYMENT_FAILED, owner, ctx.provider(), vars);
-        }
-        if (previous.stripeSubscriptionId() != null && current.stripeSubscriptionId() == null) {
-            var vars = Map.of("plan", previous.plan() != null ? previous.plan() : "");
-            StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.SUBSCRIPTION_CANCELED, owner, ctx.provider(), vars);
-        }
-    }
-
-    /**
-     * seats.auto-license after a subscription change: a trial started or seats added give the free
-     * seats to the members without a licence; seats removed, or a return to a smaller plan, revoke
-     * the licences of the last ones to join.
-     */
-    private void autoLicense(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState state) {
-        var result = AutoLicense.fit(ctx.provider(), owner, ctx.plans(), ctx.defaultPlanId());
-        if (result.changed()) {
-            LOGGER.info("[stripe] auto-license: {} licence(s) granted, {} revoked in entity {} (plan={})",
-                    result.granted(), result.revoked(), owner.id(), state.plan());
-        }
-    }
-
-    private void notifyOverLimit(StripeEventContext ctx, SubscriptionOwner owner, SubscriptionState state) {
-        var planConf = ctx.plans().get(state.plan());
-        var limit = Seats.limit(planConf, state);
-
-        var vars = new HashMap<String, String>();
-        vars.put("plan", state.plan());
-        vars.put("seats-limit", limit != null ? String.valueOf(limit) : "∞");
-        vars.put("seats-licensed", String.valueOf(ctx.provider().licensedCount(owner)));
-
-        StripeNotifications.send(emailSender, ctx.req(), ctx.conf(), NotificationConfig.OVER_LIMIT, owner, ctx.provider(), vars);
     }
 
     /**

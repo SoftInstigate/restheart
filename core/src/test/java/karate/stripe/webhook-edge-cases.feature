@@ -178,10 +178,15 @@ Scenario: customer.subscription.created links a brand new subscription to its te
     * match stored.subscription.stripe_subscription_id == 'sub_created_1'
     * match stored.subscription.sync_rev == 1
 
-    # the same event again: the state is there, nothing is written
+    * match stored.subscription.synced_at == '#present'
+
+    # the same event again: the state is the same, and the write only records that Stripe was read (#857)
     * def again = call read('helpers/deliver-event.feature') { type: 'customer.subscription.created', object: '#(brandNew)' }
     * match again.delivered == 200
-    * match storedTeam(teamId).subscription.sync_rev == 1
+    * def after = storedTeam(teamId)
+    * match after.subscription.sync_rev == 2
+    * match after.subscription.status == 'active'
+    * match after.subscription.stripe_subscription_id == 'sub_created_1'
 
 Scenario: customer.subscription.trial_will_end records the notice once for a trial end, and keeps it across later syncs
     * def teamId = '507f191e810c19729de860ee'

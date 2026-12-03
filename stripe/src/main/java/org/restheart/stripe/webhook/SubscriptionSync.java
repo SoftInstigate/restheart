@@ -19,12 +19,14 @@
  */
 package org.restheart.stripe.webhook;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import org.restheart.plugins.stripe.PlanConfig;
+import org.restheart.plugins.stripe.StoredSubscription;
 import org.restheart.plugins.stripe.SubscriptionOwner;
 import org.restheart.plugins.stripe.SubscriptionOwnerProvider;
 import org.restheart.plugins.stripe.SubscriptionState;
@@ -66,7 +68,7 @@ public final class SubscriptionSync {
      *
      * @param previous the state stored before
      * @param current  the state stored now
-     * @param changed  whether this sync wrote: {@code false} when Stripe says what was already
+     * @param changed  whether the state changed: {@code false} when Stripe says what was already
      *                 stored, as for a duplicate event
      */
     public record Outcome(SubscriptionState previous, SubscriptionState current, boolean changed) {
@@ -122,15 +124,49 @@ public final class SubscriptionSync {
                     .map(subscription -> stateOf(subscription, previous, licensedCount, plans))
                     .orElseGet(() -> withoutSubscription(previous, licensedCount, plans, defaultPlanId)), plans);
 
-            if (current.equals(previous)) {
+            // an entity that never had a subscription and has none: nothing to store
+            if (inForce.isEmpty() && previous.stripeSubscriptionId() == null) {
                 return new Outcome(previous, previous, false);
             }
+            // written also when nothing changed: the write stamps when Stripe was read, which is
+            // what tells a state worth reading again from one just read (#857)
             if (provider.writeSubscription(owner, current, stored.revision())) {
-                return new Outcome(previous, current, true);
+                return new Outcome(previous, current, !current.equals(previous));
             }
             LOGGER.debug("[stripe] sync of entity {}: another write got in first, attempt {} of {}", owner.id(), attempt, ATTEMPTS);
         }
         throw new Contended(owner);
+    }
+
+    /** How old a state read from Stripe may be before a read of it reads Stripe again. */
+    static final Duration MAX_AGE = Duration.ofHours(24);
+
+    /**
+     * Whether a stored state is worth reading again from Stripe before it is served (#857).
+     *
+     * <p>The state is written when an event arrives, and Stripe gives up on an event it cannot
+     * deliver for days. A state left behind that way is found here, with no schedule and no list
+     * of events to go through: a subscription whose trial or period ended after it was last
+     * read has changed on Stripe for sure, and one last read more than a day ago may have.
+     * An entity without a subscription has nothing to read again.
+     *
+     * @param stored the stored state, with when it was last read from Stripe
+     * @param now    the present moment
+     */
+    public static boolean isStale(StoredSubscription stored, Instant now) {
+        var state = stored.state();
+        if (state == null || state.stripeSubscriptionId() == null) {
+            return false;
+        }
+        var syncedAt = stored.syncedAt();
+        if (syncedAt == null || syncedAt.plus(MAX_AGE).isBefore(now)) {
+            return true;
+        }
+        return endedSince(state.trialEnd(), syncedAt, now) || endedSince(state.currentPeriodEnd(), syncedAt, now);
+    }
+
+    private static boolean endedSince(Instant end, Instant syncedAt, Instant now) {
+        return end != null && end.isAfter(syncedAt) && !end.isAfter(now);
     }
 
     /** The state of a subscription read from Stripe. */

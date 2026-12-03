@@ -31,6 +31,7 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.StripeApi;
 import org.restheart.stripe.util.InvoiceView;
 import org.restheart.stripe.util.PortalRequest;
 import org.restheart.stripe.util.StripeLocales;
@@ -93,16 +94,12 @@ public class StripePortalService implements BsonService {
 
     @OnInit
     public void onInit() {
-        stripeApiBase = config != null && config.get("stripe-api-base") instanceof String base && !base.isBlank() ? base : null;
+        stripeApiBase = StripeApi.base(config);
     }
 
     /** The options of a call to Stripe: the secret key of this request, on a multi-tenant node the tenant's. */
     private RequestOptions stripe(BsonRequest req) {
-        var options = RequestOptions.builder().setApiKey(RequestOverrides.secretKey(req, conf));
-        if (stripeApiBase != null) {
-            options.setBaseUrl(stripeApiBase);
-        }
-        return options.build();
+        return StripeApi.options(RequestOverrides.secretKey(req, conf), stripeApiBase);
     }
 
     @Override
