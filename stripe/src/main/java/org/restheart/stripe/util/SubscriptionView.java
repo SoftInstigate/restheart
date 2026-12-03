@@ -98,6 +98,12 @@ public final class SubscriptionView {
         if (state.status() != null) {
             doc.append("status", new BsonString(state.status()));
         }
+        // month or year: the price of the subscription against the two prices of its plan. The
+        // price id itself stays internal (#854)
+        var interval = planConf != null ? planConf.intervalOf(state.priceId()) : null;
+        if (interval != null) {
+            doc.append("interval", new BsonString(interval));
+        }
         if (state.trialEnd() != null) {
             doc.append("trial_end", new BsonDateTime(state.trialEnd().toEpochMilli()));
         }

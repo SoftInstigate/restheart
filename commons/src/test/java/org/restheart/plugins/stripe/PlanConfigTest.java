@@ -114,6 +114,19 @@ class PlanConfigTest {
     }
 
     @Test
+    void theIntervalOfAPriceOfThePlan() {
+        // #854
+        var plan = PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "price-id-annual", "price_y"));
+
+        assertEquals("month", plan.intervalOf("price_m"));
+        assertEquals("year", plan.intervalOf("price_y"));
+        assertEquals(null, plan.intervalOf("price_other"));
+        assertEquals(null, plan.intervalOf(null));
+        // a plan with no prices, as a free one
+        assertEquals(null, PlanConfig.fromMap(Map.of()).intervalOf("price_m"));
+    }
+
+    @Test
     void fromMap_managedPayments_defaultsToFalse_andReadsTrue() {
         // #852
         assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).managedPayments());

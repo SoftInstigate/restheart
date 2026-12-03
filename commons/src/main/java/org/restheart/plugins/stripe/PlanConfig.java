@@ -95,6 +95,23 @@ public record PlanConfig(
     }
 
     /**
+     * The billing interval a price of this plan stands for (#854).
+     *
+     * @param priceId a Stripe Price id
+     * @return {@code "month"} for the plan's monthly price, {@code "year"} for its annual one,
+     *         {@code null} for any other price, or none
+     */
+    public String intervalOf(String priceId) {
+        if (priceId == null || priceId.isBlank()) {
+            return null;
+        }
+        if (priceId.equals(priceIdMonthly)) {
+            return "month";
+        }
+        return priceId.equals(priceIdAnnual) ? "year" : null;
+    }
+
+    /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
      * {@code trial-without-card}, {@code adjustable-quantity}, {@code managed-payments}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
