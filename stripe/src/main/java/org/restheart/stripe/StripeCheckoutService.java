@@ -237,6 +237,9 @@ public class StripeCheckoutService implements BsonService {
         // calculates and collects the taxes; this session sets none of the parameters it refuses
         // (automatic_tax, tax_id_collection, invoice_creation, customer_update name/address)
         managedPayments(sessionBuilder, planConf);
+        // the promotion code field (#858), of the plan of this request: on a multi-tenant node the
+        // tenant's plan (RequestOverrides), so each tenant decides for its own Checkout
+        promotionCodes(sessionBuilder, planConf);
 
         var checkoutLocale = StripeLocales.checkout(
                 requestLocale != null ? requestLocale : provider.locale(owner).orElse(null));
@@ -291,6 +294,19 @@ public class StripeCheckoutService implements BsonService {
     static void managedPayments(SessionCreateParams.Builder sessionBuilder, PlanConfig planConf) {
         if (planConf.managedPayments()) {
             sessionBuilder.setManagedPayments(SessionCreateParams.ManagedPayments.builder().setEnabled(true).build());
+        }
+    }
+
+    /**
+     * Sets {@code allow_promotion_codes} on the subscription Checkout of a plan with
+     * {@code allow-promotion-codes: true} (#858): the page has the field where the buyer enters a
+     * promotion code created in the Dashboard. A plan without it leaves the parameter out, as
+     * before. Compatible with Managed Payments, which does not refuse it; the session sets no
+     * {@code discounts}, which Stripe does not accept together with it.
+     */
+    static void promotionCodes(SessionCreateParams.Builder sessionBuilder, PlanConfig planConf) {
+        if (planConf.allowPromotionCodes()) {
+            sessionBuilder.setAllowPromotionCodes(true);
         }
     }
 

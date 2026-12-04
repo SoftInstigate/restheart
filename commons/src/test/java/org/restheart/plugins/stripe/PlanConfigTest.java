@@ -135,6 +135,16 @@ class PlanConfigTest {
     }
 
     @Test
+    void fromMap_allowPromotionCodes_defaultsToFalse_andReadsTrue() {
+        // #858
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).allowPromotionCodes());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).allowPromotionCodes());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of(), false, true, true).allowPromotionCodes());
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "allow-promotion-codes", "true")).allowPromotionCodes());
+        assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "allow-promotion-codes", true)).allowPromotionCodes());
+    }
+
+    @Test
     void fromMap_adjustableQuantity_defaultsToTrue_andReadsFalse() {
         assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).adjustableQuantity());
         assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "adjustable-quantity", false)).adjustableQuantity());

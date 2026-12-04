@@ -47,6 +47,9 @@ import java.util.Map;
  * @param managedPayments    whether the subscription Checkout of this plan uses Stripe Managed
  *                            Payments, Stripe as merchant of record ({@code managed-payments},
  *                            default {@code false}, #852)
+ * @param allowPromotionCodes whether the subscription Checkout page of this plan has the field
+ *                            where the buyer enters a promotion code ({@code allow-promotion-codes},
+ *                            default {@code false}, #858)
  */
 public record PlanConfig(
         String priceIdMonthly,
@@ -56,7 +59,14 @@ public record PlanConfig(
         Map<String, Object> limits,
         boolean trialWithoutCard,
         boolean adjustableQuantity,
-        boolean managedPayments) {
+        boolean managedPayments,
+        boolean allowPromotionCodes) {
+
+    /** A plan whose Checkout takes no promotion code, as every plan did before {@code allow-promotion-codes}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity, boolean managedPayments) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, adjustableQuantity, managedPayments, false);
+    }
 
     /** A plan sold without Managed Payments, as every plan was before {@code managed-payments}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
@@ -114,7 +124,8 @@ public record PlanConfig(
     /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
-     * {@code trial-without-card}, {@code adjustable-quantity}, {@code managed-payments}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
+     * {@code trial-without-card}, {@code adjustable-quantity}, {@code managed-payments},
+     * {@code allow-promotion-codes}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
      * {@code limits}.
      *
      * <p>This is the <em>one</em> parser for a plan entry — {@code StripeConfig} (this module's
@@ -142,7 +153,8 @@ public record PlanConfig(
                 limits,
                 Boolean.TRUE.equals(planMap.get("trial-without-card")),
                 !Boolean.FALSE.equals(planMap.get("adjustable-quantity")),
-                Boolean.TRUE.equals(planMap.get("managed-payments")));
+                Boolean.TRUE.equals(planMap.get("managed-payments")),
+                Boolean.TRUE.equals(planMap.get("allow-promotion-codes")));
     }
 
     private static SeatsConfig parseSeats(Map<String, Object> seatsMap) {
