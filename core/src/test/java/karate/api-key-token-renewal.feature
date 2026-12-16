@@ -110,3 +110,45 @@ Scenario: The same user with a password gets a different token, with their own r
     And match claims.roles contains 'admin'
     And match claims.apiKey == '#notpresent'
     And match claims.renewable == true
+
+Scenario: The token from an authorization code says it came from a key, before and after renewal
+
+    # the code is a JWT of its own, and the token is built from the code alone: a code without the
+    # mark gives a token whose first renewal reads the user's roles from the users store
+    * configure followRedirects = false
+    * def verifier = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+
+    Given path 'authorize'
+    And param response_type = 'code'
+    And param client_id = 'test-client'
+    And param redirect_uri = 'http://localhost:3000/callback'
+    # base64url(sha256(verifier)), the pair of RFC 7636 appendix B
+    And param code_challenge = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'
+    And param code_challenge_method = 'S256'
+    And header Authorization = 'Bearer rhak_narrowkey'
+    When method POST
+    Then status 302
+    * def code = responseHeaders['Location'][0].split('code=')[1].split('&')[0]
+    And match payloadOf(code).apiKey == true
+
+    Given path 'token'
+    And form field grant_type = 'authorization_code'
+    And form field code = code
+    And form field redirect_uri = 'http://localhost:3000/callback'
+    And form field client_id = 'test-client'
+    And form field code_verifier = verifier
+    When method POST
+    Then status 200
+    * def issued = response.access_token
+    * def claims = payloadOf(issued)
+    And match claims.roles == ['keynarrow']
+    And match claims.apiKey == true
+
+    Given path 'token'
+    And form field grant_type = 'refresh_token'
+    And form field refresh_token = issued
+    When method POST
+    Then status 200
+    * def renewed = payloadOf(response.access_token)
+    And match renewed.roles == ['keynarrow']
+    And match renewed.apiKey == true

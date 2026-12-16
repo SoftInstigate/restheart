@@ -20,6 +20,7 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.PluginsRegistry;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.security.ACLRegistry;
+import org.restheart.security.tokens.JwtTokenManager;
 import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +56,8 @@ import java.util.stream.Collectors;
  * <pre>{@code
  * { "teamName": "Acme Corp" }
  * }</pre>
+ *
+ * <p>POST answers 403 to an API key.
  *
  * <p>POST response: 201 with updated cookie. Body:
  * <pre>{@code { "id": "64a1b2c3d4e5f6a7b8c9d0e2", "name": "Acme Corp", "role": "owner" }}</pre>
@@ -169,6 +172,14 @@ public class GetTeamsService implements JsonService {
 
     private void handleCreate(JsonRequest req, JsonResponse res) {
         var account = req.getAuthenticatedAccount();
+
+        // the token issued below carries the roles of the user, not those of the API key: refused
+        // here too, and not only by the veto of accountsInitializer, which can be disabled
+        if (JwtTokenManager.fromApiKey(account)) {
+            Errors.error(res, HttpStatus.SC_FORBIDDEN, "Not available to an API key");
+            return;
+        }
+
         var email = account.getPrincipal().getName();
 
         var body = req.getContent();

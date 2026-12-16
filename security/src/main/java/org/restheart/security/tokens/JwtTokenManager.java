@@ -645,9 +645,12 @@ public class JwtTokenManager implements TokenManager {
      * Whether this account was authenticated by an API key, either because it says so directly (the
      * authenticator marks the account it builds) or because the token it came from carries the
      * claim (a renewal, where the original authentication is long past).
+     *
+     * <p>Whatever issues a credential without going through this token manager must ask this first:
+     * a credential issued to such an account either carries {@link #FROM_API_KEY} or is refused.
      */
-    private static boolean fromApiKey(final Account account) {
-        if (!(account instanceof WithProperties<?> wp)) {
+    public static boolean fromApiKey(final Account account) {
+        if (!(account instanceof WithProperties<?> wp) || wp.propertiesAsMap() == null) {
             return false;
         }
 
@@ -965,7 +968,7 @@ record ComparableAccount(Account wrapped, List<String> claims, Map<String, Objec
         // whether a renewal may re-read it. A key naming exactly the roles its owner already has
         // would otherwise still share an entry with them, and one of the two would be handed a
         // token whose apiKey claim describes the other.
-        if (fromApiKeyAccount(this.wrapped) != fromApiKeyAccount(that.wrapped)) {
+        if (JwtTokenManager.fromApiKey(this.wrapped) != JwtTokenManager.fromApiKey(that.wrapped)) {
             return false;
         }
 
@@ -979,18 +982,7 @@ record ComparableAccount(Account wrapped, List<String> claims, Map<String, Objec
     public int hashCode() {
         String username = wrapped.getPrincipal() == null ? null : wrapped.getPrincipal().getName();
         String authDb = getAuthDb(wrapped);
-        return Objects.hash(username, authDb, claims, varClaims, rolesOf(wrapped), fromApiKeyAccount(wrapped));
-    }
-
-    /** Mirrors JwtTokenManager.fromApiKey: what the token will say about where the account came from. */
-    private static boolean fromApiKeyAccount(Account account) {
-        if (!(account instanceof WithProperties<?> wp) || wp.propertiesAsMap() == null) {
-            return false;
-        }
-
-        var marker = wp.propertiesAsMap().get(JwtTokenManager.FROM_API_KEY);
-
-        return marker instanceof Boolean b ? b : Boolean.parseBoolean(String.valueOf(marker));
+        return Objects.hash(username, authDb, claims, varClaims, rolesOf(wrapped), JwtTokenManager.fromApiKey(wrapped));
     }
 
     /** Order must not matter: the same roles in a different order are the same account. */

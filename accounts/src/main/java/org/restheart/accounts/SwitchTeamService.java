@@ -21,6 +21,7 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.PluginsRegistry;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.security.ACLRegistry;
+import org.restheart.security.tokens.JwtTokenManager;
 import org.restheart.utils.HttpStatus;
 
 import java.util.Set;
@@ -42,7 +43,7 @@ import java.util.Set;
  * <ul>
  *   <li>400 — missing or invalid body</li>
  *   <li>401 — not authenticated</li>
- *   <li>403 — user does not belong to the requested team</li>
+ *   <li>403 — user does not belong to the requested team, or the caller is an API key</li>
  * </ul>
  *
  * <p>This endpoint can be disabled via {@code accountsConfig.membership-endpoints-enabled: false}.
@@ -104,6 +105,13 @@ public class SwitchTeamService implements JsonService {
         }
 
         var account = req.getAuthenticatedAccount();
+
+        // the token issued below carries the roles of the user, not those of the API key: refused
+        // here too, and not only by the veto of accountsInitializer, which can be disabled
+        if (JwtTokenManager.fromApiKey(account)) {
+            Errors.error(res, HttpStatus.SC_FORBIDDEN, "Not available to an API key");
+            return;
+        }
 
         // Parse body
         var body = req.getContent();
