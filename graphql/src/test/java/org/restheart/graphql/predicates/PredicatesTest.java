@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import static org.restheart.utils.BsonUtils.document;
 
-import io.undertow.predicate.Predicates;
+import org.restheart.predicate.Predicates;
 
 public class PredicatesTest {
     @Test
@@ -64,12 +64,12 @@ public class PredicatesTest {
         var _fooOrBar = Predicates.parse(fooOrBar);
         var _fooAndBar = Predicates.parse(fooAndBar);
 
-        assertTrue(_fooOrBar.resolve(ExchangeWithBsonValue.exchange(fooDoc)));
-        assertTrue(_fooOrBar.resolve(ExchangeWithBsonValue.exchange(barDoc)));
+        assertTrue(_fooOrBar.resolve(ExchangeWithBsonValue.request(fooDoc)));
+        assertTrue(_fooOrBar.resolve(ExchangeWithBsonValue.request(barDoc)));
 
-        assertFalse(_fooAndBar.resolve(ExchangeWithBsonValue.exchange(fooDoc)));
-        assertFalse(_fooAndBar.resolve(ExchangeWithBsonValue.exchange(barDoc)));
-        assertTrue(_fooAndBar.resolve(ExchangeWithBsonValue.exchange(fooAndBarDoc)));
+        assertFalse(_fooAndBar.resolve(ExchangeWithBsonValue.request(fooDoc)));
+        assertFalse(_fooAndBar.resolve(ExchangeWithBsonValue.request(barDoc)));
+        assertTrue(_fooAndBar.resolve(ExchangeWithBsonValue.request(fooAndBarDoc)));
     }
 
     @Test
@@ -89,11 +89,11 @@ public class PredicatesTest {
         var _barEqObj = Predicates.parse(barEqObj);
         var _fooEqString = Predicates.parse(fooEqString);
 
-        assertTrue(_barEqObj.resolve(ExchangeWithBsonValue.exchange(barDoc)));
-        assertTrue(_fooEqOne.resolve(ExchangeWithBsonValue.exchange(fooDoc)));
-        assertTrue(_fooEqString.resolve(ExchangeWithBsonValue.exchange(fooDoc)));
+        assertTrue(_barEqObj.resolve(ExchangeWithBsonValue.request(barDoc)));
+        assertTrue(_fooEqOne.resolve(ExchangeWithBsonValue.request(fooDoc)));
+        assertTrue(_fooEqString.resolve(ExchangeWithBsonValue.request(fooDoc)));
 
-        assertFalse(_barEqObj.resolve(ExchangeWithBsonValue.exchange(fooDoc)));
-        assertFalse(_fooEqOne.resolve(ExchangeWithBsonValue.exchange(barDoc)));
+        assertFalse(_barEqObj.resolve(ExchangeWithBsonValue.request(fooDoc)));
+        assertFalse(_fooEqOne.resolve(ExchangeWithBsonValue.request(barDoc)));
     }
 }

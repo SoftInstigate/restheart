@@ -40,8 +40,8 @@ class UnionsMappings extends Mappings {
      * @return the unions mappings
      * @throws GraphQLIllegalAppDefinitionException
      */
-    static Map<String, Map<String, io.undertow.predicate.Predicate>> get(BsonDocument doc, TypeDefinitionRegistry typeDefinitionRegistry) throws GraphQLIllegalAppDefinitionException {
-        var ret = new HashMap<String, Map<String, io.undertow.predicate.Predicate>>();
+    static Map<String, Map<String, org.restheart.predicate.Predicate>> get(BsonDocument doc, TypeDefinitionRegistry typeDefinitionRegistry) throws GraphQLIllegalAppDefinitionException {
+        var ret = new HashMap<String, Map<String, org.restheart.predicate.Predicate>>();
 
         // check that all union have a mapping with a $typeResolver
         // check that the $typeResolver object, maps all the members of the union
@@ -136,7 +136,7 @@ class UnionsMappings extends Mappings {
         doc.keySet().stream()
                 .filter(key -> isUnion(key, typeDefinitionRegistry))
                 .forEach(type -> {
-                    var trm = new HashMap<String, io.undertow.predicate.Predicate>();
+                    var trm = new HashMap<String, org.restheart.predicate.Predicate>();
 
                     doc.get(type).asDocument().get("_$typeResolver").asDocument().entrySet().stream()
                             .forEach(e -> {

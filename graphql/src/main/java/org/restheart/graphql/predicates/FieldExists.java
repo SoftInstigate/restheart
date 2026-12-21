@@ -30,8 +30,8 @@ import org.restheart.utils.BsonUtils;
 
 import com.google.common.collect.Sets;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * a predicate that resolve to true if the request contains the specified keys

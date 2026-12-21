@@ -43,8 +43,8 @@ public class AppBuilder extends Mappings {
         TypeDefinitionRegistry typeDefinitionRegistry;
         final Map<String, TypeMapping> objectsMappings;
         Map<String, Map<String, Object>> enumsMappings = null;
-        Map<String, Map<String, io.undertow.predicate.Predicate>> unionsMappings = null;
-        Map<String, Map<String, io.undertow.predicate.Predicate>> interfacesMappings = null;
+        Map<String, Map<String, org.restheart.predicate.Predicate>> unionsMappings = null;
+        Map<String, Map<String, org.restheart.predicate.Predicate>> interfacesMappings = null;
 
         if (appDef.containsKey("descriptor")) {
             if (appDef.get("descriptor").isDocument()) {

@@ -113,13 +113,6 @@ public final class PredicateScopes {
             }
         }
 
-        // the predicates of the modules that still build on Undertow's interface
-        for (var builder : ServiceLoader.load(io.undertow.predicate.PredicateBuilder.class)) {
-            if (builder instanceof EvaluationScope scoped) {
-                scopes.putIfAbsent(builder.name(), scoped.scope());
-            }
-        }
-
         return Map.copyOf(scopes);
     }
 }

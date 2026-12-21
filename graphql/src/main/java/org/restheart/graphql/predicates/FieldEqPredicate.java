@@ -30,8 +30,8 @@ import org.bson.BsonValue;
 import org.restheart.security.EvaluationScope;
 import org.restheart.utils.BsonUtils;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * a predicate that resolve to true if the request contains the specified keys

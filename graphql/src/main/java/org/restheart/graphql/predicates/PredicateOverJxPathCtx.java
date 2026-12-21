@@ -23,13 +23,13 @@ package org.restheart.graphql.predicates;
 
 import org.apache.commons.jxpath.JXPathContext;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.Request;
+import org.restheart.predicate.Predicate;
 
 public interface PredicateOverJxPathCtx extends Predicate {
     @Override
-    default boolean resolve(HttpServerExchange exchage) {
-        return resolve(ExchangeWithBsonValue.jxPathCtx(exchage));
+    default boolean resolve(Request<?> request) {
+        return resolve(ExchangeWithBsonValue.jxPathCtx(request.getExchange()));
     }
 
     boolean resolve(JXPathContext doc);

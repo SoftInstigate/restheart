@@ -43,7 +43,7 @@ import graphql.schema.idl.SchemaGenerator;
 import graphql.schema.idl.SchemaParser;
 import graphql.schema.idl.TypeRuntimeWiring;
 import graphql.schema.idl.errors.SchemaProblem;
-import io.undertow.predicate.Predicate;
+import org.restheart.predicate.Predicate;
 
 public class GraphQLApp {
     private static final Logger LOGGER = LoggerFactory.getLogger(GraphQLApp.class);
@@ -222,7 +222,7 @@ public class GraphQLApp {
                         final Optional<Entry<String, Predicate>> match;
 
                         if (obj instanceof BsonValue value) {
-                            final var ex = ExchangeWithBsonValue.exchange(value);
+                            final var ex = ExchangeWithBsonValue.request(value);
                             match = unionMapping.entrySet().stream()
                                     .filter(p -> p.getValue().resolve(ex))
                                     .findFirst();
@@ -250,7 +250,7 @@ public class GraphQLApp {
                         final Optional<Entry<String, Predicate>> match;
 
                         if (obj instanceof BsonValue value) {
-                            final var ex = ExchangeWithBsonValue.exchange(value);
+                            final var ex = ExchangeWithBsonValue.request(value);
                             match = interfaceMapping.entrySet().stream()
                                     .filter(p -> p.getValue().resolve(ex))
                                     .findFirst();

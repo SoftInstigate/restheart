@@ -23,13 +23,13 @@ package org.restheart.graphql.predicates;
 
 import org.bson.BsonValue;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.Request;
+import org.restheart.predicate.Predicate;
 
 public interface PredicateOverBsonValue extends Predicate {
     @Override
-    default boolean resolve(HttpServerExchange exchage) {
-        return resolve(ExchangeWithBsonValue.value(exchage));
+    default boolean resolve(Request<?> request) {
+        return resolve(ExchangeWithBsonValue.value(request.getExchange()));
     }
 
     boolean resolve(BsonValue doc);

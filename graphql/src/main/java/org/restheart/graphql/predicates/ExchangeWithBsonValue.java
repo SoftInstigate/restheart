@@ -24,6 +24,9 @@ package org.restheart.graphql.predicates;
 import org.apache.commons.jxpath.JXPathContext;
 import org.bson.BsonValue;
 
+import org.restheart.exchange.Request;
+import org.restheart.exchange.UninitializedRequest;
+
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.ServerConnection;
 import io.undertow.util.AttachmentKey;
@@ -39,6 +42,14 @@ public class ExchangeWithBsonValue {
         var e = new HttpServerExchange((ServerConnection) null);
         e.putAttachment(DOC_KEY, value);
         return e;
+    }
+
+    /**
+     * @param value the value the predicates decide on
+     * @return a request that carries the value, for a predicate to be resolved on
+     */
+    public static Request<?> request(BsonValue value) {
+        return UninitializedRequest.of(exchange(value));
     }
 
     public static BsonValue value(HttpServerExchange exchange) {

@@ -36,7 +36,7 @@ import graphql.language.UnionTypeDefinition;
 import graphql.schema.idl.SchemaParser;
 import graphql.schema.idl.TypeDefinitionRegistry;
 import graphql.schema.idl.errors.SchemaProblem;
-import io.undertow.predicate.PredicateParser;
+import org.restheart.predicate.PredicateParser;
 
 abstract class Mappings {
     protected static TypeDefinitionRegistry typeDefinitionRegistry(String schema) throws SchemaProblem {
@@ -81,7 +81,7 @@ abstract class Mappings {
                 .anyMatch(e -> e.getValue() instanceof UnionTypeDefinition);
     }
 
-    protected static io.undertow.predicate.Predicate typeResolverPredicate(BsonValue predicate) throws GraphQLIllegalAppDefinitionException {
+    protected static org.restheart.predicate.Predicate typeResolverPredicate(BsonValue predicate) throws GraphQLIllegalAppDefinitionException {
         if (predicate == null || predicate.isNull()) {
             throw new GraphQLIllegalAppDefinitionException("null $typeResolver predicate");
         }
