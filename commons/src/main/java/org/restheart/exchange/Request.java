@@ -29,6 +29,8 @@ import java.util.Map;
 import java.util.Objects;
 
 import org.restheart.exchange.ExchangeKeys.METHOD;
+import org.restheart.handlers.PathTemplateRouter;
+import org.restheart.path.PathTemplateMatch;
 
 import io.undertow.security.idm.Account;
 import io.undertow.server.HttpServerExchange;
@@ -37,8 +39,8 @@ import io.undertow.util.AttachmentKey;
 import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
-import io.undertow.util.PathTemplate;
-import io.undertow.util.PathTemplateMatcher;
+import org.restheart.path.PathTemplate;
+import org.restheart.path.PathTemplateMatcher;
 
 /**
  * The root class for implementing a Request providing the implementation for
@@ -212,6 +214,17 @@ public abstract class Request<T> extends Exchange<T> {
      */
     public String getHostAndPort() {
         return wrapped.getHostAndPort();
+    }
+
+    /**
+     * Returns the match of the path template the request was routed by, when a
+     * {@link org.restheart.handlers.PathTemplateRouter} routed it: the template that matched and
+     * the values of its parameters.
+     *
+     * @return the match, or null if the request was not routed by a path template
+     */
+    public PathTemplateMatch getPathTemplateMatch() {
+        return wrapped.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
     }
 
     /**

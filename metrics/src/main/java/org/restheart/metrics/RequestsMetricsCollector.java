@@ -21,9 +21,9 @@
 
 package org.restheart.metrics;
 
-import io.undertow.util.PathTemplate;
-import io.undertow.util.PathTemplateMatcher;
-import io.undertow.util.PathTemplateMatcher.PathMatchResult;
+import org.restheart.path.PathTemplate;
+import org.restheart.path.PathTemplateMatcher;
+import org.restheart.path.PathTemplateMatcher.PathMatchResult;
 import org.restheart.exchange.Exchange;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;

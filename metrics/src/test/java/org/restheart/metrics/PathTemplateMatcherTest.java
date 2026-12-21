@@ -28,8 +28,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import io.undertow.util.PathTemplate;
-import io.undertow.util.PathTemplateMatcher;
+import org.restheart.path.PathTemplate;
+import org.restheart.path.PathTemplateMatcher;
 
 public class PathTemplateMatcherTest {
 

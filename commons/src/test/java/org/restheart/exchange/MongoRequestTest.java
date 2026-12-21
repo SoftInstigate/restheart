@@ -36,9 +36,9 @@ import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
-import io.undertow.util.PathTemplate;
-import io.undertow.util.PathTemplateMatch;
-import io.undertow.util.PathTemplateMatcher;
+import org.restheart.path.PathTemplate;
+import org.restheart.path.PathTemplateMatch;
+import org.restheart.path.PathTemplateMatcher;
 
 /**
  *
@@ -258,7 +258,7 @@ public class MongoRequestTest {
         HttpServerExchange ex = mock(HttpServerExchange.class);
         when(ex.getRequestPath()).thenReturn(requestPath);
         when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
-        when(ex.getAttachment(PathTemplateMatch.ATTACHMENT_KEY)).thenReturn(tmm);
+        when(ex.getAttachment(org.restheart.handlers.PathTemplateRouter.PATH_TEMPLATE_MATCH)).thenReturn(tmm);
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
@@ -286,7 +286,7 @@ public class MongoRequestTest {
         HttpServerExchange ex = mock(HttpServerExchange.class);
         when(ex.getRequestPath()).thenReturn(requestPath);
         when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
-        when(ex.getAttachment(PathTemplateMatch.ATTACHMENT_KEY)).thenReturn(tmm);
+        when(ex.getAttachment(org.restheart.handlers.PathTemplateRouter.PATH_TEMPLATE_MATCH)).thenReturn(tmm);
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
@@ -410,7 +410,7 @@ public class MongoRequestTest {
         ptm.add(PathTemplate.create(where), "");
 
         var match = ptm.match(path);
-        when(ex.getAttachment(PathTemplateMatch.ATTACHMENT_KEY)).thenReturn(match);
+        when(ex.getAttachment(org.restheart.handlers.PathTemplateRouter.PATH_TEMPLATE_MATCH)).thenReturn(match);
 
         return MongoRequest.init(ex, where, what);
     }

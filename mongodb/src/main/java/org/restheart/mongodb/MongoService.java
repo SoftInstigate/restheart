@@ -20,8 +20,6 @@
  */
 package org.restheart.mongodb;
 
-import static io.undertow.Handlers.path;
-import static io.undertow.Handlers.pathTemplate;
 import static io.undertow.util.Headers.ETAG_STRING;
 import static io.undertow.util.Headers.LOCATION_STRING;
 import static org.restheart.mongodb.MongoServiceConfigurationKeys.MONGO_MOUNT_WHAT_KEY;
@@ -67,10 +65,12 @@ import org.slf4j.LoggerFactory;
 import com.mongodb.client.MongoClient;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.PathMatcher;
-import io.undertow.util.PathTemplate;
-import io.undertow.util.PathTemplateMatch;
-import io.undertow.util.PathTemplateMatcher;
+import org.restheart.handlers.PathRouter;
+import org.restheart.handlers.PathTemplateRouter;
+import org.restheart.path.PathMatcher;
+import org.restheart.path.PathTemplate;
+import org.restheart.path.PathTemplateMatch;
+import org.restheart.path.PathTemplateMatcher;
 
 /**
  * The Service that handles requests to mongodb resources
@@ -173,7 +173,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
      * @return a GracefulShutdownHandler
      */
     private PipelinedHandler getBasePipeline() throws ConfigurationException {
-        var rootHandler = path();
+        var rootHandler = new PathRouter();
 
         var _pipeline = PipelinedWrappingHandler.wrap(new ErrorHandler(
                 PipelinedHandler.pipe(
@@ -192,7 +192,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
                 .map(m -> (String) m.get(MONGO_MOUNT_WHERE_KEY))
                 .noneMatch(MongoService::isPathTemplate);
 
-        var pathsTemplates = pathTemplate(false);
+        var pathsTemplates = new PathTemplateRouter();
 
         if (!allPathTemplates && !allPaths) {
             LOGGER.error("No mongo resource mounted! Check your mongo-mounts."
@@ -269,7 +269,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
                     : null;
         } else if (templateMongoMounts != null) {
             var tmm = templateMongoMounts.match(path);
-            exchange.putAttachment(PathTemplateMatch.ATTACHMENT_KEY, tmm);
+            exchange.putAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
             return tmm != null
                     ? tmm.getValue()
                     : null;

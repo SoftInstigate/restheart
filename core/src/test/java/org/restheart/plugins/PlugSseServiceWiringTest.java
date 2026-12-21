@@ -49,10 +49,9 @@ import org.restheart.plugins.security.TokenManager;
 import ch.qos.logback.classic.Level;
 import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.PathHandler;
+import org.restheart.handlers.PathRouter;
 import io.undertow.server.handlers.sse.ServerSentEventConnection;
 import io.undertow.util.HttpString;
-import io.undertow.util.PathMatcher;
 
 /**
  * Proves that {@code PluginsRegistryImpl#plugSseService} actually wires
@@ -82,7 +81,7 @@ import io.undertow.util.PathMatcher;
  * the shadow does not implement, e.g. {@code getSourceAddress()}, {@code getRequestURL()}).
  *
  * <p>The request is driven through the exact handler {@code plugSseService} plugs, reached the
- * same way the framework reaches it in production: via {@code PluginsRegistry#getRootPathHandler()},
+ * same way the framework reaches it in production: via {@code PluginsRegistry#getRootRouter()},
  * resolving the URI through that real Undertow {@code PathHandler}'s own {@code PathMatcher}
  * (reflectively, since {@code PathHandler#handleRequest} itself needs
  * {@code getResolvedPath()}/{@code setResolvedPath()}, which the shadow exchange does not
@@ -148,12 +147,8 @@ public class PlugSseServiceWiringTest {
      * {@code PathHandler#handleRequest} (which needs exchange methods the test's shadow
      * {@code HttpServerExchange} does not implement) or reimplementing the routing decision.
      */
-    @SuppressWarnings("unchecked")
-    private static HttpHandler handlerPluggedFor(PathHandler rootPathHandler, String path) throws ReflectiveOperationException {
-        var pathMatcherField = PathHandler.class.getDeclaredField("pathMatcher");
-        pathMatcherField.setAccessible(true);
-        var pathMatcher = (PathMatcher<HttpHandler>) pathMatcherField.get(rootPathHandler);
-        return pathMatcher.match(path).getValue();
+    private static HttpHandler handlerPluggedFor(PathRouter rootPathHandler, String path) {
+        return rootPathHandler.match(path).getValue();
     }
 
     private static PluginRecord<Interceptor<?, ?>> interceptorRecord(WildcardInterceptor instance) {
@@ -252,7 +247,7 @@ public class PlugSseServiceWiringTest {
             exchange.setRequestPath(URI + "/clock");
             exchange.setRequestMethod(new HttpString("GET"));
 
-            var handler = handlerPluggedFor(registry.getRootPathHandler(), URI + "/clock");
+            var handler = handlerPluggedFor(registry.getRootRouter(), URI + "/clock");
             assertNotNull(handler, "plugSseService must have plugged a handler reachable from the root path handler for " + URI);
 
             handler.handleRequest(exchange);
@@ -284,7 +279,7 @@ public class PlugSseServiceWiringTest {
      * cannot affect other tests in this JVM fork.
      */
     private static void assertNoLeakedPipeline(PluginsRegistryImpl registry) throws ReflectiveOperationException {
-        assertEquals(null, handlerPluggedFor(registry.getRootPathHandler(), URI + "/clock"),
+        assertEquals(null, handlerPluggedFor(registry.getRootRouter(), URI + "/clock"),
                 "unplug() must remove the handler plugged for " + URI + " from the root path handler");
     }
 }

@@ -34,7 +34,7 @@ import org.restheart.plugins.security.Authorizer;
 import org.restheart.plugins.security.TokenManager;
 import org.restheart.security.BaseAclPermissionTransformer;
 
-import io.undertow.server.handlers.PathHandler;
+import org.restheart.handlers.PathRouter;
 
 /**
  * Central registry for all RESTHeart plugins including services, interceptors, 
@@ -233,19 +233,19 @@ public interface PluginsRegistry {
     public List<Interceptor<?, ?>> getProxyInterceptors(InterceptPoint interceptPoint);
 
     /**
-     * Gets the RESTHeart root path handler.
+     * Gets the root router of RESTHeart.
      *
-     * The root handler is responsible for routing incoming requests to the
+     * The root router is responsible for routing incoming requests to the
      * appropriate service or pipeline based on the request path.
      * 
      * <strong>Important:</strong> Avoid adding handlers directly using 
-     * PathHandler.addPrefixPath() or PathHandler.addExactPath(). Instead use 
+     * PathRouter.addPrefixPath() or PathRouter.addExactPath(). Instead use 
      * PluginsRegistry.plugPipeline() or PluginsRegistry.plugService() which 
      * also set the correct PipelineInfo.
      *
-     * @return the RESTHeart root path handler
+     * @return the root router of RESTHeart
      */
-    public PathHandler getRootPathHandler();
+    public PathRouter getRootRouter();
 
     /**
      * Plugs a pipeline into the root handler binding it to the specified path.

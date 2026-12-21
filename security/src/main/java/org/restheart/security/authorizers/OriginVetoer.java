@@ -36,8 +36,8 @@ import org.restheart.plugins.security.Authorizer.TYPE;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.util.PathTemplate;
-import io.undertow.util.PathTemplateMatcher;
+import org.restheart.path.PathTemplate;
+import org.restheart.path.PathTemplateMatcher;
 
 @RegisterPlugin(
         name = "originVetoer",

@@ -133,8 +133,9 @@ public class HttpServerExchange extends AbstractAttachable {
     /**
      * @param requestPath the requestPath to set
      */
-    public void setRequestPath(String requestPath) {
+    public HttpServerExchange setRequestPath(String requestPath) {
         this.requestPath = requestPath;
+        return this;
     }
 
     /**
@@ -186,8 +187,9 @@ public class HttpServerExchange extends AbstractAttachable {
     /**
      * @param relativePath the relativePath to set
      */
-    public void setRelativePath(String relativePath) {
+    public HttpServerExchange setRelativePath(String relativePath) {
         this.relativePath = relativePath;
+        return this;
     }
 
     public StreamSourceChannel getRequestChannel() {
@@ -200,6 +202,17 @@ public class HttpServerExchange extends AbstractAttachable {
 
     public String getHostName() {
         return "localhost";
+    }
+
+    private String resolvedPath = "";
+
+    public String getResolvedPath() {
+        return resolvedPath;
+    }
+
+    public HttpServerExchange setResolvedPath(final String resolvedPath) {
+        this.resolvedPath = resolvedPath;
+        return this;
     }
 
     // what follows serves the attributes of the predicate language, which read these values

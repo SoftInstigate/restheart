@@ -59,7 +59,8 @@ import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.Headers;
-import io.undertow.util.PathTemplateMatch;
+import org.restheart.handlers.PathTemplateRouter;
+import org.restheart.path.PathTemplateMatch;
 
 /**
  * Request implementation specialized for MongoDB operations through RESTHeart.
@@ -242,8 +243,8 @@ public class MongoRequest extends BsonRequest {
                 : whatUri.startsWith("/") || "*".equals(whatUri) ? whatUri
                 : "/" + whatUri);
 
-        if (exchange.getAttachment(PathTemplateMatch.ATTACHMENT_KEY) != null) {
-            this.pathTemplateMatch = exchange.getAttachment(PathTemplateMatch.ATTACHMENT_KEY);
+        if (exchange.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH) != null) {
+            this.pathTemplateMatch = exchange.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
 
             // add the host variables
             var params = this.pathTemplateMatch.getParameters();

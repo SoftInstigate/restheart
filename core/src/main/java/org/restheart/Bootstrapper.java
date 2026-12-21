@@ -874,7 +874,7 @@ public final class Bootstrapper {
                                                        final Set<PluginRecord<Authorizer>> authorizers, final PluginRecord<TokenManager> tokenManager) {
         PluginsRegistryImpl
                 .getInstance()
-                .getRootPathHandler()
+                .getRootRouter()
                 .addPrefixPath("/", new RequestNotManagedHandler());
 
         // Pre-initialize security handlers before service binding to show logs in correct order
@@ -906,7 +906,7 @@ public final class Bootstrapper {
         return new GracefulShutdownHandler(
                 new AllowedMethodsHandler(
                         new ErrorHandler(PipelinedWrappingHandler.wrap(new HttpContinueAcceptingHandler(
-                                PluginsRegistryImpl.getInstance().getRootPathHandler()))),
+                                PluginsRegistryImpl.getInstance().getRootRouter()))),
                         // allowed methods
                         HttpString.tryFromString(ExchangeKeys.METHOD.GET.name()),
                         HttpString.tryFromString(ExchangeKeys.METHOD.HEAD.name()),

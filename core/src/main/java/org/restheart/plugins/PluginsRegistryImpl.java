@@ -78,10 +78,9 @@ import org.restheart.utils.BootstrapLogger;
 
 import com.google.common.collect.Sets;
 
-import static io.undertow.Handlers.path;
-import io.undertow.server.handlers.PathHandler;
+import org.restheart.handlers.PathRouter;
 import io.undertow.server.handlers.sse.ServerSentEventHandler;
-import io.undertow.util.PathMatcher;
+import org.restheart.path.PathMatcher;
 
 /**
  * Implementation of the PluginsRegistry interface that manages all RESTHeart plugins.
@@ -117,7 +116,7 @@ import io.undertow.util.PathMatcher;
  */
 public class PluginsRegistryImpl implements PluginsRegistry {
 
-    private static final PathHandler ROOT_PATH_HANDLER = path();
+    private static final PathRouter ROOT_ROUTER = new PathRouter();
     private static final PathMatcher<PipelineInfo> PIPELINE_INFOS = new PathMatcher<>();
 
     /**
@@ -516,17 +515,17 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     }
 
     @Override
-    public PathHandler getRootPathHandler() {
-        return ROOT_PATH_HANDLER;
+    public PathRouter getRootRouter() {
+        return ROOT_ROUTER;
     }
 
     @Override
     public void plugPipeline(String path, PipelinedHandler handler, PipelineInfo info) {
         if (info.getUriMatchPolicy() == MATCH_POLICY.PREFIX) {
-            ROOT_PATH_HANDLER.addPrefixPath(path, handler);
+            ROOT_ROUTER.addPrefixPath(path, handler);
             PIPELINE_INFOS.addPrefixPath(path, info);
         } else {
-            ROOT_PATH_HANDLER.addExactPath(path, handler);
+            ROOT_ROUTER.addExactPath(path, handler);
             PIPELINE_INFOS.addExactPath(path, info);
         }
     }
@@ -704,10 +703,10 @@ public class PluginsRegistryImpl implements PluginsRegistry {
         this.servicesByName.remove(pi.getName());
 
         if (mp == MATCH_POLICY.PREFIX) {
-            ROOT_PATH_HANDLER.removePrefixPath(uri);
+            ROOT_ROUTER.removePrefixPath(uri);
             PIPELINE_INFOS.removePrefixPath(uri);
         } else {
-            ROOT_PATH_HANDLER.removeExactPath(uri);
+            ROOT_ROUTER.removeExactPath(uri);
             PIPELINE_INFOS.removeExactPath(uri);
         }
 
