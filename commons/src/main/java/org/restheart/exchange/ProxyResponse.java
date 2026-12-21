@@ -239,10 +239,10 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      * @throws RuntimeException if there is an IOException while writing the error content
      */
     @Override
-    public void setInError(int code, String message, Throwable t) {
+    public void error(int code, String message, Throwable t) {
         status(code);
         contentTypeAsJson();
-        setInError(true);
+        inError(true);
         try {
             writeContent(getErrorContent(code, HttpStatus.getStatusText(code), message, t, false));
         } catch (IOException ioe) {

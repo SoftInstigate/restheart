@@ -72,7 +72,7 @@ public class PostBucketHandler extends PipelinedHandler {
 
         // must be an object
         if (!request.content().isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "data cannot be an array");
+            response.error(HttpStatus.SC_BAD_REQUEST, "data cannot be an array");
             next(exchange);
             return;
         }
@@ -89,7 +89,7 @@ public class PostBucketHandler extends PipelinedHandler {
                     metadata,
                     request.fileInputStream());
         } else {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "POST file request is in a bad format");
+            response.error(HttpStatus.SC_BAD_REQUEST, "POST file request is in a bad format");
             next(exchange);
             return;
         }

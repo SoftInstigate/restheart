@@ -107,19 +107,19 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
         if (!initTracker.isSubscriptionsInitialized(RequestOverrides.db(req, conf))) {
-            res.setInError(HttpStatus.SC_SERVICE_UNAVAILABLE, "Stripe subscriptions module is not initialized");
+            res.error(HttpStatus.SC_SERVICE_UNAVAILABLE, "Stripe subscriptions module is not initialized");
             return;
         }
 
         if (!(req.content() instanceof BsonDocument body)) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "request body must be a JSON object");
+            res.error(HttpStatus.SC_BAD_REQUEST, "request body must be a JSON object");
             return;
         }
 
         var planId = stringField(body, "plan");
         var interval = stringField(body, "interval");
         if (planId == null || interval == null || !("month".equals(interval) || "year".equals(interval))) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "'plan' and 'interval' ('month' or 'year') are required");
+            res.error(HttpStatus.SC_BAD_REQUEST, "'plan' and 'interval' ('month' or 'year') are required");
             return;
         }
 
@@ -128,7 +128,7 @@ public class StripeCheckoutService implements BsonService {
         if (body.containsKey("quantity")) {
             var q = body.get("quantity");
             if (q == null || !(q.isInt32() || q.isInt64())) {
-                res.setInError(HttpStatus.SC_BAD_REQUEST, "'quantity' must be an integer");
+                res.error(HttpStatus.SC_BAD_REQUEST, "'quantity' must be an integer");
                 return;
             }
             requestedQuantity = q.isInt32() ? q.asInt32().getValue() : q.asInt64().getValue();
@@ -139,7 +139,7 @@ public class StripeCheckoutService implements BsonService {
         try {
             requestLocale = EmailLocale.ofRequest(body);
         } catch (IllegalArgumentException e) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            res.error(HttpStatus.SC_BAD_REQUEST, e.getMessage());
             return;
         }
 
@@ -161,7 +161,7 @@ public class StripeCheckoutService implements BsonService {
         var plans = RequestOverrides.plans(req, conf);
         var planConf = plans.get(planId);
         if (planConf == null || !planConf.purchasableFor(interval)) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "plan '" + planId + "' is not purchasable for interval '" + interval + "'");
+            res.error(HttpStatus.SC_BAD_REQUEST, "plan '" + planId + "' is not purchasable for interval '" + interval + "'");
             return;
         }
 
@@ -179,7 +179,7 @@ public class StripeCheckoutService implements BsonService {
         if (isPerSeat && requestedQuantity != null) {
             var violation = bounds.violation(requestedQuantity);
             if (violation != null) {
-                res.setInError(HttpStatus.SC_BAD_REQUEST, violation);
+                res.error(HttpStatus.SC_BAD_REQUEST, violation);
                 return;
             }
         }
@@ -192,7 +192,7 @@ public class StripeCheckoutService implements BsonService {
             customerId = CustomerProvisioning.ensureCustomer(provider, owner, apiKey);
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to provision Customer for owner {}: {}", ownerId, e.getMessage());
-            res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+            res.error(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
             return;
         }
 
@@ -278,7 +278,7 @@ public class StripeCheckoutService implements BsonService {
             session = Session.create(params, opts);
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to create Checkout session for owner {}: {}", ownerId, e.getMessage());
-            res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+            res.error(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
             return;
         }
 

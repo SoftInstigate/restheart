@@ -62,9 +62,9 @@ public class ConstraintsMetadataChecker implements MongoInterceptor {
                 security.validatePipelineOrThrow(constraint.stages(), request.dbName());
             }
         } catch (final InvalidMetadataException ime) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, ime.getMessage());
+            response.error(HttpStatus.SC_BAD_REQUEST, ime.getMessage());
         } catch (final SecurityException se) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST,
+            response.error(HttpStatus.SC_BAD_REQUEST,
                     "constraint pipeline refused by aggregationSecurity: " + se.getMessage());
         }
     }

@@ -81,9 +81,9 @@ public class ErrorHandler implements HttpHandler {
         try {
             next.handleRequest(exchange);
         } catch (final MongoTimeoutException nte) {
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Timeout connecting to MongoDB, is it running?", nte);
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Timeout connecting to MongoDB, is it running?", nte);
         } catch (final MongoExecutionTimeoutException mete) {
-            response.setInError(HttpStatus.SC_REQUEST_TIMEOUT, "Operation exceeded time limit");
+            response.error(HttpStatus.SC_REQUEST_TIMEOUT, "Operation exceeded time limit");
         } catch (final MongoBulkWriteException mce) {
             generateBulkWriteErrorResponse(exchange, response, mce);
         } catch (final MongoException mce) {
@@ -91,14 +91,14 @@ public class ErrorHandler implements HttpHandler {
         } catch (final BSONException be) {
             handleBsonException(response, be);
         } catch (final BadRequestException be) {
-            response.setInError(be.status(), be.getMessage());
+            response.error(be.status(), be.getMessage());
         } catch (final Exception t) {
             handleErrorResponse(response, t);
         }
     }
 
     private void generateBulkWriteErrorResponse(final HttpServerExchange exchange, final MongoResponse response, final MongoBulkWriteException mce) {
-        response.setInError(true);
+        response.inError(true);
         final var error = new BulkResultRepresentationFactory().getRepresentation(MongoRequest.of(exchange).path(), mce);
 
         response.status(HttpStatus.SC_MULTI_STATUS);
@@ -108,16 +108,16 @@ public class ErrorHandler implements HttpHandler {
     private void handleErrorResponse(final MongoResponse response, final Exception t) {
         if (t.getMessage() != null && t.getMessage().contains("UT000128")) { // Remote peer closed connection before all data could be read
             LOGGER.error("Remote peer closed connection before all data could be read");
-            response.setInError(HttpStatus.SC_BAD_REQUEST, ""); // setting status just for logging, the client won't receive the response.
+            response.error(HttpStatus.SC_BAD_REQUEST, ""); // setting status just for logging, the client won't receive the response.
         } else {
             LOGGER.error(ERROR_HANDLING_THE_REQUEST, t);
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see log for more information", t);
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see log for more information", t);
         }
     }
 
     private void handleBsonException(final MongoResponse response, final BSONException be) {
         LOGGER.debug("Request failed due to invalid BSON", be);
-        response.setInError(400, "Invalid BSON: " + be.getMessage());
+        response.error(400, "Invalid BSON: " + be.getMessage());
     }
 
     private void mapMongoExceptionToHttpCode(final MongoResponse response, final MongoException mce) {
@@ -127,13 +127,13 @@ public class ErrorHandler implements HttpHandler {
             // MongoDB overloaded or at a limit (e.g. too many open transactions):
             // expected under load, so no stack trace and a clean message for the client
             LOGGER.warn("MongoDB cannot serve the request now: {}", mce.getMessage());
-            response.setInError(httpCode, ResponseHelper.getMessageFromMongoException(mce));
+            response.error(httpCode, ResponseHelper.getMessageFromMongoException(mce));
         } else if (httpCode >= 500 && mce.getMessage() != null && !mce.getMessage().isBlank()) {
             LOGGER.error(ERROR_HANDLING_THE_REQUEST, mce);
-            response.setInError(httpCode, mce.getMessage());
+            response.error(httpCode, mce.getMessage());
         } else {
             LOGGER.debug(ERROR_HANDLING_THE_REQUEST, mce);
-            response.setInError(httpCode, ResponseHelper.getMessageFromMongoException(mce));
+            response.error(httpCode, ResponseHelper.getMessageFromMongoException(mce));
         }
     }
 }

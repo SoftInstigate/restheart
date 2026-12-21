@@ -394,11 +394,11 @@ public class MongoRequestTest {
 
         assertFalse(request.isEstimatedCount(), "default isEstimatedCount must be false");
 
-        request.setEstimatedCount(true);
-        assertTrue(request.isEstimatedCount(), "isEstimatedCount must be true after setEstimatedCount(true)");
+        request.estimatedCount(true);
+        assertTrue(request.isEstimatedCount(), "isEstimatedCount must be true after estimatedCount(true)");
 
-        request.setEstimatedCount(false);
-        assertFalse(request.isEstimatedCount(), "isEstimatedCount must be false after setEstimatedCount(false)");
+        request.estimatedCount(false);
+        assertFalse(request.isEstimatedCount(), "isEstimatedCount must be false after estimatedCount(false)");
     }
 
     private MongoRequest request(String path, String where, String what) {

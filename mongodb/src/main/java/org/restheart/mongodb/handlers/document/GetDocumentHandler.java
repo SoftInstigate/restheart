@@ -177,7 +177,7 @@ public class GetDocumentHandler extends PipelinedHandler {
                 }
             }
 
-            response.setInError(
+            response.error(
                     HttpStatus.SC_NOT_FOUND,
                     errMsg);
             next(exchange);

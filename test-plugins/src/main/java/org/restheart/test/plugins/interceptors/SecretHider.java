@@ -52,7 +52,7 @@ public class SecretHider implements MongoInterceptor {
                 .anyMatch(k -> "secret".equals(k)
                         || k.endsWith(".secret"))) {
 
-            response.setInError(HttpStatus.SC_FORBIDDEN,
+            response.error(HttpStatus.SC_FORBIDDEN,
                     "cannot write secret");
         }
     }

@@ -82,7 +82,7 @@ public class AclPermissionValidator implements MongoInterceptor {
                 check(content);
             }
         } catch (IllegalArgumentException e) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            response.error(HttpStatus.SC_BAD_REQUEST, e.getMessage());
         }
     }
 

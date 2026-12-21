@@ -80,7 +80,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
             if (content.get("_id") == null) {
                 content.put("_id", id);
             } else if (!content.get("_id").equals(id)) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "_id in json data cannot be different than id in URL");
+                response.error(HttpStatus.SC_BAD_REQUEST, "_id in json data cannot be different than id in URL");
                 next(exchange);
                 return;
             }
@@ -109,7 +109,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
 
         // handle the case of error result with exception
         if (result.getCause() != null) {
-            response.setInError(result.getHttpCode(), result.getCause().getMessage());
+            response.error(result.getHttpCode(), result.getCause().getMessage());
             next(exchange);
             return;
         }
@@ -117,7 +117,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
         // a write mode that does not create answers 404 for a missing document; say which one, as a
         // GET does, rather than an empty body an agent reads as nothing at all
         if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
-            response.setInError(HttpStatus.SC_NOT_FOUND,
+            response.error(HttpStatus.SC_NOT_FOUND,
                     "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
             next(exchange);
             return;

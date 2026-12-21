@@ -182,7 +182,7 @@ public class UserPwdStrengthEnforcer implements MongoInterceptor {
 
         response.content(error);
         response.status(HttpStatus.SC_BAD_REQUEST);
-        response.setInError(true);
+        response.inError(true);
     }
 
     @Override

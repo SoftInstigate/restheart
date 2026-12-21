@@ -799,7 +799,7 @@ public class MongoRequest extends BsonRequest {
      * @return URI
      * @throws URISyntaxException
      */
-    public URI getUri() throws URISyntaxException {
+    public URI mongoUri() throws URISyntaxException {
         return new URI(Arrays.asList(pathTokens)
                 .stream()
                 .reduce(SLASH, (t1, t2) -> t1 + SLASH + t2));
@@ -908,7 +908,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}
      */
-    public void setEstimatedCount(boolean estimatedCount) {
+    public void estimatedCount(boolean estimatedCount) {
         this.estimatedCount = estimatedCount;
     }
 
@@ -1139,7 +1139,7 @@ public class MongoRequest extends BsonRequest {
     /**
      * @param cache true to use caching
      */
-    public void setCache(boolean cache) {
+    public void cache(boolean cache) {
         this.cache = cache;
     }
 
@@ -1259,7 +1259,7 @@ public class MongoRequest extends BsonRequest {
      */
     public void fileInputStream(InputStream fileInputStream) {
         this.fileInputStream = fileInputStream;
-        setContentInjected(true);
+        contentInjected(true);
     }
 
     /**
@@ -1409,7 +1409,7 @@ public class MongoRequest extends BsonRequest {
     /**
      * @param noProps the noProps to set
      */
-    public void setNoProps(boolean noProps) {
+    public void noProps(boolean noProps) {
         this.noProps = noProps;
     }
 
@@ -1670,7 +1670,7 @@ public class MongoRequest extends BsonRequest {
     /**
      * @param etagCheckRequired
      */
-    public void setETagCheckRequired(boolean etagCheckRequired) {
+    public void etagCheckRequired(boolean etagCheckRequired) {
         this.etagCheckRequired = etagCheckRequired;
     }
 

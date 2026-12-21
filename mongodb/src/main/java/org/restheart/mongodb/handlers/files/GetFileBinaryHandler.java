@@ -154,7 +154,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
         final String errMsg = String.format(
                 "File with ID <%s> not found", request.documentId());
         LOGGER.trace(errMsg);
-        MongoResponse.of(exchange).setInError(HttpStatus.SC_NOT_FOUND, errMsg);
+        MongoResponse.of(exchange).error(HttpStatus.SC_NOT_FOUND, errMsg);
         next(exchange);
     }
 

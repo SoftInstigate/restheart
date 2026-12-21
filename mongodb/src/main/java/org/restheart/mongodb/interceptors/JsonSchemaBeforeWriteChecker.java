@@ -132,7 +132,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
         BsonValue schemaId = args.get(SCHEMA_ID_PROPERTY);
 
         if (schemaId == null) {
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR,
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR,
                     "wrong 'jsonSchema': missing property "
                             + SCHEMA_ID_PROPERTY);
             return;
@@ -144,7 +144,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
         } else if (_schemaStoreDb.isString()) {
             schemaStoreDb = _schemaStoreDb.asString().getValue();
         } else {
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR,
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR,
                     "wrong 'jsonSchema': "
                             + "property "
                             + SCHEMA_STORE_DB_PROPERTY
@@ -155,7 +155,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
         try {
             MongoURLUtils.checkId(schemaId);
         } catch (UnsupportedDocumentIdException ex) {
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR,
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR,
                     "wrong 'jsonSchema': "
                             + "schema 'id' is not valid", ex);
             return;
@@ -164,13 +164,13 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
         try {
             jsonSchemas().validate(documentsToCheck(request, response), schemaStoreDb, schemaId);
         } catch (JsonSchemaNotFoundException ex) {
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR,
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR,
                     "wrong 'jsonSchema': schema "
                             + schemaStoreDb + "/" + MongoRequest.schemaStore() + "/"
                             + BsonUtils.getIdAsString(schemaId, false)
                             + " not found");
         } catch (SchemaValidationException sve) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST,
+            response.error(HttpStatus.SC_BAD_REQUEST,
                     "Request content violates schema "
                             + BsonUtils.getIdAsString(schemaId, true)
                             + ": "
@@ -214,7 +214,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
             return true;
         }
 
-        response.setInError(HttpStatus.SC_NOT_IMPLEMENTED,
+        response.error(HttpStatus.SC_NOT_IMPLEMENTED,
                 "'jsonSchema' checker does not support bulk PATCH requests on a standalone "
                         + "MongoDB. Use a replica set, where the write runs in a transaction "
                         + "and is validated after it, or set 'skipNotSupported:true' to allow "

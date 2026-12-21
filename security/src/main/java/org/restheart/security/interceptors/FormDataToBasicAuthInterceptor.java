@@ -212,7 +212,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
             } catch (Exception ex) {
                 LOGGER.debug("Invalid OAuth 2.0 form data for {}: {}", path, ex.getMessage());
                 var r = ByteArrayRequest.init(e);
-                r.setInError(true);
+                r.inError(true);
                 return;
             }
             ByteArrayRequest.init(e);

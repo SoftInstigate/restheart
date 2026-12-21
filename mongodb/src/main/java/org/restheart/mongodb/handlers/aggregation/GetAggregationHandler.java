@@ -104,7 +104,7 @@ public class GetAggregationHandler extends PipelinedHandler {
         try {
             aggregations = AbstractAggregationOperation.getFromJson(request.collectionProps());
         } catch (InvalidMetadataException ime) {
-            response.setInError(HttpStatus.SC_UNPROCESSABLE_ENTITY, "unknown query type", ime);
+            response.error(HttpStatus.SC_UNPROCESSABLE_ENTITY, "unknown query type", ime);
             next(exchange);
             return;
         }
@@ -112,7 +112,7 @@ public class GetAggregationHandler extends PipelinedHandler {
         var _query = aggregations.stream().filter(q -> q.getUri().equals(queryUri)).findFirst();
 
         if (_query.isEmpty()) {
-            response.setInError(HttpStatus.SC_NOT_FOUND, "query does not exist");
+            response.error(HttpStatus.SC_NOT_FOUND, "query does not exist");
             next(exchange);
             return;
         }
@@ -121,7 +121,7 @@ public class GetAggregationHandler extends PipelinedHandler {
         var query = _query.get();
 
         if (null == query.getType()) {
-            response.setInError(HttpStatus.SC_UNPROCESSABLE_ENTITY, "unknown query type");
+            response.error(HttpStatus.SC_UNPROCESSABLE_ENTITY, "unknown query type");
             next(exchange);
             return;
         } else {
@@ -147,7 +147,7 @@ public class GetAggregationHandler extends PipelinedHandler {
                         stages.forEach(stagesArray::add);
                         securityChecker.validatePipelineOrThrow(stagesArray, request.dbName());
                     } catch (SecurityException se) {
-                        response.setInError(HttpStatus.SC_FORBIDDEN, "aggregation pipeline security violation: " + se.getMessage());
+                        response.error(HttpStatus.SC_FORBIDDEN, "aggregation pipeline security violation: " + se.getMessage());
                         LOGGER.warn("Aggregation pipeline blocked for security violation: {}", se.getMessage());
                         next(exchange);
                         return;
@@ -177,36 +177,36 @@ public class GetAggregationHandler extends PipelinedHandler {
                         agrOutput.into(_data);
                     }
                 } catch (MongoCommandException mce) {
-                    response.setInError(HttpStatus.SC_UNPROCESSABLE_ENTITY, "error executing aggregation", mce);
+                    response.error(HttpStatus.SC_UNPROCESSABLE_ENTITY, "error executing aggregation", mce);
                     LOGGER.error("error executing aggregation /{}/{}/_aggrs/{}: {}", request.dbName(), request.collectionName(), queryUri, mongoCommandExceptionError(mce));
                     next(exchange);
                     return;
                 } catch (InvalidMetadataException ex) {
-                    response.setInError(HttpStatus.SC_UNPROCESSABLE_ENTITY, "invalid aggregation", ex);
+                    response.error(HttpStatus.SC_UNPROCESSABLE_ENTITY, "invalid aggregation", ex);
                     LOGGER.error("invalid aggregation /{}/{}/_aggrs/{}", request.dbName(), request.collectionName(), queryUri, ex);
                     next(exchange);
                     return;
                 } catch (IllegalQueryVariableException iqve) {
                     // a query parameter the pipeline reads contains operators
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, iqve.getMessage());
+                    response.error(HttpStatus.SC_BAD_REQUEST, iqve.getMessage());
                     LOGGER.debug("illegal variable for aggregation /{}/{}/_aggrs/{}: {}", request.dbName(), request.collectionName(), queryUri, iqve.getMessage());
                     next(exchange);
                     return;
                 } catch (QueryVariableNotBoundException qvnbe) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "cannot execute aggregation", qvnbe);
+                    response.error(HttpStatus.SC_BAD_REQUEST, "cannot execute aggregation", qvnbe);
                     LOGGER.error("error executing aggregation /{}/{}/_aggrs/{}", request.dbName(), request.collectionName(), queryUri, qvnbe);
                     next(exchange);
                     return;
                 } catch (IllegalArgumentException iae) {
                     // a custom operator (e.g. $vectorize) that refuses what the pipeline or the
                     // variables give it: the caller's error, not the server's
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "cannot execute aggregation: " + iae.getMessage());
+                    response.error(HttpStatus.SC_BAD_REQUEST, "cannot execute aggregation: " + iae.getMessage());
                     LOGGER.warn("error executing aggregation /{}/{}/_aggrs/{}: {}", request.dbName(), request.collectionName(), queryUri, iae.getMessage());
                     next(exchange);
                     return;
                 }
             } else {
-                response.setInError(HttpStatus.SC_UNPROCESSABLE_ENTITY, "unknown pipeline type");
+                response.error(HttpStatus.SC_UNPROCESSABLE_ENTITY, "unknown pipeline type");
                 LOGGER.error("error executing pipeline: unknown type {} for /{}/{}/_aggrs/{}", query.getType(), request.dbName(), request.collectionName(), queryUri);
                 next(exchange);
                 return;
@@ -232,7 +232,7 @@ public class GetAggregationHandler extends PipelinedHandler {
             // call the ResponseTransformerMetadataHandler if piped in
             next(exchange);
         } catch (IllegalQueryParameterException ex) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, ex.getMessage(), ex);
+            response.error(HttpStatus.SC_BAD_REQUEST, ex.getMessage(), ex);
             next(exchange);
         }
     }

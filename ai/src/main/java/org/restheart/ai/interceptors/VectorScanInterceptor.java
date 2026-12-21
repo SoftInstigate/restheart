@@ -231,7 +231,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
             StagesInterpolator.injectAvars(request, avars);
             stages = StagesInterpolator.interpolate(VAR_OPERATOR.$var, STAGE_OPERATOR.$ifvar, rawStages, avars, request);
         } catch (Exception e) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "cannot resolve $vectorScan pipeline: " + e.getMessage());
+            response.error(HttpStatus.SC_BAD_REQUEST, "cannot resolve $vectorScan pipeline: " + e.getMessage());
             return;
         }
 
@@ -246,20 +246,20 @@ public class VectorScanInterceptor implements MongoInterceptor {
         var second = secondVectorScanStage(stages, scanIndex);
         if (second >= 0) {
             // the stages after the first are bridged back to MongoDB, which does not know this one
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "$vectorScan: one per pipeline; a second one is at stage " + second);
+            response.error(HttpStatus.SC_BAD_REQUEST, "$vectorScan: one per pipeline; a second one is at stage " + second);
             return;
         }
 
         var scanConfig = stages.get(scanIndex).get(STAGE_NAME);
         if (scanConfig == null || !scanConfig.isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "$vectorScan must be a document");
+            response.error(HttpStatus.SC_BAD_REQUEST, "$vectorScan must be a document");
             return;
         }
         var scanArgs = scanConfig.asDocument();
 
         var pathValue = scanArgs.get("path");
         if (pathValue == null || !pathValue.isString()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "$vectorScan requires a string 'path'");
+            response.error(HttpStatus.SC_BAD_REQUEST, "$vectorScan requires a string 'path'");
             return;
         }
         var path = pathValue.asString().getValue();
@@ -267,13 +267,13 @@ public class VectorScanInterceptor implements MongoInterceptor {
         var queryVectorValue = scanArgs.get("queryVector");
         float[] queryVector;
         if (queryVectorValue == null || !queryVectorValue.isArray()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "$vectorScan requires an array 'queryVector'");
+            response.error(HttpStatus.SC_BAD_REQUEST, "$vectorScan requires an array 'queryVector'");
             return;
         }
         try {
             queryVector = toFloatArray(queryVectorValue.asArray());
         } catch (Exception e) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "$vectorScan 'queryVector' must be an array of numbers");
+            response.error(HttpStatus.SC_BAD_REQUEST, "$vectorScan 'queryVector' must be an array of numbers");
             return;
         }
 
@@ -306,7 +306,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
                     .into(new ArrayList<>());
         } catch (Exception e) {
             LOGGER.error("vectorScanInterceptor: candidate fetch failed for {}/{}: {}", dbName, collName, e.getMessage(), e);
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "$vectorScan candidate fetch failed: " + e.getMessage());
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "$vectorScan candidate fetch failed: " + e.getMessage());
             return;
         }
 
@@ -325,7 +325,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
                 afterResult.forEach(finalResult::add);
             } catch (Exception e) {
                 LOGGER.error("vectorScanInterceptor: post-scan pipeline failed for {}/{}: {}", dbName, collName, e.getMessage(), e);
-                response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "$vectorScan post-scan pipeline failed: " + e.getMessage());
+                response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "$vectorScan post-scan pipeline failed: " + e.getMessage());
                 return;
             }
         } else {

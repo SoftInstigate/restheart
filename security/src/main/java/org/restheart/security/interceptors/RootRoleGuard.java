@@ -101,10 +101,10 @@ public class RootRoleGuard implements MongoInterceptor {
 
         if (_content instanceof BsonArray array && check(array)) {
             logWarning(request);
-            response.setInError(HttpStatus.SC_FORBIDDEN, "Forbidden. The request has been logged.");
+            response.error(HttpStatus.SC_FORBIDDEN, "Forbidden. The request has been logged.");
         } else if (_content instanceof BsonDocument doc && check(doc)) {
             logWarning(request);
-            response.setInError(HttpStatus.SC_FORBIDDEN, "Forbidden. The request has been logged.");
+            response.error(HttpStatus.SC_FORBIDDEN, "Forbidden. The request has been logged.");
         }
     }
 

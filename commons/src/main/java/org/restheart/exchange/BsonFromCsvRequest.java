@@ -104,7 +104,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
 
         if (!checkContentType(exchange)) {
             LOGGER.warn("error initializing request, " + "Contenty-Type is not {}", CVS_CONTENT_TYPE);
-            ret.setInError(true);
+            ret.inError(true);
         }
 
         return ret;

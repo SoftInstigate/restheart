@@ -76,7 +76,7 @@ public class DenyFilterOnAccountTokens implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        response.setInError(HttpStatus.SC_FORBIDDEN, "Using filters or sort on a token property is forbidden");
+        response.error(HttpStatus.SC_FORBIDDEN, "Using filters or sort on a token property is forbidden");
     }
 
     /**

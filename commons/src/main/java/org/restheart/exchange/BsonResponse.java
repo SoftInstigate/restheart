@@ -160,8 +160,8 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * @param t an optional throwable whose message will override the provided message
      */
     @Override
-    public void setInError(int code, String message, Throwable t) {
-        setInError(true);
+    public void error(int code, String message, Throwable t) {
+        inError(true);
         status(code);
 
         var content = document();

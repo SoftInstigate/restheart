@@ -280,5 +280,5 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @param t an optional throwable that caused the error (can be null)
      */
     @Override
-    public abstract void setInError(int code, String message, Throwable t);
+    public abstract void error(int code, String message, Throwable t);
 }

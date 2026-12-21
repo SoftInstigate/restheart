@@ -109,7 +109,7 @@ public class GetCollectionHandler extends PipelinedHandler {
             } catch (JsonParseException jpe) {
                 // invalid filter parameter
                 LOGGER.debug("invalid filter parameter {}", request.filter(), jpe);
-                MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "Invalid filter parameter");
+                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "Invalid filter parameter");
                 next(exchange);
                 return;
             }
@@ -119,7 +119,7 @@ public class GetCollectionHandler extends PipelinedHandler {
             } catch (JsonParseException jpe) {
                 // invalid sort parameter
                 LOGGER.debug("invalid sort parameter {}", request.filter(), jpe);
-                MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "Invalid sort parameter");
+                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "Invalid sort parameter");
                 next(exchange);
                 return;
             }
@@ -155,7 +155,7 @@ public class GetCollectionHandler extends PipelinedHandler {
             // call the ResponseTransformerMetadataHandler if piped in
             next(exchange);
         } catch (IllegalQueryParameterException ex) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, ex.getMessage(), ex);
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage(), ex);
             next(exchange);
         }
     }

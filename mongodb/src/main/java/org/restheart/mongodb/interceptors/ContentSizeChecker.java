@@ -95,7 +95,7 @@ public class ContentSizeChecker implements MongoInterceptor {
                         .concat("max size=").concat(max.toString());
             }
 
-            response.setInError(HttpStatus.SC_BAD_REQUEST, errorMsg);
+            response.error(HttpStatus.SC_BAD_REQUEST, errorMsg);
         }
     }
 

@@ -83,7 +83,7 @@ public class PostCollectionHandler extends PipelinedHandler {
 
         // cannot POST an array
         if (!_content.isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
+            response.error(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
             next(exchange);
             return;
         }
@@ -91,7 +91,7 @@ public class PostCollectionHandler extends PipelinedHandler {
         BsonDocument content = _content.asDocument();
 
         if (content.containsKey("_id") && content.get("_id").isString() && MongoRequest.isReservedDocumentId(request.type(), content.get("_id"))) {
-            response.setInError(HttpStatus.SC_FORBIDDEN, "reserved resource");
+            response.error(HttpStatus.SC_FORBIDDEN, "reserved resource");
             next(exchange);
             return;
         }
@@ -100,7 +100,7 @@ public class PostCollectionHandler extends PipelinedHandler {
         // check if the doc_type is different
         if (!content.containsKey("_id")) {
             if (!(request.docIdType() == DOC_ID_TYPE.OID) && !(request.docIdType() == DOC_ID_TYPE.STRING_OID)) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.docIdType().name());
+                response.error(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.docIdType().name());
                 next(exchange);
                 return;
             }
@@ -128,21 +128,21 @@ public class PostCollectionHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.setInError(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
+            response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
             next(exchange);
             return;
         }
 
         // handle the case of duplicate key error
         if (result.getHttpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
-            response.setInError(HttpStatus.SC_EXPECTATION_FAILED, ResponseHelper.getMessageFromErrorCode(11000));
+            response.error(HttpStatus.SC_EXPECTATION_FAILED, ResponseHelper.getMessageFromErrorCode(11000));
             next(exchange);
             return;
         }
 
         // handle the case of error result with exception
         if (result.getCause() != null) {
-            response.setInError(result.getHttpCode(), result.getCause().getMessage());
+            response.error(result.getHttpCode(), result.getCause().getMessage());
             next(exchange);
             return;
         }

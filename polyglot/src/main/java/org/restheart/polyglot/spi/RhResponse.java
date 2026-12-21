@@ -52,7 +52,7 @@ import com.google.gson.JsonPrimitive;
  *   <li>{@code res.content}: typed by the content kind, read and set; {@code res.contentType}</li>
  *   <li>{@code res.json(x)}: content, content type and 200, in one call</li>
  *   <li>{@code res.text(s)}, {@code res.bytes(b)}: the same for text and bytes</li>
- *   <li>{@code res.setInError(code, message)}: the error body RESTHeart sends everywhere</li>
+ *   <li>{@code res.error(code, message)}: the error body RESTHeart sends everywhere</li>
  *   <li>{@code res.raw}: the Java {@link Response}, the escape hatch</li>
  * </ul>
  *
@@ -105,7 +105,7 @@ public class RhResponse implements ProxyObject {
                 if (a.length == 0 || !a[0].isNumber()) {
                     throw new IllegalArgumentException("setInError needs the status code and a message");
                 }
-                response.setInError(a[0].asInt(), a.length > 1 ? GuestValues.toText(a[1]) : null);
+                response.error(a[0].asInt(), a.length > 1 ? GuestValues.toText(a[1]) : null);
                 return null;
             };
             case "header" -> (ProxyExecutable) a -> {

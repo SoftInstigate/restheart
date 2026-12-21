@@ -127,7 +127,7 @@ public class ClientSessionInjector extends PipelinedHandler {
             try {
                 request.clientSession(getClientSessionFactory().getClientSession(exchange));
             } catch (IllegalArgumentException ex) {
-                MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
+                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
                 next(exchange);
                 return;
             }

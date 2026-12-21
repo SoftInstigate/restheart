@@ -326,7 +326,7 @@ public abstract class Exchange<T> {
      *
      * @param inError true to mark the exchange as errored, false to clear error state
      */
-    public void setInError(boolean inError) {
+    public void inError(boolean inError) {
         getWrappedExchange().putAttachment(IN_ERROR_KEY, inError);
     }
 

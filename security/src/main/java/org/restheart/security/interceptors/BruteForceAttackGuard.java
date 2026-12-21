@@ -239,7 +239,7 @@ public class BruteForceAttackGuard implements WildcardInterceptor {
 
             // Sent at once, before authentication (RequestInterceptorsExecutor): a blocked source gets
             // the same 429 whatever credentials it sends
-            response.setInError(
+            response.error(
                     org.restheart.utils.HttpStatus.SC_TOO_MANY_REQUESTS,
                     "Too many failed authentication attempts. Please try again later."
             );

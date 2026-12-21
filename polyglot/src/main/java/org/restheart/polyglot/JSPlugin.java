@@ -184,7 +184,7 @@ public abstract class JSPlugin {
 
                 if (resolve == null) {
                     LOGGER.error("interceptor {} has no resolve()", name());
-                    request.setInError(true);
+                    request.inError(true);
                     return false;
                 }
 
@@ -194,13 +194,13 @@ public abstract class JSPlugin {
                     return ret.asBoolean();
                 } else {
                     LOGGER.error("resolve() of interceptor {} did not return a boolean", name());
-                    request.setInError(true);
+                    request.inError(true);
                     return false;
                 }
             });
         } catch (Exception e) {
             LOGGER.error("error on interceptor {} resolve()", name(), e);
-            request.setInError(true);
+            request.inError(true);
             return false;
         }
     }

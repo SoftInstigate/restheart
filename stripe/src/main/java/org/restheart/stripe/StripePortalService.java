@@ -144,7 +144,7 @@ public class StripePortalService implements BsonService {
             requestLocale = body != null ? EmailLocale.ofRequest(body) : null;
             asked = PortalRequest.of(body);
         } catch (IllegalArgumentException e) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            res.error(HttpStatus.SC_BAD_REQUEST, e.getMessage());
             return;
         }
 
@@ -176,7 +176,7 @@ public class StripePortalService implements BsonService {
             var state = provider.readSubscription(owner, RequestOverrides.defaultPlan(req, conf));
             var refusal = asked.check(state, plans, provider.licensedCount(owner));
             if (refusal != null) {
-                res.setInError(refusal.status(), refusal.message());
+                res.error(refusal.status(), refusal.message());
                 return;
             }
             subscriptionId = state.stripeSubscriptionId();
@@ -196,7 +196,7 @@ public class StripePortalService implements BsonService {
             returnUrl = products != null ? products.cancelUrl() : null;
         }
         if (returnUrl == null || returnUrl.isBlank()) {
-            res.setInError(HttpStatus.SC_SERVICE_UNAVAILABLE,
+            res.error(HttpStatus.SC_SERVICE_UNAVAILABLE,
                     "No return url configured: set subscriptions.portal-return-url "
                             + "or products.cancel-url");
             return;
@@ -220,13 +220,13 @@ public class StripePortalService implements BsonService {
             try {
                 var items = Subscription.retrieve(subscriptionId, opts).getItems().getData();
                 if (items.size() != 1) {
-                    res.setInError(HttpStatus.SC_CONFLICT, "the subscription has " + items.size() + " items: change it in the portal");
+                    res.error(HttpStatus.SC_CONFLICT, "the subscription has " + items.size() + " items: change it in the portal");
                     return;
                 }
                 itemId = items.get(0).getId();
             } catch (StripeException e) {
                 LOGGER.error("[stripe] failed to read subscription {}: {}", subscriptionId, e.getMessage());
-                res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+                res.error(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
                 return;
             }
         }
@@ -243,7 +243,7 @@ public class StripePortalService implements BsonService {
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to create Portal session for customer {}: {}",
                     owner.stripeCustomerId(), e.getMessage());
-            res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+            res.error(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
             return;
         }
 
@@ -272,7 +272,7 @@ public class StripePortalService implements BsonService {
             limit = -1;
         }
         if (limit < 1 || limit > 100) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "'limit' must be an integer between 1 and 100");
+            res.error(HttpStatus.SC_BAD_REQUEST, "'limit' must be an integer between 1 and 100");
             return;
         }
 
@@ -286,7 +286,7 @@ public class StripePortalService implements BsonService {
             res.content(InvoiceView.of(page.getData()));
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to list the invoices of customer {}: {}", owner.stripeCustomerId(), e.getMessage());
-            res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+            res.error(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
         }
     }
 }

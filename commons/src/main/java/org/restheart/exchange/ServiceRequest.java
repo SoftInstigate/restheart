@@ -109,7 +109,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      */
     ServiceRequest(HttpServerExchange exchange, boolean dontAttach) {
         super(exchange);
-        setContentInjected(false);
+        contentInjected(false);
 
         if (!dontAttach) {
             if (exchange.getAttachment(REQUEST_KEY) != null) {
@@ -211,19 +211,19 @@ public abstract class ServiceRequest<T> extends Request<T> {
             try {
                 content(parseContent());
             } catch (BadRequestException bre) {
-                this.setInError(true);
-                Response.of(wrapped).setInError(bre.status(), bre.getMessage(), bre);
+                this.inError(true);
+                Response.of(wrapped).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (RequestTooBigException rtbe) {
                 // the body exceeds MAX_ENTITY_SIZE or MULTIPART_MAX_ENTITY_SIZE: a client error, not a server fault
                 var bre = new BadRequestException("request exceeds the maximum size of %d bytes".formatted(wrapped.getMaxEntitySize()), HttpStatus.SC_REQUEST_TOO_LONG, rtbe);
-                this.setInError(true);
-                Response.of(wrapped).setInError(bre.status(), bre.getMessage(), bre);
+                this.inError(true);
+                Response.of(wrapped).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (IOException ioe) {
                 if (!isInError()) { // parseContent() might have already marked the request as errored
-                    this.setInError(true);
-                    Response.of(wrapped).setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "error reading request content", ioe);
+                    this.inError(true);
+                    Response.of(wrapped).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "error reading request content", ioe);
                 }
                 // wrap ioe in unchecked exception
                 throw new RuntimeException(ioe);
@@ -245,7 +245,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      */
     public void content(T content) {
         this.content = content;
-        setContentInjected(true);
+        contentInjected(true);
     }
 
     /**
@@ -331,7 +331,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      *
      * @param value true to mark content as injected, false to mark as not injected
      */
-    public final void setContentInjected(boolean value) {
+    public final void contentInjected(boolean value) {
         this.wrapped.putAttachment(CONTENT_INJECTED, value);
     }
 }

@@ -61,7 +61,7 @@ public class ContentStreamSinkConduit extends AbstractStreamSinkConduit<StreamSi
             this.responseInterceptorsExecutor.handleRequest(exchange);
         } catch (Exception e) {
             LOGGER.error("Error executing interceptors", e);
-            ByteArrayProxyRequest.of(exchange).setInError(true);
+            ByteArrayProxyRequest.of(exchange).inError(true);
             throw new RuntimeException(e);
         }
     }

@@ -56,7 +56,7 @@ import io.undertow.util.HttpString;
 
 /**
  * Proves that {@link RequestInterceptorsExecutor} defers, rather than drops, a denial raised
- * via {@code response.setInError(...)} at {@code REQUEST_BEFORE_AUTH}: the denial must still be
+ * via {@code response.error(...)} at {@code REQUEST_BEFORE_AUTH}: the denial must still be
  * observed and sent once the {@code REQUEST_AFTER_AUTH} invocation of this executor runs, even
  * when that invocation resolves zero interceptors of its own for the handling service
  * (GitHub issue #717).
@@ -112,7 +112,7 @@ public class RequestInterceptorsExecutorTest {
             calls.add("denyingBeforeAuth");
             // as ContentSizeChecker or BruteForceAttackGuard: the error is sent at once, before
             // authentication (see RequestInterceptorsExecutor's terminal check)
-            response.setInError(403, "denied before auth", null);
+            response.error(403, "denied before auth", null);
         }
     }
 

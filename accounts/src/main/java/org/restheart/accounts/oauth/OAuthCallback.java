@@ -137,7 +137,7 @@ public class OAuthCallback implements StringService {
         }
 
         if (!req.isGet()) {
-            res.setInError(HttpStatus.SC_METHOD_NOT_ALLOWED, "Use GET");
+            res.error(HttpStatus.SC_METHOD_NOT_ALLOWED, "Use GET");
             return;
         }
 

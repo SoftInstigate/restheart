@@ -106,7 +106,7 @@ public class DenyFilterOnUserPwd implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        response.setInError(HttpStatus.SC_FORBIDDEN, "Using filters on the password property is forbidden");
+        response.error(HttpStatus.SC_FORBIDDEN, "Using filters on the password property is forbidden");
     }
 
     /**

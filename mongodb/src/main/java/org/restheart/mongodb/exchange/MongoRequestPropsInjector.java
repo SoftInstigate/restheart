@@ -105,13 +105,13 @@ public class MongoRequestPropsInjector {
 
         // check database name to be a valid mongodb name
         if (request.dbName() != null && request.isDbNameInvalid()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal database name, see https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions");
+            response.error(HttpStatus.SC_BAD_REQUEST, "illegal database name, see https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions");
             return;
         }
 
         // check collection name to be a valid mongodb name
         if (request.collectionName() != null && request.isCollectionNameInvalid()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal collection name, see https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions");
+            response.error(HttpStatus.SC_BAD_REQUEST, "illegal collection name, see https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions");
             return;
         }
 
@@ -120,14 +120,14 @@ public class MongoRequestPropsInjector {
             try {
                 request.txnId();
             } catch (Throwable t) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal txnId: it must be a number");
+                response.error(HttpStatus.SC_BAD_REQUEST, "illegal txnId: it must be a number");
                 return;
             }
         }
 
         // check collection name to be a valid mongodb name
         if (request.isReservedResource()) {
-            response.setInError(HttpStatus.SC_FORBIDDEN, "reserved resource");
+            response.error(HttpStatus.SC_FORBIDDEN, "reserved resource");
             return;
         }
 
@@ -141,13 +141,13 @@ public class MongoRequestPropsInjector {
             try {
                 pagesize = Integer.parseInt(__pagesize.getFirst());
             } catch (NumberFormatException ex) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal pagesize parameter, it is not a number", ex);
+                response.error(HttpStatus.SC_BAD_REQUEST, "illegal pagesize parameter, it is not a number", ex);
                 return;
             }
         }
 
         if (pagesize < 0 || pagesize > MAX_PAGESIZE) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal pagesize parameter, pagesize must be >= 0 and <= " + MAX_PAGESIZE);
+            response.error(HttpStatus.SC_BAD_REQUEST, "illegal pagesize parameter, pagesize must be >= 0 and <= " + MAX_PAGESIZE);
             return;
         } else {
             request.pagesize(pagesize);
@@ -159,13 +159,13 @@ public class MongoRequestPropsInjector {
             try {
                 page = Integer.parseInt(__page.getFirst());
             } catch (NumberFormatException ex) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal page parameter, it is not a number", ex);
+                response.error(HttpStatus.SC_BAD_REQUEST, "illegal page parameter, it is not a number", ex);
                 return;
             }
         }
 
         if (page < 1) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal page parameter, it is < 1");
+            response.error(HttpStatus.SC_BAD_REQUEST, "illegal page parameter, it is < 1");
             return;
         } else {
             request.page(page);
@@ -176,7 +176,7 @@ public class MongoRequestPropsInjector {
         if (__count != null) {
             request.count(true);
             if ("estimated".equalsIgnoreCase(__count.getFirst())) {
-                request.setEstimatedCount(true);
+                request.estimatedCount(true);
             }
         }
 
@@ -192,7 +192,7 @@ public class MongoRequestPropsInjector {
 
         if (sort_by != null) {
             if (sort_by.stream().anyMatch(s -> s == null || s.isEmpty())) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "Illegal sort parameter");
+                response.error(HttpStatus.SC_BAD_REQUEST, "Illegal sort parameter");
                 return;
             }
 
@@ -216,7 +216,7 @@ public class MongoRequestPropsInjector {
 
         if (hint != null) {
             if (hint.stream().anyMatch(s -> s == null || s.isEmpty())) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal hint parameter");
+                response.error(HttpStatus.SC_BAD_REQUEST, "illegal hint parameter");
                 return;
             }
 
@@ -228,7 +228,7 @@ public class MongoRequestPropsInjector {
         if (keys != null) {
             if (keys.stream().anyMatch(f -> {
                 if (f == null || f.isEmpty()) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal keys parameter (empty)");
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal keys parameter (empty)");
                     return true;
                 }
 
@@ -236,11 +236,11 @@ public class MongoRequestPropsInjector {
                     var _keys = BsonUtils.parse(f);
 
                     if (!_keys.isDocument()) {
-                        response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal keys parameter, it is not a json object: " + f + " => " + f.getClass().getSimpleName());
+                        response.error(HttpStatus.SC_BAD_REQUEST, "illegal keys parameter, it is not a json object: " + f + " => " + f.getClass().getSimpleName());
                         return true;
                     }
                 } catch (Throwable t) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal keys parameter: " + f, t);
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal keys parameter: " + f, t);
                     return true;
                 }
 
@@ -257,7 +257,7 @@ public class MongoRequestPropsInjector {
         if (filters != null) {
             if (filters.stream().anyMatch(f -> {
                 if (f == null || f.isEmpty()) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter (empty)");
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter (empty)");
                     return true;
                 }
 
@@ -265,15 +265,15 @@ public class MongoRequestPropsInjector {
                     BsonValue _filter = BsonUtils.parse(f);
 
                     if (!_filter.isDocument()) {
-                        response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter, it is not a json object: " + f + " => " + f.getClass().getSimpleName());
+                        response.error(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter, it is not a json object: " + f + " => " + f.getClass().getSimpleName());
                         return true;
                     } else if (_filter.asDocument().isEmpty()) {
-                        response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter (empty json object)");
+                        response.error(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter (empty json object)");
                         return true;
                     }
 
                 } catch (Throwable t) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter: " + f + ", " + t.getMessage(), t);
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal filter parameter: " + f + ", " + t.getMessage(), t);
                     return true;
                 }
 
@@ -287,7 +287,7 @@ public class MongoRequestPropsInjector {
 
         // filter qparam is mandatory for bulk DELETE and PATCH
         if (request.type() == TYPE.BULK_DOCUMENTS && (request.isDelete() || request.isPatch()) && (filters == null || filters.isEmpty())) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "filter parameter is mandatory for bulk write requests");
+            response.error(HttpStatus.SC_BAD_REQUEST, "filter parameter is mandatory for bulk write requests");
             return;
         }
 
@@ -300,7 +300,7 @@ public class MongoRequestPropsInjector {
             Optional<String> _qvars = avars.stream().findFirst();
 
             if (_qvars.isEmpty()) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "Illegal avars parameter (empty)");
+                response.error(HttpStatus.SC_BAD_REQUEST, "Illegal avars parameter (empty)");
                 return;
             }
 
@@ -308,7 +308,7 @@ public class MongoRequestPropsInjector {
                 try {
                     qvars = BsonDocument.parse(_qvars.get());
                 } catch (JsonParseException jpe) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal avars parameter, it is not a json object: " + _qvars.get());
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal avars parameter, it is not a json object: " + _qvars.get());
                     return;
                 }
 
@@ -317,7 +317,7 @@ public class MongoRequestPropsInjector {
                     StagesInterpolator.shouldNotContainOperators(qvars);
                 }
             } catch (SecurityException t) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal avars parameter: " + _qvars.get(), t);
+                response.error(HttpStatus.SC_BAD_REQUEST, "illegal avars parameter: " + _qvars.get(), t);
                 return;
             }
         }
@@ -386,7 +386,7 @@ public class MongoRequestPropsInjector {
                 try {
                     docIdType = DOC_ID_TYPE.valueOf(_docIdType.strip().toUpperCase());
                 } catch (IllegalArgumentException iae) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal " + DOC_ID_TYPE_QPARAM_KEY + " parameter; must be " + Arrays.toString(DOC_ID_TYPE.values()));
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal " + DOC_ID_TYPE_QPARAM_KEY + " parameter; must be " + Arrays.toString(DOC_ID_TYPE.values()));
                     return;
                 }
             }
@@ -402,7 +402,7 @@ public class MongoRequestPropsInjector {
             try {
                 request.documentId(MongoURLUtils.getDocumentIdFromURI(_docId, docIdType));
             } catch (UnsupportedDocumentIdException idide) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "wrong document id format: not a valid " + docIdType.name(), idide);
+                response.error(HttpStatus.SC_BAD_REQUEST, "wrong document id format: not a valid " + docIdType.name(), idide);
                 return;
             }
         }
@@ -419,7 +419,7 @@ public class MongoRequestPropsInjector {
             try {
                 request.halMode(HAL_MODE.valueOf(_halMode.strip().toUpperCase()));
             } catch (IllegalArgumentException iae) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal " + HAL_QPARAM_KEY + " parameter; valid values are " + Arrays.toString(HAL_MODE.values()));
+                response.error(HttpStatus.SC_BAD_REQUEST, "illegal " + HAL_QPARAM_KEY + " parameter; valid values are " + Arrays.toString(HAL_MODE.values()));
                 return;
             }
 
@@ -437,7 +437,7 @@ public class MongoRequestPropsInjector {
         if (shardKeys != null) {
             if (shardKeys.stream().anyMatch(f -> {
                 if (f == null || f.isEmpty()) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter (empty)");
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter (empty)");
                     return true;
                 }
 
@@ -445,14 +445,14 @@ public class MongoRequestPropsInjector {
                     var _shardKeys = BsonDocument.parse(f);
 
                     if (_shardKeys.isEmpty()) {
-                        response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter (empty json object)");
+                        response.error(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter (empty json object)");
                         return true;
                     }
 
                     request.shardKey(_shardKeys);
 
                 } catch (Throwable t) {
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter: " + f, t);
+                    response.error(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter: " + f, t);
                     return true;
                 }
 

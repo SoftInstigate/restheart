@@ -774,7 +774,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
     }
 
     private static void reject(MongoResponse response, int status, String message) {
-        response.setInError(status, message);
+        response.error(status, message);
         LOGGER.warn("[stripe] order creation rejected: {}", message);
     }
 

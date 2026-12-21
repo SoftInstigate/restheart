@@ -81,7 +81,7 @@ public class PutDocumentHandler extends PipelinedHandler {
 
         // cannot PUT an array
         if (!_content.isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "data must be a josn object");
+            response.error(HttpStatus.SC_BAD_REQUEST, "data must be a josn object");
             next(exchange);
             return;
         }
@@ -93,7 +93,7 @@ public class PutDocumentHandler extends PipelinedHandler {
         if (content.get("_id") == null) {
             content.put("_id", id);
         } else if (!content.get("_id").equals(id)) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is different than id in URL");
+            response.error(HttpStatus.SC_BAD_REQUEST, "_id in content body is different than id in URL");
             next(exchange);
             return;
         }
@@ -120,21 +120,21 @@ public class PutDocumentHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.setInError(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the '" + Headers.IF_MATCH + "' header");
+            response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the '" + Headers.IF_MATCH + "' header");
             next(exchange);
             return;
         }
 
         // handle the case of duplicate key error
         if (result.getHttpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
-            response.setInError(HttpStatus.SC_EXPECTATION_FAILED, ResponseHelper.getMessageFromErrorCode(11000));
+            response.error(HttpStatus.SC_EXPECTATION_FAILED, ResponseHelper.getMessageFromErrorCode(11000));
             next(exchange);
             return;
         }
 
         // handle the case of error result with exception
         if (result.getCause() != null) {
-            response.setInError(result.getHttpCode(), result.getCause().getMessage());
+            response.error(result.getHttpCode(), result.getCause().getMessage());
             next(exchange);
             return;
         }
@@ -142,7 +142,7 @@ public class PutDocumentHandler extends PipelinedHandler {
         // a write mode that does not create answers 404 for a missing document; say which one, as a
         // GET does, rather than an empty body an agent reads as nothing at all
         if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
-            response.setInError(HttpStatus.SC_NOT_FOUND,
+            response.error(HttpStatus.SC_NOT_FOUND,
                     "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
             next(exchange);
             return;

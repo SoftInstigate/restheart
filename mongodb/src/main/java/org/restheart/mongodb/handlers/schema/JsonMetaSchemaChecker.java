@@ -65,7 +65,7 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
         var draft = JsonSchemaDrafts.draftOf(declared);
 
         if (draft.isEmpty()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "Unsupported $schema "
+            response.error(HttpStatus.SC_BAD_REQUEST, "Unsupported $schema "
                     + (declared == null ? "" : declared.toString())
                     + ": the schema store takes " + JsonSchemaDrafts.SUPPORTED);
             next(exchange);
@@ -97,7 +97,7 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
 
             }
 
-            response.setInError(HttpStatus.SC_BAD_REQUEST,
+            response.error(HttpStatus.SC_BAD_REQUEST,
                     "Request content violates JSON Schema meta schema: "
                             + errMsg);
         }

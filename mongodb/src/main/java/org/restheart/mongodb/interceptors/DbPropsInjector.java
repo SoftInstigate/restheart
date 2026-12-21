@@ -96,16 +96,16 @@ public class DbPropsInjector implements MongoInterceptor {
 
                 if (httpCode >= 500 && mce.getMessage() != null && !mce.getMessage().isBlank()) {
                     LOGGER.error("Error handling the request", mce);
-                    response.setInError(httpCode, mce.getMessage());
+                    response.error(httpCode, mce.getMessage());
                 } else {
                     LOGGER.debug("Error handling the request", mce);
-                    response.setInError(httpCode, ResponseHelper.getMessageFromMongoException(mce));
+                    response.error(httpCode, ResponseHelper.getMessageFromMongoException(mce));
                 }
 
                 return;
             } catch (Exception e) {
                 LOGGER.error("Error handling the request", e);
-                response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error getting properties of db " + dbName, e);
+                response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error getting properties of db " + dbName, e);
                 return;
             }
 
@@ -114,7 +114,7 @@ public class DbPropsInjector implements MongoInterceptor {
                     && !(request.isDb()
                     && request.isPut())
                     && !request.isRoot()) {
-                response.setInError(HttpStatus.SC_NOT_FOUND, "Db '" + dbName + "' does not exist");
+                response.error(HttpStatus.SC_NOT_FOUND, "Db '" + dbName + "' does not exist");
                 return;
             }
 

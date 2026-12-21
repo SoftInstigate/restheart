@@ -71,7 +71,7 @@ public class DeleteIndexHandler extends PipelinedHandler {
         var indexId = request.indexId();
 
         if (indexId.startsWith("_") || indexId.equals("_id_")) {
-            response.setInError(HttpStatus.SC_UNAUTHORIZED, indexId + " is a default index and cannot be deleted");
+            response.error(HttpStatus.SC_UNAUTHORIZED, indexId + " is a default index and cannot be deleted");
             next(exchange);
             return;
         }

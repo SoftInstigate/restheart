@@ -143,14 +143,14 @@ public class GraphAppDefinitionPutPostChecker implements MongoInterceptor {
                 // Check for URI collision
                 var docId = unflattened.containsKey("_id") ? unflattened.get("_id").asString().getValue() : "";
                 if (hasUriCollision(db, docId, appUri)) {
-                    response.setInError(HttpStatus.SC_CONFLICT, "URI collision: another GraphQL app is already accessible at /" + appUri);
+                    response.error(HttpStatus.SC_CONFLICT, "URI collision: another GraphQL app is already accessible at /" + appUri);
                     return;
                 }
 
                 AppDefinitionLoadingCache.getCache().put(new AppDefinitionRef(db, this.coll, appUri), app);
             } catch (GraphQLIllegalAppDefinitionException e) {
                 LOGGER.debug("Wrong GraphQL App definition", e);
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "Wrong GraphQL App definition: " + e.getMessage(), e);
+                response.error(HttpStatus.SC_BAD_REQUEST, "Wrong GraphQL App definition: " + e.getMessage(), e);
             }
         } else {
             var index = 0;
@@ -168,14 +168,14 @@ public class GraphAppDefinitionPutPostChecker implements MongoInterceptor {
                     // Check for URI collision
                     var docId = unflattened.containsKey("_id") ? unflattened.get("_id").asString().getValue() : "";
                     if (hasUriCollision(db, docId, appUri)) {
-                        response.setInError(HttpStatus.SC_CONFLICT, "URI collision in document at index position " + index + ": another GraphQL app is already accessible at /" + appUri);
+                        response.error(HttpStatus.SC_CONFLICT, "URI collision in document at index position " + index + ": another GraphQL app is already accessible at /" + appUri);
                         break;
                     }
 
                     AppDefinitionLoadingCache.getCache().put(new AppDefinitionRef(db, this.coll, appUri), app);
                 } catch (GraphQLIllegalAppDefinitionException e) {
                     LOGGER.debug("Wrong GraphQL App definition", e);
-                    response.setInError(HttpStatus.SC_BAD_REQUEST, "Wrong GraphQL App definition in document at index positon " + index + ": " + e.getMessage(), e);
+                    response.error(HttpStatus.SC_BAD_REQUEST, "Wrong GraphQL App definition in document at index positon " + index + ": " + e.getMessage(), e);
                     break;
                 }
 

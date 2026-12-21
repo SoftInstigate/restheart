@@ -91,12 +91,12 @@ public class VectorSearchIndexDeleteInterceptor implements MongoInterceptor {
             LOGGER.info("Dropped vector search index '{}' on {}/{}", indexName,
                     request.dbName(), request.collectionName());
         } catch (Exception e) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "error dropping vector search index", e);
+            response.error(HttpStatus.SC_BAD_REQUEST, "error dropping vector search index", e);
             return;
         }
 
         // Success – prevent standard DeleteIndexHandler from running.
         response.status(HttpStatus.SC_NO_CONTENT);
-        request.setInError(true);
+        request.inError(true);
     }
 }

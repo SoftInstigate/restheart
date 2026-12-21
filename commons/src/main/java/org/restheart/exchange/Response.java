@@ -340,12 +340,12 @@ public abstract class Response<T> extends Exchange<T> {
      * @param message the error message to include in the response
      * @param t an optional throwable that caused the error (can be null)
      */
-    public abstract void setInError(int code, String message, Throwable t);
+    public abstract void error(int code, String message, Throwable t);
 
     /**
      * Sets the response in an error state with the specified status code and message.
      * <p>
-     * This convenience method calls {@link #setInError(int, String, Throwable)} with
+     * This convenience method calls {@link #error(int, String, Throwable)} with
      * a null throwable parameter. It's useful when the error condition doesn't have
      * an associated exception.
      * </p>
@@ -353,7 +353,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param code the HTTP status code to set (e.g., 400, 404, 500)
      * @param message the error message to include in the response
      */
-    public void setInError(int code, String message) {
-        setInError(code, message, null);
+    public void error(int code, String message) {
+        error(code, message, null);
     }
 }

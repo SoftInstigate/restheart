@@ -100,7 +100,7 @@ public class SseWildcardInterceptorsExecutorTest {
         public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
             calls.add("afterAuthWildcard");
             if (denyCode != null) {
-                response.setInError(denyCode, "denied by test interceptor", null);
+                response.error(denyCode, "denied by test interceptor", null);
             }
         }
     }
@@ -124,7 +124,7 @@ public class SseWildcardInterceptorsExecutorTest {
         public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
             calls.add("beforeAuthWildcard");
             if (denyCode != null) {
-                response.setInError(denyCode, "denied before auth", null);
+                response.error(denyCode, "denied before auth", null);
             }
         }
     }

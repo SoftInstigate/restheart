@@ -92,7 +92,7 @@ public class StripeLicensesService implements BsonService {
             return;
         }
         if (!initTracker.isSubscriptionsInitialized(RequestOverrides.db(req, conf))) {
-            res.setInError(HttpStatus.SC_SERVICE_UNAVAILABLE, "Stripe subscriptions module is not initialized");
+            res.error(HttpStatus.SC_SERVICE_UNAVAILABLE, "Stripe subscriptions module is not initialized");
             return;
         }
 
@@ -118,7 +118,7 @@ public class StripeLicensesService implements BsonService {
 
         if (!(req.content() instanceof BsonDocument body) || !body.containsKey("userId")
                 || !body.get("userId").isString()) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "'userId' is required");
+            res.error(HttpStatus.SC_BAD_REQUEST, "'userId' is required");
             return;
         }
         var userId = body.getString("userId").getValue();

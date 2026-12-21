@@ -30,7 +30,7 @@ import io.undertow.server.HttpServerExchange;
  *
  * <p>Unlike {@link UninitializedRequest}/{@link UninitializedResponse} (used at
  * {@code REQUEST_BEFORE_EXCHANGE_INIT}, a stage where denying the request is
- * out of scope), this class gives {@link #setInError(int, String, Throwable)} a
+ * out of scope), this class gives {@link #error(int, String, Throwable)} a
  * real, working implementation: the SSE pipeline honors it at
  * {@code REQUEST_AFTER_AUTH} to reject a handshake (for instance, a
  * topic-authorization interceptor denying a subscription), following the same
@@ -68,7 +68,7 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
 
     /**
      * Returns the string representation of the content set via
-     * {@link #setInError(int, String, Throwable)}, or {@code null} if no
+     * {@link #error(int, String, Throwable)}, or {@code null} if no
      * content has been set.
      *
      * @return the content as a string, or {@code null}
@@ -80,7 +80,7 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
 
     /**
      * Sets the response in an error state, following the same JSON error body
-     * shape as {@link JsonResponse#setInError(int, String, Throwable)}:
+     * shape as {@link JsonResponse#error(int, String, Throwable)}:
      * {@code {"msg": "...", "exception": "..."}}, and setting the
      * {@code Content-Type} header to {@code application/json}.
      *
@@ -89,8 +89,8 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
      * @param t an optional throwable whose message will be included in the response
      */
     @Override
-    public void setInError(int code, String message, Throwable t) {
-        setInError(true);
+    public void error(int code, String message, Throwable t) {
+        inError(true);
         status(code);
         contentTypeAsJson();
 

@@ -58,7 +58,7 @@ public class EchoRequestInterceptor implements ByteArrayInterceptor {
 
                 request.content(requestContent.toString().getBytes());
             } catch (Throwable t) {
-                response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, t.getMessage(), t);
+                response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, t.getMessage(), t);
             }
         }
     }

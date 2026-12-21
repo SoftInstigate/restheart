@@ -68,7 +68,7 @@ public class GzipEncodingHandler extends EncodingHandler {
                 }
             }
 
-            MongoResponse.of(exchange).setInError(
+            MongoResponse.of(exchange).error(
                     HttpStatus.SC_BAD_REQUEST,
                     "Accept-Encoding header must include gzip");
         } else {

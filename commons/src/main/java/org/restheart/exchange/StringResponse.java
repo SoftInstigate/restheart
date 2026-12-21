@@ -144,8 +144,8 @@ public class StringResponse extends ServiceResponse<String> {
      * @param t an optional throwable whose message will be included in the response
      */
     @Override
-    public void setInError(int code, String message, Throwable t) {
-        setInError(true);
+    public void error(int code, String message, Throwable t) {
+        inError(true);
         status(code);
 
         var resp = new JsonObject();

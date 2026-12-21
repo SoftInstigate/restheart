@@ -138,7 +138,7 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
 
         var _fields = content.get("fields");
         if (_fields == null || !_fields.isArray()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST,
+            response.error(HttpStatus.SC_BAD_REQUEST,
                     "vectorSearch index definition must include a 'fields' array");
             return;
         }
@@ -175,21 +175,21 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
                         + mce.getErrorCodeName() + " - " + mongoMsg;
             }
             LOGGER.warn(msg);
-            response.setInError(HttpStatus.SC_BAD_REQUEST, msg);
+            response.error(HttpStatus.SC_BAD_REQUEST, msg);
             return;
         } catch (Exception e) {
             LOGGER.warn("Error creating vector search index '{}' on {}/{}: {}",
                     indexName, request.dbName(), request.collectionName(), e.getMessage(), e);
-            response.setInError(HttpStatus.SC_BAD_REQUEST,
+            response.error(HttpStatus.SC_BAD_REQUEST,
                     "error creating vector search index: " + e.getMessage());
             return;
         }
 
         // Signal success and prevent the standard PutIndexHandler from running.
-        // Setting request.setInError(true) causes all subsequent pipelined handlers
+        // Setting request.inError(true) causes all subsequent pipelined handlers
         // to skip their logic while leaving response.isInError() = false so that
         // the response is NOT formatted as an error document.
         response.status(HttpStatus.SC_CREATED);
-        request.setInError(true);
+        request.inError(true);
     }
 }

@@ -287,9 +287,9 @@ public class MongoResponse extends BsonResponse {
      * @param t an optional throwable that caused the error
      */
     @Override
-    public void setInError(int code, String message, Throwable t) {
+    public void error(int code, String message, Throwable t) {
         status(code);
-        setInError(true);
+        inError(true);
         content(getErrorContent(code, HttpStatus.getStatusText(code), message, t, false));
 
         // A write is often refused after the handler has already described the document it was
@@ -323,8 +323,8 @@ public class MongoResponse extends BsonResponse {
      * @param code the HTTP status code to set
      * @param message the error message to include in the response, or null
      */
-    public void setInRetryableError(int code, String message) {
-        setInError(code, message);
+    public void retryableError(int code, String message) {
+        error(code, message);
 
         if (content() != null && content().isDocument()) {
             content().asDocument().put(RETRYABLE_ELEMENT_NAME, BsonBoolean.TRUE);

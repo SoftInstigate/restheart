@@ -153,7 +153,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @throws IllegalStateException always thrown to indicate the response is not initialized
      */
     @Override
-    public void setInError(int code, String message, Throwable t) {
+    public void error(int code, String message, Throwable t) {
         throw new IllegalStateException("the response is not initialized");
     }
 

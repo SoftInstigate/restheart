@@ -41,7 +41,7 @@ public class CacheInvalidator implements ByteArrayService {
     @Override
     public void handle(ByteArrayRequest request, ByteArrayResponse response) throws Exception {
         if (!MongoServiceConfiguration.get().isLocalCacheEnabled()) {
-            response.setInError(HttpStatus.SC_NOT_MODIFIED, "caching is off");
+            response.error(HttpStatus.SC_NOT_MODIFIED, "caching is off");
             return;
         }
 
@@ -59,7 +59,7 @@ public class CacheInvalidator implements ByteArrayService {
         var coll = request.qparam("coll", null);
 
         if (db == null) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "the db query paramter is mandatory");
+            response.error(HttpStatus.SC_BAD_REQUEST, "the db query paramter is mandatory");
         } else if (coll == null) {
             MetadataCachesSingleton.getInstance().invalidateDb(db);
         } else {

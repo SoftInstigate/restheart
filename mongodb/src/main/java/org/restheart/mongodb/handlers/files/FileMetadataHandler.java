@@ -90,14 +90,14 @@ public class FileMetadataHandler extends PipelinedHandler {
         if (request.fileInputStream() != null) {
             // PUT request with non null data will be dealt with by previous handler (PutFileHandler)
             if (request.isPatch()) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "only metadata is allowed for PATCH requests, not binary data");
+                response.error(HttpStatus.SC_BAD_REQUEST, "only metadata is allowed for PATCH requests, not binary data");
             }
             next(exchange);
             return;
         }
 
         if (!_content.isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "request content must be a JSON object");
+            response.error(HttpStatus.SC_BAD_REQUEST, "request content must be a JSON object");
             next(exchange);
             return;
         }
@@ -105,7 +105,7 @@ public class FileMetadataHandler extends PipelinedHandler {
         var content = _content.asDocument();
 
         if (BsonUtils.containsUpdateOperators(content, true)) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "request content cannot contain update operators");
+            response.error(HttpStatus.SC_BAD_REQUEST, "request content cannot contain update operators");
             next(exchange);
             return;
         }
@@ -135,7 +135,7 @@ public class FileMetadataHandler extends PipelinedHandler {
 
         if (content.containsKey(_ID)) {
             if (!content.get(_ID).equals(id)) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "_id in json data cannot be different than id in URL");
+                response.error(HttpStatus.SC_BAD_REQUEST, "_id in json data cannot be different than id in URL");
                 next(exchange);
                 return;
             }

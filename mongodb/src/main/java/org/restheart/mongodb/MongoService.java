@@ -162,7 +162,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
         } else {
             final var error = "MongoDB is not available";
 
-            response.setInError(500, error);
+            response.error(500, error);
             LOGGER.error(error);
         }
     }

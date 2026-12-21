@@ -132,14 +132,14 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
                 && document.asDocument().containsKey("_id")
                 && document.asDocument().get("_id").isString()
                 && MongoRequest.isReservedDocumentId(request.type(), document.asDocument().get("_id"))) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_FORBIDDEN, "id is reserved: " + document.asDocument().get("_id").asString().getValue());
+            MongoResponse.of(exchange).error(HttpStatus.SC_FORBIDDEN, "id is reserved: " + document.asDocument().get("_id").asString().getValue());
             next(exchange);
             return false;
         }
 
         if (document.isDocument() && document.asDocument().containsKey("_id")) {
             if (!(request.docIdType() == DOC_ID_TYPE.OID || request.docIdType() == DOC_ID_TYPE.STRING_OID)) {
-                MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.docIdType().name());
+                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.docIdType().name());
                 next(exchange);
                 return false;
             }

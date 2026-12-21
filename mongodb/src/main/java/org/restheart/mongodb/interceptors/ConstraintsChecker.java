@@ -89,7 +89,7 @@ public class ConstraintsChecker implements MongoInterceptor {
 
             // retryable, unlike the 409 a violated constraint returns just below: the write broke
             // no rule, it only lost a race, and sending it again is the whole fix
-            response.setInRetryableError(HttpStatus.SC_CONFLICT,
+            response.retryableError(HttpStatus.SC_CONFLICT,
                     "the write conflicted with a concurrent one and was not applied, retry the request");
             response.rollback(RHMongoClients.mclient());
             return;
@@ -164,7 +164,7 @@ public class ConstraintsChecker implements MongoInterceptor {
                 ? "constraint '" + constraint.name() + "' is not satisfied"
                 : constraint.message();
 
-        response.setInError(HttpStatus.SC_CONFLICT, message);
+        response.error(HttpStatus.SC_CONFLICT, message);
 
         if (response.content() != null && response.content().isDocument()) {
             final var error = response.content().asDocument();

@@ -94,7 +94,7 @@ public class PostSessionHandler extends PipelinedHandler {
 
             // check if server supports sessions
             if (!replicaSet(RHMongoClients.mclient())) {
-                response.setInError(HttpStatus.SC_BAD_GATEWAY, mce.getMessage());
+                response.error(HttpStatus.SC_BAD_GATEWAY, mce.getMessage());
             } else {
                 throw mce;
             }

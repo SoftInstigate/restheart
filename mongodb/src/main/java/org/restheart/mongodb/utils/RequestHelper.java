@@ -91,23 +91,23 @@ public class RequestHelper {
      * @param content
      * @param exchange
      * @return true if content is not acceptable. In this case it also invoke
-     *         response.setInError() on the exchange and the caller must invoke
+     *         response.error() on the exchange and the caller must invoke
      *         next() and return
      * @throws Exception
      */
     public static boolean isNotAcceptableContent(BsonValue content, HttpServerExchange exchange) throws Exception {
         // cannot proceed with no data
         if (content == null) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
             return true;
         }
         // cannot proceed with an array
         if (!content.isDocument()) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
             return true;
         }
         if (content.asDocument().isEmpty()) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
             return true;
         }
         return false;
@@ -118,28 +118,28 @@ public class RequestHelper {
      * @param content
      * @param exchange
      * @return true if content is not acceptable. In this case it also invoke
-     *         response.setInError() on the exchange and the caller must invoke
+     *         response.error() on the exchange and the caller must invoke
      *         next() and return
      * @throws Exception
      */
     public static boolean isNotAcceptableContentForPatch(BsonValue content, HttpServerExchange exchange) throws Exception {
         // cannot proceed with no data
         if (content == null) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
             return true;
         }
         // can only proceed with an object or an array
         if (!content.isDocument() && !content.isArray()) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "data must be a json object or array");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "data must be a json object or array");
             return true;
         }
         if (content.isDocument() && content.asDocument().isEmpty()) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
             return true;
         }
 
         if (content.isArray() && content.asArray().isEmpty()) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
+            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
             return true;
         }
         return false;
@@ -153,7 +153,7 @@ public class RequestHelper {
      * @param result
      * @param exchange
      * @return true if response is in coflict. In this case it also invoke
-     *         response.setInError() on the exchange and the caller must invoke
+     *         response.error() on the exchange and the caller must invoke
      *         next() and return
      * @throws Exception
      */
@@ -164,13 +164,13 @@ public class RequestHelper {
             ResponseHelper.injectEtagHeader(exchange, result.getEtag());
         }
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_CONFLICT,
+            MongoResponse.of(exchange).error(HttpStatus.SC_CONFLICT,
                     "The ETag must be provided using the '" + Headers.IF_MATCH + "' header");
             return true;
         }
         // handle the case of duplicate key error
         if (result.getHttpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
-            MongoResponse.of(exchange).setInError(HttpStatus.SC_EXPECTATION_FAILED,
+            MongoResponse.of(exchange).error(HttpStatus.SC_EXPECTATION_FAILED,
                     ResponseHelper.getMessageFromErrorCode(11000));
             return true;
         }

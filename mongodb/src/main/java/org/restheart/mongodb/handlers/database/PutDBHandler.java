@@ -73,7 +73,7 @@ public class PutDBHandler extends PipelinedHandler {
         }
 
         if (request.dbName().isEmpty()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "db name cannot be empty");
+            response.error(HttpStatus.SC_BAD_REQUEST, "db name cannot be empty");
             next(exchange);
             return;
         }
@@ -86,7 +86,7 @@ public class PutDBHandler extends PipelinedHandler {
 
         // cannot PUT an array
         if (!_content.isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
+            response.error(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
             next(exchange);
             return;
         }
@@ -111,7 +111,7 @@ public class PutDBHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.setInError(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
+            response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
             next(exchange);
             return;
         }

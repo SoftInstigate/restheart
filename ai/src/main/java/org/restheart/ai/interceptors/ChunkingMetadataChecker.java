@@ -45,7 +45,7 @@ public class ChunkingMetadataChecker implements MongoInterceptor {
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         var reason = BucketChunkingConfig.invalidReason(request.content().asDocument().get(BucketChunkingConfig.CHUNKING));
         if (reason != null) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, reason);
+            response.error(HttpStatus.SC_BAD_REQUEST, reason);
         }
     }
 

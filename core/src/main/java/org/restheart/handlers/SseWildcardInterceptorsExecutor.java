@@ -68,7 +68,7 @@ import io.undertow.util.AttachmentKey;
  *
  * <p>The SSE pipeline runs this executor twice for the same exchange: once at
  * {@code REQUEST_BEFORE_AUTH}, once at {@code REQUEST_AFTER_AUTH}. A denial raised via
- * {@code response.setInError(...)} is sent where it is raised, mirroring
+ * {@code response.error(...)} is sent where it is raised, mirroring
  * {@link RequestInterceptorsExecutor} (see the comment above its terminal check: until 9.9.2 a
  * denial before authentication was held back until after it). The two invocations share a
  * single {@code SseHandshakeRequest}/{@code SseHandshakeResponse} pair for the exchange,

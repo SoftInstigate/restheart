@@ -124,7 +124,7 @@ public class GraphAppDefinitionPatchChecker implements MongoInterceptor {
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         if (request.isBulkDocuments()) {
-            response.setInError(HttpStatus.SC_NOT_IMPLEMENTED, "GraphQL App definition cannot be updated with bulk patch requests");
+            response.error(HttpStatus.SC_NOT_IMPLEMENTED, "GraphQL App definition cannot be updated with bulk patch requests");
             return;
         }
 
@@ -145,7 +145,7 @@ public class GraphAppDefinitionPatchChecker implements MongoInterceptor {
             var docId = appDef.containsKey("_id") ? appDef.get("_id").asString().getValue() : "";
             if (hasUriCollision(db, docId, appUri)) {
                 response.rollback(this.mclient);
-                response.setInError(HttpStatus.SC_CONFLICT, "URI collision: another GraphQL app is already accessible at /" + appUri);
+                response.error(HttpStatus.SC_CONFLICT, "URI collision: another GraphQL app is already accessible at /" + appUri);
                 return;
             }
 
@@ -153,7 +153,7 @@ public class GraphAppDefinitionPatchChecker implements MongoInterceptor {
         } catch (GraphQLIllegalAppDefinitionException e) {
             LOGGER.debug("Wrong GraphQL App definition", e);
             response.rollback(this.mclient);
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "Wrong GraphQL App definition: " + e.getMessage(), e);
+            response.error(HttpStatus.SC_BAD_REQUEST, "Wrong GraphQL App definition: " + e.getMessage(), e);
         }
     }
 

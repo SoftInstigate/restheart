@@ -70,14 +70,14 @@ public class OAuthInitiator implements StringService {
         }
 
         if (!req.isGet()) {
-            res.setInError(HttpStatus.SC_METHOD_NOT_ALLOWED, "Use GET");
+            res.error(HttpStatus.SC_METHOD_NOT_ALLOWED, "Use GET");
             return;
         }
 
         // Extract provider from path: /auth/oauth/authorize/{provider}
         var parts = req.path().split("/");
         if (parts.length < 5) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "Missing provider in path");
+            res.error(HttpStatus.SC_BAD_REQUEST, "Missing provider in path");
             return;
         }
         var provider = parts[4].toLowerCase();
@@ -87,7 +87,7 @@ public class OAuthInitiator implements StringService {
         // providers.{provider} entry in YAML at all, by design on a multi-tenant node — is
         // still recognized as available. See OAuthService.isProviderAvailable.
         if (!oauthService.isProviderAvailable(provider, req)) {
-            res.setInError(HttpStatus.SC_BAD_REQUEST, "Provider '" + provider + "' is not enabled");
+            res.error(HttpStatus.SC_BAD_REQUEST, "Provider '" + provider + "' is not enabled");
             return;
         }
 

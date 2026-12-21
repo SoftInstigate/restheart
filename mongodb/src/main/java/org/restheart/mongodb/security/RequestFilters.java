@@ -79,7 +79,7 @@ public class RequestFilters implements MongoInterceptor {
                     request.sortBy(new ArrayDeque<>(List.of(sort.toJson())));
                 }
             } catch (IllegalArgumentException e) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+                response.error(HttpStatus.SC_BAD_REQUEST, e.getMessage());
                 return;
             }
         }
@@ -100,7 +100,7 @@ public class RequestFilters implements MongoInterceptor {
             }
         } catch (IllegalArgumentException e) {
             // a query parameter bound by {"$var": "<name>"} that carries an operator
-            response.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            response.error(HttpStatus.SC_BAD_REQUEST, e.getMessage());
         }
     }
 

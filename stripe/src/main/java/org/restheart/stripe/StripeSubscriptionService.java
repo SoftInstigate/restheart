@@ -110,7 +110,7 @@ public class StripeSubscriptionService implements BsonService {
             return;
         }
         if (!initTracker.isSubscriptionsInitialized(RequestOverrides.db(req, conf))) {
-            res.setInError(HttpStatus.SC_SERVICE_UNAVAILABLE, "Stripe subscriptions module is not initialized");
+            res.error(HttpStatus.SC_SERVICE_UNAVAILABLE, "Stripe subscriptions module is not initialized");
             return;
         }
 
@@ -137,7 +137,7 @@ public class StripeSubscriptionService implements BsonService {
                     sync("sync on request", req, provider, owner, defaultPlanId);
                 } catch (SubscriptionSync.StripeUnreadable | SubscriptionSync.Contended e) {
                     LOGGER.error("[stripe] sync on request of entity {} failed: {}", owner.id(), e.getMessage());
-                    res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+                    res.error(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
                     return;
                 }
             }

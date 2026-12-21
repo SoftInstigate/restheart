@@ -108,7 +108,7 @@ public class PlugSseServiceWiringTest {
 
         @Override
         public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
-            response.setInError(403, "denied by plugSseService wiring test");
+            response.error(403, "denied by plugSseService wiring test");
         }
     }
 

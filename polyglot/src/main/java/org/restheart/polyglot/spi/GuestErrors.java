@@ -61,7 +61,7 @@ public final class GuestErrors {
         if (typed.isPresent()) {
             var e = typed.get();
             logger.debug("plugin {} answered {}: {}", pluginName, e.status(), e.message());
-            response.setInError(e.status(), e.message());
+            response.error(e.status(), e.message());
             return;
         }
 
@@ -71,7 +71,7 @@ public final class GuestErrors {
             logger.error("Error in plugin {}", pluginName, t);
         }
 
-        response.setInError(500, "Internal Server Error");
+        response.error(500, "Internal Server Error");
     }
 
     /**

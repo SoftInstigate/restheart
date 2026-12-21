@@ -71,7 +71,7 @@ public class PutFileHandler extends PipelinedHandler {
 
         // must be an object
         if (request.content() == null || !request.content().isDocument()) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "metadata must be a JSON object");
+            response.error(HttpStatus.SC_BAD_REQUEST, "metadata must be a JSON object");
             next(exchange);
             return;
         }
@@ -81,7 +81,7 @@ public class PutFileHandler extends PipelinedHandler {
         var id = request.documentId();
 
         if (metadata.containsKey("_id") && !metadata.get("_id").equals(id)) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is different than id in URL");
+            response.error(HttpStatus.SC_BAD_REQUEST, "_id in content body is different than id in URL");
             next(exchange);
             return;
         }
@@ -111,7 +111,7 @@ public class PutFileHandler extends PipelinedHandler {
             if (t.getCode() == 11000) {
                 var errMsg = "error updating the file, the file bucket might have orphaned chunks";
                 LOGGER.error(errMsg, t);
-                response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, errMsg);
+                response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, errMsg);
                 next(exchange);
                 return;
             }

@@ -105,7 +105,7 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
         }
 
         if (!request.isPost()) {
-            response.setInError(HttpStatus.SC_NOT_IMPLEMENTED, ERROR_WRONG_METHOD);
+            response.error(HttpStatus.SC_NOT_IMPLEMENTED, ERROR_WRONG_METHOD);
             return;
         }
 
@@ -115,17 +115,17 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
             var params = new CsvRequestParams(exchange);
 
             if (params.db == null) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "db qparam is mandatory");
+                response.error(HttpStatus.SC_BAD_REQUEST, "db qparam is mandatory");
                 return;
             }
 
             if (params.coll == null) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, "coll qparam is mandatory");
+                response.error(HttpStatus.SC_BAD_REQUEST, "coll qparam is mandatory");
                 return;
             }
 
             if (params.update && params.idIdx < 0) {
-                response.setInError(HttpStatus.SC_BAD_REQUEST, ERROR_NO_ID);
+                response.error(HttpStatus.SC_BAD_REQUEST, ERROR_NO_ID);
             } else {
                 var documents = request.content();
 
@@ -178,7 +178,7 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
                 }
             }
         } catch (IllegalArgumentException iae) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, ERROR_QPARAM);
+            response.error(HttpStatus.SC_BAD_REQUEST, ERROR_QPARAM);
         }
     }
 

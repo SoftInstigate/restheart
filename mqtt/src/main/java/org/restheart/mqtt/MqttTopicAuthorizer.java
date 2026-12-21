@@ -232,7 +232,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
         var account = request.account();
         if (account == null) {
             LOGGER.debug("Denying unauthenticated request for topic '{}': no authenticated account", topicFilter);
-            response.setInError(HttpStatus.SC_UNAUTHORIZED, "Authentication required for topic: " + topicFilter);
+            response.error(HttpStatus.SC_UNAUTHORIZED, "Authentication required for topic: " + topicFilter);
             return;
         }
 
@@ -247,7 +247,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
 
         if (!allowed) {
             LOGGER.debug("Topic '{}' denied for account '{}'", topicFilter, account.getPrincipal().getName());
-            response.setInError(HttpStatus.SC_FORBIDDEN, "Not authorized for topic: " + topicFilter);
+            response.error(HttpStatus.SC_FORBIDDEN, "Not authorized for topic: " + topicFilter);
         }
     }
 

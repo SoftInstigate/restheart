@@ -65,7 +65,7 @@ public class ConstraintsTxn implements MongoInterceptor {
         final var query = request.qparams();
 
         if (query.containsKey(CLIENT_SESSION_KEY) && !query.containsKey(TXNID_KEY)) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST,
+            response.error(HttpStatus.SC_BAD_REQUEST,
                     "collection '" + request.collectionName() + "' declares constraints, which are "
                             + "checked inside the write's transaction. Either drop the 'sid' parameter, "
                             + "or use a session with a transaction in progress ('txn').");
@@ -73,7 +73,7 @@ public class ConstraintsTxn implements MongoInterceptor {
         }
 
         if (!ClientSessionInjector.transactionsAvailable()) {
-            response.setInError(HttpStatus.SC_NOT_IMPLEMENTED,
+            response.error(HttpStatus.SC_NOT_IMPLEMENTED,
                     "collection '" + request.collectionName() + "' declares constraints, which need "
                             + "MongoDB configured as a replica set: without transactions a write that "
                             + "breaks one could not be undone");

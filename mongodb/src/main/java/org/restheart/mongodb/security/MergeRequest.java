@@ -56,7 +56,7 @@ public class MergeRequest implements MongoInterceptor {
         if (unbound.isPresent()) {
             LOGGER.warn("mergeRequest variable {} is not bound for request {} {}, the write is refused",
                     unbound.get(), request.method(), request.path());
-            response.setInError(HttpStatus.SC_FORBIDDEN,
+            response.error(HttpStatus.SC_FORBIDDEN,
                     "the permission's mergeRequest uses " + unbound.get() + ", which is not bound for the authenticated account");
             return;
         }

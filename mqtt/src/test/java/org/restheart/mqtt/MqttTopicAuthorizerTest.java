@@ -139,7 +139,7 @@ class MqttTopicAuthorizerTest {
 
         authorizer.handle(request, response);
 
-        verify(response).setInError(eq(HttpStatus.SC_UNAUTHORIZED), anyString());
+        verify(response).error(eq(HttpStatus.SC_UNAUTHORIZED), anyString());
     }
 
     @Test
@@ -154,7 +154,7 @@ class MqttTopicAuthorizerTest {
 
         authorizer.handle(request, response);
 
-        verify(response).setInError(eq(HttpStatus.SC_FORBIDDEN), anyString());
+        verify(response).error(eq(HttpStatus.SC_FORBIDDEN), anyString());
     }
 
     @Test
@@ -169,7 +169,7 @@ class MqttTopicAuthorizerTest {
 
         authorizer.handle(request, response);
 
-        verify(response, never()).setInError(org.mockito.ArgumentMatchers.anyInt(), anyString());
+        verify(response, never()).error(org.mockito.ArgumentMatchers.anyInt(), anyString());
     }
 
     @Test
@@ -184,7 +184,7 @@ class MqttTopicAuthorizerTest {
 
         authorizer.handle(request, response);
 
-        verify(response).setInError(eq(HttpStatus.SC_FORBIDDEN), anyString());
+        verify(response).error(eq(HttpStatus.SC_FORBIDDEN), anyString());
     }
 
     // --- ACL configuration validation (@OnInit fail-fast) ---
@@ -507,7 +507,7 @@ class MqttTopicAuthorizerTest {
 
         // sensors/# is what the connection would actually be subscribed to, and this ACL grants
         // only alarms/#, so it must be refused - not waved through for naming nothing.
-        verify(response).setInError(eq(HttpStatus.SC_FORBIDDEN), contains("sensors/#"));
+        verify(response).error(eq(HttpStatus.SC_FORBIDDEN), contains("sensors/#"));
     }
 
     @Test
@@ -522,7 +522,7 @@ class MqttTopicAuthorizerTest {
         authorizer.handle(request, response);
 
         // default-topic must keep working: closing the hole must not quietly remove the feature.
-        verify(response, never()).setInError(anyInt(), anyString());
+        verify(response, never()).error(anyInt(), anyString());
     }
 
     @Test
@@ -540,7 +540,7 @@ class MqttTopicAuthorizerTest {
         // The grant is on sensors/#, but this server's mqtt-sse subscribes unnamed connections to
         // alarms/# - so that is what has to be checked. Reading the built-in default here instead
         // would authorize a filter the service never uses.
-        verify(response).setInError(eq(HttpStatus.SC_FORBIDDEN), contains("alarms/#"));
+        verify(response).error(eq(HttpStatus.SC_FORBIDDEN), contains("alarms/#"));
     }
 
     @Test
@@ -566,6 +566,6 @@ class MqttTopicAuthorizerTest {
         // MqttRestService answers 400 for a missing topic and reads only a cache, so there is no
         // filter to authorize and nothing that could be subscribed unchecked. Turning this into a
         // 403 would replace an accurate error with a misleading one.
-        verify(response, never()).setInError(anyInt(), anyString());
+        verify(response, never()).error(anyInt(), anyString());
     }
 }

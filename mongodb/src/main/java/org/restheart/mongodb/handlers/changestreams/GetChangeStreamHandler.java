@@ -184,16 +184,16 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                 sseHandlerFor(exchange).handleRequest(exchange);
 
             } else {
-                response.setInError(HttpStatus.SC_BAD_REQUEST,
+                response.error(HttpStatus.SC_BAD_REQUEST,
                         "Change Stream requires WebSocket or SSE — send either 'Upgrade: websocket' or 'Accept: text/event-stream'");
                 next(exchange);
             }
         } catch (QueryNotFoundException ex) {
-            response.setInError(HttpStatus.SC_NOT_FOUND, "Change Stream does not exist");
+            response.error(HttpStatus.SC_NOT_FOUND, "Change Stream does not exist");
             LOGGER.debug("Requested Change Stream {} does not exist", request.mongoResourceUri());
             next(exchange);
         } catch (QueryVariableNotBoundException ex) {
-            response.setInError(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
+            response.error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
             LOGGER.warn("Cannot open change stream, the request does not specify the required variables "
                     + "in the avars query parameter: {}", ex.getMessage());
             next(exchange);
@@ -201,20 +201,20 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             if (ise.getMessage() != null && ise.getMessage().contains("transport does not support HTTP upgrade")) {
                 var error = "Cannot open change stream: the AJP listener does not support WebSocket";
                 LOGGER.warn(error);
-                response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, error);
+                response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, error);
             }
         } catch (IllegalQueryVariableException iqve) {
             // a query parameter the stream reads contains operators
-            response.setInError(HttpStatus.SC_BAD_REQUEST, iqve.getMessage());
+            response.error(HttpStatus.SC_BAD_REQUEST, iqve.getMessage());
             LOGGER.debug("Cannot open change stream: {}", iqve.getMessage());
             next(exchange);
         } catch (SecurityException se) {
             var error = "Cannot open change stream: " + se.getMessage();
             LOGGER.warn(error, se);
-            response.setInError(HttpStatus.SC_FORBIDDEN, error);
+            response.error(HttpStatus.SC_FORBIDDEN, error);
         } catch (Throwable t) {
             LOGGER.error("Error handling the Change Stream request", t);
-            response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, t.getMessage());
+            response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, t.getMessage());
         }
     }
 
