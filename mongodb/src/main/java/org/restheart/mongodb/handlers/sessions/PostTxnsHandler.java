@@ -88,7 +88,7 @@ public class PostTxnsHandler extends PipelinedHandler {
             // propagate the transaction
             TxnsUtils.propagateSession(cs);
 
-            response.getHeaders().add(HttpString.tryFromString("Location"), getReferenceLink(request.getMongoResourceUri(), new BsonString("" + nextTxnId)));
+            response.getHeaders().add("Location", getReferenceLink(request.getMongoResourceUri(), new BsonString("" + nextTxnId)));
 
             response.setStatusCode(HttpStatus.SC_CREATED);
         } else {

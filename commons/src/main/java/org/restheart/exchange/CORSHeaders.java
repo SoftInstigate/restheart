@@ -19,9 +19,8 @@
  */
 package org.restheart.exchange;
 
-import static io.undertow.util.Headers.ORIGIN;
+import static com.google.common.net.HttpHeaders.ORIGIN;
 
-import io.undertow.util.HttpString;
 
 /**
  * Interface defining Cross-Origin Resource Sharing (CORS) headers for HTTP responses.
@@ -49,24 +48,19 @@ import io.undertow.util.HttpString;
  */
 public interface CORSHeaders {
     /** CORS header for specifying which response headers can be accessed by client-side scripts. */
-    public static final HttpString ACCESS_CONTROL_EXPOSE_HEADERS = HttpString
-            .tryFromString("Access-Control-Expose-Headers");
+    public static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
     /** CORS header for controlling whether credentials can be included in cross-origin requests. */
-    public static final HttpString ACCESS_CONTROL_ALLOW_CREDENTIAL = HttpString
-            .tryFromString("Access-Control-Allow-Credentials");
+    public static final String ACCESS_CONTROL_ALLOW_CREDENTIAL = "Access-Control-Allow-Credentials";
 
     /** CORS header for specifying which origins are allowed to access the resource. */
-    public static final HttpString ACCESS_CONTROL_ALLOW_ORIGIN = HttpString
-            .tryFromString("Access-Control-Allow-Origin");
+    public static final String ACCESS_CONTROL_ALLOW_ORIGIN = "Access-Control-Allow-Origin";
 
     /** CORS header for specifying which HTTP methods are allowed for cross-origin requests. */
-    public static final HttpString ACCESS_CONTROL_ALLOW_METHODS = HttpString
-            .tryFromString("Access-Control-Allow-Methods");
+    public static final String ACCESS_CONTROL_ALLOW_METHODS = "Access-Control-Allow-Methods";
 
     /** CORS header for specifying which request headers are allowed in cross-origin requests. */
-    public static final HttpString ACCESS_CONTROL_ALLOW_HEADERS = HttpString
-            .tryFromString("Access-Control-Allow-Headers");
+    public static final String ACCESS_CONTROL_ALLOW_HEADERS = "Access-Control-Allow-Headers";
 
     /**
      * Default list of response headers that are exposed to client-side scripts.

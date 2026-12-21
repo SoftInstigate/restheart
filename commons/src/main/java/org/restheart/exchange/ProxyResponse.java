@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 
 import org.restheart.utils.HttpStatus;
@@ -215,7 +216,7 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      * @param length the content length in bytes
      */
     protected void setContentLength(int length) {
-        getHeaders().put(Headers.CONTENT_LENGTH, length);
+        getHeaders().put(HttpHeaders.CONTENT_LENGTH, length);
     }
 
     /**

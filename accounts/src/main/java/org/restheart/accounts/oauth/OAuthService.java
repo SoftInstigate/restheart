@@ -1,5 +1,6 @@
 package org.restheart.accounts.oauth;
 
+import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
@@ -269,7 +270,7 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
             return locale;
         }
 
-        var header = req.getHeaders() == null ? null : req.getHeaders().get(Headers.ACCEPT_LANGUAGE);
+        var header = req.getHeaders() == null ? null : req.getHeaders().get(HttpHeaders.ACCEPT_LANGUAGE);
 
         return header == null || header.isEmpty() ? null : EmailLocale.ofAcceptLanguage(String.join(",", header));
     }

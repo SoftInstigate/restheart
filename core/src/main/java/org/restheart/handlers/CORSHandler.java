@@ -20,6 +20,7 @@
  */
 package org.restheart.handlers;
 
+import io.undertow.util.HttpString;
 import io.undertow.server.HttpServerExchange;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_CREDENTIAL;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_ORIGIN;
@@ -63,15 +64,15 @@ public class CORSHandler extends PipelinedHandler {
         var responseHeaders = exchange.getResponseHeaders();
 
         if (!responseHeaders.contains(ACCESS_CONTROL_ALLOW_ORIGIN)) {
-            responseHeaders.add(ACCESS_CONTROL_ALLOW_ORIGIN, handlingService.accessControlAllowOrigin(request));
+            responseHeaders.add(HttpString.tryFromString(ACCESS_CONTROL_ALLOW_ORIGIN), handlingService.accessControlAllowOrigin(request));
         }
 
         if (!responseHeaders.contains(ACCESS_CONTROL_ALLOW_CREDENTIAL)) {
-            responseHeaders.add(ACCESS_CONTROL_ALLOW_CREDENTIAL, handlingService.accessControlAllowCredentials(request));
+            responseHeaders.add(HttpString.tryFromString(ACCESS_CONTROL_ALLOW_CREDENTIAL), handlingService.accessControlAllowCredentials(request));
         }
 
         if (!responseHeaders.contains(ACCESS_CONTROL_EXPOSE_HEADERS)) {
-            responseHeaders.add(ACCESS_CONTROL_EXPOSE_HEADERS, handlingService.accessControlExposeHeaders(request));
+            responseHeaders.add(HttpString.tryFromString(ACCESS_CONTROL_EXPOSE_HEADERS), handlingService.accessControlExposeHeaders(request));
         }
     }
 

@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.ByteBuffer;
@@ -166,7 +167,7 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
             // updated request content length
             // this is not needed in Response.writeContent() since done
             // by ModificableContentSinkConduit.updateContentLenght();
-            getHeaders().put(Headers.CONTENT_LENGTH, copied);
+            getHeaders().put(HttpHeaders.CONTENT_LENGTH, copied);
         }
     }
 }

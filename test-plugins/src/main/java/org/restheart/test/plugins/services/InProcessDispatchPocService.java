@@ -20,6 +20,7 @@
  */
 package org.restheart.test.plugins.services;
 
+import com.google.common.net.HttpHeaders;
 import java.nio.charset.StandardCharsets;
 
 import org.restheart.exchange.ByteArrayRequest;
@@ -74,9 +75,9 @@ public class InProcessDispatchPocService implements ByteArrayService {
         var method = HttpString.tryFromString(request.getQueryParameterOrDefault("method", request.getMethod().name()));
 
         var headers = new HeaderMap();
-        copy(request.getHeaders(), headers, Headers.HOST);
-        copy(request.getHeaders(), headers, Headers.AUTHORIZATION);
-        copy(request.getHeaders(), headers, Headers.CONTENT_TYPE);
+        copy(request.getHeaders(), headers, HttpHeaders.HOST);
+        copy(request.getHeaders(), headers, HttpHeaders.AUTHORIZATION);
+        copy(request.getHeaders(), headers, HttpHeaders.CONTENT_TYPE);
 
         var started = System.nanoTime();
         var dispatched = dispatcher.dispatch(method, path, headers, request.getContent());
@@ -104,10 +105,10 @@ public class InProcessDispatchPocService implements ByteArrayService {
         response.setContent(out.toString());
     }
 
-    private static void copy(HeaderMap from, HeaderMap to, HttpString name) {
+    private static void copy(org.restheart.http.Headers from, HeaderMap to, String name) {
         var value = from.getFirst(name);
         if (value != null) {
-            to.put(name, value);
+            to.put(HttpString.tryFromString(name), value);
         }
     }
 }

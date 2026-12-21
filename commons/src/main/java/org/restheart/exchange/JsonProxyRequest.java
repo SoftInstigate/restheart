@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -158,7 +159,7 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
         setContentTypeAsJson();
         if (content == null) {
             setBuffer(null);
-            getHeaders().remove(Headers.CONTENT_LENGTH);
+            getHeaders().remove(HttpHeaders.CONTENT_LENGTH);
         } else {
             PooledByteBuffer[] dest;
             if (isContentAvailable()) {
@@ -173,7 +174,7 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
             // updated request content length
             // this is not needed in Response.writeContent() since done
             // by ModificableContentSinkConduit.updateContentLenght();
-            getHeaders().put(Headers.CONTENT_LENGTH, copied);
+            getHeaders().put(HttpHeaders.CONTENT_LENGTH, copied);
         }
     }
 }

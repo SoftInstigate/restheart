@@ -21,6 +21,7 @@
 
 package org.restheart.security.authenticators;
 
+import com.google.common.net.HttpHeaders;
 import java.util.Base64;
 import java.util.Map;
 
@@ -105,7 +106,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
         var setCookie = AuthCookie.header(this.name, authToken, domain(req), this.path,
                 this.secure, this.httpOnly, this.sameSite, this.sameSiteMode, this.secondsUntilExpiration);
 
-        res.getHeaders().add(Headers.SET_COOKIE, setCookie);
+        res.getHeaders().add(HttpHeaders.SET_COOKIE, setCookie);
     }
 
     private String domain(ServiceRequest<?> req) {

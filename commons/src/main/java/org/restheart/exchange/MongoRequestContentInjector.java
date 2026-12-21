@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.util.List;
+import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -94,7 +96,7 @@ public class MongoRequestContentInjector {
      * @param contentTypes the Content-Type header values from the request
      * @return true if the content type is JSON, HAL+JSON, or not specified; false otherwise
      */
-    private static boolean isHalOrJson(final HeaderValues contentTypes) {
+    private static boolean isHalOrJson(final List<String> contentTypes) {
         return (contentTypes == null
                 || contentTypes.isEmpty())
                 || (contentTypes.stream().anyMatch(ct -> ct.startsWith(Exchange.HAL_JSON_MEDIA_TYPE)
@@ -112,7 +114,7 @@ public class MongoRequestContentInjector {
      * @param contentTypes the Content-Type header values from the request
      * @return true if the content type is form-encoded or multipart; false otherwise
      */
-    private static boolean isFormOrMultipart(final HeaderValues contentTypes) {
+    private static boolean isFormOrMultipart(final List<String> contentTypes) {
         return contentTypes != null
                 && !contentTypes.isEmpty()
                 && contentTypes.stream().anyMatch(ct -> ct.startsWith(Exchange.FORM_URLENCODED) || ct.startsWith(Exchange.MULTIPART));
@@ -217,7 +219,7 @@ public class MongoRequestContentInjector {
 
         BsonValue content;
 
-        final var contentType = request.getHeaders().get(Headers.CONTENT_TYPE);
+        final var contentType = request.getHeaders().get(HttpHeaders.CONTENT_TYPE);
 
         if (contentType == null) {
             content = injectBson(exchange); // if no content type is specified assume is application/json

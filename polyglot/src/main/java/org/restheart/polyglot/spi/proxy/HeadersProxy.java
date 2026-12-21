@@ -27,8 +27,7 @@ import org.graalvm.polyglot.Value;
 import org.graalvm.polyglot.proxy.ProxyArray;
 import org.graalvm.polyglot.proxy.ProxyObject;
 
-import io.undertow.util.HeaderMap;
-import io.undertow.util.HttpString;
+import org.restheart.http.Headers;
 
 /**
  * An Undertow {@link HeaderMap} seen by the guest as a native object with case-insensitive
@@ -42,35 +41,35 @@ import io.undertow.util.HttpString;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
 public class HeadersProxy implements ProxyObject {
-    private final HeaderMap headers;
+    private final Headers headers;
     private final boolean writable;
 
     /**
      * @param headers the header map
      * @param writable whether the guest can set and remove headers
      */
-    public HeadersProxy(HeaderMap headers, boolean writable) {
+    public HeadersProxy(Headers headers, boolean writable) {
         this.headers = headers;
         this.writable = writable;
     }
 
     @Override
     public Object getMember(String key) {
-        return headers.getFirst(HttpString.tryFromString(key));
+        return headers.getFirst(key);
     }
 
     @Override
     public Object getMemberKeys() {
         var keys = new ArrayList<Object>();
         for (var name : headers.getHeaderNames()) {
-            keys.add(name.toString().toLowerCase(Locale.ROOT));
+            keys.add(name.toLowerCase(Locale.ROOT));
         }
         return ProxyArray.fromList(keys);
     }
 
     @Override
     public boolean hasMember(String key) {
-        return headers.contains(HttpString.tryFromString(key));
+        return headers.contains(key);
     }
 
     @Override
@@ -79,12 +78,11 @@ public class HeadersProxy implements ProxyObject {
             throw new UnsupportedOperationException("request headers are read-only, cannot set '" + key + "'");
         }
 
-        var name = HttpString.tryFromString(key);
 
         if (value == null || value.isNull()) {
-            headers.remove(name);
+            headers.remove(key);
         } else {
-            headers.put(name, value.isString() ? value.asString() : value.toString());
+            headers.put(key, value.isString() ? value.asString() : value.toString());
         }
     }
 
@@ -94,7 +92,7 @@ public class HeadersProxy implements ProxyObject {
             throw new UnsupportedOperationException("request headers are read-only, cannot remove '" + key + "'");
         }
 
-        return headers.remove(HttpString.tryFromString(key)) != null;
+        return headers.remove(key) != null;
     }
 
     /**
@@ -104,7 +102,7 @@ public class HeadersProxy implements ProxyObject {
      * @return the values, an empty array when the header is absent
      */
     public Object all(String key) {
-        var values = headers.get(HttpString.tryFromString(key));
+        var values = headers.get(key);
         return ProxyArray.fromList(values == null ? new ArrayList<>() : new ArrayList<Object>(values));
     }
 }

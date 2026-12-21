@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb.handlers.files;
 
+import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.gridfs.GridFSBucket;
 import com.mongodb.client.gridfs.GridFSBuckets;
@@ -168,16 +169,16 @@ public class GetFileBinaryHandler extends PipelinedHandler {
         LOGGER.trace("Content length = {}", file.getLength());
 
         if (file.getMetadata() != null && file.getMetadata().get("contentType") != null) {
-            response.getHeaders().put(Headers.CONTENT_TYPE, file.getMetadata().get("contentType").toString());
+            response.getHeaders().put(HttpHeaders.CONTENT_TYPE, file.getMetadata().get("contentType").toString());
         } else {
-            response.getHeaders().put(Headers.CONTENT_TYPE, APPLICATION_OCTET_STREAM);
+            response.getHeaders().put(HttpHeaders.CONTENT_TYPE, APPLICATION_OCTET_STREAM);
         }
 
-        response.getHeaders().put(Headers.CONTENT_LENGTH, file.getLength());
+        response.getHeaders().put(HttpHeaders.CONTENT_LENGTH, file.getLength());
 
-        response.getHeaders().put(Headers.CONTENT_DISPOSITION, String.format("inline; filename=\"%s\"", extractFilename(file)));
+        response.getHeaders().put(HttpHeaders.CONTENT_DISPOSITION, String.format("inline; filename=\"%s\"", extractFilename(file)));
 
-        response.getHeaders().put(Headers.CONTENT_TRANSFER_ENCODING, CONTENT_TRANSFER_ENCODING_BINARY);
+        response.getHeaders().put("Content-Transfer-Encoding", CONTENT_TRANSFER_ENCODING_BINARY);
 
         ResponseHelper.injectEtagHeader(exchange, file.getMetadata());
 

@@ -45,7 +45,7 @@ public class EchoResponseInterceptor implements ByteArrayInterceptor {
     @Override
     public void handle(ByteArrayRequest request, ByteArrayResponse response) throws Exception {
         response.getHeaders()
-                .add(HttpString.tryFromString("header"),
+                .add("header",
                         "added by echoResponseInterceptor "
                                 + request.getPath());
 

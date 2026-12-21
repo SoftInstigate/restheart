@@ -19,13 +19,12 @@
  */
 package org.restheart.exchange;
 
+import com.google.common.net.HttpHeaders;
 import java.util.Map;
 
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
-import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 /**
  * The root class for implementing HTTP responses in the RESTHeart framework.
@@ -57,6 +56,9 @@ import io.undertow.util.HttpString;
  * @param <T> the type of content handled by this response
  */
 public abstract class Response<T> extends Exchange<T> {
+    /** The response headers, as a view over those of the exchange. */
+    private org.restheart.http.Headers headers;
+
     /** Attachment key for storing the HTTP status code in the exchange. */
     private static final AttachmentKey<Integer> STATUS_CODE = AttachmentKey.create(Integer.class);
 
@@ -126,8 +128,8 @@ public abstract class Response<T> extends Exchange<T> {
      */
     @Override
     public String getContentType() {
-        if (getHeaders().get(Headers.CONTENT_TYPE) != null) {
-            return getHeaders().get(Headers.CONTENT_TYPE).getFirst();
+        if (getHeaders().get(HttpHeaders.CONTENT_TYPE) != null) {
+            return getHeaders().get(HttpHeaders.CONTENT_TYPE).getFirst();
         } else {
             return null;
         }
@@ -143,7 +145,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param responseContentType the Content-Type to set for the response
      */
     public void setContentType(String responseContentType) {
-        setHeader(Headers.CONTENT_TYPE, responseContentType);
+        setHeader(HttpHeaders.CONTENT_TYPE, responseContentType);
     }
 
     /**
@@ -238,30 +240,23 @@ public abstract class Response<T> extends Exchange<T> {
     /**
      * Returns the HTTP headers for this response.
      * <p>
-     * The returned HeaderMap allows for multiple values per header name
+     * The returned headers allow for multiple values per header name
      * and provides case-insensitive header name matching. Headers added
      * to this map will be included in the HTTP response sent to the client.
      * </p>
      *
      * @return the mutable response headers map
      */
-    public HeaderMap getHeaders() {
-        return wrapped.getResponseHeaders();
-    }
-
-    /**
-     * Returns the first value of the specified response header.
-     * <p>
-     * Note: An HTTP header can have multiple values. This method only returns
-     * the first one. Use {@link #getHeaders()} to access all header values.
-     * Header name matching is case-insensitive.
-     * </p>
-     *
-     * @param name the name of the header to return
-     * @return the first value of the response header, or null if the header is not present
-     */
-    public String getHeader(HttpString name) {
-        return getHeaders().getFirst(name);
+    public org.restheart.http.Headers getHeaders() {
+        if (headers == null) {
+            final var map = wrapped.getResponseHeaders();
+            // an exchange without headers, as a test double may be: no headers, as before
+            if (map == null) {
+                return null;
+            }
+            headers = new UndertowHeaders(map);
+        }
+        return headers;
     }
 
     /**
@@ -276,27 +271,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the first value of the response header, or null if the header is not present
      */
     public String getHeader(String name) {
-        return getHeaders().getFirst(HttpString.tryFromString(name));
-    }
-
-    /**
-     * Sets a response header value, replacing any existing values for that header.
-     * <p>
-     * Note: An HTTP header can have multiple values. This method sets the given
-     * value while clearing any existing ones. Use {@code getHeaders().add(name, value)}
-     * to add a value without clearing existing ones.
-     * </p>
-     *
-     * @param name the name of the header to set
-     * @param value the value to set for the header
-     */
-    public void setHeader(HttpString name, String value) {
-        if (getHeaders().get(name) == null) {
-            getHeaders().put(name, value);
-        } else {
-            getHeaders().get(name).clear();
-            getHeaders().get(name).add(value);
-        }
+        return getHeaders().getFirst(name);
     }
 
     /**
@@ -311,12 +286,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param value the value to set for the header
      */
     public void setHeader(String name, String value) {
-        if (getHeaders().get(name) == null) {
-            getHeaders().put(HttpString.tryFromString(name), value);
-        } else {
-            getHeaders().get(HttpString.tryFromString(name)).clear();
-            getHeaders().get(HttpString.tryFromString(name)).add(value);
-        }
+        getHeaders().put(name, value);
     }
 
     /**

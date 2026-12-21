@@ -20,6 +20,7 @@
  */
 package org.restheart.security.services;
 
+import com.google.common.net.HttpHeaders;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -316,14 +317,14 @@ public class OAuthAuthorizationService implements ByteArrayService {
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
                     && !request.getExchange().getQueryParameters().containsKey("noauthchallenge")) {
                 response.getHeaders().put(
-                        HttpString.tryFromString("WWW-Authenticate"),
+                        "WWW-Authenticate",
                         "Basic realm=\"RESTHeart\"");
             }
             response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
 
-        response.getHeaders().put(HttpString.tryFromString("Cache-Control"), "no-store");
+        response.getHeaders().put("Cache-Control", "no-store");
 
         var issuer = tokenIssuer();
 
@@ -463,7 +464,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                 ? loginUrl + separator + queryString
                 : loginUrl;
 
-        response.getHeaders().put(Headers.LOCATION, location);
+        response.getHeaders().put(HttpHeaders.LOCATION, location);
         response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
     }
 
@@ -491,14 +492,14 @@ public class OAuthAuthorizationService implements ByteArrayService {
                 if (queryString != null && !queryString.isBlank()) {
                     sb.append("&").append(queryString);
                 }
-                response.getHeaders().put(Headers.LOCATION, sb.toString());
+                response.getHeaders().put(HttpHeaders.LOCATION, sb.toString());
                 response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
                 return;
             }
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
                     && !request.getExchange().getQueryParameters().containsKey("noauthchallenge")) {
                 response.getHeaders().put(
-                        HttpString.tryFromString("WWW-Authenticate"),
+                        "WWW-Authenticate",
                         "Basic realm=\"RESTHeart\"");
             }
             response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
@@ -598,7 +599,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
             sb.append("&state=").append(encode(state));
         }
 
-        response.getHeaders().put(Headers.LOCATION, sb.toString());
+        response.getHeaders().put(HttpHeaders.LOCATION, sb.toString());
         response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
 
         LOGGER.debug("Authorization code issued for user '{}', client '{}'",
@@ -671,7 +672,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
             if (queryString != null && !queryString.isBlank()) {
                 sb.append("&").append(queryString);
             }
-            response.getHeaders().put(Headers.LOCATION, sb.toString());
+            response.getHeaders().put(HttpHeaders.LOCATION, sb.toString());
             response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
             return;
         }
@@ -688,7 +689,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         if (state != null && !state.isBlank()) {
             sb.append("&state=").append(encode(state));
         }
-        response.getHeaders().put(Headers.LOCATION, sb.toString());
+        response.getHeaders().put(HttpHeaders.LOCATION, sb.toString());
         response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
     }
 

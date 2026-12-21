@@ -15,8 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.ServiceRequest;
 
-import io.undertow.util.HeaderMap;
-import io.undertow.util.Headers;
+import org.restheart.http.SimpleHeaders;
 
 /**
  * The language of the OAuth login (#834): {@code ?locale} when the frontend knows it, else the
@@ -33,9 +32,9 @@ class OAuthServiceLocaleTest {
         }
         when(req.getQueryParameters()).thenReturn(params);
 
-        var headers = new HeaderMap();
+        var headers = new SimpleHeaders();
         for (var value : acceptLanguage) {
-            headers.add(Headers.ACCEPT_LANGUAGE, value);
+            headers.add("Accept-Language", value);
         }
         when(req.getHeaders()).thenReturn(headers);
 

@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
 import com.mongodb.MongoCommandException;
 import com.mongodb.client.ClientSession;
@@ -298,8 +299,8 @@ public class MongoResponse extends BsonResponse {
         // would carry `Location` and `ETag` pointing at a document that was never created, which
         // is worse than carrying nothing: a client that follows them gets a 404 for a write it
         // was told had a location.
-        getHeaders().remove(Headers.LOCATION);
-        getHeaders().remove(Headers.ETAG);
+        getHeaders().remove(HttpHeaders.LOCATION);
+        getHeaders().remove(HttpHeaders.ETAG);
     }
 
     /**
@@ -580,7 +581,7 @@ public class MongoResponse extends BsonResponse {
                     && oldData.get("$set")
                     .asDocument()
                     .get("_etag") != null) {
-                response.getHeaders().put(Headers.ETAG,
+                response.getHeaders().put(HttpHeaders.ETAG,
                         oldData.get("$set")
                                 .asDocument()
                                 .get("_etag")
@@ -588,7 +589,7 @@ public class MongoResponse extends BsonResponse {
                                 .getValue()
                                 .toString());
             } else {
-                response.getHeaders().remove(Headers.ETAG);
+                response.getHeaders().remove(HttpHeaders.ETAG);
             }
 
         } else {
@@ -597,8 +598,8 @@ public class MongoResponse extends BsonResponse {
 
             coll.deleteOne(and(eq("_id", newId), eq("_etag", newEtag)));
 
-            response.getHeaders().remove(Headers.LOCATION);
-            response.getHeaders().remove(Headers.ETAG);
+            response.getHeaders().remove(HttpHeaders.LOCATION);
+            response.getHeaders().remove(HttpHeaders.ETAG);
         }
     }
 

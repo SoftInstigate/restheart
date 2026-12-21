@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import com.google.common.net.HttpHeaders;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -36,7 +37,6 @@ import io.undertow.security.idm.Account;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.Cookie;
 import io.undertow.util.AttachmentKey;
-import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
 import org.restheart.path.PathTemplate;
@@ -56,6 +56,9 @@ import org.restheart.path.PathTemplateMatcher;
  * @param <T> the generic type representing the request content
  */
 public abstract class Request<T> extends Exchange<T> {
+    /** The request headers, as a view over those of the exchange. */
+    private org.restheart.http.Headers headers;
+
 
     /** String constant for forward slash character. */
     public static final String SLASH = "/";
@@ -355,14 +358,22 @@ public abstract class Request<T> extends Exchange<T> {
     /**
      * Returns the HTTP headers of the request.
      * <p>
-     * The returned HeaderMap allows for multiple values per header name
+     * The returned headers allow for multiple values per header name
      * and provides case-insensitive header name matching.
      * </p>
      *
      * @return the request headers
      */
-    public HeaderMap getHeaders() {
-        return wrapped.getRequestHeaders();
+    public org.restheart.http.Headers getHeaders() {
+        if (headers == null) {
+            final var map = wrapped.getRequestHeaders();
+            // an exchange without headers, as a test double may be: no headers, as before
+            if (map == null) {
+                return null;
+            }
+            headers = new UndertowHeaders(map);
+        }
+        return headers;
     }
 
     /**
@@ -377,27 +388,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the first value of the header, or null if the header is not present
      */
     public String getHeader(final String name) {
-        return getHeaders().getFirst(HttpString.tryFromString(name));
-    }
-
-    /**
-     * Sets a header value, replacing any existing values for that header.
-     * <p>
-     * Note: An HTTP header can have multiple values. This method sets the given
-     * value while clearing any existing ones. Use {@code getHeaders().add(name, value)}
-     * to add a value without clearing existing ones.
-     * </p>
-     *
-     * @param name the name of the header to set
-     * @param value the value to set for the header
-     */
-    public void setHeader(final HttpString name, final String value) {
-        if (getHeaders().get(name) == null) {
-            getHeaders().put(name, value);
-        } else {
-            getHeaders().get(name).clear();
-            getHeaders().get(name).add(value);
-        }
+        return getHeaders().getFirst(name);
     }
 
     /**
@@ -412,12 +403,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param value the value to set for the header
      */
     public void setHeader(final String name, final String value) {
-        if (getHeaders().get(name) == null) {
-            getHeaders().put(HttpString.tryFromString(name), value);
-        } else {
-            getHeaders().get(HttpString.tryFromString(name)).clear();
-            getHeaders().get(HttpString.tryFromString(name)).add(value);
-        }
+        getHeaders().put(name, value);
     }
 
     /**
@@ -494,7 +480,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param responseContentType the Content-Type to set
      */
     public void setContentType(final String responseContentType) {
-        getHeaders().put(Headers.CONTENT_TYPE, responseContentType);
+        getHeaders().put(HttpHeaders.CONTENT_TYPE, responseContentType);
     }
 
     /**
@@ -510,7 +496,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param length the content length in bytes
      */
     protected void setContentLength(final int length) {
-        getHeaders().put(Headers.CONTENT_LENGTH, length);
+        getHeaders().put(HttpHeaders.CONTENT_LENGTH, length);
     }
 
     /**

@@ -1,5 +1,6 @@
 package org.restheart.accounts.oauth;
 
+import com.google.common.net.HttpHeaders;
 import io.undertow.util.Headers;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.exchange.StringRequest;
@@ -97,7 +98,7 @@ public class OAuthInitiator implements StringService {
             var result = oauthService.getAuthorizationUrl(provider, req);
             LOGGER.info("OAuth authorize → redirecting to {} consent screen", provider);
             res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
-            res.getHeaders().put(Headers.LOCATION, result.url());
+            res.getHeaders().put(HttpHeaders.LOCATION, result.url());
         } catch (OAuthService.OAuthException e) {
             LOGGER.warn("OAuth authorize error for {}: {}", provider, e.getMessage());
             var frontendErrorUrl = RequestOverrides.oauthFrontendErrorUrl(req, oauthConfig);
@@ -105,7 +106,7 @@ public class OAuthInitiator implements StringService {
             var errorUrl = frontendErrorUrl + sep + "reason="
                     + URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);
             res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
-            res.getHeaders().put(Headers.LOCATION, errorUrl);
+            res.getHeaders().put(HttpHeaders.LOCATION, errorUrl);
         }
     }
 }

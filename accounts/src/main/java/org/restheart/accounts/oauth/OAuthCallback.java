@@ -1,5 +1,6 @@
 package org.restheart.accounts.oauth;
 
+import com.google.common.net.HttpHeaders;
 import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import io.undertow.util.Headers;
@@ -337,7 +338,7 @@ public class OAuthCallback implements StringService {
      */
     private void setAuthCookieAndRedirect(StringResponse res, StringRequest req, String jwtToken, String flow, String returnTo) {
         if (flow != null) {
-            res.getHeaders().add(HttpString.tryFromString("X-OAuth-Flow"), flow);
+            res.getHeaders().add("X-OAuth-Flow", flow);
         }
 
         // Browser-navigation flow: cookie|fragment are the meaningful modes. When the
@@ -363,7 +364,7 @@ public class OAuthCallback implements StringService {
         var location = delivery == TokenDelivery.Mode.COOKIE
                 ? baseUrl
                 : TokenDelivery.fragmentUrl(baseUrl, conf, jwtToken);
-        res.getHeaders().put(Headers.LOCATION, location);
+        res.getHeaders().put(HttpHeaders.LOCATION, location);
     }
 
     /** Reads the optional {@code delivery} query parameter, or {@code null} if absent. */
@@ -508,6 +509,6 @@ public class OAuthCallback implements StringService {
         var url = frontendErrorUrl + sep + "reason="
                 + URLEncoder.encode(reason, StandardCharsets.UTF_8);
         res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
-        res.getHeaders().put(Headers.LOCATION, url);
+        res.getHeaders().put(HttpHeaders.LOCATION, url);
     }
 }

@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import com.google.common.net.HttpHeaders;
 import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import io.undertow.util.Headers;
@@ -227,6 +228,6 @@ public class EmailVerificationService implements JsonService {
 
     private static void redirect(JsonResponse res, String url) {
         res.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
-        res.getHeaders().put(Headers.LOCATION, url);
+        res.getHeaders().put(HttpHeaders.LOCATION, url);
     }
 }
