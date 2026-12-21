@@ -33,7 +33,7 @@ public class McpBaseUrlOverrideInterceptor implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
-        var baseUrl = req.getExchange().getQueryParameters().get(QPARAM).peekFirst();
+        var baseUrl = req.qparams().get(QPARAM).peekFirst();
         if (baseUrl != null && !baseUrl.isBlank()) {
             req.attachParam("override-ai-mcp-public-base-url", baseUrl);
         }
@@ -41,7 +41,7 @@ public class McpBaseUrlOverrideInterceptor implements WildcardInterceptor {
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return params.containsKey(QPARAM) && !params.get(QPARAM).isEmpty();
     }
 }

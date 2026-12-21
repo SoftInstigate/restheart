@@ -31,7 +31,7 @@ public class KeysDbOverrideInterceptor implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
-        var db = req.getExchange().getQueryParameters().get(QPARAM).peekFirst();
+        var db = req.qparams().get(QPARAM).peekFirst();
         if (db != null && !db.isBlank()) {
             req.attachParam("override-keys-db", db);
         }
@@ -39,7 +39,7 @@ public class KeysDbOverrideInterceptor implements WildcardInterceptor {
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return params.containsKey(QPARAM) && !params.get(QPARAM).isEmpty();
     }
 }

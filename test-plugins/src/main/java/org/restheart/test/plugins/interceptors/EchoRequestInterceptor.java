@@ -46,7 +46,7 @@ public class EchoRequestInterceptor implements ByteArrayInterceptor {
         // add query parameter ?pagesize=0
         var vals = new LinkedList<String>();
         vals.add("param added by echoRequestInterceptor");
-        request.getExchange().getQueryParameters().put("param", vals);
+        request.qparams().put("param", vals);
 
         if (request.isContentTypeJson()) {
             try {

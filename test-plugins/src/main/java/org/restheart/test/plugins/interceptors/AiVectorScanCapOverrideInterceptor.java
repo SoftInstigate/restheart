@@ -57,7 +57,7 @@ public class AiVectorScanCapOverrideInterceptor implements WildcardInterceptor {
     }
 
     private static void attach(ServiceRequest<?> req, String qparam, String overrideKey) {
-        var values = req.getExchange().getQueryParameters().get(qparam);
+        var values = req.qparams().get(qparam);
         var value = values == null ? null : values.peekFirst();
         if (value == null || value.isBlank()) {
             return;
@@ -71,7 +71,7 @@ public class AiVectorScanCapOverrideInterceptor implements WildcardInterceptor {
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return (params.containsKey(CANDIDATES_QPARAM) && !params.get(CANDIDATES_QPARAM).isEmpty())
                 || (params.containsKey(LIMIT_QPARAM) && !params.get(LIMIT_QPARAM).isEmpty());
     }

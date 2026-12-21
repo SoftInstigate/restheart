@@ -101,7 +101,7 @@ public class ChangeStreamWorkerKey {
         var stages = new BsonArray();
         GetChangeStreamHandler.resolveStages(request, avars).forEach(stages::add);
 
-        return new ChangeStreamWorkerKey(encode(request.getExchange().getRequestPath()), stages, request.jsonMode());
+        return new ChangeStreamWorkerKey(encode(request.path()), stages, request.jsonMode());
     }
 
     @Override

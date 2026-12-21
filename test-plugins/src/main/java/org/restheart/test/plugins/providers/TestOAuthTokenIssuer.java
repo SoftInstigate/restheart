@@ -138,7 +138,7 @@ public class TestOAuthTokenIssuer implements Provider<OAuthTokenIssuer> {
         }
 
         private String mode(Request<?> request) {
-            var params = request.getExchange().getQueryParameters();
+            var params = request.qparams();
 
             if (params.containsKey(QPARAM)) {
                 return params.get(QPARAM).peekFirst();

@@ -80,7 +80,7 @@ public class InvitationInfoService implements JsonService {
             return;
         }
 
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
 
         var emailParam = params.get("email");
         var tokenParam = params.get("token");

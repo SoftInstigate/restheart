@@ -231,7 +231,7 @@ public class OAuthCallback implements StringService {
 
                 ConsentRecord consents = null;
                 if (callbackResult.consentsAccepted()) {
-                    var ip = req.getExchange().getSourceAddress().getAddress().getHostAddress();
+                    var ip = req.remoteAddress().getAddress().getHostAddress();
                     consents = new ConsentRecord(RequestOverrides.termsVersion(req, conf),
                             RequestOverrides.privacyVersion(req, conf), ip, Instant.now());
                 }

@@ -65,14 +65,14 @@ public class AiChunkingOverrideInterceptor implements WildcardInterceptor {
     }
 
     private static String first(ServiceRequest<?> req, String qparam) {
-        var values = req.getExchange().getQueryParameters().get(qparam);
+        var values = req.qparams().get(qparam);
         var value = values == null ? null : values.peekFirst();
         return value == null || value.isBlank() ? null : value;
     }
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return (params.containsKey(ASYNC_QPARAM) && !params.get(ASYNC_QPARAM).isEmpty())
                 || (params.containsKey(MAX_CONCURRENT_QPARAM) && !params.get(MAX_CONCURRENT_QPARAM).isEmpty());
     }

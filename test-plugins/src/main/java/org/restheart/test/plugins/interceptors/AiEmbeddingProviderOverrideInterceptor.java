@@ -61,7 +61,7 @@ public class AiEmbeddingProviderOverrideInterceptor implements WildcardIntercept
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         var apiKey = System.getenv("VOYAGE_API_KEY");
 
         var embeddingProviderName = params.containsKey(EMBEDDING_QPARAM) ? params.get(EMBEDDING_QPARAM).peekFirst() : null;
@@ -84,7 +84,7 @@ public class AiEmbeddingProviderOverrideInterceptor implements WildcardIntercept
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return (params.containsKey(EMBEDDING_QPARAM) && !params.get(EMBEDDING_QPARAM).isEmpty())
                 || (params.containsKey(RERANK_QPARAM) && !params.get(RERANK_QPARAM).isEmpty());
     }

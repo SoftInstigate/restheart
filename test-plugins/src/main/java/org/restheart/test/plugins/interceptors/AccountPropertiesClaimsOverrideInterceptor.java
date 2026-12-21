@@ -38,7 +38,7 @@ public class AccountPropertiesClaimsOverrideInterceptor implements WildcardInter
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
-        var value = req.getExchange().getQueryParameters().get(QPARAM).peekFirst();
+        var value = req.qparams().get(QPARAM).peekFirst();
         if (value != null && !value.isBlank()) {
             req.attachParam("override-accounts-account-properties-claims", Arrays.asList(value.split(",")));
         }
@@ -46,7 +46,7 @@ public class AccountPropertiesClaimsOverrideInterceptor implements WildcardInter
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return params.containsKey(QPARAM) && !params.get(QPARAM).isEmpty();
     }
 }

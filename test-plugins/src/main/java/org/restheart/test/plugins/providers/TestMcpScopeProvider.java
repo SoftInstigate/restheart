@@ -38,8 +38,8 @@ public class TestMcpScopeProvider implements Provider<McpScopeProvider> {
                 return McpScopeProvider.UNPARTITIONED;
             }
 
-            var scope = request.getExchange().getQueryParameters().containsKey(QPARAM)
-                    ? request.getExchange().getQueryParameters().get(QPARAM).peekFirst()
+            var scope = request.qparams().containsKey(QPARAM)
+                    ? request.qparams().get(QPARAM).peekFirst()
                     : null;
 
             return scope == null || scope.isBlank() ? McpScopeProvider.UNPARTITIONED : scope;

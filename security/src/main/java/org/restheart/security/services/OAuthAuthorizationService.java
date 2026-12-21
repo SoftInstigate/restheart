@@ -425,7 +425,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
             return;
         }
 
-        var params = request.getExchange().getQueryParameters();
+        var params = request.qparams();
 
         if (!"code".equals(firstParam(params, "response_type"))) {
             sendError(response, HttpStatus.SC_BAD_REQUEST,
@@ -458,7 +458,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         }
 
         // redirect to login UI forwarding the original query string
-        var queryString = request.getExchange().getQueryString();
+        var queryString = request.queryString();
         var separator = loginUrl.contains("?") ? "&" : "?";
         var location = (queryString != null && !queryString.isBlank())
                 ? loginUrl + separator + queryString
@@ -486,7 +486,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                     .getAttachment(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE);
             var loginUrl = loginUrl(request);
             if (Boolean.TRUE.equals(fromForm) && loginUrl != null && !loginUrl.isBlank()) {
-                var queryString = request.getExchange().getQueryString();
+                var queryString = request.queryString();
                 var separator = loginUrl.contains("?") ? "&" : "?";
                 var sb = new StringBuilder(loginUrl).append(separator).append("error=invalid_credentials");
                 if (queryString != null && !queryString.isBlank()) {
@@ -507,7 +507,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         }
 
         var account = request.account();
-        var params = request.getExchange().getQueryParameters();
+        var params = request.qparams();
 
         var redirectUri = firstParam(params, "redirect_uri");
         var codeChallenge = firstParam(params, "code_challenge");
@@ -664,7 +664,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         var loginUrl = loginUrl(request);
 
         if (Boolean.TRUE.equals(fromForm) && loginUrl != null && !loginUrl.isBlank()) {
-            var queryString = request.getExchange().getQueryString();
+            var queryString = request.queryString();
             var separator = loginUrl.contains("?") ? "&" : "?";
             var sb = new StringBuilder(loginUrl).append(separator)
                     .append("error=").append(encode(refusal.error()))

@@ -131,7 +131,7 @@ public class AllowFilter extends BaseAllowInitializer implements Initializer {
      * @return true if the request has a filter, sort or sort_by query parameter
      */
     static boolean carriesQuery(MongoRequest request) {
-        var qparams = request.getExchange().getQueryParameters();
+        var qparams = request.qparams();
 
         return qparams.containsKey(ExchangeKeys.FILTER_QPARAM_KEY)
                 || qparams.containsKey(ExchangeKeys.SORT_QPARAM_KEY)

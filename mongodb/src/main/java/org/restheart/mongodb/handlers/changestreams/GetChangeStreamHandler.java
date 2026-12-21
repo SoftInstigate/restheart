@@ -422,7 +422,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
         }
         // a plain parameter that parses as JSON (?tid=123) is bound as that JSON value:
         // notify_when compares strings, so it gets the parameter as written
-        var params = request.getExchange().getQueryParameters().get(varName);
+        var params = request.qparams().get(varName);
         if (params != null && !params.isEmpty()) {
             return Map.of(varName, new BsonString(params.getFirst()));
         }

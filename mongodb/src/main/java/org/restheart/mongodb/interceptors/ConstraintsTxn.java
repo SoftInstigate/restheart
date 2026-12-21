@@ -62,7 +62,7 @@ public class ConstraintsTxn implements MongoInterceptor {
         // constraint that a caller can switch off by adding a query parameter is not a constraint,
         // so the write is refused instead. With ?sid=&txn= there IS a transaction and the check
         // works, joined to the client's own.
-        final var query = request.getExchange().getQueryParameters();
+        final var query = request.qparams();
 
         if (query.containsKey(CLIENT_SESSION_KEY) && !query.containsKey(TXNID_KEY)) {
             response.setInError(HttpStatus.SC_BAD_REQUEST,

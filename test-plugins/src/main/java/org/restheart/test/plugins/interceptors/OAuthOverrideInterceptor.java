@@ -52,7 +52,7 @@ public class OAuthOverrideInterceptor implements WildcardInterceptor {
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        var params = req.getExchange().getQueryParameters();
+        var params = req.qparams();
         return params.containsKey(QPARAM) && !params.get(QPARAM).isEmpty();
     }
 }
