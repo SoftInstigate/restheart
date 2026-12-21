@@ -107,6 +107,8 @@
           </includes>
           <excludes>
             <excludes>**/Minify.java</excludes>
+            <!-- code taken from Undertow: it keeps its own Apache 2.0 header and copyright -->
+            <excludes>**/org/restheart/ported/undertow/**</excludes>
           </excludes>
         </configuration>
         <executions>
