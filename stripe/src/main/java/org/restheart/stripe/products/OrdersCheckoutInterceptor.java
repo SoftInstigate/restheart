@@ -127,7 +127,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
         var db = RequestOverrides.db(request, conf);
 
         // 1. Parse and validate request body
-        if (!(request.getContent() instanceof BsonDocument body)) {
+        if (!(request.content() instanceof BsonDocument body)) {
             reject(response, HttpStatus.SC_BAD_REQUEST, "request body must be a JSON object");
             return;
         }
@@ -539,7 +539,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
                 .append("expires_at", new org.bson.BsonDateTime(expiresAt));
 
         // 8. Replace request content with order document
-        request.setContent(order);
+        request.content(order);
 
         LOGGER.info("[stripe] order created — id={}, session={}, buyer={}", orderId, session.getId(), buyerId);
     }
@@ -589,7 +589,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
     }
 
     private String resolveBuyerId(MongoRequest request) {
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
         if (account == null) {
             return null;
         }
@@ -614,7 +614,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
      * token that has no such claim.
      */
     private String resolveBuyerLocale(MongoRequest request) {
-        if (request.getAuthenticatedAccount() instanceof org.restheart.security.WithProperties<?> withProperties) {
+        if (request.account() instanceof org.restheart.security.WithProperties<?> withProperties) {
             var props = withProperties.propertiesAsMap();
             if (props != null && props.get(EmailLocale.FIELD) instanceof String locale) {
                 return EmailLocale.normalize(locale);
@@ -631,7 +631,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
 
         // Authenticated: from user document field
         if (products.buyerEmailField() != null) {
-            var account = request.getAuthenticatedAccount();
+            var account = request.account();
             if (account instanceof org.restheart.security.WithProperties<?> withProperties) {
                 var props = withProperties.propertiesAsMap();
                 if (props != null) {
@@ -668,7 +668,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
                     .append("stripe_customer_id", BsonNull.VALUE);
         }
 
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
         if (account instanceof org.restheart.security.WithProperties<?> withProperties) {
             var props = withProperties.propertiesAsMap();
             if (props != null && props.get("team") instanceof Map<?, ?> teamMap) {

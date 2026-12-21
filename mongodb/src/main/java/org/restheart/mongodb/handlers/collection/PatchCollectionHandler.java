@@ -83,7 +83,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        BsonValue _content = request.getContent();
+        BsonValue _content = request.content();
 
         if (_content == null) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
@@ -111,7 +111,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
                 request.rsOps(),
                 request.getDBName(),
                 request.getCollectionName(),
-                request.getMethod(),
+                request.method(),
                 request.getCollectionProps() != null, // true if updating
                 content,
                 request.getETag(),
@@ -122,7 +122,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         MetadataCachesSingleton.getInstance().invalidateCollection(request.getDBName(), request.getCollectionName());
 

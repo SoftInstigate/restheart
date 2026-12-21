@@ -183,7 +183,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
 
     /** The caller's roles, empty when unauthenticated — which sees only the fields no {@code @visible} restricts. */
     private static Set<String> rolesOf(GraphQLRequest req) {
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         return account == null || account.getRoles() == null ? Set.of() : account.getRoles();
     }
 
@@ -206,8 +206,8 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
             // If the GraphQL response does not contain the {data} entry then
             // the server MUST reply with a 4xx or 5xx status code as appropriate.
             var errorResult = new ExecutionResultImpl.Builder<>().addError(GraphQLError.newError().message("Query cannot be null").build()).build();
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent(BsonUtils.toBsonDocument(errorResult.toSpecification()));
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content(BsonUtils.toBsonDocument(errorResult.toSpecification()));
             return;
         } else {
             try {
@@ -223,8 +223,8 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
                 // GraphQL over HTTP specs https://github.com/graphql/graphql-over-http/blob/main/spec/GraphQLOverHTTP.md
                 // If the GraphQL response does not contain the {data} entry then
                 // the server MUST reply with a 4xx or 5xx status code as appropriate.
-                res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-                res.setContent(BsonUtils.toBsonDocument(ise.toInvalidSyntaxError().toSpecification()));
+                res.status(HttpStatus.SC_BAD_REQUEST);
+                res.content(BsonUtils.toBsonDocument(ise.toInvalidSyntaxError().toSpecification()));
                 return;
             }
         }
@@ -233,7 +233,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
 
         // add authenticated account properties to local context
         // used by AggregationMapping to interpolate args as @user and @user._id
-        switch (req.getAuthenticatedAccount()) {
+        switch (req.account()) {
             case MongoRealmAccount ma -> localContext.put("@user", ma.properties());
             case WithProperties<?> awp -> localContext.put("@user", BsonUtils.toBsonDocument(awp.propertiesAsMap()));
             case null, default -> localContext.put("@user", BsonUtils.document());
@@ -299,21 +299,21 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
                     // If we got a timeout, just response with 408 Request Timeout
                     // this GraphQLQueryTimeoutException is added to errors if a single query or aggregation breaks the query-time-limit
                     var errorResult = new ExecutionResultImpl.Builder<>().addError(graphQLQueryTimeoutException.get()).build();
-                    res.setContent(BsonUtils.toBsonDocument(errorResult.toSpecification()));
-                    res.setStatusCode(HttpStatus.SC_REQUEST_TIMEOUT);
+                    res.content(BsonUtils.toBsonDocument(errorResult.toSpecification()));
+                    res.status(HttpStatus.SC_REQUEST_TIMEOUT);
                 } else if (result.getData() == null) {
                     // errors and no data -> 400
                     // GraphQL over HTTP specs https://github.com/graphql/graphql-over-http/blob/main/spec/GraphQLOverHTTP.md
                     // If the GraphQL response does not contain the {data} entry then
                     // the server MUST reply with a 4xx or 5xx status code as appropriate.
-                    res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-                    res.setContent(resultContent);
+                    res.status(HttpStatus.SC_BAD_REQUEST);
+                    res.content(resultContent);
                 } else {
                     // errors and data -> 200 (partial result)
-                    res.setContent(resultContent);
+                    res.content(resultContent);
                 }
             } else {
-                res.setContent(resultContent);
+                res.content(resultContent);
             }
 
             if (Boolean.TRUE.equals(this.verbose)) {
@@ -321,9 +321,9 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
             }
         } catch (GraphQLQueryTimeoutException t) {
             // this exception can be thrown by MaxQueryTimeInstrumentation
-            res.setStatusCode(HttpStatus.SC_REQUEST_TIMEOUT);
+            res.status(HttpStatus.SC_REQUEST_TIMEOUT);
             var errorResult = new ExecutionResultImpl.Builder<>().addError(t).build();
-            res.setContent(BsonUtils.toBsonDocument(errorResult.toSpecification()));
+            res.content(BsonUtils.toBsonDocument(errorResult.toSpecification()));
         } catch (Throwable t) {
             if (containsMongoTimeoutException(t)) {
                 // db down -> 500
@@ -336,8 +336,8 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
                                 .errorType(ErrorType.ExecutionAborted)
                                 .message("Unable to establish a connection to the database: " + t.getCause().getMessage()).build()).build();
 
-                res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
-                res.setContent(BsonUtils.toBsonDocument(errorResult.toSpecification()));
+                res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+                res.content(BsonUtils.toBsonDocument(errorResult.toSpecification()));
             } else {
                 // other errors down -> 400
                 // GraphQL over HTTP specs https://github.com/graphql/graphql-over-http/blob/main/spec/GraphQLOverHTTP.md
@@ -346,17 +346,17 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
 
                 if (t instanceof GraphQLError gqle) {
                     var errorResult = new ExecutionResultImpl.Builder<>().addError(gqle).build();
-                    res.setContent(BsonUtils.toBsonDocument(errorResult.toSpecification()));
+                    res.content(BsonUtils.toBsonDocument(errorResult.toSpecification()));
                 } else {
                     var errorResult = new ExecutionResultImpl.Builder<>()
                             .addError(GraphQLError.newError()
                                     .errorType(ErrorType.ExecutionAborted)
                                     .message("Runtime Error: " + t.getMessage()).build()).build();
 
-                    res.setContent(BsonUtils.toBsonDocument(errorResult.toSpecification()));
+                    res.content(BsonUtils.toBsonDocument(errorResult.toSpecification()));
                 }
 
-                res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+                res.status(HttpStatus.SC_BAD_REQUEST);
             }
         }
     }
@@ -442,7 +442,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
                     throw new BadRequestException(HttpStatus.SC_METHOD_NOT_ALLOWED);
                 }
             } catch (BadRequestException brex) {
-                if (brex.getStatusCode() == HttpStatus.SC_METHOD_NOT_ALLOWED) {
+                if (brex.status() == HttpStatus.SC_METHOD_NOT_ALLOWED) {
                     // wrong method -> 405
                     var errorResult = new ExecutionResultImpl.Builder<>()
                             .addError(GraphQLError.newError()

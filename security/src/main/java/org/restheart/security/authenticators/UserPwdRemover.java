@@ -135,7 +135,7 @@ public class UserPwdRemover implements MongoInterceptor {
             }
         }
 
-        response.setContent(BsonUtils.parse(content.toString()));
+        response.content(BsonUtils.parse(content.toString()));
     }
 
     @Override
@@ -146,6 +146,6 @@ public class UserPwdRemover implements MongoInterceptor {
                 && this.usersCollection.equalsIgnoreCase(request.getCollectionName())
                 && !request.isCollectionSize()
                 && !request.isCollectionMeta()
-                && response.getContent() != null;
+                && response.content() != null;
     }
 }

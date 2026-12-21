@@ -346,7 +346,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             return;
         }
 
-        LOGGER.warn("Change stream {} refused: {}", request.getPath(), NOT_SEGREGATED);
+        LOGGER.warn("Change stream {} refused: {}", request.path(), NOT_SEGREGATED);
         throw new SecurityException(NOT_ALLOWED);
     }
 

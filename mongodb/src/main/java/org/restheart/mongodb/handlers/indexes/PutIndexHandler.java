@@ -78,7 +78,7 @@ public class PutIndexHandler extends PipelinedHandler {
             return;
         }
 
-        final BsonValue _content = request.getContent();
+        final BsonValue _content = request.content();
 
         // must be an object
         if (!_content.isDocument()) {
@@ -131,7 +131,7 @@ public class PutIndexHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(HttpStatus.SC_CREATED);
+        response.status(HttpStatus.SC_CREATED);
 
         next(exchange);
     }

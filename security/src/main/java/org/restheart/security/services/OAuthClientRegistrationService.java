@@ -68,28 +68,28 @@ public class OAuthClientRegistrationService implements JsonService {
     @OnInit
     public void init() {
         aclRegistry.registerAllow(req ->
-                req.getPath().equals("/register") && req.getMethod() == METHOD.POST);
+                req.path().equals("/register") && req.method() == METHOD.POST);
     }
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case POST -> handlePost(request, response);
             case OPTIONS -> handleOptions(request);
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
     private void handlePost(JsonRequest request, JsonResponse response) {
         try {
-            var body = request.getContent();
+            var body = request.content();
 
             // redirect_uris is required by RFC 7591
             if (body == null || !body.isJsonObject() || !body.getAsJsonObject().has("redirect_uris")) {
-                response.setContent(object()
+                response.content(object()
                         .put("error", "invalid_client_metadata")
                         .put("error_description", "redirect_uris is required"));
-                response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+                response.status(HttpStatus.SC_BAD_REQUEST);
                 return;
             }
 
@@ -116,12 +116,12 @@ public class OAuthClientRegistrationService implements JsonService {
 
             LOGGER.debug("Registered OAuth client_id={} redirect_uris={}", clientId, redirectUris);
 
-            response.setContent(resp);
-            response.setStatusCode(HttpStatus.SC_CREATED);
+            response.content(resp);
+            response.status(HttpStatus.SC_CREATED);
 
         } catch (Exception e) {
             LOGGER.error("Client registration error", e);
-            response.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            response.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
         }
     }
 }

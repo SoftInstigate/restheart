@@ -44,7 +44,7 @@ public class RolesInPredicateTest {
         var request = mock(MongoRequest.class);
         var account = mock(Account.class);
         when(request.isAuthenticated()).thenReturn(true);
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.account()).thenReturn(account);
         when(account.getRoles()).thenReturn(Set.of(roles));
         return request;
     }

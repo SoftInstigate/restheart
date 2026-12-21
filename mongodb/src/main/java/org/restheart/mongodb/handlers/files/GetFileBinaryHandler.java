@@ -182,9 +182,9 @@ public class GetFileBinaryHandler extends PipelinedHandler {
 
         ResponseHelper.injectEtagHeader(exchange, file.getMetadata());
 
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.status(HttpStatus.SC_OK);
 
-        response.setCustomSender(() -> {
+        response.customSender(() -> {
             if (request.getClientSession() != null) {
                 gridFSBucket.downloadToStream(request.getClientSession(), file.getId(), exchange.getOutputStream());
             } else {

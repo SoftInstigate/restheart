@@ -141,7 +141,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
     @Override
     public void setInError(int code, String message, Throwable t) {
         setInError(true);
-        setStatusCode(code);
+        status(code);
 
         var resp = new JsonObject();
 
@@ -153,8 +153,8 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
             resp.addProperty("exception", t.getMessage());
         }
 
-        setContentTypeAsJson();
-        setContent(resp.toString().getBytes());
+        contentTypeAsJson();
+        content(resp.toString().getBytes());
     }
 
     /**
@@ -171,11 +171,11 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      *
      * @param content the string content to set, or null to clear the content
      */
-    public void setContent(String content) {
+    public void content(String content) {
         if (content != null) {
-            setContent(content.getBytes());
+            content(content.getBytes());
         } else {
-            setContent((byte[]) null);
+            content((byte[]) null);
         }
     }
 }

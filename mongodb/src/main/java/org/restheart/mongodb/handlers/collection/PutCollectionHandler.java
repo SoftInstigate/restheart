@@ -72,7 +72,7 @@ public class PutCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        var _content = request.getContent();
+        var _content = request.content();
 
         if (_content == null) {
             _content = new BsonDocument();
@@ -92,7 +92,7 @@ public class PutCollectionHandler extends PipelinedHandler {
                 request.rsOps(),
                 request.getDBName(),
                 request.getCollectionName(),
-                request.getMethod(),
+                request.method(),
                 request.getCollectionProps() != null, // true if updating
                 content,
                 request.getETag(),
@@ -114,7 +114,7 @@ public class PutCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

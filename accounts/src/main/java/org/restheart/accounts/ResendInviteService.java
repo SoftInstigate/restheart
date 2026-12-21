@@ -80,7 +80,7 @@ public class ResendInviteService implements JsonService {
     @OnInit
     public void onInit() {
         if (conf.membershipEndpointsEnabled()) {
-            aclRegistry.registerAllow(r -> r.getPath().equals("/auth/resend-invite") && (r.isPost() || r.isOptions()));
+            aclRegistry.registerAllow(r -> r.path().equals("/auth/resend-invite") && (r.isPost() || r.isOptions()));
         }
     }
 
@@ -97,12 +97,12 @@ public class ResendInviteService implements JsonService {
         }
 
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // 1. Get authenticated account (enforced by secure=true)
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var callerEmail = account.getPrincipal().getName();
 
         // 2. Verify membership role: must be ownership-role or admin
@@ -121,7 +121,7 @@ public class ResendInviteService implements JsonService {
         }
 
         // 3. Read email from body
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -226,8 +226,8 @@ public class ResendInviteService implements JsonService {
         // 10. Respond 200
         var responseBody = new JsonObject();
         responseBody.addProperty("message", "Invite resent successfully");
-        res.setContent(responseBody);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(responseBody);
+        res.status(HttpStatus.SC_OK);
     }
 
     // -------------------------------------------------------------------------

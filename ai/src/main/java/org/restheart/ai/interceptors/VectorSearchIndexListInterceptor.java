@@ -65,7 +65,7 @@ public class VectorSearchIndexListInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var indexes = response.getContent();
+        var indexes = response.content();
         if (indexes == null || !indexes.isArray()) {
             return;
         }

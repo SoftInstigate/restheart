@@ -124,13 +124,13 @@ public class OriginVetoer implements Authorizer {
         // Plain OPTIONS requests (no Origin, no Access-Control-Request-Method) are
         // not preflights and stay subject to the check.
         if (request.isOptions()
-                && request.getHeader("Origin") != null
-                && request.getHeader("Access-Control-Request-Method") != null) {
+                && request.header("Origin") != null
+                && request.header("Access-Control-Request-Method") != null) {
             LOGGER.debug("originVetoer: CORS preflight accepted without checking the Origin header");
             return true;
         }
 
-        if (ignoreLists != null && ignoreLists.match(request.getPath()) != null) {
+        if (ignoreLists != null && ignoreLists.match(request.path()) != null) {
             LOGGER.debug("originVetoer: request is accepted since path is in ignore list");
             return true;
         }
@@ -153,7 +153,7 @@ public class OriginVetoer implements Authorizer {
             return true;
         }
 
-        final var origin = request.getHeader("Origin");
+        final var origin = request.header("Origin");
         if (origin == null) {
             // per-request override takes precedence over static config
             final Boolean overrideAllowMissing = request.attachedParam("override-origin-allow-missing");

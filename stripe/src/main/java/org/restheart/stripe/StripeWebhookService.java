@@ -117,7 +117,7 @@ public class StripeWebhookService implements ByteArrayService {
     @OnInit
     public void onInit() {
         LOGGER.info("[stripe] StripeWebhookService.onInit: starting");
-        aclRegistry.registerAllow(r -> "/stripe/webhook".equals(r.getPath()) && (r.isPost() || r.isOptions()));
+        aclRegistry.registerAllow(r -> "/stripe/webhook".equals(r.path()) && (r.isPost() || r.isOptions()));
 
         if (emailSender == null) {
             LOGGER.info("[stripe] 'emails' plugin not found or not enabled — billing notifications will not be sent");
@@ -139,27 +139,27 @@ public class StripeWebhookService implements ByteArrayService {
             return;
         }
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
         if (RequestOverrides.subscriptionsDisabled(req)) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
 
         var rawBody = req.getContentString();
-        var sigHeader = req.getHeader(STRIPE_SIGNATURE_HEADER);
+        var sigHeader = req.header(STRIPE_SIGNATURE_HEADER);
         var webhookSecret = RequestOverrides.webhookSecret(req, conf);
 
         if (webhookSecret == null || webhookSecret.isBlank()) {
             LOGGER.error("[stripe] webhook received but no webhook-secret is configured — rejecting");
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            res.status(HttpStatus.SC_BAD_REQUEST);
             return;
         }
 
         if (sigHeader == null || sigHeader.isBlank()) {
             LOGGER.warn("[stripe] webhook received without a Stripe-Signature header — rejecting");
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            res.status(HttpStatus.SC_BAD_REQUEST);
             return;
         }
 
@@ -168,7 +168,7 @@ public class StripeWebhookService implements ByteArrayService {
             event = Webhook.constructEvent(rawBody, sigHeader, webhookSecret);
         } catch (SignatureVerificationException | IllegalArgumentException e) {
             LOGGER.warn("[stripe] webhook signature verification failed: {}", e.getMessage());
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            res.status(HttpStatus.SC_BAD_REQUEST);
             return;
         }
 
@@ -198,11 +198,11 @@ public class StripeWebhookService implements ByteArrayService {
             }
         } catch (RuntimeException e) {
             LOGGER.error("[stripe] webhook handler for {} failed unexpectedly", event.getType(), e);
-            res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
             return;
         }
 
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.status(HttpStatus.SC_OK);
     }
 
     /** Reads a customer's subscription in force from Stripe with the secret key of this request, on a multi-tenant node the tenant's. */

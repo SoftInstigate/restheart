@@ -43,10 +43,10 @@ public class MqttStatsService implements JsonService {
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> handleGet(request, response);
             case OPTIONS -> handleOptions(request);
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -59,7 +59,7 @@ public class MqttStatsService implements JsonService {
         result.addProperty("cachedMessages", stats.getCachedMessages());
         result.addProperty("messagesReceived", stats.getMessagesReceived());
         result.addProperty("messagesDropped", stats.getMessagesDropped());
-        response.setContent(result);
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.content(result);
+        response.status(HttpStatus.SC_OK);
     }
 }

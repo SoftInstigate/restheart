@@ -113,7 +113,7 @@ public final class AclBody {
     public static BsonValue whole(Request<?> request) {
         if (request instanceof BsonRequest breq) {
             try {
-                return breq.getContent();
+                return breq.content();
             } catch (Throwable t) {
                 return null;
             }

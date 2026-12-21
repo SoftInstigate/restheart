@@ -100,7 +100,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
 
         if (!exchange.isComplete()) {
             final var startTime = System.currentTimeMillis();
-            final var uri = request.getPath();
+            final var uri = request.path();
 
             // template string /{db}/{coll}
             // uri /foo/bar
@@ -118,7 +118,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
                     nextListener.proceed();
                 });
             } catch (Throwable t) {
-                LOGGER.warn("Error adding metric collector to request {} {}", request.getMethod(), request.getPath(), t);
+                LOGGER.warn("Error adding metric collector to request {} {}", request.method(), request.path(), t);
             }
         }
     }
@@ -134,7 +134,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
             return false;
         }
 
-        var uri = request.getPath();
+        var uri = request.path();
         var matchInclude = this.include.stream().anyMatch(ptm -> ptm.match(uri) != null);
 
         if (matchInclude) {
@@ -158,10 +158,10 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         var registyName = METRICS_REGISTRIES_PREFIX.concat(pathTemplate.getMatchedTemplate());
         var registry = SharedMetricRegistries.getOrCreate(registyName);
         var duration = System.currentTimeMillis() - startTime;
-        var _status = response.getStatusCode() > 0 ? response.getStatusCode() : 200;
+        var _status = response.status() > 0 ? response.status() : 200;
 
         var status = new MetricLabel("response_status_code", _status + "");
-        var method = new MetricLabel("request_method", request.getMethod().toString());
+        var method = new MetricLabel("request_method", request.method().toString());
         var matchedTemplate = new MetricLabel("path_template", pathTemplate.getMatchedTemplate());
 
         var matchParams = pathTemplate.getParameters().entrySet().stream()

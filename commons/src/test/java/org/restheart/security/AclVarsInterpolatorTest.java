@@ -548,7 +548,7 @@ public class AclVarsInterpolatorTest {
                 .append("_id", new BsonString("alice@example.com"))
                 .append("email", new BsonString("alice@example.com"));
         var account = new MongoRealmAccount("db", "alice@example.com", "secret".toCharArray(), Set.of("user"), properties);
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.account()).thenReturn(account);
 
         var bare = AclVarsInterpolator.interpolatePropValue(request, "k", "@user");
         assertTrue(bare.isDocument());
@@ -570,7 +570,7 @@ public class AclVarsInterpolatorTest {
                         .append("name", new BsonString("Alice"))
                         .append("surname", new BsonString("Smith")));
         var account = new MongoRealmAccount("db", "alice@example.com", "secret".toCharArray(), Set.of("user"), properties);
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.account()).thenReturn(account);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "k", "@user.profile.name");
 
@@ -589,7 +589,7 @@ public class AclVarsInterpolatorTest {
                         .append("_id", new org.bson.BsonObjectId())
                         .append("role", new BsonString("owner")));
         var account = new MongoRealmAccount("db", "alice@example.com", "secret".toCharArray(), Set.of("user"), properties);
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.account()).thenReturn(account);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "k", "@user.team.role");
 
@@ -610,7 +610,7 @@ public class AclVarsInterpolatorTest {
                         .append("_id", new org.bson.BsonObjectId())
                         .append("role", new BsonString("owner")));
         var account = new MongoRealmAccount("db", "alice@example.com", "secret".toCharArray(), Set.of("user"), properties);
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.account()).thenReturn(account);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@user.team.role, 'owner')", getClass().getClassLoader());
@@ -625,7 +625,7 @@ public class AclVarsInterpolatorTest {
         var request = mock(MongoRequest.class);
         var content = new BsonDocument()
                 .append("doc", new BsonDocument().append("prop", new BsonString("nested-value")));
-        when(request.getContent()).thenReturn(content);
+        when(request.content()).thenReturn(content);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "k", "@request.body.doc.prop");
 
@@ -668,7 +668,7 @@ public class AclVarsInterpolatorTest {
         var request = mock(MongoRequest.class);
         var jwtPayload = "{\"sub\":\"alice@example.com\",\"iss\":\"restheart\",\"exp\":9999999999,\"plan\":\"pro\"}";
         var account = new JwtAccount("alice@example.com", Set.of("user"), jwtPayload);
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.account()).thenReturn(account);
 
         var bare = AclVarsInterpolator.interpolatePropValue(request, "k", "@user");
 
@@ -916,7 +916,7 @@ public class AclVarsInterpolatorTest {
     /** A JWT account only exposes its claims: {@code @user.sub} is bound, {@code @user._id} is not. */
     private static MongoRequest jwtRequest() {
         var request = mock(MongoRequest.class);
-        when(request.getAuthenticatedAccount())
+        when(request.account())
                 .thenReturn(new JwtAccount("alice", Set.of("user"), "{\"sub\":\"alice\"}"));
         return request;
     }

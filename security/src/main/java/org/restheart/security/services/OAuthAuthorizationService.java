@@ -175,8 +175,8 @@ public class OAuthAuthorizationService implements ByteArrayService {
 
         // allow unauthenticated GET (redirect to login) and authenticated POST (issue code);
         // /authorize/offer answers 401 itself when no credentials come with it
-        aclRegistry.registerAllow(req -> AUTHORIZE_URI.equals(req.getPath()) || OFFER_URI.equals(req.getPath())
-                || PROVIDERS_URI.equals(req.getPath()));
+        aclRegistry.registerAllow(req -> AUTHORIZE_URI.equals(req.path()) || OFFER_URI.equals(req.path())
+                || PROVIDERS_URI.equals(req.path()));
     }
 
     /**
@@ -227,29 +227,29 @@ public class OAuthAuthorizationService implements ByteArrayService {
 
     @Override
     public void handle(ByteArrayRequest request, ByteArrayResponse response) throws Exception {
-        if (PROVIDERS_URI.equals(request.getPath())) {
-            switch (request.getMethod()) {
+        if (PROVIDERS_URI.equals(request.path())) {
+            switch (request.method()) {
                 case GET -> handleProviders(request, response);
                 case OPTIONS -> handleOptions(request);
-                default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             }
             return;
         }
 
-        if (OFFER_URI.equals(request.getPath())) {
-            switch (request.getMethod()) {
+        if (OFFER_URI.equals(request.path())) {
+            switch (request.method()) {
                 case GET -> handleOffer(request, response);
                 case OPTIONS -> handleOptions(request);
-                default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             }
             return;
         }
 
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> handleGet(request, response);
             case POST -> handlePost(request, response);
             case OPTIONS -> handleOptions(request);
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -274,9 +274,9 @@ public class OAuthAuthorizationService implements ByteArrayService {
         var array = new StringBuilder();
         providers.forEach(name -> array.append(array.isEmpty() ? "" : ",").append('"').append(name.replace("\"", "")).append('"'));
 
-        response.setContent(("{\"providers\":[" + array + "]}").getBytes(StandardCharsets.UTF_8));
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.content(("{\"providers\":[" + array + "]}").getBytes(StandardCharsets.UTF_8));
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
     }
 
     /**
@@ -311,7 +311,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
      * than after a redirect.
      */
     private void handleOffer(ByteArrayRequest request, ByteArrayResponse response) {
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
 
         if (account == null) {
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
@@ -320,7 +320,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                         "WWW-Authenticate",
                         "Basic realm=\"RESTHeart\"");
             }
-            response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            response.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
 
@@ -329,7 +329,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         var issuer = tokenIssuer();
 
         if (issuer.isEmpty()) {
-            response.setStatusCode(HttpStatus.SC_NO_CONTENT);
+            response.status(HttpStatus.SC_NO_CONTENT);
             return;
         }
 
@@ -344,13 +344,13 @@ public class OAuthAuthorizationService implements ByteArrayService {
         }
 
         if (offer == null || offer.isEmpty()) {
-            response.setStatusCode(HttpStatus.SC_NO_CONTENT);
+            response.status(HttpStatus.SC_NO_CONTENT);
             return;
         }
 
-        response.setContent(toJson(offer.get()).toString().getBytes(StandardCharsets.UTF_8));
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.content(toJson(offer.get()).toString().getBytes(StandardCharsets.UTF_8));
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
     }
 
     /** The offer as the page reads it. Names are the JSON the page's script expects. */
@@ -465,7 +465,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                 : loginUrl;
 
         response.headers().set(HttpHeaders.LOCATION, location);
-        response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
+        response.status(HttpStatus.SC_MOVED_TEMPORARILY);
     }
 
     // -------------------------------------------------------------------------
@@ -480,7 +480,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
      * RESTHeart's authentication pipeline). OAuth parameters are read from the query string.
      */
     private void handlePost(ByteArrayRequest request, ByteArrayResponse response) {
-        if (request.getAuthenticatedAccount() == null) {
+        if (request.account() == null) {
             // If credentials came from form body (browser login UI), redirect back to login with error
             var fromForm = request.getExchange()
                     .getAttachment(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE);
@@ -493,7 +493,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                     sb.append("&").append(queryString);
                 }
                 response.headers().set(HttpHeaders.LOCATION, sb.toString());
-                response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
+                response.status(HttpStatus.SC_MOVED_TEMPORARILY);
                 return;
             }
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
@@ -502,11 +502,11 @@ public class OAuthAuthorizationService implements ByteArrayService {
                         "WWW-Authenticate",
                         "Basic realm=\"RESTHeart\"");
             }
-            response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            response.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
 
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
         var params = request.getExchange().getQueryParameters();
 
         var redirectUri = firstParam(params, "redirect_uri");
@@ -600,7 +600,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         }
 
         response.headers().set(HttpHeaders.LOCATION, sb.toString());
-        response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
+        response.status(HttpStatus.SC_MOVED_TEMPORARILY);
 
         LOGGER.debug("Authorization code issued for user '{}', client '{}'",
                 account.getPrincipal().getName(), clientId);
@@ -646,10 +646,10 @@ public class OAuthAuthorizationService implements ByteArrayService {
     }
 
     private void sendError(ByteArrayResponse response, int status, String error, String description) {
-        response.setStatusCode(status);
+        response.status(status);
         var body = "{\"error\":\"" + error + "\",\"error_description\":\"" + description + "\"}";
-        response.setContent(body.getBytes(StandardCharsets.UTF_8));
-        response.setContentTypeAsJson();
+        response.content(body.getBytes(StandardCharsets.UTF_8));
+        response.contentTypeAsJson();
     }
 
     /**
@@ -673,7 +673,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                 sb.append("&").append(queryString);
             }
             response.headers().set(HttpHeaders.LOCATION, sb.toString());
-            response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
+            response.status(HttpStatus.SC_MOVED_TEMPORARILY);
             return;
         }
 
@@ -690,7 +690,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
             sb.append("&state=").append(encode(state));
         }
         response.headers().set(HttpHeaders.LOCATION, sb.toString());
-        response.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
+        response.status(HttpStatus.SC_MOVED_TEMPORARILY);
     }
 
     private String firstParam(Map<String, Deque<String>> params, String name) {

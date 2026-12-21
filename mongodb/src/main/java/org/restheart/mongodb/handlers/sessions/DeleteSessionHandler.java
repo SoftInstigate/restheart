@@ -62,7 +62,7 @@ public class DeleteSessionHandler extends PipelinedHandler {
         final UUID sid;
 
         try {
-            sid = UUID.fromString(request.getPathParam("/_sessions/{sid}", "sid"));
+            sid = UUID.fromString(request.pathParam("/_sessions/{sid}", "sid"));
         } catch (IllegalArgumentException iae) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "Invalid session id");
             next(exchange);

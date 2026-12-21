@@ -84,10 +84,10 @@ public class RhResponse implements ProxyObject {
     @Override
     public Object getMember(String key) {
         return switch (key) {
-            case "statusCode" -> response.getStatusCode();
+            case "statusCode" -> response.status();
             case "headers" -> new HeadersProxy(response.headers(), true);
             case "content" -> content();
-            case "contentType" -> response.getContentType();
+            case "contentType" -> response.contentType();
             case "raw" -> response;
             case "json" -> (ProxyExecutable) a -> {
                 json(a.length > 0 ? a[0] : null);
@@ -112,7 +112,7 @@ public class RhResponse implements ProxyObject {
                 if (a.length < 2 || !a[0].isString()) {
                     throw new IllegalArgumentException("header needs a name and a value");
                 }
-                response.setHeader(a[0].asString(), GuestValues.string(a[1], "header " + a[0].asString()));
+                response.header(a[0].asString(), GuestValues.string(a[1], "header " + a[0].asString()));
                 return null;
             };
             default -> null;
@@ -136,10 +136,10 @@ public class RhResponse implements ProxyObject {
                 if (value == null || !value.isNumber()) {
                     throw new IllegalArgumentException("statusCode must be a number");
                 }
-                response.setStatusCode(value.asInt());
+                response.status(value.asInt());
             }
             case "content" -> setContent(value);
-            case "contentType" -> response.setContentType(GuestValues.string(value, "contentType"));
+            case "contentType" -> response.contentType(GuestValues.string(value, "contentType"));
             default -> throw new UnsupportedOperationException("res." + key + " is read-only");
         }
     }
@@ -156,18 +156,18 @@ public class RhResponse implements ProxyObject {
      */
     public void json(Value value) {
         if (response instanceof StringResponse r) {
-            r.setContent(value == null || value.isNull() ? "null" : GuestValues.toJson(value).toString());
+            r.content(value == null || value.isNull() ? "null" : GuestValues.toJson(value).toString());
         } else if (response instanceof JsonResponse r) {
-            r.setContent(value == null || value.isNull() ? null : GuestValues.toJson(value));
+            r.content(value == null || value.isNull() ? null : GuestValues.toJson(value));
         } else if (response instanceof BsonResponse r) {
-            r.setContent(value == null || value.isNull() ? null : GuestValues.toBson(value));
+            r.content(value == null || value.isNull() ? null : GuestValues.toBson(value));
         } else if (response instanceof ByteArrayResponse r) {
-            r.setContent(GuestValues.toJson(value).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            r.content(GuestValues.toJson(value).toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } else {
             setContent(value);
         }
 
-        response.setContentTypeAsJson();
+        response.contentTypeAsJson();
         ok();
     }
 
@@ -180,18 +180,18 @@ public class RhResponse implements ProxyObject {
         var text = GuestValues.toText(value);
 
         if (response instanceof StringResponse r) {
-            r.setContent(text);
+            r.content(text);
         } else if (response instanceof JsonResponse r) {
-            r.setContent(text == null ? null : new JsonPrimitive(text));
+            r.content(text == null ? null : new JsonPrimitive(text));
         } else if (response instanceof BsonResponse r) {
-            r.setContent(text == null ? null : new BsonString(text));
+            r.content(text == null ? null : new BsonString(text));
         } else if (response instanceof ByteArrayResponse r) {
-            r.setContent(text == null ? null : text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            r.content(text == null ? null : text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } else {
             setContent(value);
         }
 
-        response.setContentType("text/plain; charset=utf-8");
+        response.contentType("text/plain; charset=utf-8");
         ok();
     }
 
@@ -205,20 +205,20 @@ public class RhResponse implements ProxyObject {
         var bytes = GuestValues.toBytes(value);
 
         if (response instanceof ByteArrayResponse r) {
-            r.setContent(bytes);
+            r.content(bytes);
         } else if (response instanceof StringResponse r) {
-            r.setContent(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            r.content(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
         } else {
             throw new UnsupportedOperationException("res.bytes() needs a bytes or string plugin, this one is " + kind.key());
         }
 
-        response.setContentType("application/octet-stream");
+        response.contentType("application/octet-stream");
         ok();
     }
 
     private void ok() {
-        if (response.getStatusCode() < 200) {
-            response.setStatusCode(200);
+        if (response.status() < 200) {
+            response.status(200);
         }
     }
 
@@ -227,7 +227,7 @@ public class RhResponse implements ProxyObject {
             return null;
         }
 
-        var content = sr.getContent();
+        var content = sr.content();
 
         if (content == null) {
             return null;
@@ -246,15 +246,15 @@ public class RhResponse implements ProxyObject {
         var isNull = value == null || value.isNull();
 
         if (response instanceof StringResponse r) {
-            r.setContent(isNull ? null : GuestValues.toText(value));
+            r.content(isNull ? null : GuestValues.toText(value));
         } else if (response instanceof JsonResponse r) {
-            r.setContent(isNull ? null : GuestValues.toJson(value));
+            r.content(isNull ? null : GuestValues.toJson(value));
         } else if (response instanceof BsonResponse r) {
-            r.setContent(isNull ? null : GuestValues.toBson(value));
+            r.content(isNull ? null : GuestValues.toBson(value));
         } else if (response instanceof ByteArrayResponse r) {
-            r.setContent(isNull ? null : GuestValues.toBytes(value));
+            r.content(isNull ? null : GuestValues.toBytes(value));
         } else if (response instanceof ServiceResponse<?> r) {
-            ((ServiceResponse<Object>) r).setContent(isNull ? null : value.isHostObject() ? value.asHostObject() : GuestValues.toBson(value));
+            ((ServiceResponse<Object>) r).content(isNull ? null : value.isHostObject() ? value.asHostObject() : GuestValues.toBson(value));
         } else {
             throw new UnsupportedOperationException("res.content is read-only for " + response.getClass().getSimpleName());
         }

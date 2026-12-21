@@ -182,7 +182,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      *
      * @return the response content, or null if no content has been set
      */
-    public T getContent() {
+    public T content() {
         return this.content;
     }
 
@@ -196,7 +196,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      *
      * @param content the content to set for this response
      */
-    public void setContent(T content) {
+    public void content(T content) {
         this.content = content;
     }
 
@@ -243,7 +243,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      *
      * @param customSender the custom sender implementation, or null to use default response sending
      */
-    public void setCustomSender(Runnable customSender) {
+    public void customSender(Runnable customSender) {
         this.customSender = customSender;
     }
 
@@ -251,14 +251,14 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * Returns the custom sender for this response.
      * <p>
      * This method returns the custom sender that was previously set via
-     * {@link #setCustomSender(Runnable)}. If no custom sender has been set,
+     * {@link #customSender(Runnable)}. If no custom sender has been set,
      * returns null, indicating that the default response sending mechanism
      * should be used.
      * </p>
      *
      * @return the custom sender implementation, or null if using default response sending
      */
-    public Runnable getCustomSender() {
+    public Runnable customSender() {
         return this.customSender;
     }
 

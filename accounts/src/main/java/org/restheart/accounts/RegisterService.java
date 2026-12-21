@@ -172,8 +172,8 @@ public class RegisterService implements JsonService {
 
     @OnInit
     public void onInit() {
-        aclRegistry.registerAllow(r -> r.getPath().equals("/auth/register") && (r.isPost() || r.isOptions()));
-        aclRegistry.registerAuthenticationRequirement(r -> !r.getPath().equals("/auth/register"));
+        aclRegistry.registerAllow(r -> r.path().equals("/auth/register") && (r.isPost() || r.isOptions()));
+        aclRegistry.registerAuthenticationRequirement(r -> !r.path().equals("/auth/register"));
 
         if (this.jsonSchemas == null) {
             LOGGER.info("Provider 'json-schemas' not available: a jsonSchema on the users collection "
@@ -196,14 +196,14 @@ public class RegisterService implements JsonService {
             return;
         }
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // ── 1. Parse body ────────────────────────────────────────────────────
         JsonObject body;
         try {
-            var raw = req.getContent();
+            var raw = req.content();
             if (raw == null || !raw.isJsonObject()) {
                 Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
                 return;
@@ -361,7 +361,7 @@ public class RegisterService implements JsonService {
         }
 
         // ── 9. Respond 201 ───────────────────────────────────────────────────
-        res.setStatusCode(HttpStatus.SC_CREATED);
+        res.status(HttpStatus.SC_CREATED);
     }
 
     // -------------------------------------------------------------------------

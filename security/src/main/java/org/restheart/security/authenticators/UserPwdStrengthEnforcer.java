@@ -112,7 +112,7 @@ public class UserPwdStrengthEnforcer implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent();
+        var content = request.content();
 
         if (content == null) {
             // nothing to do
@@ -180,8 +180,8 @@ public class UserPwdStrengthEnforcer implements MongoInterceptor {
             error.put("suggestions", _suggestions);
         }
 
-        response.setContent(error);
-        response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+        response.content(error);
+        response.status(HttpStatus.SC_BAD_REQUEST);
         response.setInError(true);
     }
 

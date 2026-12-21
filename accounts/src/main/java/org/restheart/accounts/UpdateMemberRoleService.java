@@ -65,7 +65,7 @@ public class UpdateMemberRoleService implements JsonService {
     public void onInit() {
         if (conf.membershipEndpointsEnabled()) {
             aclRegistry.registerAllow(r ->
-                    r.getPath().equals("/auth/member-role") && (r.isPatch() || r.isOptions()));
+                    r.path().equals("/auth/member-role") && (r.isPatch() || r.isOptions()));
         }
     }
 
@@ -82,12 +82,12 @@ public class UpdateMemberRoleService implements JsonService {
         }
 
         if (!req.isPatch()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // 1. Authenticated caller
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var callerEmail = account.getPrincipal().getName();
 
         // 2. Verify caller has owner role in active team
@@ -107,7 +107,7 @@ public class UpdateMemberRoleService implements JsonService {
         }
 
         // 3. Validate body
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -164,6 +164,6 @@ public class UpdateMemberRoleService implements JsonService {
             LOGGER.info("appRoles of <{}> in team {} set to {} by <{}>",
                     targetEmail, callerTeam, newAppRoles, callerEmail);
         }
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.status(HttpStatus.SC_OK);
     }
 }

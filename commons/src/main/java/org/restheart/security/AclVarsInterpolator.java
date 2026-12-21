@@ -459,7 +459,7 @@ public class AclVarsInterpolator {
 
         if (filter && interpolated.isNull() && value.startsWith("@")) {
             LOGGER.warn("ACL filter variable {} is not bound for request {} {}, it will match no document",
-                    value, request.getMethod(), request.getPath());
+                    value, request.method(), request.path());
             return new BsonString(nextToken());
         }
 
@@ -467,7 +467,7 @@ public class AclVarsInterpolator {
         // change the filter it is put in, so it matches no document, as an unbound variable does
         if (filter && value.startsWith("@") && !operatorsAllowed(value) && containsOperators(interpolated)) {
             LOGGER.warn("ACL filter variable {} holds operators for request {} {}, it will match no document",
-                    value, request.getMethod(), request.getPath());
+                    value, request.method(), request.path());
             return new BsonString(nextToken());
         }
 
@@ -649,10 +649,10 @@ public class AclVarsInterpolator {
         } else if ("%USER".equals(value)) {
             return new BsonString(ExchangeAttributes.remoteUser().readAttribute(request));
         } else if ("%ROLES".equals(value)) {
-            if (Objects.nonNull(request.getAuthenticatedAccount())
-                    && Objects.nonNull(request.getAuthenticatedAccount().getRoles())) {
+            if (Objects.nonNull(request.account())
+                    && Objects.nonNull(request.account().getRoles())) {
                 var ret = new BsonArray();
-                request.getAuthenticatedAccount().getRoles().stream().map(s -> new BsonString(s))
+                request.account().getRoles().stream().map(s -> new BsonString(s))
                         .forEachOrdered(ret::add);
                 return ret;
             } else {
@@ -966,11 +966,11 @@ public class AclVarsInterpolator {
     }
 
     private static BsonDocument getAccountDocument(Request<?> request) {
-        if (request == null || request.getAuthenticatedAccount() == null) {
+        if (request == null || request.account() == null) {
             return null;
         }
 
-        return switch (request.getAuthenticatedAccount()) {
+        return switch (request.account()) {
             case MongoRealmAccount maccount -> maccount.properties();
             case FileRealmAccount faccount -> toBson(faccount.properties()).asDocument();
             case JwtAccount jwtAccount -> toBson(jwtAccount.propertiesAsMap()).asDocument();
@@ -1000,7 +1000,7 @@ public class AclVarsInterpolator {
             case BsonRequest bsonRequest -> {
                 final BsonValue content;
                 try {
-                    content = bsonRequest.getContent();
+                    content = bsonRequest.content();
                 } catch (Throwable t) {
                     LOGGER.debug("Error getting request content", t);
                     yield null;
@@ -1018,7 +1018,7 @@ public class AclVarsInterpolator {
             case JsonRequest jsonRequest -> {
                 final JsonElement content;
                 try {
-                    content = jsonRequest.getContent();
+                    content = jsonRequest.content();
                 } catch (Throwable t) {
                     LOGGER.debug("Error getting request content", t);
                     yield null;
@@ -1144,11 +1144,11 @@ public class AclVarsInterpolator {
      * @return A BsonDocument containing all request properties
      */
     private static BsonDocument getRequestObject(Request<?> request) {
-        if (request == null || request.getAuthenticatedAccount() == null) {
+        if (request == null || request.account() == null) {
             return null;
         }
 
-        return switch (request.getAuthenticatedAccount()) {
+        return switch (request.account()) {
             case MongoRealmAccount maccount -> maccount.properties();
             case FileRealmAccount faccount -> toBson(faccount.properties()).asDocument();
             case JwtAccount jwtAccount -> toBson(jwtAccount.propertiesAsMap()).asDocument();

@@ -223,7 +223,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return the GraphQL query string, or null if not present or invalid
      */
     public String getQuery() {
-        var _content = this.getContent();
+        var _content = this.content();
         if (_content != null
                 && _content.isJsonObject()
                 && _content.getAsJsonObject().has(QUERY_FIELD)
@@ -246,7 +246,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return the operation name string, or null if not present or invalid
      */
     public String getOperationName() {
-        var _content = this.getContent();
+        var _content = this.content();
         if (_content != null
                 && _content.isJsonObject()
                 && _content.getAsJsonObject().has(OPERATION_NAME_FIELD)
@@ -279,7 +279,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return the variables as a JsonObject, or null if not present or invalid
      */
     public JsonObject getVariables() {
-        var _content = this.getContent();
+        var _content = this.content();
         if (_content != null
                 && _content.isJsonObject()
                 && _content.getAsJsonObject().has(VARIABLES_FIELD)
@@ -314,7 +314,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return true if variables are present and valid, false otherwise
      */
     public boolean hasVariables() {
-        var _content = this.getContent();
+        var _content = this.content();
 
         return _content != null
                 && _content.isJsonObject()
@@ -333,7 +333,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return true if the content type is GraphQL, false otherwise
      */
     private static boolean isContentTypeGraphQL(HttpServerExchange exchange) {
-        var contentType = getContentType(exchange);
+        var contentType = contentType(exchange);
         return GRAPHQL_CONTENT_TYPE.equals(contentType) || (contentType != null && contentType.startsWith(GRAPHQL_CONTENT_TYPE));
     }
 }

@@ -74,7 +74,7 @@ public class PathMatchPredicate implements Predicate {
 
     @Override
     public boolean resolve(final Request<?> value) {
-        final String relativePath = value.getPath();
+        final String relativePath = value.path();
         PathMatcher.PathMatch<Boolean> result = pathMatcher.match(relativePath);
         boolean matches = Boolean.TRUE.equals(result.getValue());
         if (traceEnabled) {

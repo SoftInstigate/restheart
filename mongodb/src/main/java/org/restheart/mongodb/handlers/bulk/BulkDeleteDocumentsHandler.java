@@ -78,11 +78,11 @@ public class BulkDeleteDocumentsHandler extends PipelinedHandler {
 
         response.setDbOperationResult(result);
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         var bprf = new BulkResultRepresentationFactory();
 
-        response.setContent(bprf.getRepresentation(request.getPath(), result));
+        response.content(bprf.getRepresentation(request.path(), result));
 
         next(exchange);
     }

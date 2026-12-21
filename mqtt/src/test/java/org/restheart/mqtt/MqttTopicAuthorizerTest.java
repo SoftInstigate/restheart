@@ -105,15 +105,15 @@ class MqttTopicAuthorizerTest {
             queryParams.put("topic", values);
         }
         doReturn(queryParams).when(request).qparams();
-        when(request.getPath()).thenReturn("/mqtt-sse");
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.path()).thenReturn("/mqtt-sse");
+        when(request.account()).thenReturn(account);
         return request;
     }
 
     @SuppressWarnings("unchecked")
     private ServiceRequest<?> requestWithPath(String path) {
         ServiceRequest<Object> request = mock(ServiceRequest.class);
-        when(request.getPath()).thenReturn(path);
+        when(request.path()).thenReturn(path);
         return request;
     }
 
@@ -557,8 +557,8 @@ class MqttTopicAuthorizerTest {
 
         ServiceRequest<Object> request = mock(ServiceRequest.class);
         doReturn(new HashMap<String, java.util.Deque<String>>()).when(request).qparams();
-        when(request.getPath()).thenReturn("/mqtt");
-        when(request.getAuthenticatedAccount()).thenReturn(account);
+        when(request.path()).thenReturn("/mqtt");
+        when(request.account()).thenReturn(account);
         ServiceResponse<?> response = mock(ServiceResponse.class);
 
         authorizer.handle(request, response);

@@ -264,8 +264,8 @@ public class RequestLogger extends PipelinedHandler {
         final StringBuilder sb = new StringBuilder(logLevel == 1
                 ? 256
                 : 2048);
-        final long start = request != null && request.getStartTime() != null
-                ? request.getStartTime()
+        final long start = request != null && request.startTime() != null
+                ? request.startTime()
                 : System.currentTimeMillis();
 
         if (logLevel == 1) {
@@ -333,7 +333,7 @@ public class RequestLogger extends PipelinedHandler {
 
         final var pb = request == null
                 ? null
-                : request.getPipelineInfo();
+                : request.pipelineInfo();
 
         if (pb != null) {
             sb.append("          servedBy=").append(pb.getType().name().toLowerCase()).append(" ");
@@ -391,7 +391,7 @@ public class RequestLogger extends PipelinedHandler {
                     // A thread switch in the request handling pipeline loses the MDC context.
                     // TracingInstrumentationHandler adds it to the
                     // exchange as an Attachment
-                    final var mdcCtx = ByteArrayProxyResponse.of(exchange).getMDCContext();
+                    final var mdcCtx = ByteArrayProxyResponse.of(exchange).mdcContext();
                     if (mdcCtx != null) {
                         MDC.setContextMap(mdcCtx);
                     }

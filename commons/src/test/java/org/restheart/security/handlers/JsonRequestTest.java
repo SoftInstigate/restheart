@@ -72,12 +72,12 @@ public class JsonRequestTest {
         var request = JsonProxyRequest.of(exchange);
 
         exchange.setRequestMethod(new HttpString("UNKNOWN"));
-        assertEquals(METHOD.OTHER, request.getMethod());
+        assertEquals(METHOD.OTHER, request.method());
 
         exchange.setRequestMethod(new HttpString("GET"));
-        assertEquals(METHOD.GET, request.getMethod());
+        assertEquals(METHOD.GET, request.method());
 
         exchange.setRequestMethod(new HttpString("PATCH"));
-        assertEquals(METHOD.PATCH, request.getMethod());
+        assertEquals(METHOD.PATCH, request.method());
     }
 }

@@ -51,7 +51,7 @@ public class ConstraintsMetadataChecker implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        final var declared = request.getContent().asDocument();
+        final var declared = request.content().asDocument();
 
         try {
             final var constraints = Constraint.getFromJson(declared);
@@ -74,8 +74,8 @@ public class ConstraintsMetadataChecker implements MongoInterceptor {
         return request.isHandledBy("mongo")
                 && (request.isPut() || request.isPatch())
                 && request.isCollection()
-                && request.getContent() != null
-                && request.getContent().isDocument()
-                && request.getContent().asDocument().containsKey(Constraint.CONSTRAINTS_ELEMENT_NAME);
+                && request.content() != null
+                && request.content().isDocument()
+                && request.content().asDocument().containsKey(Constraint.CONSTRAINTS_ELEMENT_NAME);
     }
 }

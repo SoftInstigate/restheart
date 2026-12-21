@@ -124,7 +124,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param exchange the HttpServerExchange to extract the content type from
      * @return the Content-Type header value, or null if not present
      */
-    public static String getContentType(final HttpServerExchange exchange) {
+    public static String contentType(final HttpServerExchange exchange) {
         return exchange.getRequestHeaders().getFirst(Headers.CONTENT_TYPE);
     }
 
@@ -137,7 +137,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the request path
      */
-    public String getPath() {
+    public String path() {
         return wrapped.getRequestPath();
     }
 
@@ -149,7 +149,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the complete request URL
      */
-    public String getURL() {
+    public String url() {
         return wrapped.getRequestURL();
     }
 
@@ -162,7 +162,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the query string, or null if no query string is present
      */
-    public String getQueryString() {
+    public String queryString() {
         return wrapped.getQueryString();
     }
 
@@ -176,7 +176,7 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
-     * Returns the request URI as received, without the query string. Unlike {@link #getPath()}
+     * Returns the request URI as received, without the query string. Unlike {@link #path()}
      * it is not decoded.
      *
      * @return the request URI
@@ -186,7 +186,7 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
-     * Returns the HTTP method exactly as received. Unlike {@link #getMethod()} it does not
+     * Returns the HTTP method exactly as received. Unlike {@link #method()} it does not
      * collapse the methods RESTHeart does not handle into {@code OTHER}.
      *
      * @return the name of the HTTP method, e.g. GET or PROPFIND
@@ -294,7 +294,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the HTTP request method
      */
-    public METHOD getMethod() {
+    public METHOD method() {
         return selectMethod(getWrappedExchange().getRequestMethod());
     }
 
@@ -306,7 +306,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the content length in bytes, or -1 if unknown
      */
-    public long getRequestContentLength() {
+    public long contentLength() {
         return wrapped.getRequestContentLength();
     }
 
@@ -325,20 +325,6 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
-     * @param name the name of the query parameter
-     * @param defaultValue the default value of the query parameter to be used if request does not specifies it
-     * @return the value of the query parameter or defaultValue if not present
-     * @deprecated use {@link org.restheart.exchange.Request#getQueryParameterOrDefault} instead
-     * This method contains a typo in the name and will be removed in a future release
-     */
-    @Deprecated
-    public String getQueryParameterOfDefault(final String name, final String defaultValue) {
-        return wrapped.getQueryParameters().containsKey(name)
-                ? wrapped.getQueryParameters().get(name).getFirst()
-                : defaultValue;
-    }
-
-    /**
      * Returns the first value of a query parameter, or a default value if not present.
      * <p>
      * If the parameter has multiple values, only the first one is returned.
@@ -349,7 +335,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param defaultValue the default value to return if the query parameter is not present
      * @return the first value of the query parameter or defaultValue if not present
      */
-    public String getQueryParameterOrDefault(final String name, final String defaultValue) {
+    public String qparam(final String name, final String defaultValue) {
         return wrapped.getQueryParameters().containsKey(name)
                 ? wrapped.getQueryParameters().get(name).getFirst()
                 : defaultValue;
@@ -387,7 +373,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param name the name of the header to return
      * @return the first value of the header, or null if the header is not present
      */
-    public String getHeader(final String name) {
+    public String header(final String name) {
         return headers().first(name);
     }
 
@@ -402,7 +388,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param name the name of the header to set
      * @param value the value to set for the header
      */
-    public void setHeader(final String name, final String value) {
+    public void header(final String name, final String value) {
         headers().set(name, value);
     }
 
@@ -412,7 +398,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param name the name of the cookie to return
      * @return the cookie with the specified name, or null if not found
      */
-    public Cookie getCookie(final String name) {
+    public Cookie cookie(final String name) {
         return wrapped.getRequestCookie(name);
     }
 
@@ -428,7 +414,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a map of parameter names to values, or an empty map if no match
      * @throws IllegalArgumentException if the path template is malformed
      */
-    public Map<String, String> getPathParams(final String pathTemplate) {
+    public Map<String, String> pathParams(final String pathTemplate) {
         final var ptm = new PathTemplateMatcher<String>();
 
         try {
@@ -437,10 +423,10 @@ public abstract class Request<T> extends Exchange<T> {
             throw new IllegalArgumentException("wrong path template", t);
         }
 
-        final var match = ptm.match(getPath());
+        final var match = ptm.match(path());
 
         return match != null
-                ? ptm.match(getPath()).getParameters()
+                ? ptm.match(path()).getParameters()
                 : new HashMap<>();
     }
 
@@ -456,8 +442,8 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the value of the specified path parameter, or null if not found
      * @throws IllegalArgumentException if the path template is malformed
      */
-    public String getPathParam(final String pathTemplate, final String paramName) {
-        final var params = getPathParams(pathTemplate);
+    public String pathParam(final String pathTemplate, final String paramName) {
+        final var params = pathParams(pathTemplate);
 
         return params != null
                 ? params.get(paramName)
@@ -470,8 +456,8 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the request Content-Type, or null if not specified
      */
     @Override
-    public String getContentType() {
-        return getContentType(getWrappedExchange());
+    public String contentType() {
+        return contentType(getWrappedExchange());
     }
 
     /**
@@ -479,15 +465,15 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @param responseContentType the Content-Type to set
      */
-    public void setContentType(final String responseContentType) {
+    public void contentType(final String responseContentType) {
         headers().set(HttpHeaders.CONTENT_TYPE, responseContentType);
     }
 
     /**
      * Convenience method to set the Content-Type header to "application/json".
      */
-    public void setContentTypeAsJson() {
-        setContentType("application/json; charset=UTF-8");
+    public void contentTypeAsJson() {
+        contentType("application/json; charset=UTF-8");
     }
 
     /**
@@ -504,7 +490,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the request start time in milliseconds since epoch, or null if not set
      */
-    public Long getStartTime() {
+    public Long startTime() {
         return getWrappedExchange().getAttachment(START_TIME_KEY);
     }
 
@@ -513,7 +499,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @param requestStartTime the request start time in milliseconds since epoch
      */
-    public void setStartTime(final Long requestStartTime) {
+    public void startTime(final Long requestStartTime) {
         getWrappedExchange().putAttachment(START_TIME_KEY, requestStartTime);
     }
 
@@ -526,7 +512,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the authenticated account, or null if not authenticated
      */
-    public Account getAuthenticatedAccount() {
+    public Account account() {
         return getWrappedExchange().getSecurityContext() != null
                 ? getWrappedExchange().getSecurityContext().getAuthenticatedAccount()
                 : null;
@@ -539,7 +525,7 @@ public abstract class Request<T> extends Exchange<T> {
      */
     @Override
     public boolean isAuthenticated() {
-        return getAuthenticatedAccount() != null;
+        return account() != null;
     }
 
     /**
@@ -574,7 +560,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return a map of X-Forwarded header keys to their values, or null if none exist
      */
-    public Map<String, List<String>> getXForwardedHeaders() {
+    public Map<String, List<String>> xForwardedHeaders() {
         return getWrappedExchange().getAttachment(XFORWARDED_HEADERS);
     }
 
@@ -598,7 +584,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param exchange the exchange to bind the pipeline info to
      * @param pipelineInfo the pipeline information to set
      */
-    public static void setPipelineInfo(final HttpServerExchange exchange, final PipelineInfo pipelineInfo) {
+    public static void pipelineInfo(final HttpServerExchange exchange, final PipelineInfo pipelineInfo) {
         exchange.putAttachment(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
@@ -611,22 +597,8 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the PipelineInfo, or null if not set
      */
-    public PipelineInfo getPipelineInfo() {
+    public PipelineInfo pipelineInfo() {
         return getWrappedExchange().getAttachment(PIPELINE_INFO_KEY);
-    }
-
-    /**
-     * Retrieves the pipeline information for a given exchange.
-     * <p>
-     * Pipeline information identifies which type of pipeline (service, proxy,
-     * or static resource) is handling the request.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to get pipeline info for
-     * @return the PipelineInfo, or null if not set
-     */
-    public static PipelineInfo getPipelineInfo(final HttpServerExchange exchange) {
-        return exchange.getAttachment(PIPELINE_INFO_KEY);
     }
 
     /**
@@ -634,7 +606,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @param pipelineInfo the pipeline information to set
      */
-    public void setPipelineInfo(final PipelineInfo pipelineInfo) {
+    public void pipelineInfo(final PipelineInfo pipelineInfo) {
         getWrappedExchange().putAttachment(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
@@ -644,7 +616,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the request method is DELETE, false otherwise
      */
     public boolean isDelete() {
-        return getMethod() == METHOD.DELETE;
+        return method() == METHOD.DELETE;
     }
 
     /**
@@ -653,11 +625,11 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the request method is GET, false otherwise
      */
     public boolean isGet() {
-        return getMethod() == METHOD.GET;
+        return method() == METHOD.GET;
     }
 
     public boolean isHead() {
-        return getMethod() == METHOD.HEAD;
+        return method() == METHOD.HEAD;
     }
 
     /**
@@ -666,7 +638,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the request method is OPTIONS, false otherwise
      */
     public boolean isOptions() {
-        return getMethod() == METHOD.OPTIONS;
+        return method() == METHOD.OPTIONS;
     }
 
     /**
@@ -675,7 +647,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the request method is PATCH, false otherwise
      */
     public boolean isPatch() {
-        return getMethod() == METHOD.PATCH;
+        return method() == METHOD.PATCH;
     }
 
     /**
@@ -684,7 +656,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the request method is POST, false otherwise
      */
     public boolean isPost() {
-        return getMethod() == METHOD.POST;
+        return method() == METHOD.POST;
     }
 
     /**
@@ -693,7 +665,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the request method is PUT, false otherwise
      */
     public boolean isPut() {
-        return getMethod() == METHOD.PUT;
+        return method() == METHOD.PUT;
     }
 
     /**

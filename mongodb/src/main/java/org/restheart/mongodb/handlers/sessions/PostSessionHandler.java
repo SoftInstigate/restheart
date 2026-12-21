@@ -87,8 +87,8 @@ public class PostSessionHandler extends PipelinedHandler {
                             MongoURLUtils.getRemappedRequestURL(exchange),
                             new BsonString(sid.toString())));
 
-            response.setContentTypeAsJson();
-            response.setStatusCode(HttpStatus.SC_CREATED);
+            response.contentTypeAsJson();
+            response.status(HttpStatus.SC_CREATED);
         } catch (MongoClientException mce) {
             LOGGER.error("Error {}", mce.getMessage());
 
@@ -104,7 +104,7 @@ public class PostSessionHandler extends PipelinedHandler {
     }
 
     private SessionOptions options(MongoRequest request) {
-        final BsonValue _content = request.getContent();
+        final BsonValue _content = request.content();
 
         // must be an object
         if (_content == null || !_content.isDocument()) {

@@ -85,7 +85,7 @@ public class FailedAuthLogger implements WildcardInterceptor {
 
         if (isAuthenticated) {
             // Authorization failure - user is authenticated but not authorized
-            var username = request.getAuthenticatedAccount().getPrincipal().getName();
+            var username = request.account().getPrincipal().getName();
             LOGGER.warn("Failed authorization attempt - User: {}, Remote IP: {}, X-Forwarded-For: {}, Method: {}, URL: {}, User-Agent: {}",
                     username, remoteIp, xff, requestMethod, requestUrl, userAgent);
         } else {

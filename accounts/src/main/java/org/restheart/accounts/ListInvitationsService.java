@@ -58,7 +58,7 @@ public class ListInvitationsService implements JsonService {
     @OnInit
     public void onInit() {
         if (conf.membershipEndpointsEnabled()) {
-            aclRegistry.registerAllow(r -> r.getPath().equals("/auth/invitations") && (r.isGet() || r.isOptions()));
+            aclRegistry.registerAllow(r -> r.path().equals("/auth/invitations") && (r.isGet() || r.isOptions()));
         }
     }
 
@@ -79,11 +79,11 @@ public class ListInvitationsService implements JsonService {
         }
 
         if (!req.isGet()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var email = account.getPrincipal().getName();
         var membership = accountsService.getMembershipProvider(req);
         var active = membership.activeMembership(email);
@@ -118,7 +118,7 @@ public class ListInvitationsService implements JsonService {
             result.add(obj);
         }
 
-        res.setContent(result);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(result);
+        res.status(HttpStatus.SC_OK);
     }
 }

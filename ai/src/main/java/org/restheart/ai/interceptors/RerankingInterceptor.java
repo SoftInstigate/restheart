@@ -161,7 +161,7 @@ public class RerankingInterceptor implements MongoInterceptor {
         var rerankConfig = findRerankConfig(request);
         if (rerankConfig == null) return;
 
-        var content = response.getContent();
+        var content = response.content();
         if (content == null || !content.isArray() || content.asArray().isEmpty()) return;
 
         var modelName = rerankConfig.getString("model", new BsonString("voyage-rerank-2")).getValue();
@@ -201,7 +201,7 @@ public class RerankingInterceptor implements MongoInterceptor {
             return;
         }
 
-        response.setContent(reranked);
+        response.content(reranked);
         response.setCount(reranked.size());
     }
 

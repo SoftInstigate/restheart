@@ -79,7 +79,7 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
     @Override
     public boolean resolve(ByteArrayRequest request, ByteArrayResponse response) {
         if (!request.isPost() || response.isInError()
-                || response.getContent() == null || response.getContent().length == 0) {
+                || response.content() == null || response.content().length == 0) {
             return false;
         }
 
@@ -88,15 +88,15 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
         // header required", a failed initialize — set through setStatusCode without the isInError
         // flag, so the checks above let them through. A listing is always 200; a status that is set
         // and is not 2xx is one of those error bodies, never JSON we should parse. (-1 means unset,
-        // which the buffered JSON path leaves before its own setStatusCode(200): treat it as ok.)
-        var status = response.getStatusCode();
+        // which the buffered JSON path leaves before its own status(200): treat it as ok.)
+        var status = response.status();
 
         if (status != -1 && (status < 200 || status > 299)) {
             return false;
         }
 
         // ByteArrayInterceptors are offered every ByteArrayService's response; only /mcp's is ours.
-        var pipeline = Request.getPipelineInfo(request.getExchange());
+        var pipeline = Request.pipelineInfo(request.getExchange());
 
         return pipeline != null && MCP_SERVICE.equals(pipeline.getName());
     }
@@ -106,7 +106,7 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
         com.google.gson.JsonElement body;
 
         try {
-            body = JsonParser.parseString(new String(response.getContent(), StandardCharsets.UTF_8));
+            body = JsonParser.parseString(new String(response.content(), StandardCharsets.UTF_8));
         } catch (com.google.gson.JsonParseException e) {
             // A response filter must never turn a response into a 500. A body that is not JSON is
             // not a listing — it carries no resource names to leak — so there is nothing to filter
@@ -160,7 +160,7 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
         }
 
         result.add(listed.getKey(), kept);
-        response.setContent(body.toString());
+        response.content(body.toString());
 
         LOGGER.debug("removed {} of {} entries from '{}'", dropped, entries.size(), listed.getKey());
     }

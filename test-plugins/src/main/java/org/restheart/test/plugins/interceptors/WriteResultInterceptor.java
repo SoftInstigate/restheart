@@ -39,11 +39,11 @@ public class WriteResultInterceptor implements MongoInterceptor {
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         final BsonDocument resp;
 
-        if (response.getContent() != null && response.getContent().isDocument()) {
-            resp = response.getContent().asDocument();
+        if (response.content() != null && response.content().isDocument()) {
+            resp = response.content().asDocument();
         } else {
             resp = new BsonDocument();
-            response.setContent(resp);
+            response.content(resp);
         }
 
         resp.append("oldData", response.getDbOperationResult().getOldData() == null

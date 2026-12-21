@@ -60,7 +60,7 @@ public class TestInitializer implements Initializer {
         // add a global security predicate
         this.registry.registerVeto(req -> {
             if (req instanceof ByteArrayRequest jreq) {
-                return (jreq.isGet() && "/secho/foo".equals(removeTrailingSlashes(jreq.getPath())));
+                return (jreq.isGet() && "/secho/foo".equals(removeTrailingSlashes(jreq.path())));
             } else {
                 return false; // don't veto
             }

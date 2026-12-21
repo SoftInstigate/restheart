@@ -226,9 +226,9 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
     List<BsonDocument> documentsToCheck(MongoRequest request, MongoResponse response) {
         var ret = new ArrayList<BsonDocument>();
 
-        var content = request.getContent() == null
+        var content = request.content() == null
                 ? new BsonDocument()
-                : request.getContent();
+                : request.content();
 
         if (content.isDocument()) {
             ret.add(content.asDocument());

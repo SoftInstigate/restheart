@@ -43,7 +43,7 @@ public class CheckersUtils {
      * @return true if the request is a bulk request, false otherwise
      */
     public static boolean isBulkRequest(MongoRequest request) {
-        return request.isBulkDocuments() || request.getContent().isArray();
+        return request.isBulkDocuments() || request.content().isArray();
     }
 
     /**

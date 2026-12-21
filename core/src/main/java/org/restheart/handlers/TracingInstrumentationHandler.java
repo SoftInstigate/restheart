@@ -64,7 +64,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             );
 
             // Save the MDC context (including traceId) for async operations
-            ByteArrayProxyResponse.of(exchange).setMDCContext(
+            ByteArrayProxyResponse.of(exchange).mdcContext(
                     MDC.getCopyOfContextMap()
             );
             next(exchange);
@@ -109,7 +109,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             }
 
             // Save the MDC context (including traceId and custom headers) for async operations
-            ByteArrayProxyResponse.of(exchange).setMDCContext(MDC.getCopyOfContextMap());
+            ByteArrayProxyResponse.of(exchange).mdcContext(MDC.getCopyOfContextMap());
 
             if (!exchange.isResponseComplete() && getNext() != null) {
                 next(exchange);

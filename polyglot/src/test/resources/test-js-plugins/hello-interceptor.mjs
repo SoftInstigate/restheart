@@ -5,9 +5,9 @@ export const options = {
 }
 
 export function handle(req, res) {
-    var body = JSON.parse(res.getContent());
+    var body = JSON.parse(res.content());
     body.note = "modified by helloWorldInterceptor";
-    res.setContent(JSON.stringify(body));
+    res.content(JSON.stringify(body));
 }
 
 export function resolve(req) {

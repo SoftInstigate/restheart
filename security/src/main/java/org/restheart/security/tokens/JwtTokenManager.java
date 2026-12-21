@@ -801,10 +801,10 @@ public class JwtTokenManager implements TokenManager {
 
         final var request = Request.of(exchange);
 
-        if (request.getAuthenticatedAccount() != null
-                && request.getAuthenticatedAccount().getPrincipal() != null
-                && request.getAuthenticatedAccount().getPrincipal().getName() != null) {
-            final var account = request.getAuthenticatedAccount();
+        if (request.account() != null
+                && request.account().getPrincipal() != null
+                && request.account().getPrincipal().getName() != null) {
+            final var account = request.account();
             // Same key get() uses: the effective claim list is part of the token's identity
             final var claims = DefaultJwtIssuer.claimsOverride(request);
             final var ca = new ComparableAccount(account, claims, issuer().variableClaims(request, claims));

@@ -55,18 +55,18 @@ public class MergeRequest implements MongoInterceptor {
         var unbound = AclVarsInterpolator.firstUnboundUserVar(request, toMerge);
         if (unbound.isPresent()) {
             LOGGER.warn("mergeRequest variable {} is not bound for request {} {}, the write is refused",
-                    unbound.get(), request.getMethod(), request.getPath());
+                    unbound.get(), request.method(), request.path());
             response.setInError(HttpStatus.SC_FORBIDDEN,
                     "the permission's mergeRequest uses " + unbound.get() + ", which is not bound for the authenticated account");
             return;
         }
 
-        if (request.getContent().isDocument()) {
-            merge(request, request.getContent().asDocument(), toMerge);
-        } else if (request.getContent().isArray()) {
+        if (request.content().isDocument()) {
+            merge(request, request.content().asDocument(), toMerge);
+        } else if (request.content().isArray()) {
             // every document of a bulk insert, each one merged: merging the request content itself
             // read an array as a document and failed every bulk POST with a 500
-            request.getContent().asArray().stream()
+            request.content().asArray().stream()
                     .filter(BsonValue::isDocument)
                     .map(BsonValue::asDocument)
                     .forEachOrdered(doc -> merge(request, doc, toMerge));

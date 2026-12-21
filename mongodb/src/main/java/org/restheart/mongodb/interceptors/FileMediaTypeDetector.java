@@ -50,7 +50,7 @@ public class FileMediaTypeDetector implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent().asDocument();
+        var content = request.content().asDocument();
         var fileInputStream = request.getFileInputStream();
 
         try {

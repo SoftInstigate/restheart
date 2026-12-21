@@ -77,8 +77,8 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
         }
 
         var uninitReq = (UninitializedRequest) req;
-        var path = uninitReq.getPath();
-        var contentType = uninitReq.getContentType();
+        var path = uninitReq.path();
+        var contentType = uninitReq.contentType();
         var hasAuthHeader = uninitReq.headers().contains(HttpHeaders.AUTHORIZATION);
 
         // Only process /token, /token/cookie, or /authorize endpoints with form data
@@ -238,8 +238,8 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
         }
 
         var uninitReq = (UninitializedRequest) req;
-        var path = uninitReq.getPath();
-        var contentType = uninitReq.getContentType();
+        var path = uninitReq.path();
+        var contentType = uninitReq.contentType();
         var hasAuthHeader = uninitReq.headers().contains(HttpHeaders.AUTHORIZATION);
 
         // Only resolve for /token, /token/cookie, or /authorize endpoints with form data and no auth header

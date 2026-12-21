@@ -96,7 +96,7 @@ public class VectorSearchIndexDeleteInterceptor implements MongoInterceptor {
         }
 
         // Success – prevent standard DeleteIndexHandler from running.
-        response.setStatusCode(HttpStatus.SC_NO_CONTENT);
+        response.status(HttpStatus.SC_NO_CONTENT);
         request.setInError(true);
     }
 }

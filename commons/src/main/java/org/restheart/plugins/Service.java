@@ -251,7 +251,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
         response.headers().set(ACCESS_CONTROL_ALLOW_METHODS, accessControlAllowMethods(request))
                 .set(ACCESS_CONTROL_ALLOW_HEADERS, accessControlAllowHeaders(request));
 
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.status(HttpStatus.SC_OK);
         exchange.endExchange();
     }
 

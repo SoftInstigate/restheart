@@ -57,8 +57,8 @@ public class AggregationTransformer extends PipelinedHandler {
     public void handleRequest(HttpServerExchange exchange) throws Exception {
         var request = MongoRequest.of(exchange);
         var contentToTransform = phase
-                ? MongoRequest.of(exchange).getContent()
-                : MongoResponse.of(exchange).getContent();
+                ? MongoRequest.of(exchange).content()
+                : MongoResponse.of(exchange).content();
 
         if (contentToTransform != null && contentToTransform.isDocument()) {
             transform(request, contentToTransform.asDocument());

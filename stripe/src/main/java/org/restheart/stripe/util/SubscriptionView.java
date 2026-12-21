@@ -72,7 +72,7 @@ public final class SubscriptionView {
         var available = Seats.available(limit, licensedCount);
         var overLimitDays = Seats.overLimitDays(state);
 
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var callerId = account != null && account.getPrincipal() != null ? account.getPrincipal().getName() : null;
         var licensed = callerId != null && provider.isLicensed(owner, callerId);
 

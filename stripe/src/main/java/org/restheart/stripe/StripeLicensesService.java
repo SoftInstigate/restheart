@@ -84,11 +84,11 @@ public class StripeLicensesService implements BsonService {
             return;
         }
         if (RequestOverrides.subscriptionsDisabled(req)) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
         if (!req.isAuthenticated()) {
-            res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            res.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
         if (!initTracker.isSubscriptionsInitialized(RequestOverrides.db(req, conf))) {
@@ -101,13 +101,13 @@ public class StripeLicensesService implements BsonService {
 
         var ownerOpt = provider.fromRequest(req, scope);
         if (ownerOpt.isEmpty()) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
         var owner = ownerOpt.get();
 
         if (!provider.canManageBilling(req, owner)) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
 
@@ -116,7 +116,7 @@ public class StripeLicensesService implements BsonService {
             return;
         }
 
-        if (!(req.getContent() instanceof BsonDocument body) || !body.containsKey("userId")
+        if (!(req.content() instanceof BsonDocument body) || !body.containsKey("userId")
                 || !body.get("userId").isString()) {
             res.setInError(HttpStatus.SC_BAD_REQUEST, "'userId' is required");
             return;
@@ -127,9 +127,9 @@ public class StripeLicensesService implements BsonService {
             grant(req, res, provider, owner, userId);
         } else if (req.isDelete()) {
             provider.revokeLicense(owner, userId);
-            res.setStatusCode(HttpStatus.SC_OK);
+            res.status(HttpStatus.SC_OK);
         } else {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -141,8 +141,8 @@ public class StripeLicensesService implements BsonService {
         var idsArray = new BsonArray();
         licensedIds.forEach(id -> idsArray.add(new BsonString(id)));
 
-        res.setStatusCode(HttpStatus.SC_OK);
-        res.setContent(BsonUtils.document()
+        res.status(HttpStatus.SC_OK);
+        res.content(BsonUtils.document()
                 .put("licensed", idsArray)
                 .put("seats", BsonUtils.document()
                         .put("limit", limit != null ? new BsonInt32(limit) : BsonNull.VALUE)
@@ -156,10 +156,10 @@ public class StripeLicensesService implements BsonService {
         var result = provider.grantLicense(owner, userId, limit);
 
         switch (result) {
-            case GRANTED -> res.setStatusCode(HttpStatus.SC_CREATED);
-            case ALREADY_LICENSED -> res.setStatusCode(HttpStatus.SC_OK);
-            case MEMBER_NOT_FOUND -> res.setStatusCode(HttpStatus.SC_NOT_FOUND);
-            case NO_SEAT_AVAILABLE -> res.setStatusCode(HttpStatus.SC_CONFLICT);
+            case GRANTED -> res.status(HttpStatus.SC_CREATED);
+            case ALREADY_LICENSED -> res.status(HttpStatus.SC_OK);
+            case MEMBER_NOT_FOUND -> res.status(HttpStatus.SC_NOT_FOUND);
+            case NO_SEAT_AVAILABLE -> res.status(HttpStatus.SC_CONFLICT);
         }
     }
 

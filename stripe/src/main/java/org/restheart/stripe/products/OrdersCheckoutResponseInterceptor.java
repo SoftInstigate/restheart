@@ -58,12 +58,12 @@ public class OrdersCheckoutResponseInterceptor implements MongoInterceptor {
         }
 
         // Only process successful POST (201 Created)
-        if (response.getStatusCode() != HttpStatus.SC_CREATED) {
+        if (response.status() != HttpStatus.SC_CREATED) {
             return;
         }
 
         // Read the request content (the order document we built)
-        if (!(request.getContent() instanceof BsonDocument order)) {
+        if (!(request.content() instanceof BsonDocument order)) {
             return;
         }
 
@@ -83,7 +83,7 @@ public class OrdersCheckoutResponseInterceptor implements MongoInterceptor {
         }
 
         // Set the response body
-        response.setContent(clientResponse);
+        response.content(clientResponse);
     }
 
     @Override

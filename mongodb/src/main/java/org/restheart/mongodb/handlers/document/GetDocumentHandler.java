@@ -204,15 +204,15 @@ public class GetDocumentHandler extends PipelinedHandler {
         // in case the request contains the IF_NONE_MATCH header with the current etag value,
         // just return 304 NOT_MODIFIED code
         if (RequestHelper.checkReadEtag(exchange, (BsonObjectId) etag)) {
-            response.setStatusCode(HttpStatus.SC_NOT_MODIFIED);
+            response.status(HttpStatus.SC_NOT_MODIFIED);
             next(exchange);
             return;
         }
 
-        response.setContent(document);
+        response.content(document);
 
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
 
         ResponseHelper.injectEtagHeader(exchange, etag);
 

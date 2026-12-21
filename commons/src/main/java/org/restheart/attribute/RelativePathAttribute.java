@@ -47,7 +47,7 @@ public class RelativePathAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        return request.getPath();
+        return request.path();
     }
 
     @Override

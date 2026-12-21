@@ -37,7 +37,7 @@ public class FunctionalService implements JsonService {
     @Override
     public BiConsumer<JsonRequest, JsonResponse> handle() {
         return (req, res) -> {
-            (switch(req.getMethod()) {
+            (switch(req.method()) {
                 case GET -> body().andThen(ok());
                 case OPTIONS -> handleOptions();
                 default -> error();
@@ -46,14 +46,14 @@ public class FunctionalService implements JsonService {
     }
 
     private BiConsumer<JsonRequest, JsonResponse> body() {
-        return (req, resp) -> resp.setContent(object().put("msg", "hello world"));
+        return (req, resp) -> resp.content(object().put("msg", "hello world"));
     }
 
     private BiConsumer<JsonRequest, JsonResponse> ok() {
-        return (req, resp) -> resp.setStatusCode(201);
+        return (req, resp) -> resp.status(201);
     }
 
     private BiConsumer<JsonRequest, JsonResponse> error() {
-        return (req, resp) -> resp.setStatusCode(500);
+        return (req, resp) -> resp.status(500);
     }
 }

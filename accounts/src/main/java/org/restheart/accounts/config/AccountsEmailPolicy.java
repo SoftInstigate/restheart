@@ -79,7 +79,7 @@ public class AccountsEmailPolicy implements Provider<AccountsEmailPolicy>, Confi
     public boolean skipEmail(Request<?> request) {
         return allowSkipEmailHeader
                 && request != null
-                && "true".equalsIgnoreCase(request.getHeader(SKIP_EMAIL_HEADER));
+                && "true".equalsIgnoreCase(request.header(SKIP_EMAIL_HEADER));
     }
 
     /**

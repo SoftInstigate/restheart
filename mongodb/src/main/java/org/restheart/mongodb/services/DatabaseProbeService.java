@@ -116,7 +116,7 @@ public class DatabaseProbeService implements JsonService {
         }
 
         if (!request.isGet() && !request.isHead()) {
-            response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
@@ -138,7 +138,7 @@ public class DatabaseProbeService implements JsonService {
                 setResponseContent(response, ProbeStatus.ERROR, "too many concurrent probes",
                         pingDuration(start));
             }
-            response.setStatusCode(HttpStatus.SC_TOO_MANY_REQUESTS); // Too Many Requests
+            response.status(HttpStatus.SC_TOO_MANY_REQUESTS); // Too Many Requests
             return;
         }
 
@@ -148,24 +148,24 @@ public class DatabaseProbeService implements JsonService {
             if (wantsBody) {
                 setResponseContent(response, ProbeStatus.OK, "ping successful", pingDuration(start));
             }
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.status(HttpStatus.SC_OK);
         } catch (final TimeoutException te) {
             future.cancel(true);
             if (wantsBody) {
                 setResponseContent(response, ProbeStatus.ERROR, "ping timeout", pingDuration(start));
             }
-            response.setStatusCode(HttpStatus.SC_GATEWAY_TIMEOUT);
+            response.status(HttpStatus.SC_GATEWAY_TIMEOUT);
         } catch (final ExecutionException ee) {
             if (wantsBody) {
                 setResponseContent(response, ProbeStatus.ERROR, getErrorDescription(ee), pingDuration(start));
             }
-            response.setStatusCode(HttpStatus.SC_SERVICE_UNAVAILABLE);
+            response.status(HttpStatus.SC_SERVICE_UNAVAILABLE);
         } catch (final InterruptedException ie) {
             Thread.currentThread().interrupt();
             if (wantsBody) {
                 setResponseContent(response, ProbeStatus.ERROR, "interrupted", pingDuration(start));
             }
-            response.setStatusCode(HttpStatus.SC_SERVICE_UNAVAILABLE);
+            response.status(HttpStatus.SC_SERVICE_UNAVAILABLE);
         }
     }
 
@@ -187,7 +187,7 @@ public class DatabaseProbeService implements JsonService {
             out.addProperty(DESCRIPTION, description);
         }
         out.addProperty(LATENCY_IN_MILLIS, pingMs);
-        response.setContent(out);
+        response.content(out);
     }
 
     private enum ProbeStatus {

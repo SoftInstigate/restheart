@@ -240,8 +240,8 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      */
     @Override
     public void setInError(int code, String message, Throwable t) {
-        setStatusCode(code);
-        setContentTypeAsJson();
+        status(code);
+        contentTypeAsJson();
         setInError(true);
         try {
             writeContent(getErrorContent(code, HttpStatus.getStatusText(code), message, t, false));

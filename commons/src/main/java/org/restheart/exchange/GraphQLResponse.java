@@ -66,7 +66,7 @@ public class GraphQLResponse extends MongoResponse {
     protected GraphQLResponse(HttpServerExchange exchange) {
         super(exchange);
         // set response content type as application/graphql-response+json
-        setContentType(GRAPHQL_RESPONSE_CONTENT_TYPE);
+        contentType(GRAPHQL_RESPONSE_CONTENT_TYPE);
     }
 
     /**

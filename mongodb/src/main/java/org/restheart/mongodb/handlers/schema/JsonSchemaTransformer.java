@@ -65,11 +65,11 @@ public class JsonSchemaTransformer extends PipelinedHandler {
         BsonValue content;
 
         if (this.phase) { // request
-            content = request.getContent();
+            content = request.content();
 
         } else { // response
             var response = MongoResponse.of(exchange);
-            content = response.getContent();
+            content = response.content();
         }
 
         if (content != null) {
@@ -97,8 +97,8 @@ public class JsonSchemaTransformer extends PipelinedHandler {
             } else if (request.isPut() || request.isPatch()) {
                 BsonDocument content;
 
-                if (request.getContent() != null) {
-                    content = request.getContent().asDocument();
+                if (request.content() != null) {
+                    content = request.content().asDocument();
                 } else {
                     content = new BsonDocument();
                 }
@@ -117,8 +117,8 @@ public class JsonSchemaTransformer extends PipelinedHandler {
             if (request.isPost()) {
                 BsonDocument content;
 
-                if (request.getContent() != null) {
-                    content = request.getContent().asDocument();
+                if (request.content() != null) {
+                    content = request.content().asDocument();
                 } else {
                     content = new BsonDocument();
                 }

@@ -103,7 +103,7 @@ public class PlugSseServiceWiringTest {
     static class DenyingAfterAuthInterceptor implements WildcardInterceptor {
         @Override
         public boolean resolve(ServiceRequest<?> request, ServiceResponse<?> response) {
-            return request.getPath() != null && request.getPath().startsWith(URI);
+            return request.path() != null && request.path().startsWith(URI);
         }
 
         @Override

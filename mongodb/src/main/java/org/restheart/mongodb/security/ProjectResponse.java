@@ -43,7 +43,7 @@ public class ProjectResponse implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        response.setContent(project(response.getContent(), MongoPermissions.of(request).getProjectResponse()));
+        response.content(project(response.content(), MongoPermissions.of(request).getProjectResponse()));
     }
 
     /**
@@ -130,7 +130,7 @@ public class ProjectResponse implements MongoInterceptor {
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
-        if (!request.isHandledBy("mongo") || response.getContent() == null || !request.isGet()) {
+        if (!request.isHandledBy("mongo") || response.content() == null || !request.isGet()) {
             return false;
         }
 

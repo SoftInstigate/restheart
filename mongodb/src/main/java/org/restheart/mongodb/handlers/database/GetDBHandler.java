@@ -79,15 +79,15 @@ public class GetDBHandler extends PipelinedHandler {
                     request.getPage(),
                     request.getPagesize(),
                     request.isNoCache());
-            response.setContent(data);
+            response.content(data);
         } else {
-            response.setContent(new BsonArray());
+            response.content(new BsonArray());
         }
 
         response.setCount(dbs.getDBSize(colls));
 
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
 
         ResponseHelper.injectEtagHeader(exchange, request.getDbProps());
 

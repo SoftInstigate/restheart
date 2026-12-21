@@ -101,7 +101,7 @@ public class AuthCookieHandler implements WildcardInterceptor {
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
         final Cookie accessToken;
         try {
-            accessToken = req.getCookie(this.authCookieName);
+            accessToken = req.cookie(this.authCookieName);
         } catch (Throwable t) {
             LOGGER.error("wrong cookie", t);
             return;
@@ -115,13 +115,13 @@ public class AuthCookieHandler implements WildcardInterceptor {
             var cookieValue = accessToken.getValue();
             var authorizationHeader = cookieValue.replaceFirst("Bearer_", "Bearer ")
                     .replaceFirst("Basic_", "Basic ");
-            req.setHeader("Authorization", authorizationHeader);
+            req.header("Authorization", authorizationHeader);
             LOGGER.debug("set header Authorization: \"{}\"", authorizationHeader);
         }
     }
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        return this.enabled && req.getHeader("Authorization") == null;
+        return this.enabled && req.header("Authorization") == null;
     }
 }

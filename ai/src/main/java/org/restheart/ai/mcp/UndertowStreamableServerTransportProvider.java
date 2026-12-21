@@ -389,14 +389,14 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
      */
     public void handlePost(ByteArrayRequest req, ByteArrayResponse res, McpTransportContext ctx) {
         if (isClosing) {
-            res.setStatusCode(HttpStatus.SC_SERVICE_UNAVAILABLE);
+            res.status(HttpStatus.SC_SERVICE_UNAVAILABLE);
             return;
         }
 
-        byte[] body = req.getContent();
+        byte[] body = req.content();
         if (body == null || body.length == 0) {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("Empty request body");
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("Empty request body");
             return;
         }
 
@@ -404,8 +404,8 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         try {
             message = McpSchema.deserializeJsonRpcMessage(jsonMapper, new String(body, StandardCharsets.UTF_8));
         } catch (Exception e) {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("Invalid JSON-RPC: " + e.getMessage());
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("Invalid JSON-RPC: " + e.getMessage());
             return;
         }
 
@@ -413,10 +413,10 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         if (message instanceof McpSchema.JSONRPCRequest rpcReq
                 && McpSchema.METHOD_INITIALIZE.equals(rpcReq.method())) {
 
-            String accept = req.getHeader("Accept");
+            String accept = req.header("Accept");
             if (accept == null || !accept.contains("text/event-stream") || !accept.contains("application/json")) {
-                res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-                res.setContent("Accept must include both text/event-stream and application/json");
+                res.status(HttpStatus.SC_BAD_REQUEST);
+                res.content("Accept must include both text/event-stream and application/json");
                 return;
             }
 
@@ -426,12 +426,12 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
                 try {
                     var error = new McpSchema.JSONRPCResponse.JSONRPCError(McpSchema.ErrorCodes.INTERNAL_ERROR,
                             "too many MCP sessions: %d alive, %d allowed. End one with DELETE, or wait for an idle one to expire".formatted(sessions.size(), maxSessions));
-                    res.setContentType("application/json");
-                    res.setContent(jsonMapper.writeValueAsString(new McpSchema.JSONRPCResponse(McpSchema.JSONRPC_VERSION, rpcReq.id(), null, error)));
+                    res.contentType("application/json");
+                    res.content(jsonMapper.writeValueAsString(new McpSchema.JSONRPCResponse(McpSchema.JSONRPC_VERSION, rpcReq.id(), null, error)));
                 } catch (Exception e) {
-                    res.setContent("too many MCP sessions");
+                    res.content("too many MCP sessions");
                 }
-                res.setStatusCode(HttpStatus.SC_TOO_MANY_REQUESTS);
+                res.status(HttpStatus.SC_TOO_MANY_REQUESTS);
                 return;
             }
             try {
@@ -450,22 +450,22 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
 
                 res.getExchange().getResponseHeaders()
                         .put(new HttpString(HttpHeaders.MCP_SESSION_ID), init.session().getId());
-                res.setContentType(APPLICATION_JSON);
-                res.setContent(json.getBytes(StandardCharsets.UTF_8));
-                res.setStatusCode(HttpStatus.SC_OK);
+                res.contentType(APPLICATION_JSON);
+                res.content(json.getBytes(StandardCharsets.UTF_8));
+                res.status(HttpStatus.SC_OK);
             } catch (Exception e) {
                 LOGGER.error("Failed to initialize session: {}", e.getMessage(), e);
-                res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
-                res.setContent("Failed to initialize session: " + e.getMessage());
+                res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+                res.content("Failed to initialize session: " + e.getMessage());
             }
             return;
         }
 
         // --- all other messages require an existing session ---
-        String sessionId = req.getHeader(HttpHeaders.MCP_SESSION_ID);
+        String sessionId = req.header(HttpHeaders.MCP_SESSION_ID);
         if (sessionId == null || sessionId.isBlank()) {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("mcp-session-id header required");
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("mcp-session-id header required");
             return;
         }
 
@@ -473,8 +473,8 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         if (session == null && expired.get(sessionId) != null) {
             // ended for being idle: the spec's answer to a terminated session, so the client
             // re-initializes and gets back what a recovered session would not have
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
-            res.setContent("Session expired after being idle. Send a new InitializeRequest.");
+            res.status(HttpStatus.SC_NOT_FOUND);
+            res.content("Session expired after being idle. Send a new InitializeRequest.");
             return;
         }
 
@@ -499,8 +499,8 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
                 LOGGER.info("Auto-recovered MCP session: {} → {}", sessionId, session.getId());
             } catch (Exception e) {
                 LOGGER.error("Session auto-recovery failed", e);
-                res.setStatusCode(HttpStatus.SC_NOT_FOUND);
-                res.setContent("Session expired and auto-recovery failed. Please reinitialize.");
+                res.status(HttpStatus.SC_NOT_FOUND);
+                res.content("Session expired and auto-recovery failed. Please reinitialize.");
                 return;
             }
         }
@@ -509,11 +509,11 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
 
         if (message instanceof McpSchema.JSONRPCResponse rpcResp) {
             session.accept(rpcResp).contextWrite(c -> c.put(McpTransportContext.KEY, ctx)).block();
-            res.setStatusCode(HttpStatus.SC_ACCEPTED);
+            res.status(HttpStatus.SC_ACCEPTED);
 
         } else if (message instanceof McpSchema.JSONRPCNotification rpcNotif) {
             session.accept(rpcNotif).contextWrite(c -> c.put(McpTransportContext.KEY, ctx)).block();
-            res.setStatusCode(HttpStatus.SC_ACCEPTED);
+            res.status(HttpStatus.SC_ACCEPTED);
 
         } else if (message instanceof McpSchema.JSONRPCRequest rpcReq && BUFFERED_METHODS.contains(rpcReq.method())) {
             respondBuffered(session, rpcReq, sessionId, res, ctx);
@@ -522,7 +522,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
             // Tool call → SSE streaming response
             final var activeSession = session;
             var transport = new UndertowStreamableSessionTransport(sessionId, jsonMapper);
-            res.setCustomSender(() -> {
+            res.customSender(() -> {
                 activity.streamOpened(activeSession.getId());
                 try {
                     streamToolCall(activeSession, rpcReq, transport, res, ctx, sessionId);
@@ -531,8 +531,8 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
                 }
             });
         } else {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("Unknown JSON-RPC message type");
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("Unknown JSON-RPC message type");
         }
     }
 
@@ -638,8 +638,8 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         }
 
         if (messages.size() == 1) {
-            res.setContentType(APPLICATION_JSON);
-            res.setContent(messages.get(0));
+            res.contentType(APPLICATION_JSON);
+            res.content(messages.get(0));
             return;
         }
 
@@ -652,16 +652,16 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
             LOGGER.warn("{} produced no message for session {}; answering 500 rather than an empty stream",
                     rpcReq.method(), sessionId);
 
-            res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
-            res.setContentType(APPLICATION_JSON);
-            res.setContent("{\"jsonrpc\":\"2.0\",\"id\":" + jsonId(rpcReq)
+            res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            res.contentType(APPLICATION_JSON);
+            res.content("{\"jsonrpc\":\"2.0\",\"id\":" + jsonId(rpcReq)
                     + ",\"error\":{\"code\":-32603,\"message\":\"Internal error: the server produced no response\"}}");
             return;
         }
 
         LOGGER.debug("{} produced {} messages; answering with SSE after all", rpcReq.method(), messages.size());
 
-        res.setCustomSender(() -> {
+        res.customSender(() -> {
             var exchange = res.getExchange();
             setSseHeaders(exchange);
             exchange.startBlocking();
@@ -683,21 +683,21 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
      */
     public void handleGet(ByteArrayRequest req, ByteArrayResponse res, McpTransportContext ctx) {
         if (isClosing) {
-            res.setStatusCode(HttpStatus.SC_SERVICE_UNAVAILABLE);
+            res.status(HttpStatus.SC_SERVICE_UNAVAILABLE);
             return;
         }
 
-        String accept = req.getHeader("Accept");
+        String accept = req.header("Accept");
         if (accept == null || !accept.contains("text/event-stream")) {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("Accept: text/event-stream required");
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("Accept: text/event-stream required");
             return;
         }
 
-        String sessionId = req.getHeader(HttpHeaders.MCP_SESSION_ID);
+        String sessionId = req.header(HttpHeaders.MCP_SESSION_ID);
         if (sessionId == null || sessionId.isBlank()) {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("mcp-session-id header required");
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("mcp-session-id header required");
             return;
         }
 
@@ -706,15 +706,15 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
             // Stale session on GET (SSE listener): return 404 so the client re-opens the SSE
             // channel after the next successful POST (which will auto-recover the session).
             LOGGER.info("Stale MCP session (GET/SSE): {}", sessionId);
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
-            res.setContent("Session expired. Reconnect after sending a new request.");
+            res.status(HttpStatus.SC_NOT_FOUND);
+            res.content("Session expired. Reconnect after sending a new request.");
             return;
         }
 
         var transport = new UndertowStreamableSessionTransport(sessionId, jsonMapper);
         var listeningStream = session.listeningStream(transport);
 
-        res.setCustomSender(() -> {
+        res.customSender(() -> {
             var exchange = res.getExchange();
             setSseHeaders(exchange);
             exchange.startBlocking();
@@ -733,21 +733,21 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
      */
     public void handleDelete(ByteArrayRequest req, ByteArrayResponse res, McpTransportContext ctx) {
         if (isClosing) {
-            res.setStatusCode(HttpStatus.SC_SERVICE_UNAVAILABLE);
+            res.status(HttpStatus.SC_SERVICE_UNAVAILABLE);
             return;
         }
 
-        String sessionId = req.getHeader(HttpHeaders.MCP_SESSION_ID);
+        String sessionId = req.header(HttpHeaders.MCP_SESSION_ID);
         if (sessionId == null || sessionId.isBlank()) {
-            res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-            res.setContent("mcp-session-id header required");
+            res.status(HttpStatus.SC_BAD_REQUEST);
+            res.content("mcp-session-id header required");
             return;
         }
 
         McpStreamableServerSession session = sessions.remove(sessionId);
         activity.forget(sessionId);
         if (session == null) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
 
@@ -759,10 +759,10 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
 
         try {
             session.delete().contextWrite(c -> c.put(McpTransportContext.KEY, ctx)).block();
-            res.setStatusCode(HttpStatus.SC_OK);
+            res.status(HttpStatus.SC_OK);
         } catch (Exception e) {
             LOGGER.error("Failed to delete session {}: {}", sessionId, e.getMessage());
-            res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
         }
     }
 

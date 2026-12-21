@@ -79,11 +79,11 @@ public class GetIndexesHandler extends PipelinedHandler {
             _indexes.stream().forEachOrdered(indexes::add);
         }
 
-        response.setContent(indexes);
+        response.content(indexes);
         response.setCount(indexes.size());
 
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
 
         next(exchange);
     }

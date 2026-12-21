@@ -145,12 +145,12 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 RequestPhaseContext.setPhase(Phase.PHASE_END);
                 LOGGER.error("SERVICE EXCHANGE INIT FAILED");
 
-                exchange.setStatusCode(bre.getStatusCode());
+                exchange.setStatusCode(bre.status());
                 exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, bre.contentType());
                 exchange.getResponseSender().send(
                         bre.isJsonMessage()
                                 ? bre.getMessage()
-                                : BsonUtils.toJson(getErrorDocument(bre.getStatusCode(), bre.getMessage())));
+                                : BsonUtils.toJson(getErrorDocument(bre.status(), bre.getMessage())));
                 return;
             } catch (Throwable t) {
                 var initDuration = System.currentTimeMillis() - initStartTime;

@@ -123,7 +123,7 @@ public class GraphAppDefinitionPutPostChecker implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent();
+        var content = request.content();
 
         String overrideGQLAppsDb = request.attachedParam("override-gql-apps-db");
         var db = overrideGQLAppsDb == null ? this.defaultAppDefDb : overrideGQLAppsDb;
@@ -192,7 +192,7 @@ public class GraphAppDefinitionPutPostChecker implements MongoInterceptor {
         return enabled
                 && db.equals(request.getDBName())
                 && this.coll.equals(request.getCollectionName())
-                && request.getContent() != null
+                && request.content() != null
                 && ((request.isCollection() && request.isPost())
                 || (request.isDocument() && request.isPut()));
     }

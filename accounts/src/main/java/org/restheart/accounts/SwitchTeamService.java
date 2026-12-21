@@ -77,7 +77,7 @@ public class SwitchTeamService implements JsonService {
     public void onInit() {
         this.jwt = new JwtHelper(conf.jwtKey(), conf.jwtIssuer(), conf.jwtTtl(), conf.accountPropertiesClaims(), registry);
         if (conf.membershipEndpointsEnabled()) {
-            aclRegistry.registerAllow(r -> r.getPath().equals("/auth/switch-team") && (r.isPost() || r.isOptions()));
+            aclRegistry.registerAllow(r -> r.path().equals("/auth/switch-team") && (r.isPost() || r.isOptions()));
         }
     }
 
@@ -94,17 +94,17 @@ public class SwitchTeamService implements JsonService {
         }
 
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // asked for a cookie this server does not read: refused before anything is done
-        if (TokenDelivery.refused(req.getQueryParameterOrDefault("delivery", null), conf)) {
+        if (TokenDelivery.refused(req.qparam("delivery", null), conf)) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, TokenDelivery.COOKIE_UNAVAILABLE);
             return;
         }
 
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
 
         // the token issued below carries the roles of the user, not those of the API key: refused
         // here too, and not only by the veto of accountsInitializer, which can be disabled
@@ -114,7 +114,7 @@ public class SwitchTeamService implements JsonService {
         }
 
         // Parse body
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -190,7 +190,7 @@ public class SwitchTeamService implements JsonService {
         // Deliver the reissued token per the `delivery` query parameter
         // (cookie by default, body for bearer SPAs).
         var delivery = TokenDelivery.resolve(
-                req.getQueryParameterOrDefault("delivery", null), TokenDelivery.Mode.COOKIE,
+                req.qparam("delivery", null), TokenDelivery.Mode.COOKIE,
                 TokenDelivery.Mode.BODY, conf);
 
         // Response body: the team, as { _id, role, appRoles }, is the answer to the action
@@ -202,7 +202,7 @@ public class SwitchTeamService implements JsonService {
         } else {
             TokenDelivery.cookie(res, req, conf, token);
         }
-        res.setContent(responseBody);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(responseBody);
+        res.status(HttpStatus.SC_OK);
     }
 }

@@ -74,7 +74,7 @@ public class ChangePasswordService implements JsonService {
 
     @OnInit
     public void onInit() {
-        aclRegistry.registerAllow(r -> r.getPath().equals("/auth/change-password") && (r.isPatch() || r.isOptions()));
+        aclRegistry.registerAllow(r -> r.path().equals("/auth/change-password") && (r.isPatch() || r.isOptions()));
     }
 
     private DbHelper db(JsonRequest req) {
@@ -89,14 +89,14 @@ public class ChangePasswordService implements JsonService {
         }
 
         if (!req.isPatch()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var email = account.getPrincipal().getName();
 
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -159,7 +159,7 @@ public class ChangePasswordService implements JsonService {
 
         var responseBody = new JsonObject();
         responseBody.addProperty("message", "Password updated successfully");
-        res.setContent(responseBody);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(responseBody);
+        res.status(HttpStatus.SC_OK);
     }
 }

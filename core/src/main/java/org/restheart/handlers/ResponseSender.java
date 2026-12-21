@@ -84,7 +84,7 @@ public class ResponseSender extends PipelinedHandler {
             type = PipelineInfo.PIPELINE_TYPE.SERVICE;
             srv = Optional.of(service);
         } else {
-            var attached = Request.getPipelineInfo(exchange);
+            var attached = Request.pipelineInfo(exchange);
             final var pi = attached != null ? attached : pluginsRegistry.getPipelineInfo(exchange.getRequestPath());
             type = pi.getType();
             srv = type == PipelineInfo.PIPELINE_TYPE.SERVICE
@@ -97,14 +97,14 @@ public class ResponseSender extends PipelinedHandler {
             if (srv.isPresent()) {
                 var response = (ServiceResponse) srv.get().getInstance().response().apply(exchange);
 
-                if (response.getStatusCode() > 0) {
-                    exchange.setStatusCode(response.getStatusCode());
+                if (response.status() > 0) {
+                    exchange.setStatusCode(response.status());
                 }
 
                 // send the content to the client
-                if (response.getCustomSender() != null) {
+                if (response.customSender() != null) {
                     // use the custom sender if it has been set
-                    response.getCustomSender().run();
+                    response.customSender().run();
                 } else {
                     var content = response.readContent();
                     if (content != null) {
@@ -116,8 +116,8 @@ public class ResponseSender extends PipelinedHandler {
         } else if (type == PipelineInfo.PIPELINE_TYPE.PROXY) {
             var response = ByteArrayProxyResponse.of(exchange);
 
-            if (!exchange.isResponseStarted() && response.getStatusCode() > 0) {
-                exchange.setStatusCode(response.getStatusCode());
+            if (!exchange.isResponseStarted() && response.status() > 0) {
+                exchange.setStatusCode(response.status());
             }
 
             if (response.isContentAvailable()) {

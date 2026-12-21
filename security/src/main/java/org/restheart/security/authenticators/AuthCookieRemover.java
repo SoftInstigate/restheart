@@ -80,10 +80,10 @@ public class AuthCookieRemover implements BsonService {
 
     @Override
     public void handle(BsonRequest req, BsonResponse res) throws Exception {
-        switch (req.getMethod()) {
+        switch (req.method()) {
             case POST -> unsetAuthTokenCookie(res);
             case OPTIONS -> handleOptions(req);
-            default -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 

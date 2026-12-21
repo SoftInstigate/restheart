@@ -54,7 +54,7 @@ public class RemoveMemberService implements JsonService {
     public void onInit() {
         if (conf.membershipEndpointsEnabled()) {
             aclRegistry.registerAllow(r ->
-                    r.getPath().equals("/auth/remove-member") && (r.isDelete() || r.isOptions()));
+                    r.path().equals("/auth/remove-member") && (r.isDelete() || r.isOptions()));
         }
     }
 
@@ -71,12 +71,12 @@ public class RemoveMemberService implements JsonService {
         }
 
         if (!req.isDelete()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // 1. Authenticated caller
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var callerEmail = account.getPrincipal().getName();
 
         // 2. Verify caller has owner role in active team
@@ -96,7 +96,7 @@ public class RemoveMemberService implements JsonService {
         }
 
         // 3. Validate body
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -130,6 +130,6 @@ public class RemoveMemberService implements JsonService {
         }
 
         LOGGER.info("Member <{}> removed from team {} by <{}>", targetEmail, callerTeam, callerEmail);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.status(HttpStatus.SC_OK);
     }
 }

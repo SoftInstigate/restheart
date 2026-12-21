@@ -86,8 +86,8 @@ public class ActivateService implements JsonService {
     @OnInit
     public void onInit() {
         this.jwt = new JwtHelper(conf.jwtKey(), conf.jwtIssuer(), conf.jwtTtl(), conf.accountPropertiesClaims(), registry);
-        aclRegistry.registerAllow(r -> r.getPath().equals("/auth/activate") && (r.isPatch() || r.isOptions()));
-        aclRegistry.registerAuthenticationRequirement(r -> !r.getPath().equals("/auth/activate"));
+        aclRegistry.registerAllow(r -> r.path().equals("/auth/activate") && (r.isPatch() || r.isOptions()));
+        aclRegistry.registerAuthenticationRequirement(r -> !r.path().equals("/auth/activate"));
     }
 
     @Override
@@ -97,18 +97,18 @@ public class ActivateService implements JsonService {
             return;
         }
         if (!req.isPatch()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // asked for a cookie this server does not read: refused before anything is done
-        if (TokenDelivery.refused(req.getQueryParameterOrDefault("delivery", null), conf)) {
+        if (TokenDelivery.refused(req.qparam("delivery", null), conf)) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, TokenDelivery.COOKIE_UNAVAILABLE);
             return;
         }
 
         // 1. Validate body
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -206,7 +206,7 @@ public class ActivateService implements JsonService {
         // fetch()-based endpoint → cookie (default) or body (bearer).
         // Default preserves the previous cookie-only behavior.
         var delivery = TokenDelivery.resolve(
-                req.getQueryParameterOrDefault("delivery", null), TokenDelivery.Mode.COOKIE,
+                req.qparam("delivery", null), TokenDelivery.Mode.COOKIE,
                 TokenDelivery.Mode.BODY, conf);
 
         var responseBody = new com.google.gson.JsonObject();
@@ -216,8 +216,8 @@ public class ActivateService implements JsonService {
         } else {
             TokenDelivery.cookie(res, req, conf, jwtToken);
         }
-        res.setContent(responseBody);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(responseBody);
+        res.status(HttpStatus.SC_OK);
 
         LOGGER.info("Account activated: <{}>", normalizedEmail);
     }

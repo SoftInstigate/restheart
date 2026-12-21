@@ -157,7 +157,7 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
      */
     @Override
     public void writeContent(JsonElement content) throws IOException {
-        setContentTypeAsJson();
+        contentTypeAsJson();
         if (content == null) {
             setBuffer(null);
         } else {

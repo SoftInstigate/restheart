@@ -75,7 +75,7 @@ public class PipelineInfoInjector extends PipelinedHandler {
      */
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        Request.setPipelineInfo(exchange, pipelineInfo != null ? pipelineInfo : pluginsRegistry.getPipelineInfo(exchange.getRequestPath()));
+        Request.pipelineInfo(exchange, pipelineInfo != null ? pipelineInfo : pluginsRegistry.getPipelineInfo(exchange.getRequestPath()));
 
         next(exchange);
     }

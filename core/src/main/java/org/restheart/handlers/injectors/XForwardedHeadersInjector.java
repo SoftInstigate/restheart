@@ -87,7 +87,7 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
             exchange.getRequestHeaders().remove(getXForwardedAccountIdHeaderName());
             exchange.getRequestHeaders().remove(getXForwardedRolesHeaderName());
 
-            Map<String, List<String>> xfhs = Request.of(exchange).getXForwardedHeaders();
+            Map<String, List<String>> xfhs = Request.of(exchange).xForwardedHeaders();
 
             if (xfhs != null) {
                 xfhs.entrySet().stream()

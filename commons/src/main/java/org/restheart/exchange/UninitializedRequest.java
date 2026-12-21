@@ -107,7 +107,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @throws IllegalStateException always thrown to indicate the request is not initialized
      */
     @Override
-    public Object getContent() {
+    public Object content() {
         throw new IllegalStateException("the request is not initialized");
     }
 
@@ -123,7 +123,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @throws IllegalStateException always thrown to indicate the request is not initialized
      */
     @Override
-    public void setContent(Object content) {
+    public void content(Object content) {
         throw new IllegalStateException("the request is not initialized");
     }
 

@@ -119,16 +119,16 @@ public class StripePortalService implements BsonService {
         // "Stripe subscriptions module is not initialized" to a shop that has no
         // subscriptions and never will, for a page that would have worked.
         if (RequestOverrides.subscriptionsDisabled(req) && RequestOverrides.productsDisabled(req)) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
-        var invoices = req.isGet() && req.getPath().endsWith("/invoices");
+        var invoices = req.isGet() && req.path().endsWith("/invoices");
         if (!req.isPost() && !invoices) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
         if (!req.isAuthenticated()) {
-            res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            res.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
         if (invoices) {
@@ -140,7 +140,7 @@ public class StripePortalService implements BsonService {
         String requestLocale;
         PortalRequest asked;
         try {
-            var body = req.getContent() instanceof BsonDocument b ? b : null;
+            var body = req.content() instanceof BsonDocument b ? b : null;
             requestLocale = body != null ? EmailLocale.ofRequest(body) : null;
             asked = PortalRequest.of(body);
         } catch (IllegalArgumentException e) {
@@ -153,18 +153,18 @@ public class StripePortalService implements BsonService {
 
         var ownerOpt = provider.fromRequest(req, scope);
         if (ownerOpt.isEmpty()) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
         var owner = ownerOpt.get();
 
         if (!provider.canManageBilling(req, owner)) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
 
         if (owner.stripeCustomerId() == null || owner.stripeCustomerId().isBlank()) {
-            res.setStatusCode(HttpStatus.SC_PAYMENT_REQUIRED);
+            res.status(HttpStatus.SC_PAYMENT_REQUIRED);
             return;
         }
 
@@ -247,8 +247,8 @@ public class StripePortalService implements BsonService {
             return;
         }
 
-        res.setStatusCode(HttpStatus.SC_CREATED);
-        res.setContent(BsonUtils.document().put("url", session.getUrl()));
+        res.status(HttpStatus.SC_CREATED);
+        res.content(BsonUtils.document().put("url", session.getUrl()));
     }
 
     /**
@@ -260,14 +260,14 @@ public class StripePortalService implements BsonService {
         var provider = stripeService.getSubscriptionOwnerProvider();
         var ownerOpt = provider.fromRequest(req, RequestOverrides.scope(req, conf));
         if (ownerOpt.isEmpty() || !provider.canManageBilling(req, ownerOpt.get())) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
         var owner = ownerOpt.get();
 
         long limit;
         try {
-            limit = Long.parseLong(req.getQueryParameterOrDefault("limit", "12"));
+            limit = Long.parseLong(req.qparam("limit", "12"));
         } catch (NumberFormatException e) {
             limit = -1;
         }
@@ -277,13 +277,13 @@ public class StripePortalService implements BsonService {
         }
 
         if (owner.stripeCustomerId() == null || owner.stripeCustomerId().isBlank()) {
-            res.setContent(new org.bson.BsonArray());
+            res.content(new org.bson.BsonArray());
             return;
         }
 
         try {
             var page = Invoice.list(InvoiceListParams.builder().setCustomer(owner.stripeCustomerId()).setLimit(limit).build(), stripe(req));
-            res.setContent(InvoiceView.of(page.getData()));
+            res.content(InvoiceView.of(page.getData()));
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to list the invoices of customer {}: {}", owner.stripeCustomerId(), e.getMessage());
             res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");

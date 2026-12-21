@@ -103,7 +103,7 @@ class SdkPluginTest {
     void loadsALegacyService(@TempDir Path dir) throws Exception {
         var path = plugin(dir, "legacy.mjs", """
                 export const options = { name: "legacy", description: "before the sdk", uri: "/legacy" };
-                export function handle(req, res) { res.setContent("hi"); }
+                export function handle(req, res) { res.content("hi"); }
                 """);
 
         var def = PluginLoader.load(path, Kind.SERVICE, NONE, null, Optional.empty()).definition();
@@ -209,12 +209,12 @@ class SdkPluginTest {
         exchange.addQueryParam("tag", "b");
         exchange.getRequestHeaders().put(Headers.CONTENT_TYPE, "text/plain");
         var request = StringRequest.init(exchange);
-        request.setContent("hello");
+        request.content("hello");
         var response = StringResponse.init(exchange);
 
         srv.handle(request, response);
 
-        var json = JsonParser.parseString(response.getContent()).getAsJsonObject();
+        var json = JsonParser.parseString(response.content()).getAsJsonObject();
         assertEquals("/svc/42", json.get("path").getAsString());
         assertEquals("GET", json.get("method").getAsString());
         assertTrue(json.get("isGet").getAsBoolean());
@@ -230,8 +230,8 @@ class SdkPluginTest {
         assertEquals("42", json.getAsJsonObject("params").get("id").getAsString());
         assertEquals("hello", json.get("content").getAsString());
         assertEquals("text/plain", json.get("contentType").getAsString());
-        assertEquals(200, response.getStatusCode());
-        assertTrue(response.getContentType().startsWith("application/json"), response.getContentType());
+        assertEquals(200, response.status());
+        assertTrue(response.contentType().startsWith("application/json"), response.contentType());
     }
 
     @Test
@@ -244,15 +244,15 @@ class SdkPluginTest {
 
         var exchange = exchange("POST", "/svc");
         var request = StringRequest.init(exchange);
-        request.setContent("ciao");
+        request.content("ciao");
         var response = StringResponse.init(exchange);
 
         srv.handle(request, response);
 
-        assertEquals(201, response.getStatusCode(), "text() keeps a status already set");
-        assertEquals("svc", response.getHeader("X-Plugin"));
-        assertEquals("got CIAO", response.getContent());
-        assertTrue(response.getContentType().startsWith("text/plain"));
+        assertEquals(201, response.status(), "text() keeps a status already set");
+        assertEquals("svc", response.header("X-Plugin"));
+        assertEquals("got CIAO", response.content());
+        assertTrue(response.contentType().startsWith("text/plain"));
     }
 
     @Test
@@ -279,13 +279,13 @@ class SdkPluginTest {
 
         var exchange = exchange("GET", "/svc");
         var request = StringRequest.init(exchange);
-        request.setContent(null);
+        request.content(null);
         var response = StringResponse.init(exchange);
 
         srv.handle(request, response);
 
-        assertEquals(200, response.getStatusCode(), response.getContent());
-        var json = JsonParser.parseString(response.getContent()).getAsJsonObject();
+        assertEquals(200, response.status(), response.content());
+        var json = JsonParser.parseString(response.content()).getAsJsonObject();
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", json.get("sha256").getAsString());
         assertEquals("f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8", json.get("hmac").getAsString());
         assertTrue(json.get("equal").getAsBoolean());
@@ -321,17 +321,17 @@ class SdkPluginTest {
 
             srv.handle(StringRequest.init(exchange), response);
 
-            assertEquals(Integer.parseInt(kind[1]), response.getStatusCode());
-            assertEquals(kind[2], JsonParser.parseString(response.getContent()).getAsJsonObject().get("msg").getAsString());
+            assertEquals(Integer.parseInt(kind[1]), response.status());
+            assertEquals(kind[2], JsonParser.parseString(response.content()).getAsJsonObject().get("msg").getAsString());
         }
 
         var exchange = exchange("GET", "/svc");
         var response = StringResponse.init(exchange);
         srv.handle(StringRequest.init(exchange), response);
 
-        assertEquals(500, response.getStatusCode());
-        assertEquals("Internal Server Error", JsonParser.parseString(response.getContent()).getAsJsonObject().get("msg").getAsString());
-        assertFalse(response.getContent().contains("secret"), "nothing of an uncaught exception reaches the client");
+        assertEquals(500, response.status());
+        assertEquals("Internal Server Error", JsonParser.parseString(response.content()).getAsJsonObject().get("msg").getAsString());
+        assertFalse(response.content().contains("secret"), "nothing of an uncaught exception reaches the client");
     }
 
     @Test
@@ -357,13 +357,13 @@ class SdkPluginTest {
         go.addQueryParam("go", "1");
         var request = StringRequest.init(go);
         var response = StringResponse.init(go);
-        response.setContent("hello");
+        response.content("hello");
 
         assertTrue(interceptor.resolve(request, response));
         interceptor.handle(request, response);
 
-        assertEquals("hello!", response.getContent());
-        assertEquals("yes", response.getHeader("x-i"));
+        assertEquals("hello!", response.content());
+        assertEquals("yes", response.header("x-i"));
     }
 
     @Test
@@ -371,9 +371,9 @@ class SdkPluginTest {
         var path = plugin(dir, "legacy.mjs", """
                 export const options = { name: "legacy", description: "before the sdk", uri: "/legacy" };
                 export function handle(request, response) {
-                    LOGGER.debug("legacy {}", request.getPath());
-                    response.setContent(JSON.stringify({ path: request.getPath(), args: typeof pluginArgs }));
-                    response.setContentTypeAsJson();
+                    LOGGER.debug("legacy {}", request.path());
+                    response.content(JSON.stringify({ path: request.path(), args: typeof pluginArgs }));
+                    response.contentTypeAsJson();
                 }
                 """);
         var loaded = PluginLoader.load(path, Kind.SERVICE, NONE, null, Optional.empty());
@@ -383,7 +383,7 @@ class SdkPluginTest {
         var response = StringResponse.init(exchange);
         srv.handle(StringRequest.init(exchange), response);
 
-        var json = JsonParser.parseString(response.getContent()).getAsJsonObject();
+        var json = JsonParser.parseString(response.content()).getAsJsonObject();
         assertEquals("/legacy", json.get("path").getAsString());
         assertEquals("object", json.get("args").getAsString());
     }
@@ -397,7 +397,7 @@ class SdkPluginTest {
         var response = StringResponse.init(exchange);
         srv.handle(StringRequest.init(exchange), response);
 
-        var json = JsonParser.parseString(response.getContent()).getAsJsonObject();
+        var json = JsonParser.parseString(response.content()).getAsJsonObject();
         assertEquals("POST", json.get("m").getAsString());
         assertTrue(json.get("post").getAsBoolean());
     }

@@ -43,7 +43,7 @@ public class ChunkingMetadataChecker implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var reason = BucketChunkingConfig.invalidReason(request.getContent().asDocument().get(BucketChunkingConfig.CHUNKING));
+        var reason = BucketChunkingConfig.invalidReason(request.content().asDocument().get(BucketChunkingConfig.CHUNKING));
         if (reason != null) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, reason);
         }
@@ -54,8 +54,8 @@ public class ChunkingMetadataChecker implements MongoInterceptor {
         return request.isHandledBy("mongo")
                 && (request.isPut() || request.isPatch())
                 && request.isFilesBucket()
-                && request.getContent() != null
-                && request.getContent().isDocument()
-                && request.getContent().asDocument().containsKey(BucketChunkingConfig.CHUNKING);
+                && request.content() != null
+                && request.content().isDocument()
+                && request.content().asDocument().containsKey(BucketChunkingConfig.CHUNKING);
     }
 }

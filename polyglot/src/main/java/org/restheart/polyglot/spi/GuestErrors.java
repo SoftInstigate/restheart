@@ -102,11 +102,11 @@ public final class GuestErrors {
         }
 
         if (t instanceof BadRequestException bre) {
-            return Optional.of(new TypedError(bre.getStatusCode() > 0 ? bre.getStatusCode() : 400, bre.getMessage()));
+            return Optional.of(new TypedError(bre.status() > 0 ? bre.status() : 400, bre.getMessage()));
         }
 
         if (t instanceof IllegalArgumentException iae && iae.getCause() instanceof BadRequestException bre) {
-            return Optional.of(new TypedError(bre.getStatusCode() > 0 ? bre.getStatusCode() : 400, bre.getMessage()));
+            return Optional.of(new TypedError(bre.status() > 0 ? bre.status() : 400, bre.getMessage()));
         }
 
         return Optional.empty();

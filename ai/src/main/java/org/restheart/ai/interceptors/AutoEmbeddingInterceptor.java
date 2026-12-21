@@ -138,7 +138,7 @@ public class AutoEmbeddingInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var docs = asDocumentList(request.getContent());
+        var docs = asDocumentList(request.content());
         if (docs.isEmpty()) {
             return;
         }

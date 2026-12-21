@@ -66,7 +66,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      */
     protected JsonResponse(HttpServerExchange exchange) {
         super(exchange);
-        setContentTypeAsJson();
+        contentTypeAsJson();
     }
 
     /**
@@ -130,9 +130,9 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      *
      * @param builder the ObjectBuilder containing the JSON object content, or null to clear content
      */
-    public void setContent(ObjectBuilder builder) {
+    public void content(ObjectBuilder builder) {
         if (builder != null) {
-            setContent(builder.get());
+            content(builder.get());
         }
     }
 
@@ -147,9 +147,9 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      *
      * @param builder the ArrayBuilder containing the JSON array content, or null to clear content
      */
-    public void setContent(ArrayBuilder builder) {
+    public void content(ArrayBuilder builder) {
         if (builder != null) {
-            setContent(builder.get());
+            content(builder.get());
         }
     }
 
@@ -177,7 +177,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
     @Override
     public void setInError(int code, String message, Throwable t) {
         setInError(true);
-        setStatusCode(code);
+        status(code);
 
         var resp = new JsonObject();
 
@@ -189,6 +189,6 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
             resp.addProperty("exception", t.getMessage());
         }
 
-        setContent(resp);
+        content(resp);
     }
 }

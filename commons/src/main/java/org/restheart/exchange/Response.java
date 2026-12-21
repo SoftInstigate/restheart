@@ -113,7 +113,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param exchange the HTTP server exchange to extract the content type from
      * @return the Content-Type header value, or null if not present
      */
-    public static String getContentType(HttpServerExchange exchange) {
+    public static String contentType(HttpServerExchange exchange) {
         return exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE);
     }
 
@@ -127,7 +127,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the response Content-Type, or null if not set
      */
     @Override
-    public String getContentType() {
+    public String contentType() {
         if (headers().all(HttpHeaders.CONTENT_TYPE) != null) {
             return headers().all(HttpHeaders.CONTENT_TYPE).getFirst();
         } else {
@@ -144,64 +144,64 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @param responseContentType the Content-Type to set for the response
      */
-    public void setContentType(String responseContentType) {
-        setHeader(HttpHeaders.CONTENT_TYPE, responseContentType);
+    public void contentType(String responseContentType) {
+        header(HttpHeaders.CONTENT_TYPE, responseContentType);
     }
 
     /**
      * Convenience method to set the Content-Type header to "application/json; charset=UTF-8".
      * <p>
      * This is a commonly used method for JSON API responses, equivalent to
-     * calling {@code setContentType("application/json; charset=UTF-8")}.
+     * calling {@code contentType("application/json; charset=UTF-8")}.
      * </p>
      * <p>
-     * If you need a different charset, use {@link #setContentType(String)} directly.
+     * If you need a different charset, use {@link #contentType(String)} directly.
      * </p>
      */
-    public void setContentTypeAsJson() {
-        setContentType(Exchange.JSON_MEDIA_TYPE + "; charset=UTF-8");
+    public void contentTypeAsJson() {
+        contentType(Exchange.JSON_MEDIA_TYPE + "; charset=UTF-8");
     }
 
     /**
      * Convenience method to set the Content-Type header to "text/html; charset=UTF-8".
      * <p>
      * This is a commonly used method for HTML responses, equivalent to
-     * calling {@code setContentType("text/html; charset=UTF-8")}.
+     * calling {@code contentType("text/html; charset=UTF-8")}.
      * </p>
      * <p>
-     * If you need a different charset, use {@link #setContentType(String)} directly.
+     * If you need a different charset, use {@link #contentType(String)} directly.
      * </p>
      */
-    public void setContentTypeAsHtml() {
-        setContentType(Exchange.HTML_CONTENT_TYPE + "; charset=UTF-8");
+    public void contentTypeAsHtml() {
+        contentType(Exchange.HTML_CONTENT_TYPE + "; charset=UTF-8");
     }
 
     /**
      * Convenience method to set the Content-Type header to "application/xhtml+xml; charset=UTF-8".
      * <p>
      * This is a commonly used method for XHTML responses, equivalent to
-     * calling {@code setContentType("application/xhtml+xml; charset=UTF-8")}.
+     * calling {@code contentType("application/xhtml+xml; charset=UTF-8")}.
      * </p>
      * <p>
-     * If you need a different charset, use {@link #setContentType(String)} directly.
+     * If you need a different charset, use {@link #contentType(String)} directly.
      * </p>
      */
-    public void setContentTypeAsXhtml() {
-        setContentType(Exchange.XHTML_MEDIA_TYPE + "; charset=UTF-8");
+    public void contentTypeAsXhtml() {
+        contentType(Exchange.XHTML_MEDIA_TYPE + "; charset=UTF-8");
     }
 
     /**
      * Convenience method to set the Content-Type header to "text/xml; charset=UTF-8".
      * <p>
      * This is a commonly used method for XML responses, equivalent to
-     * calling {@code setContentType("text/xml; charset=UTF-8")}.
+     * calling {@code contentType("text/xml; charset=UTF-8")}.
      * </p>
      * <p>
-     * If you need a different charset, use {@link #setContentType(String)} directly.
+     * If you need a different charset, use {@link #contentType(String)} directly.
      * </p>
      */
-    public void setContentTypeAsXml() {
-        setContentType(Exchange.XML_CONTENT_TYPE + "; charset=UTF-8");
+    public void contentTypeAsXml() {
+        contentType(Exchange.XML_CONTENT_TYPE + "; charset=UTF-8");
     }
 
     /**
@@ -213,7 +213,7 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @return the HTTP status code, or -1 if not explicitly set
      */
-    public int getStatusCode() {
+    public int status() {
         var wrappedExchange = getWrappedExchange();
 
         if (wrappedExchange == null || wrappedExchange.getAttachment(STATUS_CODE) == null) {
@@ -233,7 +233,7 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @param responseStatusCode the HTTP status code to set
      */
-    public void setStatusCode(int responseStatusCode) {
+    public void status(int responseStatusCode) {
         getWrappedExchange().putAttachment(STATUS_CODE, responseStatusCode);
     }
 
@@ -270,7 +270,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param name the name of the header to return
      * @return the first value of the response header, or null if the header is not present
      */
-    public String getHeader(String name) {
+    public String header(String name) {
         return headers().first(name);
     }
 
@@ -285,7 +285,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param name the name of the header to set
      * @param value the value to set for the header
      */
-    public void setHeader(String name, String value) {
+    public void header(String name, String value) {
         headers().set(name, value);
     }
 
@@ -305,7 +305,7 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @return the MDC context map, or null if no context has been set
      */
-    public Map<String, String> getMDCContext() {
+    public Map<String, String> mdcContext() {
         return getWrappedExchange().getAttachment(MDC_CONTEXT_KEY);
     }
 
@@ -320,7 +320,7 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @param mdcCtx the MDC context map to store
      */
-    public void setMDCContext(Map<String, String> mdcCtx) {
+    public void mdcContext(Map<String, String> mdcCtx) {
         getWrappedExchange().putAttachment(MDC_CONTEXT_KEY, mdcCtx);
     }
 

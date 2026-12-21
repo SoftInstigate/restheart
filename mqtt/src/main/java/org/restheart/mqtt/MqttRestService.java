@@ -71,10 +71,10 @@ public class MqttRestService implements JsonService {
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> handleGet(request, response);
             case OPTIONS -> handleOptions(request);
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -82,20 +82,20 @@ public class MqttRestService implements JsonService {
         String topic = extractTopic(request);
 
         if (topic == null || topic.isEmpty()) {
-            response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            response.status(HttpStatus.SC_BAD_REQUEST);
             JsonObject error = new JsonObject();
             error.addProperty("error", "Missing required query parameter: topic");
-            response.setContent(error);
+            response.content(error);
             return;
         }
 
         MqttMessage cached = router.getLastMessage(topic);
 
         if (cached == null) {
-            response.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            response.status(HttpStatus.SC_NOT_FOUND);
             JsonObject error = new JsonObject();
             error.addProperty("error", "No message cached for topic: " + topic);
-            response.setContent(error);
+            response.content(error);
             return;
         }
 
@@ -116,8 +116,8 @@ public class MqttRestService implements JsonService {
         if (mqtt5 != null) {
             result.add("mqtt5", mqtt5);
         }
-        response.setContent(result);
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.content(result);
+        response.status(HttpStatus.SC_OK);
     }
 
     private String extractTopic(JsonRequest request) {

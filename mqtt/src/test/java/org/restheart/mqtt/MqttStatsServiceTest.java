@@ -63,7 +63,7 @@ class MqttStatsServiceTest {
     private Exchange exchangeFor(METHOD method) {
         var exchange = new HttpServerExchange();
         exchange.setRequestMethod(HttpString.tryFromString(method.name()));
-        Request.setPipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/mqtt/stats", "mqtt-stats"));
+        Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/mqtt/stats", "mqtt-stats"));
 
         var request = JsonRequest.init(exchange);
         var response = JsonResponse.init(exchange);
@@ -81,8 +81,8 @@ class MqttStatsServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_OK, ex.response().getStatusCode());
-        var body = ex.response().getContent();
+        assertEquals(HttpStatus.SC_OK, ex.response().status());
+        var body = ex.response().content();
         assertNotNull(body);
         assertTrue(body.isJsonObject());
         var obj = body.getAsJsonObject();
@@ -102,7 +102,7 @@ class MqttStatsServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_METHOD_NOT_ALLOWED, ex.response().getStatusCode());
+        assertEquals(HttpStatus.SC_METHOD_NOT_ALLOWED, ex.response().status());
     }
 
     @Test
@@ -113,6 +113,6 @@ class MqttStatsServiceTest {
         var ex = exchangeFor(METHOD.OPTIONS);
 
         assertDoesNotThrow(() -> service.handle(ex.request(), ex.response()));
-        assertEquals(HttpStatus.SC_OK, ex.response().getStatusCode());
+        assertEquals(HttpStatus.SC_OK, ex.response().status());
     }
 }

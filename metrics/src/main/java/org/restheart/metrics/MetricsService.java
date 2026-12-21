@@ -83,17 +83,17 @@ public class MetricsService implements StringService {
             handleOptions(request);
             return;
         } else if (!request.isGet()) {
-            response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
-        var params = request.getPathParams(serviceUri.concat("/{*}"));
+        var params = request.pathParams(serviceUri.concat("/{*}"));
 
         if (!params.containsKey("*")) {
             var content = array();
             SharedMetricRegistries.names().stream().filter(name -> name.startsWith(METRICS_REGISTRIES_PREFIX)).forEachOrdered(reg -> content.add(reg.substring(METRICS_REGISTRIES_PREFIX.length())));
-            response.setContent(content.toJson());
-            response.setContentTypeAsJson();
+            response.content(content.toJson());
+            response.contentTypeAsJson();
         } else {
             var _pathTemplate = "/" + params.get("*");
             var pathTemplate = SharedMetricRegistries.names().stream().filter(METRICS_REGISTRIES_PREFIX.concat(_pathTemplate)::equals).findFirst();
@@ -105,13 +105,13 @@ public class MetricsService implements StringService {
 
                 TextFormat.write004(writer, collector.metricFamilySamples());
 
-                response.setContent(writer.toString());
+                response.content(writer.toString());
             } else {
                 // Configurable status code for missing registry
                 if (missingRegistryStatusCode == HttpStatus.SC_OK) {
-                    response.setContent("");
+                    response.content("");
                 } else {
-                    response.setStatusCode(missingRegistryStatusCode);
+                    response.status(missingRegistryStatusCode);
                 }
             }
         }

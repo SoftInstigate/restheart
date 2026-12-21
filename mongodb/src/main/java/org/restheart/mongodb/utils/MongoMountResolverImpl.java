@@ -105,7 +105,7 @@ public final class MongoMountResolverImpl implements MongoMountResolver {
     @Override
     public ResolvedContext resolve(final MongoRequest request) {
         // extractTenantId returns Optional<String>, pass null if not present
-        return resolve(request.getPath(), MongoMountResolver.extractTenantId(request).orElse(null));
+        return resolve(request.path(), MongoMountResolver.extractTenantId(request).orElse(null));
     }
 
     /**

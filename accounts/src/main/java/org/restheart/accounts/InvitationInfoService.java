@@ -65,8 +65,8 @@ public class InvitationInfoService implements JsonService {
 
     @OnInit
     public void onInit() {
-        aclRegistry.registerAllow(r -> r.getPath().equals("/auth/invitation") && (r.isGet() || r.isOptions()));
-        aclRegistry.registerAuthenticationRequirement(r -> !r.getPath().equals("/auth/invitation"));
+        aclRegistry.registerAllow(r -> r.path().equals("/auth/invitation") && (r.isGet() || r.isOptions()));
+        aclRegistry.registerAuthenticationRequirement(r -> !r.path().equals("/auth/invitation"));
     }
 
     @Override
@@ -76,7 +76,7 @@ public class InvitationInfoService implements JsonService {
             return;
         }
         if (!req.isGet()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
@@ -133,8 +133,8 @@ public class InvitationInfoService implements JsonService {
         body.addProperty("isNewUser", isNewUser);
         body.addProperty("expiresAt", java.time.Instant.ofEpochMilli(expiresAt).toString());
 
-        res.setContent(body);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(body);
+        res.status(HttpStatus.SC_OK);
 
         LOGGER.debug("Invitation info served for <{}> (isNewUser={})", email, isNewUser);
     }

@@ -284,7 +284,7 @@ public class BadRequestException extends RuntimeException {
      *
      * @return the HTTP status code to be returned in the error response
      */
-    public int getStatusCode() {
+    public int status() {
         return statusCode;
     }
 

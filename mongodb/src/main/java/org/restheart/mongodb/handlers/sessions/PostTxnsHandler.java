@@ -90,9 +90,9 @@ public class PostTxnsHandler extends PipelinedHandler {
 
             response.headers().add("Location", getReferenceLink(request.getMongoResourceUri(), new BsonString("" + nextTxnId)));
 
-            response.setStatusCode(HttpStatus.SC_CREATED);
+            response.status(HttpStatus.SC_CREATED);
         } else {
-            response.setStatusCode(HttpStatus.SC_NOT_MODIFIED);
+            response.status(HttpStatus.SC_NOT_MODIFIED);
         }
 
         next(exchange);

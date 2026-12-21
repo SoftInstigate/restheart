@@ -204,21 +204,21 @@ public abstract class ServiceRequest<T> extends Request<T> {
      *         body larger than the configured maximum size, etc.)
      * @throws RuntimeException if an IOException occurs during content reading (wrapped for convenience)
      */
-    public T getContent() throws BadRequestException {
+    public T content() throws BadRequestException {
         if (!isContentInjected()) {
-            LOGGER.trace("getContent() called but content has not been injected yet. Let's inject it.");
+            LOGGER.trace("content() called but content has not been injected yet. Let's inject it.");
 
             try {
-                setContent(parseContent());
+                content(parseContent());
             } catch (BadRequestException bre) {
                 this.setInError(true);
-                Response.of(wrapped).setInError(bre.getStatusCode(), bre.getMessage(), bre);
+                Response.of(wrapped).setInError(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (RequestTooBigException rtbe) {
                 // the body exceeds MAX_ENTITY_SIZE or MULTIPART_MAX_ENTITY_SIZE: a client error, not a server fault
                 var bre = new BadRequestException("request exceeds the maximum size of %d bytes".formatted(wrapped.getMaxEntitySize()), HttpStatus.SC_REQUEST_TOO_LONG, rtbe);
                 this.setInError(true);
-                Response.of(wrapped).setInError(bre.getStatusCode(), bre.getMessage(), bre);
+                Response.of(wrapped).setInError(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (IOException ioe) {
                 if (!isInError()) { // parseContent() might have already marked the request as errored
@@ -243,7 +243,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      *
      * @param content the content to set for this request
      */
-    public void setContent(T content) {
+    public void content(T content) {
         this.content = content;
         setContentInjected(true);
     }
@@ -290,17 +290,17 @@ public abstract class ServiceRequest<T> extends Request<T> {
     public boolean isHandledBy(String serviceName) {
         return serviceName == null
                 ? false
-                : serviceName.equals(getPipelineInfo().getName());
+                : serviceName.equals(pipelineInfo().getName());
     }
 
     /**
      * Attachment key for tracking whether request content has been injected.
      * <p>
      * CONTENT_INJECTED is true if the request body has been already injected/parsed.
-     * Calling setContent() and setFileInputStream() sets CONTENT_INJECTED to true.
+     * Calling content() and setFileInputStream() sets CONTENT_INJECTED to true.
      * </p>
      * <p>
-     * Calling getContent() or getFileInputStream() when CONTENT_INJECTED=false
+     * Calling content() or getFileInputStream() when CONTENT_INJECTED=false
      * triggers content injection via MongoRequestContentInjector or similar mechanisms.
      * This lazy loading approach optimizes performance by only parsing content when needed.
      * </p>

@@ -194,7 +194,7 @@ public class RequestInterceptorsExecutorTest {
         exchange.setRequestPath(PATH);
         exchange.setRequestMethod(new HttpString("GET"));
 
-        Request.setPipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, PATH, SERVICE_NAME));
+        Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, PATH, SERVICE_NAME));
         StringRequest.init(exchange);
         StringResponse.init(exchange);
 

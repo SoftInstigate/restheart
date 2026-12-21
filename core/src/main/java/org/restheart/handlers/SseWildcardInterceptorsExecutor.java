@@ -208,11 +208,11 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
         // the comment there: until 9.9.2 a denial before auth was held back until after it).
         // Reached unconditionally, not just when this executor has interceptors of its own.
         if (Exchange.isInError(exchange)) {
-            if (response.getStatusCode() < 0) {
-                response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            if (response.status() < 0) {
+                response.status(HttpStatus.SC_BAD_REQUEST);
             }
 
-            exchange.setStatusCode(response.getStatusCode());
+            exchange.setStatusCode(response.status());
 
             var content = response.readContent();
             if (content != null) {

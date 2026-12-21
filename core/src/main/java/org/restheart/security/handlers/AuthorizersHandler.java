@@ -153,7 +153,7 @@ public class AuthorizersHandler extends PipelinedHandler {
         if (vetoers.length == 0 && allowers.length == 0) {
             if (debug) {
                 LOGGER.debug("No authorizers configured for {} {} - User: {} - Access DENIED",
-                        request.getMethod(), request.getPath(), principal(request));
+                        request.method(), request.path(), principal(request));
             }
             return false;
         }
@@ -179,7 +179,7 @@ public class AuthorizersHandler extends PipelinedHandler {
                 }
             } catch (Exception ex) {
                 LOGGER.error("Error in VETOER {} ({}) for {} {} - User: {}",
-                        vetoer.name, vetoer.authorizer.getClass().getSimpleName(), request.getMethod(), request.getPath(), principal(request), ex);
+                        vetoer.name, vetoer.authorizer.getClass().getSimpleName(), request.method(), request.path(), principal(request), ex);
                 return false;
             }
         }
@@ -205,7 +205,7 @@ public class AuthorizersHandler extends PipelinedHandler {
                 }
             } catch (Exception ex) {
                 LOGGER.error("Error in ALLOWER {} ({}) for {} {} - User: {}",
-                        allower.name, allower.authorizer.getClass().getSimpleName(), request.getMethod(), request.getPath(), principal(request), ex);
+                        allower.name, allower.authorizer.getClass().getSimpleName(), request.method(), request.path(), principal(request), ex);
             }
         }
 
@@ -213,7 +213,7 @@ public class AuthorizersHandler extends PipelinedHandler {
     }
 
     private static String principal(Request<?> request) {
-        return request.isAuthenticated() ? request.getAuthenticatedAccount().getPrincipal().getName() : "anonymous";
+        return request.isAuthenticated() ? request.account().getPrincipal().getName() : "anonymous";
     }
 
     /**

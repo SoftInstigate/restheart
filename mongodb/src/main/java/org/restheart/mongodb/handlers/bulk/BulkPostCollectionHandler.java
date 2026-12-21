@@ -73,7 +73,7 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        var _content = request.getContent();
+        var _content = request.content();
 
         // expects an an array
         if (_content == null || !_content.isArray()) {
@@ -103,11 +103,11 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
             ResponseHelper.injectEtagHeader(exchange, result.getEtag());
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         var bprf = new BulkResultRepresentationFactory();
 
-        response.setContent(bprf.getRepresentation(request.getPath(), result));
+        response.content(bprf.getRepresentation(request.path(), result));
 
         next(exchange);
     }

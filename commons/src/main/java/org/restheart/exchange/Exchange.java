@@ -239,7 +239,7 @@ public abstract class Exchange<T> {
      *
      * @return the content type string, or null if not specified
      */
-    public abstract String getContentType();
+    public abstract String contentType();
 
     /**
      * Checks if the content type is JSON.
@@ -254,7 +254,7 @@ public abstract class Exchange<T> {
      * @see #isJsonMediaType(String)
      */
     public boolean isContentTypeJson() {
-        return isJsonMediaType(getContentType());
+        return isJsonMediaType(contentType());
     }
 
     /**
@@ -341,10 +341,10 @@ public abstract class Exchange<T> {
      * @return true if the content type is XML, false otherwise
      */
     public boolean isContentTypeXml() {
-        return "text/xml".equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith("text/xml;"))
-                || "application/xml".equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith("application/xml;"));
+        return "text/xml".equals(contentType())
+                || (contentType() != null && contentType().startsWith("text/xml;"))
+                || "application/xml".equals(contentType())
+                || (contentType() != null && contentType().startsWith("application/xml;"));
     }
 
     /**
@@ -358,7 +358,7 @@ public abstract class Exchange<T> {
      * @return true if the content type is text-based, false otherwise
      */
     public boolean isContentTypeText() {
-        return getContentType() != null && getContentType().startsWith("text/");
+        return contentType() != null && contentType().startsWith("text/");
     }
 
     /**
@@ -450,8 +450,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is PDF, false otherwise
      */
     public boolean isContentTypePdf() {
-        return APPLICATION_PDF_TYPE.equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith(APPLICATION_PDF_TYPE + ";"));
+        return APPLICATION_PDF_TYPE.equals(contentType())
+                || (contentType() != null && contentType().startsWith(APPLICATION_PDF_TYPE + ";"));
     }
 
     /**
@@ -465,8 +465,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is HTML, false otherwise
      */
     public boolean isContentTypeHtml() {
-        return "text/html".equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith("text/html;"));
+        return "text/html".equals(contentType())
+                || (contentType() != null && contentType().startsWith("text/html;"));
     }
 
     /**
@@ -480,8 +480,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is XHTML, false otherwise
      */
     public boolean isContentTypeXhtml() {
-        return "application/xhtml+xml".equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith("application/xhtml+xml;"));
+        return "application/xhtml+xml".equals(contentType())
+                || (contentType() != null && contentType().startsWith("application/xhtml+xml;"));
     }
 
     /**
@@ -495,8 +495,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is HAL+JSON, false otherwise
      */
     public boolean isContentTypeHalJson() {
-        return HAL_JSON_MEDIA_TYPE.equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith(HAL_JSON_MEDIA_TYPE + ";"));
+        return HAL_JSON_MEDIA_TYPE.equals(contentType())
+                || (contentType() != null && contentType().startsWith(HAL_JSON_MEDIA_TYPE + ";"));
     }
 
     /**
@@ -510,8 +510,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is text/plain, false otherwise
      */
     public boolean isContentTypeTextPlain() {
-        return TEXT_PLAIN_CONTENT_TYPE.equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith(TEXT_PLAIN_CONTENT_TYPE + ";"));
+        return TEXT_PLAIN_CONTENT_TYPE.equals(contentType())
+                || (contentType() != null && contentType().startsWith(TEXT_PLAIN_CONTENT_TYPE + ";"));
     }
 
     /**
@@ -525,8 +525,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is application/octet-stream, false otherwise
      */
     public boolean isContentTypeApplicationOctetStream() {
-        return "application/octet-stream".equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith("application/octet-stream;"));
+        return "application/octet-stream".equals(contentType())
+                || (contentType() != null && contentType().startsWith("application/octet-stream;"));
     }
 
     /**
@@ -540,8 +540,8 @@ public abstract class Exchange<T> {
      * @return true if the content type is application/x-www-form-urlencoded, false otherwise
      */
     public boolean isContentTypeApplicationXWwwFormUrlEncoded() {
-        return FORM_URLENCODED.equals(getContentType())
-                || (getContentType() != null && getContentType().startsWith(FORM_URLENCODED + ";"));
+        return FORM_URLENCODED.equals(contentType())
+                || (contentType() != null && contentType().startsWith(FORM_URLENCODED + ";"));
     }
 
     /**

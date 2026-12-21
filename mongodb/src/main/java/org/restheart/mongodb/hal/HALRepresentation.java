@@ -63,11 +63,11 @@ public class HALRepresentation implements MongoInterceptor {
             return;
         }
 
-        var content = response.getContent();
+        var content = response.content();
 
         BsonDocument hal;
 
-        if (request.isGet() || request.isBulkDocuments() || (request.isCollection() && request.isPost() && request.getContent().isArray())) {
+        if (request.isGet() || request.isBulkDocuments() || (request.isCollection() && request.isPost() && request.content().isArray())) {
             try {
                 hal = std2HAL(request, response, content);
             } catch (IllegalSelectorException ise) {
@@ -78,12 +78,12 @@ public class HALRepresentation implements MongoInterceptor {
             return;
         }
 
-        response.setContentType(Resource.HAL_JSON_MEDIA_TYPE);
+        response.contentType(Resource.HAL_JSON_MEDIA_TYPE);
 
         if (Resource.isSHAL(request) && !request.isDocument() && !request.isFile() && !request.isSchema()) {
-            response.setContent(hal2SHAL(request, response, hal));
+            response.content(hal2SHAL(request, response, hal));
         } else {
-            response.setContent(hal);
+            response.content(hal);
         }
     }
 
@@ -118,7 +118,7 @@ public class HALRepresentation implements MongoInterceptor {
 
             try {
                 return factory
-                        .getRepresentation(MongoURLUtils.removeTrailingSlashes(request.getPath()), request.getExchange(), content == null ? null : content.asDocument())
+                        .getRepresentation(MongoURLUtils.removeTrailingSlashes(request.path()), request.getExchange(), content == null ? null : content.asDocument())
                         .asBsonDocument();
             } catch (IllegalQueryParameterException iqpe) {
                 //shoudn't happen
@@ -126,8 +126,8 @@ public class HALRepresentation implements MongoInterceptor {
             }
         } else if (request.isBulkDocuments()
                 || (request.isCollection()
-                && request.getContent() != null
-                && request.getContent().isArray()
+                && request.content() != null
+                && request.content().isArray()
                 && response.getDbOperationResult() != null
                 && response.getDbOperationResult() instanceof BulkOperationResult)) {
             var factory = new BulkResultRepresentationFactory();
@@ -232,10 +232,10 @@ public class HALRepresentation implements MongoInterceptor {
                 addItems(__embedded, embedded, "rh:schema-store");
 
                 // add _items if not in error
-                if (response.getStatusCode() == HttpStatus.SC_OK) {
+                if (response.status() == HttpStatus.SC_OK) {
                     ret.append("_embedded", __embedded);
                 }
-            } else if (response.getStatusCode() == HttpStatus.SC_OK) {
+            } else if (response.status() == HttpStatus.SC_OK) {
                 ret.append("_embedded", new BsonArray());
             }
         }

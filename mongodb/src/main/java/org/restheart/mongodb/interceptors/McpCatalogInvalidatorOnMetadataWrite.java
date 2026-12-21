@@ -87,7 +87,7 @@ public class McpCatalogInvalidatorOnMetadataWrite implements MongoInterceptor {
                 && request.isHandledBy("mongo")
                 && (request.isPut() || request.isPatch() || request.isDelete())
                 && (request.isCollection() || request.isCollectionMeta() || request.isDb() || request.isDbMeta())
-                && response.getStatusCode() > 0
-                && response.getStatusCode() < HttpStatus.SC_BAD_REQUEST;
+                && response.status() > 0
+                && response.status() < HttpStatus.SC_BAD_REQUEST;
     }
 }

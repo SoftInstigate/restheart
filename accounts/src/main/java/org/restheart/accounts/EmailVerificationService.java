@@ -98,8 +98,8 @@ public class EmailVerificationService implements JsonService {
     @OnInit
     public void onInit() {
         this.jwt = new JwtHelper(conf.jwtKey(), conf.jwtIssuer(), conf.jwtTtl(), conf.accountPropertiesClaims(), registry);
-        aclRegistry.registerAllow(r -> r.getPath().equals("/auth/verify") && (r.isGet() || r.isOptions()));
-        aclRegistry.registerAuthenticationRequirement(r -> !r.getPath().equals("/auth/verify"));
+        aclRegistry.registerAllow(r -> r.path().equals("/auth/verify") && (r.isGet() || r.isOptions()));
+        aclRegistry.registerAuthenticationRequirement(r -> !r.path().equals("/auth/verify"));
     }
 
     private DbHelper db(JsonRequest req) {
@@ -113,7 +113,7 @@ public class EmailVerificationService implements JsonService {
             return;
         }
         if (!req.isGet()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
@@ -121,15 +121,15 @@ public class EmailVerificationService implements JsonService {
 
         // asked for a cookie this server does not read: refused before the token is used, and
         // told to the browser the way the other failures of this link are
-        if (TokenDelivery.refused(req.getQueryParameterOrDefault("delivery", null), conf)) {
+        if (TokenDelivery.refused(req.qparam("delivery", null), conf)) {
             redirect(res, loginErrorBase + "?error=cookie_unavailable");
             return;
         }
 
         // ── 1. Read query parameters ─────────────────────────────────────────
-        var email = Emails.normalize(req.getQueryParameterOrDefault("email", null));
-        var token = req.getQueryParameterOrDefault("token", null);
-        var delivery = req.getQueryParameterOrDefault("delivery", "cookie");
+        var email = Emails.normalize(req.qparam("email", null));
+        var token = req.qparam("token", null);
+        var delivery = req.qparam("delivery", "cookie");
 
         if (email == null || email.isBlank() || token == null || token.isBlank()) {
             redirect(res, loginErrorBase + "?error=invalid_token");
@@ -227,7 +227,7 @@ public class EmailVerificationService implements JsonService {
     // -------------------------------------------------------------------------
 
     private static void redirect(JsonResponse res, String url) {
-        res.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
+        res.status(HttpStatus.SC_MOVED_TEMPORARILY);
         res.headers().set(HttpHeaders.LOCATION, url);
     }
 }

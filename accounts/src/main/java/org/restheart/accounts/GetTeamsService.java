@@ -100,7 +100,7 @@ public class GetTeamsService implements JsonService {
     public void onInit() {
         this.jwt = new JwtHelper(conf.jwtKey(), conf.jwtIssuer(), conf.jwtTtl(), conf.accountPropertiesClaims(), registry);
         if (conf.membershipEndpointsEnabled()) {
-            aclRegistry.registerAllow(r -> r.getPath().equals("/auth/teams")
+            aclRegistry.registerAllow(r -> r.path().equals("/auth/teams")
                     && (r.isGet() || r.isPost() || r.isOptions()));
         }
     }
@@ -118,7 +118,7 @@ public class GetTeamsService implements JsonService {
         }
 
         // asked for a cookie this server does not read: refused before anything is done
-        if (TokenDelivery.refused(req.getQueryParameterOrDefault("delivery", null), conf)) {
+        if (TokenDelivery.refused(req.qparam("delivery", null), conf)) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, TokenDelivery.COOKIE_UNAVAILABLE);
             return;
         }
@@ -132,7 +132,7 @@ public class GetTeamsService implements JsonService {
             return;
         }
 
-        res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+        res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
     }
 
     // -------------------------------------------------------------------------
@@ -140,7 +140,7 @@ public class GetTeamsService implements JsonService {
     // -------------------------------------------------------------------------
 
     private void handleList(JsonRequest req, JsonResponse res) {
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var email = account.getPrincipal().getName();
 
         // Delegate to the MembershipProvider
@@ -162,8 +162,8 @@ public class GetTeamsService implements JsonService {
             result.add(obj);
         }
 
-        res.setContent(result);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.content(result);
+        res.status(HttpStatus.SC_OK);
     }
 
     // -------------------------------------------------------------------------
@@ -171,7 +171,7 @@ public class GetTeamsService implements JsonService {
     // -------------------------------------------------------------------------
 
     private void handleCreate(JsonRequest req, JsonResponse res) {
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
 
         // the token issued below carries the roles of the user, not those of the API key: refused
         // here too, and not only by the veto of accountsInitializer, which can be disabled
@@ -182,7 +182,7 @@ public class GetTeamsService implements JsonService {
 
         var email = account.getPrincipal().getName();
 
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -226,7 +226,7 @@ public class GetTeamsService implements JsonService {
                 req);
 
         var delivery = TokenDelivery.resolve(
-                req.getQueryParameterOrDefault("delivery", null), TokenDelivery.Mode.COOKIE,
+                req.qparam("delivery", null), TokenDelivery.Mode.COOKIE,
                 TokenDelivery.Mode.BODY, conf);
 
         var responseBody = new JsonObject();
@@ -238,7 +238,7 @@ public class GetTeamsService implements JsonService {
         } else {
             TokenDelivery.cookie(res, req, conf, token);
         }
-        res.setContent(responseBody);
-        res.setStatusCode(HttpStatus.SC_CREATED);
+        res.content(responseBody);
+        res.status(HttpStatus.SC_CREATED);
     }
 }

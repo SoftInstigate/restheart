@@ -47,22 +47,22 @@ public class EchoResponseInterceptor implements ByteArrayInterceptor {
         response.headers()
                 .add("header",
                         "added by echoResponseInterceptor "
-                                + request.getPath());
+                                + request.path());
 
-        if (response.getContent() != null && response.isContentTypeJson()) {
+        if (response.content() != null && response.isContentTypeJson()) {
             var _content = JsonParser.parseString(
-                    new String(response.getContent(), Charset.forName("utf-8")));
+                    new String(response.content(), Charset.forName("utf-8")));
 
             JsonObject content = _content.getAsJsonObject();
 
             content.addProperty("prop2", "property added by echoResponseInterceptor");
 
-            response.setContent(content.toString().getBytes());
+            response.content(content.toString().getBytes());
         }
     }
 
     @Override
     public boolean resolve(ByteArrayRequest request, ByteArrayResponse response) {
-        return request.getPath().equals("/iecho");
+        return request.path().equals("/iecho");
     }
 }

@@ -61,13 +61,13 @@ public class NonBlockingBodyService implements ByteArrayService {
         final var buffered = BufferedContent.get(exchange);
 
         if (buffered != null) {
-            response.setContentTypeAsJson();
-            response.setContent(report(true, buffered).getBytes(StandardCharsets.UTF_8));
+            response.contentTypeAsJson();
+            response.content(report(true, buffered).getBytes(StandardCharsets.UTF_8));
             return;
         }
 
         // not buffered by the core: read it here, without blocking the IO thread
-        response.setCustomSender(() -> exchange.getRequestReceiver()
+        response.customSender(() -> exchange.getRequestReceiver()
                 .receiveFullBytes((ex, body) -> send(ex, report(false, body))));
     }
 

@@ -46,7 +46,7 @@ public class SecretHider implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent();
+        var content = request.content();
 
         if (keys(content).stream()
                 .anyMatch(k -> "secret".equals(k)

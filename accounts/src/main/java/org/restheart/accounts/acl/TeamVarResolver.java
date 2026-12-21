@@ -146,7 +146,7 @@ public class TeamVarResolver implements VarResolver {
     }
 
     private BsonDocument build(Request<?> request) {
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
 
         if (account == null || account.getPrincipal() == null || account.getPrincipal().getName() == null) {
             return null;

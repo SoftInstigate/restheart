@@ -91,7 +91,7 @@ public class ErrorHandler implements HttpHandler {
         } catch (final BSONException be) {
             handleBsonException(response, be);
         } catch (final BadRequestException be) {
-            response.setInError(be.getStatusCode(), be.getMessage());
+            response.setInError(be.status(), be.getMessage());
         } catch (final Exception t) {
             handleErrorResponse(response, t);
         }
@@ -99,10 +99,10 @@ public class ErrorHandler implements HttpHandler {
 
     private void generateBulkWriteErrorResponse(final HttpServerExchange exchange, final MongoResponse response, final MongoBulkWriteException mce) {
         response.setInError(true);
-        final var error = new BulkResultRepresentationFactory().getRepresentation(MongoRequest.of(exchange).getPath(), mce);
+        final var error = new BulkResultRepresentationFactory().getRepresentation(MongoRequest.of(exchange).path(), mce);
 
-        response.setStatusCode(HttpStatus.SC_MULTI_STATUS);
-        response.setContent(error);
+        response.status(HttpStatus.SC_MULTI_STATUS);
+        response.content(error);
     }
 
     private void handleErrorResponse(final MongoResponse response, final Exception t) {

@@ -109,7 +109,7 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
             return;
         }
 
-        response.setContentTypeAsJson();
+        response.contentTypeAsJson();
 
         try {
             var params = new CsvRequestParams(exchange);
@@ -127,7 +127,7 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
             if (params.update && params.idIdx < 0) {
                 response.setInError(HttpStatus.SC_BAD_REQUEST, ERROR_NO_ID);
             } else {
-                var documents = request.getContent();
+                var documents = request.content();
 
                 if (documents != null && documents.size() > 0) {
                     var mcoll = RHMongoClients.mclient().getDatabase(params.db).getCollection(params.coll, BsonDocument.class);
@@ -172,9 +172,9 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
 
                         mcoll.insertMany(docList);
                     }
-                    response.setStatusCode(HttpStatus.SC_OK);
+                    response.status(HttpStatus.SC_OK);
                 } else {
-                    response.setStatusCode(HttpStatus.SC_NOT_MODIFIED);
+                    response.status(HttpStatus.SC_NOT_MODIFIED);
                 }
             }
         } catch (IllegalArgumentException iae) {

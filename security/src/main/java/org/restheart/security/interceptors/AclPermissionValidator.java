@@ -71,7 +71,7 @@ public class AclPermissionValidator implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent();
+        var content = request.content();
 
         try {
             if (content != null && content.isArray()) {

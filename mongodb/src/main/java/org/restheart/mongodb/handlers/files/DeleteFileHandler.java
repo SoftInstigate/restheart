@@ -91,7 +91,7 @@ public class DeleteFileHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

@@ -75,7 +75,7 @@ public class PostCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        var _content = request.getContent();
+        var _content = request.content();
 
         if (_content == null) {
             _content = new BsonDocument();
@@ -111,7 +111,7 @@ public class PostCollectionHandler extends PipelinedHandler {
                 request.rsOps(),
                 request.getDBName(),
                 request.getCollectionName(),
-                request.getMethod(),
+                request.method(),
                 request.getWriteMode(),
                 Optional.ofNullable(content.get("_id")),
                 Optional.ofNullable(request.getFiltersDocument()),
@@ -147,7 +147,7 @@ public class PostCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         // insert the Location handler for new documents
         // note, next handlers might change the status code

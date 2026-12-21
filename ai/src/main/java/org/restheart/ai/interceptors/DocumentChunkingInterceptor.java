@@ -226,7 +226,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
-        if (response.isInError() || response.getStatusCode() >= 300 || !BucketChunkingConfig.declares(request.getCollectionProps())) {
+        if (response.isInError() || response.status() >= 300 || !BucketChunkingConfig.declares(request.getCollectionProps())) {
             return false;
         }
         return isUpload(request) || isFileDelete(request) || isBulkFilesDelete(request);
@@ -271,14 +271,14 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     record Caller(String host, Account principal, Map<String, Object> attached, String base) {
         static Caller of(MongoRequest request) {
             Map<String, Object> attached = request.getExchange().getAttachment(Request.ATTACHED_PARAMS_KEY);
-            return new Caller(request.getExchange().getRequestHeaders().getFirst(Headers.HOST), request.getAuthenticatedAccount(),
+            return new Caller(request.getExchange().getRequestHeaders().getFirst(Headers.HOST), request.account(),
                     attached == null ? Map.of() : java.util.Collections.unmodifiableMap(new HashMap<>(attached)), baseOf(request));
         }
     }
 
     /** The part of the request's path before the bucket: the mount the other collections of its database are under. */
     static String baseOf(MongoRequest request) {
-        var path = request.getPath();
+        var path = request.path();
         var at = path.lastIndexOf("/" + request.getCollectionName());
         return at >= 0 ? path.substring(0, at) : "";
     }

@@ -40,15 +40,15 @@ public class RequestTest {
 
         var req = ByteArrayRequest.init(ex);
 
-        assertEquals(path, req.getPath());
-        var params = req.getPathParams("/{one}/{two}");
+        assertEquals(path, req.path());
+        var params = req.pathParams("/{one}/{two}");
         assertEquals(params.get("one"), "foo");
         assertEquals(params.get("two"), "bar");
 
-        var params2 = req.getPathParams("/{one}/*");
+        var params2 = req.pathParams("/{one}/*");
         assertEquals(params2.get("one"), "foo");
 
-        var params3 = req.getPathParams("/{one}/{two}/*");
+        var params3 = req.pathParams("/{one}/{two}/*");
         assertNull(params3.get("one"));
         assertNull(params3.get("two"));
     }

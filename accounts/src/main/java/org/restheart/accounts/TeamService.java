@@ -63,7 +63,7 @@ public class TeamService implements JsonService {
     @OnInit
     public void onInit() {
         if (conf.membershipEndpointsEnabled()) {
-            aclRegistry.registerAllow(r -> r.getPath().equals("/auth/team")
+            aclRegistry.registerAllow(r -> r.path().equals("/auth/team")
                     && (r.isPatch() || r.isDelete() || r.isOptions()));
         }
     }
@@ -89,7 +89,7 @@ public class TeamService implements JsonService {
             return;
         }
 
-        res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+        res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
     }
 
     // -------------------------------------------------------------------------
@@ -97,7 +97,7 @@ public class TeamService implements JsonService {
     // -------------------------------------------------------------------------
 
     private void handleUpdate(JsonRequest req, JsonResponse res) {
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var callerEmail = account.getPrincipal().getName();
 
         var membershipProvider = accountsService.getMembershipProvider(req);
@@ -115,7 +115,7 @@ public class TeamService implements JsonService {
             return;
         }
 
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
@@ -143,7 +143,7 @@ public class TeamService implements JsonService {
         membershipProvider.updateTeam(callerTeam, name, description);
 
         LOGGER.info("Team {} updated by <{}>", callerTeam, callerEmail);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.status(HttpStatus.SC_OK);
     }
 
     // -------------------------------------------------------------------------
@@ -151,7 +151,7 @@ public class TeamService implements JsonService {
     // -------------------------------------------------------------------------
 
     private void handleDelete(JsonRequest req, JsonResponse res) {
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         var callerEmail = account.getPrincipal().getName();
 
         var membershipProvider = accountsService.getMembershipProvider(req);
@@ -188,6 +188,6 @@ public class TeamService implements JsonService {
         }
 
         LOGGER.info("Team {} deleted by <{}>", callerTeam, callerEmail);
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.status(HttpStatus.SC_OK);
     }
 }

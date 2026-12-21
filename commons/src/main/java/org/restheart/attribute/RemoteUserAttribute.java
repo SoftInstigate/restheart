@@ -47,7 +47,7 @@ public class RemoteUserAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
         if (account == null) {
             return null;
         }

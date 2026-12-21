@@ -56,9 +56,9 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
             return;
         }
 
-        var contentToCheck = request.getContent() == null
+        var contentToCheck = request.content() == null
                 ? new BsonDocument()
-                : request.getContent();
+                : request.content();
 
         // checked against the metaschema of the draft it declares, draft-07 when it declares none
         var declared = contentToCheck.isDocument() ? contentToCheck.asDocument().get("$schema") : null;

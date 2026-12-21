@@ -71,7 +71,7 @@ public class SseHandshakeRequest extends ServiceRequest<Object> {
      * @return this method never returns normally
      */
     @Override
-    public Object getContent() {
+    public Object content() {
         throw new IllegalStateException("the SSE handshake request has no content");
     }
 
@@ -82,7 +82,7 @@ public class SseHandshakeRequest extends ServiceRequest<Object> {
      * @param content the content that would be set (ignored)
      */
     @Override
-    public void setContent(Object content) {
+    public void content(Object content) {
         throw new IllegalStateException("the SSE handshake request has no content");
     }
 

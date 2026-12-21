@@ -54,9 +54,9 @@ public class PathSuffixPredicate implements Predicate {
 
     @Override
     public boolean resolve(final Request<?> value) {
-        boolean matches = value.getPath().endsWith(suffix);
+        boolean matches = value.path().endsWith(suffix);
         if (traceEnabled) {
-            LOGGER.trace("Path suffix [{}] {} input [{}] for {}.", suffix, (matches ? "MATCHES" : "DOES NOT MATCH" ), value.getPath(), value);
+            LOGGER.trace("Path suffix [{}] {} input [{}] for {}.", suffix, (matches ? "MATCHES" : "DOES NOT MATCH" ), value.path(), value);
         }
         return matches;
     }

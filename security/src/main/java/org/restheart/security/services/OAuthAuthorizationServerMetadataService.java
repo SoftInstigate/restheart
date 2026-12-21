@@ -72,12 +72,12 @@ public class OAuthAuthorizationServerMetadataService implements JsonService {
         this.registrationEndpointUri = argOrDefault(config, "registration-endpoint-uri", null);
 
         // allow unauthenticated access to this discovery endpoint
-        aclRegistry.registerAllow(req -> req.getPath().equals("/.well-known/oauth-authorization-server"));
+        aclRegistry.registerAllow(req -> req.path().equals("/.well-known/oauth-authorization-server"));
     }
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> {
                 var base = resolveBaseUrl(request);
 
@@ -103,13 +103,13 @@ public class OAuthAuthorizationServerMetadataService implements JsonService {
                     metadata.put("registration_endpoint", base + registrationEndpointUri);
                 }
 
-                response.setContent(metadata);
-                response.setStatusCode(HttpStatus.SC_OK);
+                response.content(metadata);
+                response.status(HttpStatus.SC_OK);
             }
 
             case OPTIONS -> handleOptions(request);
 
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 

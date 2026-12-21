@@ -95,15 +95,15 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
         if (RequestOverrides.subscriptionsDisabled(req)) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
         if (!req.isAuthenticated()) {
-            res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            res.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
         if (!initTracker.isSubscriptionsInitialized(RequestOverrides.db(req, conf))) {
@@ -111,7 +111,7 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
 
-        if (!(req.getContent() instanceof BsonDocument body)) {
+        if (!(req.content() instanceof BsonDocument body)) {
             res.setInError(HttpStatus.SC_BAD_REQUEST, "request body must be a JSON object");
             return;
         }
@@ -148,13 +148,13 @@ public class StripeCheckoutService implements BsonService {
 
         var ownerOpt = provider.fromRequest(req, scope);
         if (ownerOpt.isEmpty()) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
         var owner = ownerOpt.get();
 
         if (!provider.canManageBilling(req, owner)) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
 
@@ -168,7 +168,7 @@ public class StripeCheckoutService implements BsonService {
         var defaultPlanId = RequestOverrides.defaultPlan(req, conf);
         var currentState = provider.readSubscription(owner, defaultPlanId);
         if (currentState.isActive()) {
-            res.setStatusCode(HttpStatus.SC_CONFLICT);
+            res.status(HttpStatus.SC_CONFLICT);
             return;
         }
 
@@ -282,8 +282,8 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
 
-        res.setStatusCode(HttpStatus.SC_CREATED);
-        res.setContent(BsonUtils.document().put("url", session.getUrl()));
+        res.status(HttpStatus.SC_CREATED);
+        res.content(BsonUtils.document().put("url", session.getUrl()));
     }
 
     /**

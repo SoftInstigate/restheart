@@ -73,7 +73,7 @@ public class GetTxnHandler extends PipelinedHandler {
         var txn = TxnsUtils.getTxnServerStatus(sid, request.rsOps());
 
         if (txn.getStatus() == NONE) {
-            response.setContent(new BsonDocument("currentTxn", new BsonNull()));
+            response.content(new BsonDocument("currentTxn", new BsonNull()));
         } else {
             var currentTxn = new BsonDocument();
 
@@ -86,11 +86,11 @@ public class GetTxnHandler extends PipelinedHandler {
 
             currentTxn.append("status", new BsonString(txn.getStatus().name()));
 
-            response.setContent(resp);
+            response.content(resp);
         }
 
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
 
         next(exchange);
     }

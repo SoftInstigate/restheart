@@ -408,7 +408,7 @@ public class StagesInterpolator {
         }
 
         // add @user to avars
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
 
         if (account == null) {
             avars.put("@user", BsonNull.VALUE);

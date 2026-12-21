@@ -391,7 +391,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
      */
     @SuppressWarnings("rawtypes")
     private void resetRelativePath(Request request) {
-        request.getExchange().setRelativePath(request.getPath());
+        request.getExchange().setRelativePath(request.path());
     }
 
     private final static String LOCATION_ETAG = LOCATION_STRING + ", " + ETAG_STRING;

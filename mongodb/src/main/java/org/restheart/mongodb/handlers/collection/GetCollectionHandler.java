@@ -144,11 +144,11 @@ public class GetCollectionHandler extends PipelinedHandler {
         }
 
         try {
-            response.setContent(data);
+            response.content(data);
             response.setCount(size);
 
-            response.setContentTypeAsJson();
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.contentTypeAsJson();
+            response.status(HttpStatus.SC_OK);
 
             ResponseHelper.injectEtagHeader(exchange, request.getCollectionProps());
 

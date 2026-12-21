@@ -33,7 +33,7 @@ class ApiKeyWriteVetoTest {
     private static JsonRequest request(String service, Account account, boolean get, boolean options) {
         var req = mock(JsonRequest.class);
         when(req.isHandledBy(service)).thenReturn(true);
-        when(req.getAuthenticatedAccount()).thenReturn(account);
+        when(req.account()).thenReturn(account);
         when(req.isGet()).thenReturn(get);
         when(req.isOptions()).thenReturn(options);
         return req;

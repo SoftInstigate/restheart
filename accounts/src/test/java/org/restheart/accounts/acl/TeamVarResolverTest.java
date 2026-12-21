@@ -60,7 +60,7 @@ class TeamVarResolverTest {
             when(principal.getName()).thenReturn(userId);
             var account = mock(Account.class);
             when(account.getPrincipal()).thenReturn(principal);
-            when(request.getAuthenticatedAccount()).thenReturn(account);
+            when(request.account()).thenReturn(account);
         }
         return request;
     }

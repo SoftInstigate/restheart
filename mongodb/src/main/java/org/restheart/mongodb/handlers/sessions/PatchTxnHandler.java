@@ -79,8 +79,8 @@ public class PatchTxnHandler extends PipelinedHandler {
 
         cs.commitTransaction();
 
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
 
         next(exchange);
     }

@@ -55,7 +55,7 @@ public class AcceptInviteService implements JsonService, Initializer {
     @Override
     public void init() {
         aclRegistry.registerAllow(r ->
-                r.getPath().equals("/auth/accept-invite") && (r.isPost() || r.isOptions()));
+                r.path().equals("/auth/accept-invite") && (r.isPost() || r.isOptions()));
     }
 
     @Override
@@ -66,22 +66,22 @@ public class AcceptInviteService implements JsonService, Initializer {
         }
 
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
-        var account = req.getAuthenticatedAccount();
+        var account = req.account();
         if (account == null) {
-            res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            res.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
         var email = account.getPrincipal().getName();
 
-        if (req.getContent() == null || !req.getContent().isJsonObject()) {
+        if (req.content() == null || !req.content().isJsonObject()) {
             sendError(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");
             return;
         }
-        var jo = req.getContent().getAsJsonObject();
+        var jo = req.content().getAsJsonObject();
         if (!jo.has("token") || jo.get("token").isJsonNull()) {
             sendError(res, HttpStatus.SC_BAD_REQUEST, "token is required");
             return;
@@ -122,7 +122,7 @@ public class AcceptInviteService implements JsonService, Initializer {
             membershipProvider.setActiveMembership(email, teamId);
             accountsService.memberAdded(req, email, teamId);
         } catch (BadRequestException e) {
-            sendError(res, e.getStatusCode(), e.getMessage());
+            sendError(res, e.status(), e.getMessage());
             return;
         }
 
@@ -131,16 +131,16 @@ public class AcceptInviteService implements JsonService, Initializer {
 
         LOGGER.info("User <{}> accepted invitation to team={} as role={}", email, teamId, role);
 
-        res.setStatusCode(HttpStatus.SC_OK);
+        res.status(HttpStatus.SC_OK);
         var result = new JsonObject();
         result.addProperty("message", "Invitation accepted");
-        res.setContent(result);
+        res.content(result);
     }
 
     private void sendError(JsonResponse res, int status, String message) {
-        res.setStatusCode(status);
+        res.status(status);
         var err = new JsonObject();
         err.addProperty("message", message);
-        res.setContent(err);
+        res.content(err);
     }
 }

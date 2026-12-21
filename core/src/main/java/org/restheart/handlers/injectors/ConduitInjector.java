@@ -124,7 +124,7 @@ public class ConduitInjector extends PipelinedHandler {
             // For proxied requests a thread switch in the request handling happens,
             // loosing the MDC context. TracingInstrumentationHandler adds it to the
             // exchange as an Attachment
-            var mdcCtx = ByteArrayProxyResponse.of(exchange).getMDCContext();
+            var mdcCtx = ByteArrayProxyResponse.of(exchange).mdcContext();
             if (mdcCtx != null) {
                 MDC.setContextMap(mdcCtx);
             }

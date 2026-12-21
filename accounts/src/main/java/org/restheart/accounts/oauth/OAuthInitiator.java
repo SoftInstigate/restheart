@@ -53,8 +53,8 @@ public class OAuthInitiator implements StringService {
     @OnInit
     public void onInit() {
         Predicate<Request<?>> isOAuthInitiate = r ->
-                r.getMethod() == METHOD.GET &&
-                        r.getPath().matches("/auth/oauth/authorize/[^/]+");
+                r.method() == METHOD.GET &&
+                        r.path().matches("/auth/oauth/authorize/[^/]+");
 
         aclRegistry.registerAuthenticationRequirement(not(isOAuthInitiate));
         aclRegistry.registerAllow(isOAuthInitiate);
@@ -75,7 +75,7 @@ public class OAuthInitiator implements StringService {
         }
 
         // Extract provider from path: /auth/oauth/authorize/{provider}
-        var parts = req.getPath().split("/");
+        var parts = req.path().split("/");
         if (parts.length < 5) {
             res.setInError(HttpStatus.SC_BAD_REQUEST, "Missing provider in path");
             return;
@@ -97,7 +97,7 @@ public class OAuthInitiator implements StringService {
             // than becoming a redirect at the end of it
             var result = oauthService.getAuthorizationUrl(provider, req);
             LOGGER.info("OAuth authorize → redirecting to {} consent screen", provider);
-            res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
+            res.status(HttpStatus.SC_TEMPORARY_REDIRECT);
             res.headers().set(HttpHeaders.LOCATION, result.url());
         } catch (OAuthService.OAuthException e) {
             LOGGER.warn("OAuth authorize error for {}: {}", provider, e.getMessage());
@@ -105,7 +105,7 @@ public class OAuthInitiator implements StringService {
             var sep = frontendErrorUrl.contains("?") ? "&" : "?";
             var errorUrl = frontendErrorUrl + sep + "reason="
                     + URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);
-            res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
+            res.status(HttpStatus.SC_TEMPORARY_REDIRECT);
             res.headers().set(HttpHeaders.LOCATION, errorUrl);
         }
     }

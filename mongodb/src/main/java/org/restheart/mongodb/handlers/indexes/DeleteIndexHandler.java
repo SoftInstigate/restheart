@@ -83,7 +83,7 @@ public class DeleteIndexHandler extends PipelinedHandler {
                 request.getCollectionName(),
                 indexId);
 
-        response.setStatusCode(httpCode);
+        response.status(httpCode);
 
         next(exchange);
     }

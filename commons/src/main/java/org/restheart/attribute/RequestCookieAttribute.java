@@ -45,7 +45,7 @@ public class RequestCookieAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        var cookie = request.getCookie(cookieName);
+        var cookie = request.cookie(cookieName);
         return cookie == null ? null : cookie.getValue();
     }
 

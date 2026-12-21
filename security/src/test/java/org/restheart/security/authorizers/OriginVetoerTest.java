@@ -69,8 +69,8 @@ public class OriginVetoerTest {
 
     private Request<?> requestWith(String origin, List<String> overrideWhitelist, Boolean overrideAllowMissing) {
         var req = mock(Request.class);
-        when(req.getPath()).thenReturn("/some/path");
-        when(req.getHeader("Origin")).thenReturn(origin);
+        when(req.path()).thenReturn("/some/path");
+        when(req.header("Origin")).thenReturn(origin);
         when(req.attachedParam("override-origin-whitelist")).thenReturn(overrideWhitelist);
         when(req.attachedParam("override-origin-allow-missing")).thenReturn(overrideAllowMissing);
         return req;
@@ -79,10 +79,10 @@ public class OriginVetoerTest {
     /** An OPTIONS request; a genuine CORS preflight also carries Access-Control-Request-Method. */
     private Request<?> optionsRequestWith(String origin, String accessControlRequestMethod) {
         var req = mock(Request.class);
-        when(req.getPath()).thenReturn("/some/path");
+        when(req.path()).thenReturn("/some/path");
         when(req.isOptions()).thenReturn(true);
-        when(req.getHeader("Origin")).thenReturn(origin);
-        when(req.getHeader("Access-Control-Request-Method")).thenReturn(accessControlRequestMethod);
+        when(req.header("Origin")).thenReturn(origin);
+        when(req.header("Access-Control-Request-Method")).thenReturn(accessControlRequestMethod);
         return req;
     }
 

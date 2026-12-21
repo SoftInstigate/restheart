@@ -91,8 +91,8 @@ public class ForgotPasswordService implements JsonService {
 
     @OnInit
     public void onInit() {
-        aclRegistry.registerAllow(r -> r.getPath().equals("/auth/forgot-password") && (r.isPost() || r.isOptions()));
-        aclRegistry.registerAuthenticationRequirement(r -> !r.getPath().equals("/auth/forgot-password"));
+        aclRegistry.registerAllow(r -> r.path().equals("/auth/forgot-password") && (r.isPost() || r.isOptions()));
+        aclRegistry.registerAuthenticationRequirement(r -> !r.path().equals("/auth/forgot-password"));
     }
 
     @Override
@@ -103,12 +103,12 @@ public class ForgotPasswordService implements JsonService {
         }
 
         if (!req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         // 1. Validate body — email field is required
-        var body = req.getContent();
+        var body = req.content();
         if (body == null || !body.isJsonObject()) {
             Errors.error(res, 400, "Invalid request body");
             return;
@@ -131,7 +131,7 @@ public class ForgotPasswordService implements JsonService {
         }
 
         // 2. Always respond 202 — outcome must not be visible to the caller
-        res.setStatusCode(HttpStatus.SC_ACCEPTED);
+        res.status(HttpStatus.SC_ACCEPTED);
 
         // 3. Async logic on the same thread; any exception is swallowed after logging
         var dbName = RequestOverrides.db(req, conf);

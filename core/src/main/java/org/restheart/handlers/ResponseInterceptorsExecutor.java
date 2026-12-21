@@ -112,7 +112,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
 
         var requestPath = exchange.getRequestPath();
         var requestMethod = exchange.getRequestMethod().toString();
-        var statusCode = response.getStatusCode();
+        var statusCode = response.status();
 
         List<Interceptor<?, ?>> inteceptors;
 
@@ -199,7 +199,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
 
         var requestPath = exchange.getRequestPath();
         var requestMethod = exchange.getRequestMethod().toString();
-        var statusCode = response.getStatusCode();
+        var statusCode = response.status();
 
         List<Interceptor<?, ?>> inteceptors;
 
@@ -242,7 +242,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
 
         applicableAsyncInterceptors.forEach(ri -> {
             // Retrieve MDC context from the exchange attachment (set by TracingInstrumentationHandler)
-            var mdcContext = response.getMDCContext();
+            var mdcContext = response.mdcContext();
 
             ThreadsUtils.virtualThreadsExecutor().execute(() -> {
                 // Restore MDC context in the virtual thread

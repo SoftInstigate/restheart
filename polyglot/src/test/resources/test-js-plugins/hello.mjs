@@ -8,7 +8,7 @@ export const options = {
 
 export function handle(req, res) {
     if (req.isGet()) {
-        res.setContent(JSON.stringify({ msg: "Hello World!" }));
-        res.setContentTypeAsJson();
+        res.content(JSON.stringify({ msg: "Hello World!" }));
+        res.contentTypeAsJson();
     }
 }

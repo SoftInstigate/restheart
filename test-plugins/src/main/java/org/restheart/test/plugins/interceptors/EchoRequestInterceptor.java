@@ -50,13 +50,13 @@ public class EchoRequestInterceptor implements ByteArrayInterceptor {
 
         if (request.isContentTypeJson()) {
             try {
-                var requestContent = JsonParser.parseString(BuffersUtils.toString(request.getContent(), Charset.forName("utf-8")));
+                var requestContent = JsonParser.parseString(BuffersUtils.toString(request.content(), Charset.forName("utf-8")));
 
                 if (requestContent.isJsonObject()) {
                     requestContent.getAsJsonObject().addProperty("prop1", "property added by echoRequestInterceptor");
                 }
 
-                request.setContent(requestContent.toString().getBytes());
+                request.content(requestContent.toString().getBytes());
             } catch (Throwable t) {
                 response.setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, t.getMessage(), t);
             }
@@ -65,6 +65,6 @@ public class EchoRequestInterceptor implements ByteArrayInterceptor {
 
     @Override
     public boolean resolve(ByteArrayRequest request, ByteArrayResponse response) {
-        return request.getPath().equals("/iecho");
+        return request.path().equals("/iecho");
     }
 }

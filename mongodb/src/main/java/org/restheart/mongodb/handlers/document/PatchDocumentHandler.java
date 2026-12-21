@@ -66,7 +66,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
             return;
         }
 
-        var _content = request.getContent();
+        var _content = request.content();
 
         if (RequestHelper.isNotAcceptableContentForPatch(_content, exchange)) {
             next(exchange);
@@ -91,7 +91,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
                 request.rsOps(),
                 request.getDBName(),
                 request.getCollectionName(),
-                request.getMethod(),
+                request.method(),
                 request.getWriteMode(),
                 Optional.of(request.getDocumentId()),
                 Optional.ofNullable(request.getFiltersDocument()),
@@ -123,7 +123,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

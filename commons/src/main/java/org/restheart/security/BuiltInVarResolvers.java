@@ -123,12 +123,12 @@ final class BuiltInVarResolvers {
 
         @Override
         public BsonValue resolve(Request<?> request, String var) {
-            if (request == null || request.getAuthenticatedAccount() == null) {
+            if (request == null || request.account() == null) {
                 return BsonNull.VALUE;
             }
 
             if (var.equals("@user")) {
-                return switch (request.getAuthenticatedAccount()) {
+                return switch (request.account()) {
                     case MongoRealmAccount maccount -> maccount.properties();
                     case FileRealmAccount faccount -> AclVarsInterpolator.toBson(faccount.properties());
                     case JwtAccount jwtAccount -> {
@@ -144,7 +144,7 @@ final class BuiltInVarResolvers {
                     default -> BsonNull.VALUE;
                 };
             } else if (var.startsWith("@user.") && var.length() > 5) {
-                if (request.getAuthenticatedAccount() instanceof WithProperties<?> accountWithProperties) {
+                if (request.account() instanceof WithProperties<?> accountWithProperties) {
                     return AclVarsInterpolator.fromProperties(accountWithProperties.propertiesAsMap(), var.substring(6));
                 }
                 return BsonNull.VALUE;
@@ -212,7 +212,7 @@ final class BuiltInVarResolvers {
             if (var.equals("@request.body")) {
                 if (request instanceof BsonRequest bsonRequest) {
                     try {
-                        var content = bsonRequest.getContent();
+                        var content = bsonRequest.content();
                         return content == null ? BsonNull.VALUE : content;
                     } catch (Throwable t) {
                         LOGGER.debug("Error getting request content", t);
@@ -476,7 +476,7 @@ final class BuiltInVarResolvers {
                 return roles;
             }
 
-            var account = request.getAuthenticatedAccount();
+            var account = request.account();
 
             if (account != null && account.getRoles() != null) {
                 account.getRoles().forEach(r -> roles.add(new BsonString(r)));

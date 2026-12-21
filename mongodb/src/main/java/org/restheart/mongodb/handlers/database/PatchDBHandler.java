@@ -79,7 +79,7 @@ public class PatchDBHandler extends PipelinedHandler {
             return;
         }
 
-        BsonValue _content = request.getContent();
+        BsonValue _content = request.content();
 
         if (_content == null) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "no data provided");
@@ -100,7 +100,7 @@ public class PatchDBHandler extends PipelinedHandler {
                 Optional.ofNullable(request.getClientSession()),
                 request.rsOps(),
                 request.getDBName(),
-                request.getMethod(),
+                request.method(),
                 request.getDbProps() != null, // true if updating
                 content,
                 request.getETag(),
@@ -119,7 +119,7 @@ public class PatchDBHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         MetadataCachesSingleton.getInstance().invalidateDb(request.getDBName());
 

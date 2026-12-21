@@ -72,11 +72,11 @@ public class StripePlansService implements BsonService {
             return;
         }
         if (RequestOverrides.subscriptionsDisabled(req)) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
         if (!req.isGet()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
@@ -89,8 +89,8 @@ public class StripePlansService implements BsonService {
             plansArray.add(planDoc(entry.getKey(), entry.getValue(), display.get(entry.getKey())));
         }
 
-        res.setStatusCode(HttpStatus.SC_OK);
-        res.setContent(BsonUtils.document()
+        res.status(HttpStatus.SC_OK);
+        res.content(BsonUtils.document()
                 .put("default_plan", RequestOverrides.defaultPlan(req, conf))
                 .put("plans", plansArray)
                 .get());

@@ -78,7 +78,7 @@ public class PutDBHandler extends PipelinedHandler {
             return;
         }
 
-        var _content = request.getContent();
+        var _content = request.content();
 
         if (_content == null) {
             _content = new BsonDocument();
@@ -97,7 +97,7 @@ public class PutDBHandler extends PipelinedHandler {
                 Optional.ofNullable(request.getClientSession()),
                 request.rsOps(),
                 request.getDBName(),
-                request.getMethod(),
+                request.method(),
                 request.getDbProps() != null, // true if updating
                 content,
                 request.getETag(),
@@ -119,7 +119,7 @@ public class PutDBHandler extends PipelinedHandler {
         // invalidate the cache db item
         MetadataCachesSingleton.getInstance().invalidateDb(request.getDBName());
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

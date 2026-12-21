@@ -71,7 +71,7 @@ public class UpdatePipelineSecurityChecker implements MongoInterceptor {
             return;
         }
 
-        var violation = checker().validatePipeline(request.getContent().asArray(), request.getDBName());
+        var violation = checker().validatePipeline(request.content().asArray(), request.getDBName());
 
         if (violation.isPresent()) {
             LOGGER.warn("Update pipeline blocked for security violation: {}", violation.get());
@@ -85,7 +85,7 @@ public class UpdatePipelineSecurityChecker implements MongoInterceptor {
         // MongoDB evaluates no expression
         return request.isHandledBy("mongo")
                 && request.isPatch()
-                && request.getContent() != null
-                && request.getContent().isArray();
+                && request.content() != null
+                && request.content().isArray();
     }
 }

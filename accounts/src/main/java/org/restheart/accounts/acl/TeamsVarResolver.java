@@ -229,7 +229,7 @@ public class TeamsVarResolver implements VarResolver {
     }
 
     private BsonArray build(Request<?> request) {
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
 
         if (account == null || account.getPrincipal() == null || account.getPrincipal().getName() == null) {
             return new BsonArray();

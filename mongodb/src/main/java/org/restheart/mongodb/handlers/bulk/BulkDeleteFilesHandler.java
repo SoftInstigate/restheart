@@ -61,8 +61,8 @@ public class BulkDeleteFilesHandler extends PipelinedHandler {
                 request.getCollectionName(),
                 request.getFiltersDocument());
 
-        response.setStatusCode(HttpStatus.SC_OK);
-        response.setContent(new BsonDocument("deleted", new BsonInt64(deleted)));
+        response.status(HttpStatus.SC_OK);
+        response.content(new BsonDocument("deleted", new BsonInt64(deleted)));
 
         next(exchange);
     }

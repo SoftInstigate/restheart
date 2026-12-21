@@ -47,8 +47,8 @@ public class SnooperHook implements MongoInterceptor {
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         LOGGER.info("Request {} {} {}",
-                request.getMethod(),
-                request.getPath(), response.getStatusCode());
+                request.method(),
+                request.path(), response.status());
 
         if (response.getDbOperationResult() != null) {
             BsonValue newId = response
@@ -73,7 +73,7 @@ public class SnooperHook implements MongoInterceptor {
                     oldData == null ? null : oldData.toJson());
         }
 
-        BsonValue responseContent = response.getContent();
+        BsonValue responseContent = response.content();
 
         if (responseContent != null) {
             LOGGER.info("*** Response content ****\n{}", BsonUtils.toJson(responseContent));

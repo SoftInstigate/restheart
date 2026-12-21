@@ -55,7 +55,7 @@ public class EchoService implements ByteArrayService {
 
         var exchange = request.getExchange();
         JsonObject resp = new JsonObject();
-        response.setContentTypeAsJson();
+        response.contentTypeAsJson();
 
         resp.addProperty("method", exchange.getRequestMethod().toString());
         resp.addProperty("URL", exchange.getRequestURL());
@@ -63,7 +63,7 @@ public class EchoService implements ByteArrayService {
         if (request.isContentTypeJson()) {
             try {
                 resp.add("content", JsonParser.parseString(
-                        new String(request.getContent(), Charset.forName("utf-8"))));
+                        new String(request.content(), Charset.forName("utf-8"))));
             } catch (JsonSyntaxException jse) {
                 resp.addProperty("content", getTruncatedContent(request));
                 resp.addProperty("note",
@@ -71,7 +71,7 @@ public class EchoService implements ByteArrayService {
             }
         } else {
             if (request.isContentTypeXml() || request.isContentTypeText()) {
-                resp.addProperty("content", BuffersUtils.toString(request.getContent(),
+                resp.addProperty("content", BuffersUtils.toString(request.content(),
                         Charset.forName("utf-8")));
             } else {
                 resp.addProperty("content", getTruncatedContent(request));
@@ -80,7 +80,7 @@ public class EchoService implements ByteArrayService {
             }
         }
 
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.status(HttpStatus.SC_OK);
 
         var qparams = new JsonObject();
         resp.add("qparams", qparams);
@@ -105,12 +105,12 @@ public class EchoService implements ByteArrayService {
             request.headers().all(name).forEach(_values::add);
         }
 
-        response.setContent(resp.toString().getBytes());
+        response.content(resp.toString().getBytes());
     }
 
     private String getTruncatedContent(ByteArrayRequest request)
             throws IOException {
-        byte[] content = request.getContent();
+        byte[] content = request.content();
 
         if (content == null) {
             return null;

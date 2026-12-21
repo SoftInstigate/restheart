@@ -91,8 +91,8 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
     @Override
     public void setInError(int code, String message, Throwable t) {
         setInError(true);
-        setStatusCode(code);
-        setContentTypeAsJson();
+        status(code);
+        contentTypeAsJson();
 
         var resp = new JsonObject();
 
@@ -104,6 +104,6 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
             resp.addProperty("exception", t.getMessage());
         }
 
-        setContent(resp);
+        content(resp);
     }
 }

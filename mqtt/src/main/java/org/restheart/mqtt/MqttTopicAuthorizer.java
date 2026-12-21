@@ -201,7 +201,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
      */
     @Override
     public boolean resolve(ServiceRequest<?> request, ServiceResponse<?> response) {
-        String path = request.getPath();
+        String path = request.path();
         return matchesBase(path, "/mqtt-sse") || matchesBase(path, "/mqtt");
     }
 
@@ -229,7 +229,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
         // With @RegisterPlugin(secure = true) an unauthenticated request should never
         // reach REQUEST_AFTER_AUTH, so a null account here is anomalous and must fail
         // closed rather than let the request through unchecked.
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
         if (account == null) {
             LOGGER.debug("Denying unauthenticated request for topic '{}': no authenticated account", topicFilter);
             response.setInError(HttpStatus.SC_UNAUTHORIZED, "Authentication required for topic: " + topicFilter);
@@ -273,7 +273,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
         if (named != null && !named.isEmpty()) {
             return named;
         }
-        return matchesBase(request.getPath(), "/mqtt-sse") ? sseDefaultTopic : null;
+        return matchesBase(request.path(), "/mqtt-sse") ? sseDefaultTopic : null;
     }
 
     /**

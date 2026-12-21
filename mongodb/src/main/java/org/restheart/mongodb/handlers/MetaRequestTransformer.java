@@ -39,7 +39,7 @@ public class MetaRequestTransformer extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpServerExchange exchange) throws Exception {
-        var content = MongoResponse.of(exchange).getContent();
+        var content = MongoResponse.of(exchange).content();
         // for response phase
         if (content != null
                 && content.isDocument()

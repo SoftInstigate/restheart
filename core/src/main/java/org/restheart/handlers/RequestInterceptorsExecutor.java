@@ -193,8 +193,8 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
         // is one a client may see without credentials.
         if (Exchange.isInError(exchange)) {
             // if in error but no status code use 400 Bad Request
-            if (response.getStatusCode() < 0) {
-                response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            if (response.status() < 0) {
+                response.status(HttpStatus.SC_BAD_REQUEST);
             }
 
             // if this is a service, handle OPTIONS

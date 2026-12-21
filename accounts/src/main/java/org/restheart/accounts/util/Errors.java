@@ -30,11 +30,11 @@ public final class Errors {
      * @param message    human-readable error description
      */
     public static void error(JsonResponse res, int statusCode, int code, String message) {
-        res.setStatusCode(statusCode);
+        res.status(statusCode);
         var body = new JsonObject();
         body.addProperty("message", message);
         body.addProperty("code", code);
-        res.setContent(body);
+        res.content(body);
     }
 
     /**
@@ -46,10 +46,10 @@ public final class Errors {
      * @param message    human-readable error description
      */
     public static void error(JsonResponse res, int statusCode, String message) {
-        res.setStatusCode(statusCode);
+        res.status(statusCode);
         var body = new JsonObject();
         body.addProperty("message", message);
-        res.setContent(body);
+        res.content(body);
     }
 
     /**
@@ -63,6 +63,6 @@ public final class Errors {
      * @param e   the caught exception
      */
     public static void error(JsonResponse res, BadRequestException e) {
-        error(res, e.getStatusCode(), e.getMessage());
+        error(res, e.status(), e.getMessage());
     }
 }

@@ -31,18 +31,18 @@ import io.undertow.server.HttpServerExchange;
 public class ExchangeWithRequestFactory {
     public static HttpServerExchange withBson(HttpServerExchange exchange, BsonValue content) {
         var br = new BsonRequest(exchange);
-        br.setContent(content);
+        br.content(content);
         var pipelineInfo = new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.EXACT, "foo");
-        Request.setPipelineInfo(exchange, pipelineInfo);
+        Request.pipelineInfo(exchange, pipelineInfo);
 
         return exchange;
     }
 
     public static HttpServerExchange withJson(HttpServerExchange exchange, JsonElement content) {
         var br = new JsonRequest(exchange);
-        br.setContent(content);
+        br.content(content);
         var pipelineInfo = new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.EXACT, "foo");
-        Request.setPipelineInfo(exchange, pipelineInfo);
+        Request.pipelineInfo(exchange, pipelineInfo);
 
         return exchange;
     }

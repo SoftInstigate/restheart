@@ -73,7 +73,7 @@ public class PutDocumentHandler extends PipelinedHandler {
             return;
         }
 
-        BsonValue _content = request.getContent();
+        BsonValue _content = request.content();
 
         if (_content == null) {
             _content = new BsonDocument();
@@ -103,7 +103,7 @@ public class PutDocumentHandler extends PipelinedHandler {
                 request.rsOps(),
                 request.getDBName(),
                 request.getCollectionName(),
-                request.getMethod(),
+                request.method(),
                 request.getWriteMode(),
                 Optional.of(request.getDocumentId()),
                 Optional.ofNullable(request.getFiltersDocument()),
@@ -148,7 +148,7 @@ public class PutDocumentHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

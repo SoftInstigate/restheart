@@ -275,7 +275,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             // Predicate.resolve() uses getRelativePath() that is the path relative to
             // the last PathHandler we want to check against the full request path
             // see https://issues.jboss.org/browse/UNDERTOW-1317
-            exchange.setRelativePath(request.getPath());
+            exchange.setRelativePath(request.path());
 
             return !ps.stream().anyMatch(r -> r.allow(request));
         } else {

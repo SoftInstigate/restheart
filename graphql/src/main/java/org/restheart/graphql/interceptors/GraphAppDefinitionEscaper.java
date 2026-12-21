@@ -76,7 +76,7 @@ public class GraphAppDefinitionEscaper implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        request.setContent(BsonUtils.escapeKeys(request.getContent(), true, true));
+        request.content(BsonUtils.escapeKeys(request.content(), true, true));
     }
 
     @Override
@@ -87,7 +87,7 @@ public class GraphAppDefinitionEscaper implements MongoInterceptor {
         return enabled
                 && db.equals(req.getDBName())
                 && this.coll.equals(req.getCollectionName())
-                && req.getContent() != null
+                && req.content() != null
                 && req.isWriteDocument();
     }
 }

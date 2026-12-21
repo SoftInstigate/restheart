@@ -23,7 +23,7 @@ public class OperatorsInVarsTest {
 
     private static MongoRequest withBody(String json) {
         var request = mock(MongoRequest.class);
-        when(request.getContent()).thenReturn(BsonDocument.parse(json));
+        when(request.content()).thenReturn(BsonDocument.parse(json));
         return request;
     }
 

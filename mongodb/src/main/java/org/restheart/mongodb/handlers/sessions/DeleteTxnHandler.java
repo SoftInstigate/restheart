@@ -71,8 +71,8 @@ public class DeleteTxnHandler extends PipelinedHandler {
             cs.setMessageSentInCurrentTransaction(true);
             cs.abortTransaction();
 
-            response.setContentTypeAsJson();
-            response.setStatusCode(HttpStatus.SC_NO_CONTENT);
+            response.contentTypeAsJson();
+            response.status(HttpStatus.SC_NO_CONTENT);
         }
 
         next(exchange);

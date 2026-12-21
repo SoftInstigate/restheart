@@ -56,6 +56,6 @@ public class EchoAsyncResponseInterceptor implements ByteArrayInterceptor {
 
     @Override
     public boolean resolve(ByteArrayRequest request, ByteArrayResponse response) {
-        return request.getPath().equals("/iecho");
+        return request.path().equals("/iecho");
     }
 }

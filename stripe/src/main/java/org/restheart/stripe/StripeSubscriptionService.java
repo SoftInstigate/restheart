@@ -98,15 +98,15 @@ public class StripeSubscriptionService implements BsonService {
             return;
         }
         if (RequestOverrides.subscriptionsDisabled(req)) {
-            res.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            res.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
         if (!req.isGet() && !req.isPost()) {
-            res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
         if (!req.isAuthenticated()) {
-            res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            res.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
         if (!initTracker.isSubscriptionsInitialized(RequestOverrides.db(req, conf))) {
@@ -119,7 +119,7 @@ public class StripeSubscriptionService implements BsonService {
 
         var ownerOpt = provider.fromRequest(req, scope);
         if (ownerOpt.isEmpty()) {
-            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            res.status(HttpStatus.SC_FORBIDDEN);
             return;
         }
         var owner = ownerOpt.get();
@@ -129,7 +129,7 @@ public class StripeSubscriptionService implements BsonService {
         if (req.isPost()) {
             // sync now (#857): who comes back from Checkout or the portal does not wait for the webhook
             if (!provider.canManageBilling(req, owner)) {
-                res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+                res.status(HttpStatus.SC_FORBIDDEN);
                 return;
             }
             if (hasCustomer(owner)) {
@@ -154,8 +154,8 @@ public class StripeSubscriptionService implements BsonService {
 
         var state = provider.readSubscription(owner, defaultPlanId);
 
-        res.setStatusCode(HttpStatus.SC_OK);
-        res.setContent(SubscriptionView.build(provider, req, conf, owner, state));
+        res.status(HttpStatus.SC_OK);
+        res.content(SubscriptionView.build(provider, req, conf, owner, state));
     }
 
     private static boolean hasCustomer(SubscriptionOwner owner) {

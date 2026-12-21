@@ -73,8 +73,8 @@ public class AddRequestProperties implements MongoInterceptor {
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         var args = request.getCollectionProps().get("addRequestProperties");
 
-        var content = request.getContent() != null
-                ? request.getContent()
+        var content = request.content() != null
+                ? request.content()
                 : new BsonDocument();
 
         if (content.isDocument()) {
@@ -87,7 +87,7 @@ public class AddRequestProperties implements MongoInterceptor {
                     .forEach(doc -> addProps(doc, args, request, response));
         }
 
-        request.setContent(content);
+        request.content(content);
     }
 
     @Override

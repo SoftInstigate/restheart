@@ -75,29 +75,29 @@ public class OAuthProtectedResourceMetadataService implements JsonService {
         this.serverUrl = argOrDefault(config, "base-url", argOrDefault(config, "server-url", null));
 
         // allow unauthenticated access to this discovery endpoint and all sub-paths
-        aclRegistry.registerAllow(req -> req.getPath().equals(WELL_KNOWN_PREFIX)
-                || req.getPath().startsWith(WELL_KNOWN_PREFIX + "/"));
+        aclRegistry.registerAllow(req -> req.path().equals(WELL_KNOWN_PREFIX)
+                || req.path().startsWith(WELL_KNOWN_PREFIX + "/"));
     }
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> {
                 var base = baseUrl(request.getExchange());
-                var resourcePath = extractResourcePath(request.getPath());
+                var resourcePath = extractResourcePath(request.path());
                 var resourceUrl = resourcePath.isEmpty() ? base : base + resourcePath;
 
                 var metadata = object()
                         .put("resource", resourceUrl)
                         .put("authorization_servers", array().add(base));
 
-                response.setContent(metadata);
-                response.setStatusCode(HttpStatus.SC_OK);
+                response.content(metadata);
+                response.status(HttpStatus.SC_OK);
             }
 
             case OPTIONS -> handleOptions(request);
 
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 

@@ -107,7 +107,7 @@ public class UserPwdHasher implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent();
+        var content = request.content();
 
         if (content == null) {
             return;

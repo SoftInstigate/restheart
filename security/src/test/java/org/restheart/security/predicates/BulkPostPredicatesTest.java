@@ -57,9 +57,9 @@ public class BulkPostPredicatesTest {
         exchange.setRequestMethod(HttpString.tryFromString(method));
         exchange.setRequestPath(path);
         exchange.setRelativePath(path);
-        Request.setPipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.PREFIX, "mongo"));
+        Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.PREFIX, "mongo"));
         var mreq = MongoRequest.init(exchange, "/", "*");
-        mreq.setContent(BsonUtils.parse(content));
+        mreq.content(BsonUtils.parse(content));
         return exchange;
     }
 

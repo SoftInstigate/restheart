@@ -170,10 +170,10 @@ public class RndTokenManager implements TokenManager {
 
         var request = JsonProxyRequest.of(exchange);
 
-        if (request.getAuthenticatedAccount() != null
-                && request.getAuthenticatedAccount().getPrincipal() != null
-                && request.getAuthenticatedAccount().getPrincipal().getName() != null) {
-            var cid = request.getAuthenticatedAccount().getPrincipal().getName();
+        if (request.account() != null
+                && request.account().getPrincipal() != null
+                && request.account().getPrincipal().getName() != null) {
+            var cid = request.account().getPrincipal().getName();
 
             exchange.getResponseHeaders().add(AUTH_TOKEN_LOCATION_HEADER, URLUtils.removeTrailingSlashes(srvURI).concat("/").concat(cid));
         }

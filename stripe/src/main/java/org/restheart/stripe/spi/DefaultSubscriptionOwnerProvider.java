@@ -258,7 +258,7 @@ public class DefaultSubscriptionOwnerProvider implements SubscriptionOwnerProvid
      * {@code @user.<property>} ACL variable uses.
      */
     private TeamClaim readTeamClaim(ServiceRequest<?> req) {
-        if (req == null || req.getAuthenticatedAccount() == null) {
+        if (req == null || req.account() == null) {
             return null;
         }
 
@@ -279,7 +279,7 @@ public class DefaultSubscriptionOwnerProvider implements SubscriptionOwnerProvid
             var role = d.containsKey("role") && d.get("role").isString() ? d.getString("role").getValue() : null;
             return new TeamClaim(teamId, role);
         }
-        if (!(req.getAuthenticatedAccount() instanceof WithProperties<?> withProperties)) {
+        if (!(req.account() instanceof WithProperties<?> withProperties)) {
             return null;
         }
 

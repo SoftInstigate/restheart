@@ -75,7 +75,7 @@ public class GraphAppDefinitionGetUnescaper implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        response.setContent(BsonUtils.unescapeKeys(response.getContent()));
+        response.content(BsonUtils.unescapeKeys(response.content()));
     }
 
     @Override
@@ -87,6 +87,6 @@ public class GraphAppDefinitionGetUnescaper implements MongoInterceptor {
                 && db.equals(request.getDBName())
                 && this.coll.equals(request.getCollectionName())
                 && request.isGet()
-                && response.getContent() != null;
+                && response.content() != null;
     }
 }

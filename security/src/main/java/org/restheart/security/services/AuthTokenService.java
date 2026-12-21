@@ -121,8 +121,8 @@ public class AuthTokenService implements ByteArrayService {
         // allow authenticated requests to /token and /token/cookie;
         // also allow unauthenticated POST to /token for the authorization_code grant (PKCE flow)
         aclRegistry.registerAllow(req ->
-                (req.isAuthenticated() && req.getPath().startsWith(TOKEN_ENDPOINT)) ||
-                        (req.getMethod() == org.restheart.exchange.ExchangeKeys.METHOD.POST && TOKEN_ENDPOINT.equals(req.getPath()))
+                (req.isAuthenticated() && req.path().startsWith(TOKEN_ENDPOINT)) ||
+                        (req.method() == org.restheart.exchange.ExchangeKeys.METHOD.POST && TOKEN_ENDPOINT.equals(req.path()))
         );
 
         // Build a verifier for authorization-code JWTs using the shared signing key.
@@ -167,17 +167,17 @@ public class AuthTokenService implements ByteArrayService {
      */
     @Override
     public void handle(ByteArrayRequest request, ByteArrayResponse response) throws Exception {
-        var path = request.getPath();
+        var path = request.path();
 
         var isCookieEndpoint = TOKEN_COOKIE_ENDPOINT.equals(path);
         var isRedirectEndpoint = TOKEN_REDIRECT_ENDPOINT.equals(path);
 
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case OPTIONS -> handleOptions(request);
             case GET -> {
                 if (isCookieEndpoint) {
                     // GET not supported on /token/cookie
-                    response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                    response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
                 } else if (isRedirectEndpoint) {
                     handleRedirect(request, response);
                 } else {
@@ -188,7 +188,7 @@ public class AuthTokenService implements ByteArrayService {
                 if (isRedirectEndpoint) {
                     // POST not supported on /token/redirect (GET only, since it's meant
                     // to be followed by a real browser navigation, not an XHR/fetch)
-                    response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                    response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
                 } else {
                     handlePost(request, response, isCookieEndpoint);
                 }
@@ -197,12 +197,12 @@ public class AuthTokenService implements ByteArrayService {
                 if (isCookieEndpoint || isRedirectEndpoint) {
                     // DELETE not supported on /token/cookie (use AuthCookieRemover instead)
                     // or /token/redirect
-                    response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                    response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
                 } else {
                     handleDelete(request, response);
                 }
             }
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
         ;
     }
@@ -238,18 +238,18 @@ public class AuthTokenService implements ByteArrayService {
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
-            response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            response.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
 
         // --- standard authenticated flow ---
-        var account = request.getAuthenticatedAccount();
-        var authTokenHeader = response.getHeader(AUTH_TOKEN_HEADER.toString());
-        var authTokenValidHeader = response.getHeader(AUTH_TOKEN_VALID_HEADER.toString());
+        var account = request.account();
+        var authTokenHeader = response.header(AUTH_TOKEN_HEADER.toString());
+        var authTokenValidHeader = response.header(AUTH_TOKEN_VALID_HEADER.toString());
 
         if (authTokenHeader == null) {
             LOGGER.error("Auth-Token header not found. Ensure TokenInjector is configured correctly.");
-            response.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            response.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
             return;
         }
 
@@ -283,10 +283,10 @@ public class AuthTokenService implements ByteArrayService {
         // Set Cache-Control: no-store (OAuth 2.0 security requirement)
         response.headers().set("Cache-Control", "no-store");
         response.headers().set("Pragma", "no-cache");
-        response.setContentTypeAsJson();
+        response.contentTypeAsJson();
 
-        response.setContent(resp.toString());
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.content(resp.toString());
+        response.status(HttpStatus.SC_OK);
     }
 
     /**
@@ -387,9 +387,9 @@ public class AuthTokenService implements ByteArrayService {
 
         response.headers().set("Cache-Control", "no-store");
         response.headers().set("Pragma", "no-cache");
-        response.setContentTypeAsJson();
-        response.setContent(resp.toString());
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.content(resp.toString());
+        response.status(HttpStatus.SC_OK);
 
         LOGGER.debug("Token issued via authorization_code grant for user '{}'", username);
     }
@@ -441,9 +441,9 @@ public class AuthTokenService implements ByteArrayService {
 
         response.headers().set("Cache-Control", "no-store");
         response.headers().set("Pragma", "no-cache");
-        response.setContentTypeAsJson();
-        response.setContent(resp.toString());
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.content(resp.toString());
+        response.status(HttpStatus.SC_OK);
 
         LOGGER.debug("Token issued via authorization_code grant by the token issuer for user '{}'", account.getPrincipal().getName());
     }
@@ -476,7 +476,7 @@ public class AuthTokenService implements ByteArrayService {
      * a browser sending a cookie.
      */
     private static String bearerToken(ByteArrayRequest request) {
-        var header = request.getHeader("Authorization");
+        var header = request.header("Authorization");
 
         if (header == null || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
             return null;
@@ -601,9 +601,9 @@ public class AuthTokenService implements ByteArrayService {
 
         response.headers().set("Cache-Control", "no-store");
         response.headers().set("Pragma", "no-cache");
-        response.setContentTypeAsJson();
-        response.setContent(resp.toString());
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.content(resp.toString());
+        response.status(HttpStatus.SC_OK);
 
         LOGGER.debug("Token renewed via refresh_token grant for user '{}' ({})", username,
                 isCookieEndpoint ? "cookie" : "body");
@@ -659,7 +659,7 @@ public class AuthTokenService implements ByteArrayService {
             return result;
         }
         // Fall back: parse raw body bytes (no FormDataToBasicAuthInterceptor in the pipeline)
-        var body = request.getContent();
+        var body = request.content();
         var result = new HashMap<String, String>();
         if (body == null || body.length == 0) return result;
         var bodyStr = new String(body, StandardCharsets.UTF_8);
@@ -683,9 +683,9 @@ public class AuthTokenService implements ByteArrayService {
     private void sendTokenError(ByteArrayResponse response, int status, String error, String description) {
         LOGGER.warn("Token error {}: {} - {}", status, error, description);
         var body = "{\"error\":\"" + error + "\",\"error_description\":\"" + description + "\"}";
-        response.setContentTypeAsJson();
-        response.setContent(body);
-        response.setStatusCode(status);
+        response.contentTypeAsJson();
+        response.content(body);
+        response.status(status);
     }
 
     /**
@@ -697,17 +697,17 @@ public class AuthTokenService implements ByteArrayService {
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
-            response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            response.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
 
-        var account = request.getAuthenticatedAccount();
-        var authTokenHeader = response.getHeader(AUTH_TOKEN_HEADER.toString());
-        var authTokenValidHeader = response.getHeader(AUTH_TOKEN_VALID_HEADER.toString());
+        var account = request.account();
+        var authTokenHeader = response.header(AUTH_TOKEN_HEADER.toString());
+        var authTokenValidHeader = response.header(AUTH_TOKEN_VALID_HEADER.toString());
 
         if (authTokenHeader == null) {
             LOGGER.error("Auth-Token header not found for GET request");
-            response.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            response.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
             return;
         }
 
@@ -726,9 +726,9 @@ public class AuthTokenService implements ByteArrayService {
         resp.add("username", new JsonPrimitive(account.getPrincipal().getName()));
         resp.add("roles", rolesAsJsonArray(account));
 
-        response.setContentTypeAsJson();
-        response.setContent(resp.toString());
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.content(resp.toString());
+        response.status(HttpStatus.SC_OK);
     }
 
     /**
@@ -767,7 +767,7 @@ public class AuthTokenService implements ByteArrayService {
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
-            response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
+            response.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
 
@@ -779,13 +779,13 @@ public class AuthTokenService implements ByteArrayService {
             return;
         }
 
-        var account = request.getAuthenticatedAccount();
-        var authTokenHeader = response.getHeader(AUTH_TOKEN_HEADER.toString());
-        var authTokenValidHeader = response.getHeader(AUTH_TOKEN_VALID_HEADER.toString());
+        var account = request.account();
+        var authTokenHeader = response.header(AUTH_TOKEN_HEADER.toString());
+        var authTokenValidHeader = response.header(AUTH_TOKEN_VALID_HEADER.toString());
 
         if (authTokenHeader == null) {
             LOGGER.error("Auth-Token header not found for GET /token/redirect request");
-            response.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            response.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
             return;
         }
 
@@ -803,12 +803,12 @@ public class AuthTokenService implements ByteArrayService {
 
         response.headers().set("Cache-Control", "no-store");
         response.headers().set("Pragma", "no-cache");
-        response.setContentTypeAsJson();
-        response.setContent(resp.toString());
+        response.contentTypeAsJson();
+        response.content(resp.toString());
 
         var location = TokenRedirectHelper.appendTokenFragment(redirectUrl, authTokenHeader, tokenType, expiresIn);
         response.headers().set("Location", location);
-        response.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
+        response.status(HttpStatus.SC_TEMPORARY_REDIRECT);
 
         LOGGER.debug("Token issued via redirect for user '{}'", account.getPrincipal().getName());
     }
@@ -818,7 +818,7 @@ public class AuthTokenService implements ByteArrayService {
      */
     private void handleDelete(ByteArrayRequest request, ByteArrayResponse response) {
         var account = new BaseAccount(
-                request.getAuthenticatedAccount().getPrincipal().getName(),
+                request.account().getPrincipal().getName(),
                 null
         );
 
@@ -826,7 +826,7 @@ public class AuthTokenService implements ByteArrayService {
         removeAuthTokens(request.getExchange());
 
         LOGGER.debug("Token invalidated for user '{}'", account.getPrincipal().getName());
-        response.setStatusCode(HttpStatus.SC_NO_CONTENT);
+        response.status(HttpStatus.SC_NO_CONTENT);
     }
 
     /**

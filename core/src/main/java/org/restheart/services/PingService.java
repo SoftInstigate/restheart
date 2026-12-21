@@ -83,20 +83,20 @@ public class PingService implements ByteArrayService, McpAware {
 
     @Override
     public void handle(final ByteArrayRequest request, final ByteArrayResponse response) throws Exception {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> {
                 setResponseHeaders(response);
                 buildPingResponse(request, response);
             }
             case HEAD -> setResponseHeaders(response);
             case OPTIONS -> handleOptions(request);
-            default -> response.setStatusCode(HttpStatus.SC_NOT_IMPLEMENTED);
+            default -> response.status(HttpStatus.SC_NOT_IMPLEMENTED);
         }
     }
 
     private void setResponseHeaders(final ByteArrayResponse response) {
-        response.setStatusCode(HttpStatus.SC_OK);
-        response.setContentType("application/json");
+        response.status(HttpStatus.SC_OK);
+        response.contentType("application/json");
     }
 
     private void buildPingResponse(final ByteArrayRequest request, final ByteArrayResponse response) {
@@ -116,7 +116,7 @@ public class PingService implements ByteArrayService, McpAware {
 
         pingMessageBuilder.append("}");
 
-        response.setContent(pingMessageBuilder.toString().getBytes());
+        response.content(pingMessageBuilder.toString().getBytes());
     }
 
     private String getHostHeader(final HttpServerExchange exchange) {

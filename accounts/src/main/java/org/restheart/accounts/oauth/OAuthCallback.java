@@ -115,8 +115,8 @@ public class OAuthCallback implements StringService {
         this.jwt = new JwtHelper(conf.jwtKey(), conf.jwtIssuer(), conf.jwtTtl(), conf.accountPropertiesClaims(), registry);
 
         Predicate<Request<?>> isCallback = r ->
-                r.getMethod() == METHOD.GET &&
-                        r.getPath().matches("/auth/oauth/callback/[^/]+");
+                r.method() == METHOD.GET &&
+                        r.path().matches("/auth/oauth/callback/[^/]+");
 
         aclRegistry.registerAuthenticationRequirement(not(isCallback));
         aclRegistry.registerAllow(isCallback);
@@ -148,7 +148,7 @@ public class OAuthCallback implements StringService {
         }
 
         // Extract provider from path
-        var parts = req.getPath().split("/");
+        var parts = req.path().split("/");
         if (parts.length < 5) {
             redirectError(res, req, "Invalid callback path");
             return;
@@ -354,7 +354,7 @@ public class OAuthCallback implements StringService {
             TokenDelivery.cookie(res, req, conf, jwtToken);
         }
 
-        res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
+        res.status(HttpStatus.SC_TEMPORARY_REDIRECT);
 
         // `flow=signup` doubles as the one-shot "welcome banner" marker also used by
         // EmailVerificationService, so both signup paths signal the frontend the same way.
@@ -508,7 +508,7 @@ public class OAuthCallback implements StringService {
         var sep = frontendErrorUrl.contains("?") ? "&" : "?";
         var url = frontendErrorUrl + sep + "reason="
                 + URLEncoder.encode(reason, StandardCharsets.UTF_8);
-        res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
+        res.status(HttpStatus.SC_TEMPORARY_REDIRECT);
         res.headers().set(HttpHeaders.LOCATION, url);
     }
 }

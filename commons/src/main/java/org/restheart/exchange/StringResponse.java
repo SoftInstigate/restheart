@@ -146,7 +146,7 @@ public class StringResponse extends ServiceResponse<String> {
     @Override
     public void setInError(int code, String message, Throwable t) {
         setInError(true);
-        setStatusCode(code);
+        status(code);
 
         var resp = new JsonObject();
 
@@ -158,7 +158,7 @@ public class StringResponse extends ServiceResponse<String> {
             resp.addProperty("exception", t.getMessage());
         }
 
-        setContentTypeAsJson();
-        setContent(resp.toString());
+        contentTypeAsJson();
+        content(resp.toString());
     }
 }

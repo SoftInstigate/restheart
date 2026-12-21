@@ -49,6 +49,6 @@ public class CallApiStampInterceptor implements WildcardInterceptor {
 
     @Override
     public boolean resolve(ServiceRequest<?> request, ServiceResponse<?> response) {
-        return request.getPath().startsWith("/test-mcp-callapi");
+        return request.path().startsWith("/test-mcp-callapi");
     }
 }

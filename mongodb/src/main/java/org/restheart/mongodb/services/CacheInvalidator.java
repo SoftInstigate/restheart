@@ -51,12 +51,12 @@ public class CacheInvalidator implements ByteArrayService {
         }
 
         if (!request.isPost()) {
-            response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
-        var db = request.getQueryParameterOrDefault("db", null);
-        var coll = request.getQueryParameterOrDefault("coll", null);
+        var db = request.qparam("db", null);
+        var coll = request.qparam("coll", null);
 
         if (db == null) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "the db query paramter is mandatory");
@@ -66,6 +66,6 @@ public class CacheInvalidator implements ByteArrayService {
             MetadataCachesSingleton.getInstance().invalidateCollection(db, coll);
         }
 
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.status(HttpStatus.SC_OK);
     }
 }

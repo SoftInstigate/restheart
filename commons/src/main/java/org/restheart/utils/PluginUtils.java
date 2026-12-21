@@ -372,7 +372,7 @@ public class PluginUtils {
         }
 
         PluginRecord<Service<?, ?>> result = null;
-        var pi = Request.getPipelineInfo(exchange);
+        var pi = Request.pipelineInfo(exchange);
 
         if (pi != null && pi.getType() == SERVICE) {
             var srvName = pi.getName();

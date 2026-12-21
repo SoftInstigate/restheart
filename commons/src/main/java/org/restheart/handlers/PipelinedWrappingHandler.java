@@ -285,7 +285,7 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
 
             if (debug) {
                 RequestPhaseContext.setPhase(Phase.PHASE_END);
-                LOGGER.debug("✓ SERVICE COMPLETED - Status: {} ({}ms)", serviceResponse.getStatusCode(), System.currentTimeMillis() - startTime);
+                LOGGER.debug("✓ SERVICE COMPLETED - Status: {} ({}ms)", serviceResponse.status(), System.currentTimeMillis() - startTime);
             }
             RequestPhaseContext.reset();
 

@@ -91,14 +91,14 @@ public class AuthCookieSetter implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
-        var authTokenHeader = res.getHeader("Auth-Token");
+        var authTokenHeader = res.header("Auth-Token");
 
         // if the token is issued by jwtTokenManager and the jwtAuthenticationMechanism is enabled
         // use JWT authentication (i.e. Bearer_...) - underscore instead of space for RFC 6265 compliance
         // otherwise rely on tokenBasicAuthMechanism (i.e. Basic_...)
         var authToken = jwtAuthWithJwtAuthMechanism
                 ? AuthCookie.bearerValue(authTokenHeader)
-                : AuthCookie.BASIC_PREFIX.concat(Base64.getEncoder().encodeToString((req.getAuthenticatedAccount().getPrincipal().getName() + ":" + authTokenHeader).getBytes()));
+                : AuthCookie.BASIC_PREFIX.concat(Base64.getEncoder().encodeToString((req.account().getPrincipal().getName() + ":" + authTokenHeader).getBytes()));
 
         // Emit the auth cookie through the shared canonical builder so that the
         // format (Bearer_/Basic_ value, attributes) stays identical to the cookie
@@ -116,7 +116,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {
-        if (!this.enabled || req.isOptions() || res.getHeader("Auth-Token") == null) {
+        if (!this.enabled || req.isOptions() || res.header("Auth-Token") == null) {
             return false;
         }
 
@@ -131,7 +131,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
         // authTokenService sets it, and only after verifying the presented token's signature and
         // its expiry against the grace window. Nobody reaches this line by asking nicely; the
         // header means a component has already vouched for the caller.
-        if (TOKEN_COOKIE_ENDPOINT.equals(req.getPath())) {
+        if (TOKEN_COOKIE_ENDPOINT.equals(req.path())) {
             return true;
         }
 

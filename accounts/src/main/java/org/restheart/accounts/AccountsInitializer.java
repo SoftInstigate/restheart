@@ -159,7 +159,7 @@ public class AccountsInitializer implements Initializer {
                 return false;
             }
 
-            var m = r.getMethod();
+            var m = r.method();
 
             // PUT/POST would let a client fully replace or create a user document
             // via generic REST — bypassing every accounts-plugin flow (register,
@@ -195,7 +195,7 @@ public class AccountsInitializer implements Initializer {
             if (!(r instanceof ServiceRequest<?> sr)) return false;
             if (!sr.isAuthenticated()) return false;                    // anonymous: handled by auth requirements
             if (!sr.isAccountInRole(UNAUTHENTICATED_ROLE)) return false; // verified account: unrestricted
-            if (sr.getMethod() == METHOD.OPTIONS) return false;         // never block CORS preflight
+            if (sr.method() == METHOD.OPTIONS) return false;         // never block CORS preflight
             return VERIFIED_ONLY_SERVICES.stream().anyMatch(sr::isHandledBy);
         });
 
@@ -270,7 +270,7 @@ public class AccountsInitializer implements Initializer {
     static boolean isApiKeyWrite(Request<?> r) {
         if (!(r instanceof ServiceRequest<?> sr)) return false;
         if (sr.isGet() || sr.isOptions()) return false;
-        if (!JwtTokenManager.fromApiKey(sr.getAuthenticatedAccount())) return false;
+        if (!JwtTokenManager.fromApiKey(sr.account())) return false;
         return VERIFIED_ONLY_SERVICES.stream().anyMatch(sr::isHandledBy);
     }
 

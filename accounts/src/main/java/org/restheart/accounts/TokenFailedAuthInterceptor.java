@@ -51,8 +51,8 @@ public class TokenFailedAuthInterceptor implements WildcardInterceptor {
     @Override
     public boolean resolve(ServiceRequest<?> request, ServiceResponse<?> response) {
         if (request.isOptions()) return false;
-        var path = request.getPath();
-        var status = response.getStatusCode();
+        var path = request.path();
+        var status = response.status();
 
         // JSON endpoints: count 401 responses
         if (JSON_TOKEN_PATHS.contains(path)) {
@@ -61,7 +61,7 @@ public class TokenFailedAuthInterceptor implements WildcardInterceptor {
 
         // Browser-facing verify endpoint: count redirects to error pages
         if ("/auth/verify".equals(path) && status == 302) {
-            var location = response.getHeader("Location");
+            var location = response.header("Location");
             return location != null
                     && (location.contains("error=invalid_token") || location.contains("error=token_expired"));
         }
@@ -74,6 +74,6 @@ public class TokenFailedAuthInterceptor implements WildcardInterceptor {
         Metrics.failedAuth(request.getExchange());
 
         LOGGER.debug("Token failure counted for bruteForceAttackGuard — path={} status={}",
-                request.getPath(), response.getStatusCode());
+                request.path(), response.status());
     }
 }

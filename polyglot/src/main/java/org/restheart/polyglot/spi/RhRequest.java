@@ -96,16 +96,16 @@ public class RhRequest implements ProxyObject {
     @Override
     public Object getMember(String key) {
         return switch (key) {
-            case "path" -> request.getPath();
-            case "method" -> request.getMethod().name();
-            case "url" -> request.getURL();
-            case "queryString" -> request.getQueryString();
+            case "path" -> request.path();
+            case "method" -> request.method().name();
+            case "url" -> request.url();
+            case "queryString" -> request.queryString();
             case "query" -> new QueryProxy(request.qparams(), false);
             case "queryAll" -> new QueryProxy(request.qparams(), true);
             case "headers" -> new HeadersProxy(request.headers(), true);
             case "account" -> account();
             case "content" -> content();
-            case "contentType" -> request.getContentType();
+            case "contentType" -> request.contentType();
             case "mongo" -> mongo();
             case "raw" -> request;
             case "isGet" -> (ProxyExecutable) a -> request.isGet();
@@ -122,17 +122,17 @@ public class RhRequest implements ProxyObject {
                 if (a.length == 0 || !a[0].isString()) {
                     throw new IllegalArgumentException("pathParams needs the path template, e.g. '/users/{id}'");
                 }
-                var params = request.getPathParams(a[0].asString());
+                var params = request.pathParams(a[0].asString());
                 return new MapProxy(params == null ? new LinkedHashMap<>() : new LinkedHashMap<>(params));
             };
             case "cookie" -> (ProxyExecutable) a -> {
                 if (a.length == 0 || !a[0].isString()) {
                     throw new IllegalArgumentException("cookie needs the cookie name");
                 }
-                var cookie = request.getCookie(a[0].asString());
+                var cookie = request.cookie(a[0].asString());
                 return cookie == null ? null : cookie.getValue();
             };
-            case "header" -> (ProxyExecutable) a -> a.length > 0 && a[0].isString() ? request.getHeader(a[0].asString()) : null;
+            case "header" -> (ProxyExecutable) a -> a.length > 0 && a[0].isString() ? request.header(a[0].asString()) : null;
             case "param" -> (ProxyExecutable) a -> a.length > 0 && a[0].isString() ? Native.wrap(request.attachedParam(a[0].asString())) : null;
             case "attach" -> (ProxyExecutable) a -> {
                 if (a.length < 2 || !a[0].isString()) {
@@ -159,7 +159,7 @@ public class RhRequest implements ProxyObject {
     public void putMember(String key, Value value) {
         switch (key) {
             case "content" -> setContent(value);
-            case "contentType" -> request.setContentType(GuestValues.string(value, "contentType"));
+            case "contentType" -> request.contentType(GuestValues.string(value, "contentType"));
             default -> throw new UnsupportedOperationException("req." + key + " is read-only");
         }
     }
@@ -170,7 +170,7 @@ public class RhRequest implements ProxyObject {
     }
 
     private Object account() {
-        var account = request.getAuthenticatedAccount();
+        var account = request.account();
 
         if (account == null) {
             return null;
@@ -194,7 +194,7 @@ public class RhRequest implements ProxyObject {
         Object content;
 
         try {
-            content = sr.getContent();
+            content = sr.content();
         } catch (BadRequestException bre) {
             throw new IllegalArgumentException(bre.getMessage(), bre);
         }
@@ -214,21 +214,21 @@ public class RhRequest implements ProxyObject {
     @SuppressWarnings("unchecked")
     private void setContent(Value value) {
         if (request instanceof StringRequest r) {
-            r.setContent(GuestValues.toText(value));
+            r.content(GuestValues.toText(value));
         } else if (request instanceof JsonRequest r) {
-            r.setContent(value == null || value.isNull() ? null : GuestValues.toJson(value));
+            r.content(value == null || value.isNull() ? null : GuestValues.toJson(value));
         } else if (request instanceof BsonFromCsvRequest r) {
             var b = GuestValues.toBson(value);
             if (!b.isArray()) {
                 throw new IllegalArgumentException("the content of a csv request is an array of documents");
             }
-            r.setContent(b.asArray());
+            r.content(b.asArray());
         } else if (request instanceof BsonRequest r) {
-            r.setContent(value == null || value.isNull() ? null : GuestValues.toBson(value));
+            r.content(value == null || value.isNull() ? null : GuestValues.toBson(value));
         } else if (request instanceof ByteArrayRequest r) {
-            r.setContent(GuestValues.toBytes(value));
+            r.content(GuestValues.toBytes(value));
         } else if (request instanceof ServiceRequest<?> r) {
-            ((ServiceRequest<Object>) r).setContent(value == null || value.isNull() ? null : value.isHostObject() ? value.asHostObject() : GuestValues.toBson(value));
+            ((ServiceRequest<Object>) r).content(value == null || value.isNull() ? null : value.isHostObject() ? value.asHostObject() : GuestValues.toBson(value));
         } else {
             throw new UnsupportedOperationException("req.content is read-only for " + request.getClass().getSimpleName());
         }

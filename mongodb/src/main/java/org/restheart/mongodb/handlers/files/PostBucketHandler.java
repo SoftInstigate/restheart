@@ -71,13 +71,13 @@ public class PostBucketHandler extends PipelinedHandler {
         }
 
         // must be an object
-        if (!request.getContent().isDocument()) {
+        if (!request.content().isDocument()) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "data cannot be an array");
             next(exchange);
             return;
         }
 
-        var metadata = request.getContent().asDocument();
+        var metadata = request.content().asDocument();
 
         OperationResult result;
 
@@ -100,7 +100,7 @@ public class PostBucketHandler extends PipelinedHandler {
         response.headers().add("Location",
                 RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(exchange), result.getNewId()));
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

@@ -55,7 +55,7 @@ public class NormalOrBulkDispatcherHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        BsonValue content = MongoRequest.of(exchange).getContent();
+        BsonValue content = MongoRequest.of(exchange).content();
 
         if (content != null
                 && content.isArray()) {

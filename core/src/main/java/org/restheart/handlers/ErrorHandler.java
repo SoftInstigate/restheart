@@ -73,7 +73,7 @@ public class ErrorHandler extends PipelinedHandler {
 
             Response.of(exchange).setInError(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see logs for more information");
 
-            var pi = Request.of(exchange).getPipelineInfo();
+            var pi = Request.of(exchange).pipelineInfo();
 
             if (pi != null) {
                 var errMsg = "Error handling the request. "
@@ -92,7 +92,7 @@ public class ErrorHandler extends PipelinedHandler {
         } catch (LinkageError le) {
             // this occurs executing plugin code compiled
             // with wrong version of restheart-commons
-            var pi = Request.of(exchange).getPipelineInfo();
+            var pi = Request.of(exchange).pipelineInfo();
 
             if (pi != null) {
                 var version = Version.getInstance().getVersionNumber()
@@ -120,7 +120,7 @@ public class ErrorHandler extends PipelinedHandler {
             }
         } catch (BadRequestException bre) {
             if (!exchange.isResponseStarted()) {
-                Response.of(exchange).setInError(bre.getStatusCode(), bre.getMessage());
+                Response.of(exchange).setInError(bre.status(), bre.getMessage());
                 sender.handleRequest(exchange);
             } else {
                 LOGGER.debug("Bad request. Omit error response since response already started", bre);

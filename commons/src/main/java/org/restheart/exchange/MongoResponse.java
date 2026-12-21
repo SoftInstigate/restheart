@@ -288,9 +288,9 @@ public class MongoResponse extends BsonResponse {
      */
     @Override
     public void setInError(int code, String message, Throwable t) {
-        setStatusCode(code);
+        status(code);
         setInError(true);
-        setContent(getErrorContent(code, HttpStatus.getStatusText(code), message, t, false));
+        content(getErrorContent(code, HttpStatus.getStatusText(code), message, t, false));
 
         // A write is often refused after the handler has already described the document it was
         // about to create. The POST handler adds `Location` the moment it sets 201 — its own
@@ -326,8 +326,8 @@ public class MongoResponse extends BsonResponse {
     public void setInRetryableError(int code, String message) {
         setInError(code, message);
 
-        if (getContent() != null && getContent().isDocument()) {
-            getContent().asDocument().put(RETRYABLE_ELEMENT_NAME, BsonBoolean.TRUE);
+        if (content() != null && content().isDocument()) {
+            content().asDocument().put(RETRYABLE_ELEMENT_NAME, BsonBoolean.TRUE);
         }
     }
 
@@ -552,7 +552,7 @@ public class MongoResponse extends BsonResponse {
             return;
         }
 
-        if (request.isBulkDocuments() || (request.isPost() && request.getContent() != null && request.getContent().isArray())) {
+        if (request.isBulkDocuments() || (request.isPost() && request.content() != null && request.content().isArray())) {
             throw new UnsupportedOperationException("rollback() does not support bulk updates");
         }
 

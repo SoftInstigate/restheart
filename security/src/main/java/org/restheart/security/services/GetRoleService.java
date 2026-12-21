@@ -65,11 +65,11 @@ public class GetRoleService implements JsonService {
         this.myURI = URLUtils.removeTrailingSlashes(argOrDefault(config, "uri", "/roles"));
 
         // authorize request if authenticated and path is /roles/{username}
-        aclRegistry.registerAllow(req -> req.isAuthenticated() && req.getPath().equals(myURI + "/" + req.getAuthenticatedAccount().getPrincipal().getName()));
+        aclRegistry.registerAllow(req -> req.isAuthenticated() && req.path().equals(myURI + "/" + req.account().getPrincipal().getName()));
 
         // if the request is authorized by any other authenticator (eg root role of MongoRealmAuthenticator), veto it anyway if not requesting own role
         // OPTIONS (CORS preflight) is always allowed — no credentials are sent with preflight requests
-        aclRegistry.registerVeto(req -> !req.isOptions() && req.getPath().startsWith(myURI) && (!req.isAuthenticated() || !req.getPath().equals(myURI + "/" + req.getAuthenticatedAccount().getPrincipal().getName())));
+        aclRegistry.registerVeto(req -> !req.isOptions() && req.path().startsWith(myURI) && (!req.isAuthenticated() || !req.path().equals(myURI + "/" + req.account().getPrincipal().getName())));
     }
 
     /**
@@ -79,17 +79,17 @@ public class GetRoleService implements JsonService {
      */
     @Override
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> {
                 var roles = array();
-                request.getAuthenticatedAccount().getRoles().forEach(roles::add);
-                response.setContent(object().put("authenticated", true).put("roles", roles));
+                request.account().getRoles().forEach(roles::add);
+                response.content(object().put("authenticated", true).put("roles", roles));
             }
 
             case OPTIONS -> handleOptions(request);
 
             default -> {
-                response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             }
         }
     }

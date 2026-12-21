@@ -71,8 +71,8 @@ public class InProcessDispatchPocService implements ByteArrayService {
             return;
         }
 
-        var path = request.getQueryParameterOrDefault("path", "/ping");
-        var method = HttpString.tryFromString(request.getQueryParameterOrDefault("method", request.getMethod().name()));
+        var path = request.qparam("path", "/ping");
+        var method = HttpString.tryFromString(request.qparam("method", request.method().name()));
 
         var headers = new HeaderMap();
         copy(request.headers(), headers, HttpHeaders.HOST);
@@ -80,7 +80,7 @@ public class InProcessDispatchPocService implements ByteArrayService {
         copy(request.headers(), headers, HttpHeaders.CONTENT_TYPE);
 
         var started = System.nanoTime();
-        var dispatched = dispatcher.dispatch(method, path, headers, request.getContent());
+        var dispatched = dispatcher.dispatch(method, path, headers, request.content());
         var elapsedMicros = (System.nanoTime() - started) / 1_000;
 
         var out = new JsonObject();
@@ -100,9 +100,9 @@ public class InProcessDispatchPocService implements ByteArrayService {
             out.addProperty("body", body);
         }
 
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
-        response.setContent(out.toString());
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
+        response.content(out.toString());
     }
 
     private static void copy(org.restheart.http.Headers from, HeaderMap to, String name) {

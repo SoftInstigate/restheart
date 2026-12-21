@@ -123,7 +123,7 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
         if (!request.isIndex() || !request.isPut()) {
             return false;
         }
-        var content = request.getContent();
+        var content = request.content();
         if (content == null || !content.isDocument()) {
             return false;
         }
@@ -133,7 +133,7 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = request.getContent().asDocument();
+        var content = request.content().asDocument();
         var indexName = request.getIndexId();
 
         var _fields = content.get("fields");
@@ -189,7 +189,7 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
         // Setting request.setInError(true) causes all subsequent pipelined handlers
         // to skip their logic while leaving response.isInError() = false so that
         // the response is NOT formatted as an error document.
-        response.setStatusCode(HttpStatus.SC_CREATED);
+        response.status(HttpStatus.SC_CREATED);
         request.setInError(true);
     }
 }

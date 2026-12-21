@@ -59,7 +59,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      */
     protected BsonResponse(HttpServerExchange exchange) {
         super(exchange);
-        setContentTypeAsJson();
+        contentTypeAsJson();
     }
 
     /**
@@ -120,8 +120,8 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      *
      * @param builder the ArrayBuilder containing the BSON array content
      */
-    public void setContent(ArrayBuilder builder) {
-        setContent(builder.get());
+    public void content(ArrayBuilder builder) {
+        content(builder.get());
     }
 
     /**
@@ -134,8 +134,8 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      *
      * @param builder the DocumentBuilder containing the BSON document content
      */
-    public void setContent(DocumentBuilder builder) {
-        setContent(builder.get());
+    public void content(DocumentBuilder builder) {
+        content(builder.get());
     }
 
     /**
@@ -162,7 +162,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
     @Override
     public void setInError(int code, String message, Throwable t) {
         setInError(true);
-        setStatusCode(code);
+        status(code);
 
         var content = document();
 
@@ -176,6 +176,6 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
             content.put("msg", t.getMessage());
         }
 
-        setContent(content);
+        content(content);
     }
 }

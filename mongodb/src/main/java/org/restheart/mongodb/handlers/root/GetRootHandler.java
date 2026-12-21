@@ -122,10 +122,10 @@ public class GetRootHandler extends PipelinedHandler {
             }
 
             response.setCount(size);
-            response.setContent(data);
+            response.content(data);
 
-            response.setContentTypeAsJson();
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.contentTypeAsJson();
+            response.status(HttpStatus.SC_OK);
 
             next(exchange);
         }

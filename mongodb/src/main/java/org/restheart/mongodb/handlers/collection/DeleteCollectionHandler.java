@@ -90,7 +90,7 @@ public class DeleteCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         MetadataCachesSingleton.getInstance().invalidateCollection(request.getDBName(), request.getCollectionName());
 

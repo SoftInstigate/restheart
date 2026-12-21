@@ -70,13 +70,13 @@ public class PutFileHandler extends PipelinedHandler {
         }
 
         // must be an object
-        if (request.getContent() == null || !request.getContent().isDocument()) {
+        if (request.content() == null || !request.content().isDocument()) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "metadata must be a JSON object");
             next(exchange);
             return;
         }
 
-        var metadata = request.getContent().asDocument();
+        var metadata = request.content().asDocument();
 
         var id = request.getDocumentId();
 
@@ -121,7 +121,7 @@ public class PutFileHandler extends PipelinedHandler {
 
         response.setDbOperationResult(result);
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         next(exchange);
     }

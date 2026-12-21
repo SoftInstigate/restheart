@@ -99,7 +99,7 @@ public class DeleteDBHandler extends PipelinedHandler {
             return;
         }
 
-        response.setStatusCode(result.getHttpCode());
+        response.status(result.getHttpCode());
 
         MetadataCachesSingleton.getInstance().invalidateDb(request.getDBName());
 

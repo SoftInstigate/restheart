@@ -332,10 +332,10 @@ public class VectorScanInterceptor implements MongoInterceptor {
             finalResult = winningDocs;
         }
 
-        response.setContent(finalResult);
+        response.content(finalResult);
         response.setCount(finalResult.size());
-        response.setContentTypeAsJson();
-        response.setStatusCode(HttpStatus.SC_OK);
+        response.contentTypeAsJson();
+        response.status(HttpStatus.SC_OK);
 
         // the result is written: GetAggregationHandler must leave it as it is -- see class javadoc
         request.attachParam(MongoRequest.AGGREGATION_ANSWERED, true);

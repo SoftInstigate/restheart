@@ -68,38 +68,38 @@ public class FakeStripeService implements JsonService {
 
     @Override
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
-        var path = request.getPath();
+        var path = request.path();
 
         if (request.isOptions()) {
             handleOptions(request);
         } else if (path.startsWith(CONTROL) && request.isPut()) {
             var id = path.substring(CONTROL.length());
-            var subscription = request.getContent().getAsJsonObject();
+            var subscription = request.content().getAsJsonObject();
             subscription.addProperty("id", id);
             subscription.addProperty("object", "subscription");
             subscriptions.put(id, subscription);
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.status(HttpStatus.SC_OK);
         } else if (path.startsWith(CONTROL) && request.isDelete()) {
             subscriptions.remove(path.substring(CONTROL.length()));
-            response.setStatusCode(HttpStatus.SC_NO_CONTENT);
+            response.status(HttpStatus.SC_NO_CONTENT);
         } else if (path.equals(LIST) && request.isGet()) {
             list(request, response, subscriptions, "/v1/subscriptions");
         } else if (path.startsWith(INVOICES_CONTROL) && request.isPut()) {
             var id = path.substring(INVOICES_CONTROL.length());
-            var invoice = request.getContent().getAsJsonObject();
+            var invoice = request.content().getAsJsonObject();
             invoice.addProperty("id", id);
             invoice.addProperty("object", "invoice");
             invoices.put(id, invoice);
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.status(HttpStatus.SC_OK);
         } else if (path.equals(INVOICES_LIST) && request.isGet()) {
             list(request, response, invoices, "/v1/invoices");
         } else {
-            response.setStatusCode(HttpStatus.SC_NOT_FOUND);
+            response.status(HttpStatus.SC_NOT_FOUND);
         }
     }
 
     private void list(JsonRequest request, JsonResponse response, Map<String, JsonObject> objects, String url) {
-        var customer = request.getQueryParameterOrDefault("customer", "");
+        var customer = request.qparam("customer", "");
 
         if (customer.contains("stripe_down")) {
             var error = new JsonObject();
@@ -107,8 +107,8 @@ public class FakeStripeService implements JsonService {
             error.addProperty("message", "the fake Stripe is down for this customer");
             var body = new JsonObject();
             body.add("error", error);
-            response.setContent(body);
-            response.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            response.content(body);
+            response.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
             return;
         }
 
@@ -122,6 +122,6 @@ public class FakeStripeService implements JsonService {
         body.addProperty("url", url);
         body.addProperty("has_more", false);
         body.add("data", data);
-        response.setContent(body);
+        response.content(body);
     }
 }

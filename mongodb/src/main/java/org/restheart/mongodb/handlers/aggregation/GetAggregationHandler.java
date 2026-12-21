@@ -223,11 +223,11 @@ public class GetAggregationHandler extends PipelinedHandler {
 
             _data.stream().forEachOrdered(data::add);
 
-            response.setContent(data);
+            response.content(data);
             response.setCount(data.size());
 
-            response.setContentTypeAsJson();
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.contentTypeAsJson();
+            response.status(HttpStatus.SC_OK);
 
             // call the ResponseTransformerMetadataHandler if piped in
             next(exchange);

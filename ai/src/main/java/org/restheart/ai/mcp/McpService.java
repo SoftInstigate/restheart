@@ -403,9 +403,9 @@ public class McpService implements ByteArrayService {
      * level, where an MCP client already handles HTTP failures.
      */
     private void refuse(ByteArrayResponse res, int status, String error, String message) {
-        res.setStatusCode(status);
-        res.setContentType("application/json");
-        res.setContent("{\"error\":\"%s\",\"message\":\"%s\"}".formatted(error, message));
+        res.status(status);
+        res.contentType("application/json");
+        res.content("{\"error\":\"%s\",\"message\":\"%s\"}".formatted(error, message));
     }
 
     /**
@@ -569,7 +569,7 @@ public class McpService implements ByteArrayService {
      */
     private boolean watchIfSubscribing(ByteArrayRequest req, ByteArrayResponse res, McpTransportContext ctx) {
         try {
-            var body = req.getContent();
+            var body = req.content();
             if (body == null || body.length == 0) {
                 return true;
             }
@@ -581,7 +581,7 @@ public class McpService implements ByteArrayService {
                 return true;
             }
 
-            var sessionId = req.getHeader(HttpHeaders.MCP_SESSION_ID);
+            var sessionId = req.header(HttpHeaders.MCP_SESSION_ID);
             if (sessionId == null || sessionId.isBlank()) {
                 return true;
             }
@@ -699,12 +699,12 @@ public class McpService implements ByteArrayService {
         var error = new McpSchema.JSONRPCResponse.JSONRPCError(McpSchema.ErrorCodes.INVALID_PARAMS, reason);
 
         try {
-            res.setContentType("application/json");
-            res.setContent(jsonMapper.writeValueAsString(McpSchema.JSONRPCResponse.error(rpc.id(), error)));
-            res.setStatusCode(HttpStatus.SC_OK);
+            res.contentType("application/json");
+            res.content(jsonMapper.writeValueAsString(McpSchema.JSONRPCResponse.error(rpc.id(), error)));
+            res.status(HttpStatus.SC_OK);
         } catch (Exception e) {
             LOGGER.error("could not write a JSON-RPC error answering {}", rpc.method(), e);
-            res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
         }
     }
 
@@ -1547,7 +1547,7 @@ public class McpService implements ByteArrayService {
             } else if (req.isDelete()) {
                 scoped.provider().handleDelete(req, res, ctx);
             } else {
-                res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+                res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             }
         } finally {
             release(scoped);
@@ -1585,7 +1585,7 @@ public class McpService implements ByteArrayService {
         // Carried, not recomputed: the scope decided which server serves this request, and a
         // second resolution could disagree with the first.
         ctx.put(CTX_SCOPE, scope);
-        if (req.getAuthenticatedAccount() instanceof BaseAccount principal) {
+        if (req.account() instanceof BaseAccount principal) {
             ctx.put(CTX_PRINCIPAL, principal);
         }
         return McpTransportContext.create(ctx);
@@ -1717,7 +1717,7 @@ public class McpService implements ByteArrayService {
         var request = Request.of(exchange);
         var baseUrl = self.effectiveBaseUrl(exchange);
         var scope = self.resolveScope(request);
-        var principal = request.getAuthenticatedAccount() instanceof BaseAccount account ? account : null;
+        var principal = request.account() instanceof BaseAccount account ? account : null;
 
         return uri -> {
             var owner = self.resourceOwning(principal, baseUrl, scope, uri);

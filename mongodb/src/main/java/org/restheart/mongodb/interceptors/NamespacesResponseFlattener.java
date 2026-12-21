@@ -46,7 +46,7 @@ public class NamespacesResponseFlattener implements MongoInterceptor {
      */
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var content = response.getContent().asArray();
+        var content = response.content().asArray();
 
         var flatContent = new BsonArray();
 
@@ -56,7 +56,7 @@ public class NamespacesResponseFlattener implements MongoInterceptor {
                 .map(doc -> doc.get("_id"))
                 .forEachOrdered(flatContent::add);
 
-        response.setContent(flatContent);
+        response.content(flatContent);
     }
 
     @Override
@@ -66,8 +66,8 @@ public class NamespacesResponseFlattener implements MongoInterceptor {
                 || request.getRepresentationFormat() == REPRESENTATION_FORMAT.S)
                 && request.isGet()
                 && (request.isRoot() || request.isDb())
-                && response.getContent() != null
-                && response.getContent().isArray()
-                && !response.getContent().asArray().isEmpty();
+                && response.content() != null
+                && response.content().isArray()
+                && !response.content().asArray().isEmpty();
     }
 }

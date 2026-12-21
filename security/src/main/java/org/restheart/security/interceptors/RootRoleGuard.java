@@ -97,7 +97,7 @@ public class RootRoleGuard implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var _content = request.getContent();
+        var _content = request.content();
 
         if (_content instanceof BsonArray array && check(array)) {
             logWarning(request);
@@ -110,11 +110,11 @@ public class RootRoleGuard implements MongoInterceptor {
 
     private void logWarning(MongoRequest request) {
         var db = request.getDBName();
-        var clientId = request.isAuthenticated() ? request.getAuthenticatedAccount().getPrincipal().getName() : "unknown";
-        var clientRoles = request.isAuthenticated() ? request.getAuthenticatedAccount().getRoles() : "$unauthenticated";
+        var clientId = request.isAuthenticated() ? request.account().getPrincipal().getName() : "unknown";
+        var clientRoles = request.isAuthenticated() ? request.account().getRoles() : "$unauthenticated";
         var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request);
-        var content = BsonUtils.toJson(request.getContent());
-        var xff = request.getHeader(HttpHeaders.X_FORWARDED_FOR);
+        var content = BsonUtils.toJson(request.content());
+        var xff = request.header(HttpHeaders.X_FORWARDED_FOR);
         LOGGER.warn("{} with roles {} tried to set an account in the collection {}.{} with roles array ({}) containing the root-role ({}). Remote IP={}, X-Forwared-For Header={}, content={}", clientId, clientRoles, db, this.mra.getUsersCollection(), this.jsonPathRoles, this.rootRole, remoteIp, xff, content);
     }
 

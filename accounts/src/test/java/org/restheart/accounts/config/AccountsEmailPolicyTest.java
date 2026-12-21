@@ -16,7 +16,7 @@ class AccountsEmailPolicyTest {
 
     private static Request<?> withHeader(String value) {
         Request<?> req = mock(Request.class);
-        when(req.getHeader(AccountsEmailPolicy.SKIP_EMAIL_HEADER)).thenReturn(value);
+        when(req.header(AccountsEmailPolicy.SKIP_EMAIL_HEADER)).thenReturn(value);
         return req;
     }
 

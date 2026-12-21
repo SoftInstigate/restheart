@@ -103,7 +103,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @throws IllegalStateException always thrown to indicate the response is not initialized
      */
     @Override
-    public Object getContent() {
+    public Object content() {
         throw new IllegalStateException("the response is not initialized");
     }
 
@@ -119,7 +119,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @throws IllegalStateException always thrown to indicate the response is not initialized
      */
     @Override
-    public void setContent(Object content) {
+    public void content(Object content) {
         throw new IllegalStateException("the response is not initialized");
     }
 

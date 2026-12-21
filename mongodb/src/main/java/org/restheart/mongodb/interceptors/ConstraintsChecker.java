@@ -166,8 +166,8 @@ public class ConstraintsChecker implements MongoInterceptor {
 
         response.setInError(HttpStatus.SC_CONFLICT, message);
 
-        if (response.getContent() != null && response.getContent().isDocument()) {
-            final var error = response.getContent().asDocument();
+        if (response.content() != null && response.content().isDocument()) {
+            final var error = response.content().asDocument();
 
             error.put("constraint", new BsonString(constraint.name()));
 

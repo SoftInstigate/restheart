@@ -58,7 +58,7 @@ public class DeployedPluginsService implements JsonService {
         }
 
         if (!request.isGet()) {
-            response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
@@ -66,7 +66,7 @@ public class DeployedPluginsService implements JsonService {
         content.add("services", names(registry.getServices()));
         content.add("interceptors", names(registry.getInterceptors()));
 
-        response.setContent(content);
+        response.content(content);
     }
 
     private static JsonArray names(Set<? extends PluginRecord<?>> plugins) {

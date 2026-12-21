@@ -128,7 +128,7 @@ class MqttRestServiceTest {
         if (rawTopicQueryValue != null) {
             exchange.addQueryParam("topic", rawTopicQueryValue);
         }
-        Request.setPipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/mqtt", "mqtt-rest"));
+        Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/mqtt", "mqtt-rest"));
 
         var request = JsonRequest.init(exchange);
         var response = JsonResponse.init(exchange);
@@ -203,8 +203,8 @@ class MqttRestServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_OK, ex.response().getStatusCode());
-        var body = ex.response().getContent();
+        assertEquals(HttpStatus.SC_OK, ex.response().status());
+        var body = ex.response().content();
         assertNotNull(body);
         assertTrue(body.isJsonObject());
         var obj = body.getAsJsonObject();
@@ -222,8 +222,8 @@ class MqttRestServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_NOT_FOUND, ex.response().getStatusCode());
-        var body = ex.response().getContent();
+        assertEquals(HttpStatus.SC_NOT_FOUND, ex.response().status());
+        var body = ex.response().content();
         assertNotNull(body);
         var obj = body.getAsJsonObject();
         assertNotNull(obj.get("error"));
@@ -239,8 +239,8 @@ class MqttRestServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_BAD_REQUEST, ex.response().getStatusCode());
-        var obj = ex.response().getContent().getAsJsonObject();
+        assertEquals(HttpStatus.SC_BAD_REQUEST, ex.response().status());
+        var obj = ex.response().content().getAsJsonObject();
         assertNotNull(obj.get("error"));
     }
 
@@ -255,8 +255,8 @@ class MqttRestServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_OK, ex.response().getStatusCode());
-        var obj = ex.response().getContent().getAsJsonObject();
+        assertEquals(HttpStatus.SC_OK, ex.response().status());
+        var obj = ex.response().content().getAsJsonObject();
         assertEquals("sensors/temp", obj.get("topic").getAsString());
     }
 
@@ -268,7 +268,7 @@ class MqttRestServiceTest {
 
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_METHOD_NOT_ALLOWED, ex.response().getStatusCode());
+        assertEquals(HttpStatus.SC_METHOD_NOT_ALLOWED, ex.response().status());
     }
 
     @Test
@@ -278,7 +278,7 @@ class MqttRestServiceTest {
         var ex = exchangeFor(METHOD.OPTIONS, null);
 
         assertDoesNotThrow(() -> service.handle(ex.request(), ex.response()));
-        assertEquals(HttpStatus.SC_OK, ex.response().getStatusCode());
+        assertEquals(HttpStatus.SC_OK, ex.response().status());
     }
 
     // --- The REST surface is JSON, so the same rule as the SSE envelope applies: bytes become
@@ -311,8 +311,8 @@ class MqttRestServiceTest {
         var ex = exchangeFor(METHOD.GET, "sensors/raw");
         service.handle(ex.request(), ex.response());
 
-        assertEquals(HttpStatus.SC_OK, ex.response().getStatusCode());
-        var obj = ex.response().getContent().getAsJsonObject();
+        assertEquals(HttpStatus.SC_OK, ex.response().status());
+        var obj = ex.response().content().getAsJsonObject();
         assertEquals("base64", obj.get("payloadEncoding").getAsString());
         assertArrayEquals(NOT_UTF8, Base64.getDecoder().decode(obj.get("payload").getAsString()));
     }
@@ -326,7 +326,7 @@ class MqttRestServiceTest {
         var ex = exchangeFor(METHOD.GET, "sensors/temp");
         service.handle(ex.request(), ex.response());
 
-        var obj = ex.response().getContent().getAsJsonObject();
+        var obj = ex.response().content().getAsJsonObject();
         assertEquals("text", obj.get("payloadEncoding").getAsString());
         assertEquals("{\"temp\":25}", obj.get("payload").getAsString());
     }
@@ -344,7 +344,7 @@ class MqttRestServiceTest {
         var ex = exchangeFor(METHOD.GET, "sensors/temp");
         service.handle(ex.request(), ex.response());
 
-        var mqtt5 = ex.response().getContent().getAsJsonObject().getAsJsonObject("mqtt5");
+        var mqtt5 = ex.response().content().getAsJsonObject().getAsJsonObject("mqtt5");
         assertEquals("acme", mqtt5.getAsJsonArray("userProperties").get(0).getAsJsonObject().get("value").getAsString());
         assertEquals("application/json", mqtt5.get("contentType").getAsString());
         assertEquals(60L, mqtt5.get("messageExpiryInterval").getAsLong());
@@ -353,6 +353,6 @@ class MqttRestServiceTest {
         cacheMessage("sensors/plain", new MqttMessage("sensors/plain", "{}", 1, Instant.now(), false));
         var ex3 = exchangeFor(METHOD.GET, "sensors/plain");
         serviceWithRouter(router).handle(ex3.request(), ex3.response());
-        assertFalse(ex3.response().getContent().getAsJsonObject().has("mqtt5"));
+        assertFalse(ex3.response().content().getAsJsonObject().has("mqtt5"));
     }
 }
