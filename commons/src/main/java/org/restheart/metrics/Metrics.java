@@ -44,7 +44,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.security.Authenticator;
-import io.undertow.attribute.ExchangeAttributes;
+import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.Predicate;
 import io.undertow.server.HttpServerExchange;
@@ -155,9 +155,9 @@ public class Metrics {
      */
     public static String failedAuthHistogramName(HttpServerExchange exchange) {
         return switch(collectFailedAuthBy) {
-            case REMOTE_IP -> MetricRegistry.name(Authenticator.class, "failed-auth-remote-ip", ExchangeAttributes.remoteIp().readAttribute(exchange));
+            case REMOTE_IP -> MetricRegistry.name(Authenticator.class, "failed-auth-remote-ip", ExchangeAttributes.remoteIp().readAttribute(UninitializedRequest.of(exchange)));
             case X_FORWARDED_FOR -> {
-                var xff = ExchangeAttributes.requestHeader(_X_FORWARDED_FOR).readAttribute(exchange);
+                var xff = ExchangeAttributes.requestHeader(HttpHeaders.X_FORWARDED_FOR).readAttribute(UninitializedRequest.of(exchange));
                 yield xff == null
                         ? MetricRegistry.name(Authenticator.class, "failed-auth-x-forwarded-for", "not-set")
                         : MetricRegistry.name(Authenticator.class, "failed-auth-x-forwarded-for", xffValue(xff, xffValueRIndex(exchange)));

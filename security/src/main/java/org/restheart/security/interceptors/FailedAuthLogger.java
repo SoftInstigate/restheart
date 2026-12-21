@@ -30,7 +30,8 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.net.HttpHeaders;
 
-import io.undertow.attribute.ExchangeAttributes;
+import org.restheart.attribute.ExchangeAttributes;
+import org.restheart.exchange.UninitializedRequest;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 
@@ -73,11 +74,11 @@ public class FailedAuthLogger implements WildcardInterceptor {
         var exchange = request.getExchange();
 
         // Gather information about the failed authentication/authorization attempt
-        var remoteIp = ExchangeAttributes.remoteIp().readAttribute(exchange);
+        var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request);
         var xff = getHeaderValue(exchange, HttpHeaders.X_FORWARDED_FOR);
         var userAgent = getHeaderValue(exchange, HttpHeaders.USER_AGENT);
-        var requestMethod = ExchangeAttributes.requestMethod().readAttribute(exchange);
-        var requestUrl = ExchangeAttributes.requestURL().readAttribute(exchange);
+        var requestMethod = ExchangeAttributes.requestMethod().readAttribute(request);
+        var requestUrl = ExchangeAttributes.requestURL().readAttribute(request);
 
         // Determine if this is an authentication failure or authorization failure
         var isAuthenticated = request.isAuthenticated();
@@ -110,8 +111,8 @@ public class FailedAuthLogger implements WildcardInterceptor {
      * Helper method to safely read a header value
      */
     private String getHeaderValue(HttpServerExchange exchange, String headerName) {
-        var value = ExchangeAttributes.requestHeader(HttpString.tryFromString(headerName))
-                .readAttribute(exchange);
+        var value = ExchangeAttributes.requestHeader(headerName)
+                .readAttribute(UninitializedRequest.of(exchange));
         return value != null ? value : "N/A";
     }
 
@@ -124,8 +125,8 @@ public class FailedAuthLogger implements WildcardInterceptor {
      * @return The attempted username or null if not available
      */
     private String extractUsername(HttpServerExchange exchange) {
-        var authHeader = ExchangeAttributes.requestHeader(HttpString.tryFromString(HttpHeaders.AUTHORIZATION))
-                .readAttribute(exchange);
+        var authHeader = ExchangeAttributes.requestHeader(HttpHeaders.AUTHORIZATION)
+                .readAttribute(UninitializedRequest.of(exchange));
 
         if (authHeader == null) {
             return null;

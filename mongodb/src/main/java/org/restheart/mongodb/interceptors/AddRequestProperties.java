@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.interceptors;
 
-import io.undertow.attribute.ExchangeAttributes;
+import org.restheart.attribute.ExchangeAttributes;
+import org.restheart.exchange.UninitializedRequest;
 import io.undertow.server.HttpServerExchange;
 import java.time.Instant;
 import java.util.HashMap;
@@ -170,10 +171,11 @@ public class AddRequestProperties implements MongoInterceptor {
     private HashMap<String, BsonValue> getPropsValues(
             final HttpServerExchange exchange) {
         HashMap<String, BsonValue> properties = new HashMap<>();
+        final var request = UninitializedRequest.of(exchange);
 
         String _userName = ExchangeAttributes
                 .remoteUser()
-                .readAttribute(exchange);
+                .readAttribute(request);
 
         BsonValue userName = _userName != null
                 ? new BsonString(_userName)
@@ -210,39 +212,39 @@ public class AddRequestProperties implements MongoInterceptor {
 
         // dateTime
         properties.put("dateTime", new BsonString(
-                ExchangeAttributes.dateTime().readAttribute(exchange)));
+                ExchangeAttributes.dateTime().readAttribute(request)));
 
         // local ip
         properties.put("localIp", new BsonString(
-                ExchangeAttributes.localIp().readAttribute(exchange)));
+                ExchangeAttributes.localIp().readAttribute(request)));
 
         // local port
         properties.put("localPort", new BsonString(
-                ExchangeAttributes.localPort().readAttribute(exchange)));
+                ExchangeAttributes.localPort().readAttribute(request)));
 
         // local server name
         properties.put("localServerName", new BsonString(
-                ExchangeAttributes.localServerName().readAttribute(exchange)));
+                ExchangeAttributes.localServerName().readAttribute(request)));
 
         // request query string
         properties.put("queryString", new BsonString(
-                ExchangeAttributes.queryString().readAttribute(exchange)));
+                ExchangeAttributes.queryString().readAttribute(request)));
 
         // request relative path
         properties.put("relativePath", new BsonString(
-                ExchangeAttributes.relativePath().readAttribute(exchange)));
+                exchange.getRelativePath()));
 
         // remote ip
         properties.put("remoteIp", new BsonString(
-                ExchangeAttributes.remoteIp().readAttribute(exchange)));
+                ExchangeAttributes.remoteIp().readAttribute(request)));
 
         // request method
         properties.put("requestMethod", new BsonString(
-                ExchangeAttributes.requestMethod().readAttribute(exchange)));
+                ExchangeAttributes.requestMethod().readAttribute(request)));
 
         // request protocol
         properties.put("requestProtocol", new BsonString(
-                ExchangeAttributes.requestProtocol().readAttribute(exchange)));
+                ExchangeAttributes.requestProtocol().readAttribute(request)));
 
         return properties;
     }

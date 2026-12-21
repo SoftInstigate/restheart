@@ -44,7 +44,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import com.jayway.jsonpath.JsonPath;
 
-import io.undertow.attribute.ExchangeAttributes;
+import org.restheart.attribute.ExchangeAttributes;
 
 /**
  *
@@ -112,7 +112,7 @@ public class RootRoleGuard implements MongoInterceptor {
         var db = request.getDBName();
         var clientId = request.isAuthenticated() ? request.getAuthenticatedAccount().getPrincipal().getName() : "unknown";
         var clientRoles = request.isAuthenticated() ? request.getAuthenticatedAccount().getRoles() : "$unauthenticated";
-        var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request.getExchange());
+        var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request);
         var content = BsonUtils.toJson(request.getContent());
         var xff = request.getHeader(HttpHeaders.X_FORWARDED_FOR);
         LOGGER.warn("{} with roles {} tried to set an account in the collection {}.{} with roles array ({}) containing the root-role ({}). Remote IP={}, X-Forwared-For Header={}, content={}", clientId, clientRoles, db, this.mra.getUsersCollection(), this.jsonPathRoles, this.rootRole, remoteIp, xff, content);

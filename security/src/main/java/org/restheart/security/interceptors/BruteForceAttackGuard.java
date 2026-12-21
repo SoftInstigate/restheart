@@ -34,7 +34,8 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.WildcardInterceptor;
 import org.restheart.emails.EmailSender;
 
-import io.undertow.attribute.ExchangeAttributes;
+import org.restheart.attribute.ExchangeAttributes;
+import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.PredicateParser;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
@@ -302,27 +303,29 @@ public class BruteForceAttackGuard implements WildcardInterceptor {
 
     /** The value the failures are counted on: the tracked X-Forwarded-For value, or the remote ip. */
     private String source(HttpServerExchange exchange) {
+        final var request = UninitializedRequest.of(exchange);
         if (!trackedByXff) {
-            return ExchangeAttributes.remoteIp().readAttribute(exchange);
+            return ExchangeAttributes.remoteIp().readAttribute(request);
         }
-        var xff = ExchangeAttributes.requestHeader(HttpString.tryFromString(HttpHeaders.X_FORWARDED_FOR)).readAttribute(exchange);
+        var xff = ExchangeAttributes.requestHeader(HttpHeaders.X_FORWARDED_FOR).readAttribute(request);
         return xff == null ? "x-forwarded-for-not-set" : xffValue(xff, xffValueRIndex(exchange));
     }
 
     /** The facts of a block on one line, key=value, for a grep or a log metric filter. */
     private String line(HttpServerExchange exchange, String source, Optional<String> user, double failures) {
-        var xff = ExchangeAttributes.requestHeader(HttpString.tryFromString(HttpHeaders.X_FORWARDED_FOR)).readAttribute(exchange);
+        final var request = UninitializedRequest.of(exchange);
+        var xff = ExchangeAttributes.requestHeader(HttpHeaders.X_FORWARDED_FOR).readAttribute(request);
         return "source=" + source
                 + user.map(u -> " user=\"" + u + "\"").orElse("")
                 + " failures=" + (long) failures
                 + " counted=" + user.map(u -> "per-user").orElse("per-source")
                 + " window=10s"
                 + " tracked-by=" + (trackedByXff ? "x-forwarded-for" : "remote-ip")
-                + " remote-ip=" + ExchangeAttributes.remoteIp().readAttribute(exchange)
+                + " remote-ip=" + ExchangeAttributes.remoteIp().readAttribute(request)
                 + " xff=\"" + (xff == null ? "" : xff) + "\""
-                + " host=" + ExchangeAttributes.requestHeader(HttpString.tryFromString(HttpHeaders.HOST)).readAttribute(exchange)
-                + " method=" + ExchangeAttributes.requestMethod().readAttribute(exchange)
-                + " url=" + ExchangeAttributes.requestURL().readAttribute(exchange);
+                + " host=" + ExchangeAttributes.requestHeader(HttpHeaders.HOST).readAttribute(request)
+                + " method=" + ExchangeAttributes.requestMethod().readAttribute(request)
+                + " url=" + ExchangeAttributes.requestURL().readAttribute(request);
     }
 
     /**
