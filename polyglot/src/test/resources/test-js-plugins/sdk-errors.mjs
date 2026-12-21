@@ -20,7 +20,7 @@ export default defineService({
             case "teapot": throw new HttpError(418, "short and stout");
             case "boom": throw new Error("a secret the client must not see");
             case "typeerror": return req.content.user.name.toUpperCase();
-            case "setInError": res.setInError(422, "set by setInError"); return;
+            case "error": res.error(422, "set by res.error"); return;
             default: res.json({ ok: true });
         }
     }

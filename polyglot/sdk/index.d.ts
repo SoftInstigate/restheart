@@ -180,7 +180,7 @@ declare module "restheart:sdk" {
         /** Sets the content as bytes, `application/octet-stream` and, when none is set yet, status 200. */
         bytes(value: BytesLike): void;
         /** The error body RESTHeart answers with everywhere: `{ msg }` with the status. */
-        setInError(status: number, message?: string): void;
+        error(status: number, message?: string): void;
         /** Sets a header; the same as `res.headers[name] = value`. */
         header(name: string, value: string): void;
     }

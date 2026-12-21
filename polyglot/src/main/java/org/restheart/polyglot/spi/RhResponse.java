@@ -60,7 +60,7 @@ import com.google.gson.JsonPrimitive;
  */
 public class RhResponse implements ProxyObject {
     private static final List<String> KEYS = List.of("statusCode", "headers", "content", "contentType", "raw",
-            "json", "text", "bytes", "setInError", "header");
+            "json", "text", "bytes", "error", "header");
 
     private final Response<?> response;
     private final ContentKind kind;
@@ -101,9 +101,9 @@ public class RhResponse implements ProxyObject {
                 bytes(a.length > 0 ? a[0] : null);
                 return null;
             };
-            case "setInError" -> (ProxyExecutable) a -> {
+            case "error" -> (ProxyExecutable) a -> {
                 if (a.length == 0 || !a[0].isNumber()) {
-                    throw new IllegalArgumentException("setInError needs the status code and a message");
+                    throw new IllegalArgumentException("error needs the status code and a message");
                 }
                 response.error(a[0].asInt(), a.length > 1 ? GuestValues.toText(a[1]) : null);
                 return null;

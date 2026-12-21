@@ -152,7 +152,7 @@ Scenario Outline: sdkErrors: a typed error is answered with its status and messa
       | notfound     | 404    | no such thing        |
       | conflict     | 409    | already there        |
       | teapot       | 418    | short and stout      |
-      | setInError   | 422    | set by setInError    |
+      | error        | 422    | set by res.error     |
 
 Scenario: sdkErrors: an uncaught exception is a 500 and the client sees nothing of it
     Given path '/sdk/errors'
