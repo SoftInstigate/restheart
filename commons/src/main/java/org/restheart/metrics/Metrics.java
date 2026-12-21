@@ -485,12 +485,28 @@ public class Metrics {
      * @return the reverse index to use in its X-Forwarded-For
      */
     public static int xffValueRIndex(HttpServerExchange exchange) {
-        for (var override : xffOverrides) {
-            if (override.predicate().resolve(exchange)) {
-                return override.valueFromLast();
-            }
+        if (xffOverrides.isEmpty()) {
+            return xffReverseIndex;
         }
-        return xffReverseIndex;
+
+        // Undertow's predicates read the relative path, which is the path left after the prefix
+        // of the service the request was routed to: a rule on path-prefix('/ping') never matched
+        // a request to a service bound to /ping. The rules are evaluated on the whole request
+        // path, as the authorizers do for the ACL, and the relative path is put back afterwards
+        // because the handlers that follow still need it.
+        final var relativePath = exchange.getRelativePath();
+        exchange.setRelativePath(exchange.getRequestPath());
+
+        try {
+            for (var override : xffOverrides) {
+                if (override.predicate().resolve(exchange)) {
+                    return override.valueFromLast();
+                }
+            }
+            return xffReverseIndex;
+        } finally {
+            exchange.setRelativePath(relativePath);
+        }
     }
 
 
