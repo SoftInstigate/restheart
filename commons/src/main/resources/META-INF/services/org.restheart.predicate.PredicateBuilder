@@ -1,0 +1,11 @@
+org.restheart.predicate.PathMatchPredicate$Builder
+org.restheart.predicate.PathPrefixPredicate$Builder
+org.restheart.predicate.ContainsPredicate$Builder
+org.restheart.predicate.ExistsPredicate$Builder
+org.restheart.predicate.RegularExpressionPredicate$Builder
+org.restheart.predicate.PathSuffixPredicate$Builder
+org.restheart.predicate.EqualsPredicate$Builder
+org.restheart.predicate.PathTemplatePredicate$Builder
+org.restheart.predicate.MethodPredicate$Builder
+org.restheart.predicate.SecurePredicate$Builder
+org.restheart.predicate.IdempotentPredicate$Builder

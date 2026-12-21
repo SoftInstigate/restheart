@@ -1,0 +1,96 @@
+/*
+ * JBoss, Home of Professional Open Source.
+ * Copyright 2014 Red Hat, Inc., and individual contributors
+ * as indicated by the @author tags.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+/*
+ * Modified by SoftInstigate for RESTHeart.
+ * Taken from Undertow 2.4.4.Final, io.undertow.predicate.PathSuffixPredicate.
+ * Changes:
+ * - moved to the package org.restheart.predicate
+ * - resolve takes an org.restheart.exchange.Request in place of an HttpServerExchange
+ * - UndertowLogger.PREDICATE_LOGGER replaced by SLF4J
+ * - reads Request.getPath(), the whole request path, in place of the relative path of the Undertow exchange: RESTHeart always evaluated its rules on the whole path
+ */
+package org.restheart.predicate;
+
+import org.restheart.exchange.Request;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * @author Stuart Douglas
+ */
+public class PathSuffixPredicate implements Predicate {
+
+    private final String suffix;
+    private static final Logger LOGGER = LoggerFactory.getLogger(PathSuffixPredicate.class);
+    private static final boolean traceEnabled;
+
+    static {
+        traceEnabled = LOGGER.isTraceEnabled();
+    }
+
+    PathSuffixPredicate(final String suffix) {
+            this.suffix = suffix;
+    }
+
+    @Override
+    public boolean resolve(final Request<?> value) {
+        boolean matches = value.getPath().endsWith(suffix);
+        if (traceEnabled) {
+            LOGGER.trace("Path suffix [{}] {} input [{}] for {}.", suffix, (matches ? "MATCHES" : "DOES NOT MATCH" ), value.getPath(), value);
+        }
+        return matches;
+    }
+
+    public String toString() {
+        return "path-suffix( '" + suffix +  "' )";
+    }
+
+    public static class Builder implements PredicateBuilder {
+
+        @Override
+        public String name() {
+            return "path-suffix";
+        }
+
+        @Override
+        public Map<String, Class<?>> parameters() {
+            return Collections.<String, Class<?>>singletonMap("path", String[].class);
+        }
+
+        @Override
+        public Set<String> requiredParameters() {
+            return Collections.singleton("path");
+        }
+
+        @Override
+        public String defaultParameter() {
+            return "path";
+        }
+
+        @Override
+        public Predicate build(final Map<String, Object> config) {
+            String[] path = (String[]) config.get("path");
+            return Predicates.suffixes(path);
+        }
+    }
+}

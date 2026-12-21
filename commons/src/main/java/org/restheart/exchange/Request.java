@@ -222,6 +222,21 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
+     * Tells whether the connection the request arrived on is itself protected by TLS. Unlike
+     * {@link #isSecure()} it is false when a proxy terminates TLS and forwards the request in
+     * clear, whatever the forwarding headers say.
+     *
+     * @return true if the connection has a valid TLS session
+     */
+    public boolean isConnectionSecure() {
+        final var connection = wrapped.getConnection();
+        final var session = connection.getSslSession();
+        final var info = connection.getSslSessionInfo();
+        return (session != null && session.isValid())
+                || (info != null && info.getSSLSession() != null && info.getSSLSession().isValid());
+    }
+
+    /**
      * Returns the address of the client. Behind a proxy it is the address the forwarding headers
      * give, when RESTHeart is configured to trust them, and may then be unresolved.
      *
