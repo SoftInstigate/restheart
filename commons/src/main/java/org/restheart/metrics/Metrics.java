@@ -45,7 +45,8 @@ import java.util.function.Supplier;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.security.Authenticator;
 import io.undertow.attribute.ExchangeAttributes;
-import io.undertow.predicate.Predicate;
+import org.restheart.exchange.UninitializedRequest;
+import org.restheart.predicate.Predicate;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
@@ -485,8 +486,17 @@ public class Metrics {
      * @return the reverse index to use in its X-Forwarded-For
      */
     public static int xffValueRIndex(HttpServerExchange exchange) {
+        if (xffOverrides.isEmpty()) {
+            return xffReverseIndex;
+        }
+
+        // The predicates decide on the whole request path. With Undertow's own predicates they
+        // read the path relative to the service the request was routed to, so a rule on
+        // path-prefix('/ping') never matched a request to a service bound to /ping.
+        final var request = UninitializedRequest.of(exchange);
+
         for (var override : xffOverrides) {
-            if (override.predicate().resolve(exchange)) {
+            if (override.predicate().resolve(request)) {
                 return override.valueFromLast();
             }
         }

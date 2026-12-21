@@ -35,7 +35,7 @@ import org.restheart.plugins.WildcardInterceptor;
 import org.restheart.emails.EmailSender;
 
 import io.undertow.attribute.ExchangeAttributes;
-import io.undertow.predicate.PredicateParser;
+import org.restheart.predicate.PredicateParser;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 

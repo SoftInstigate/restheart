@@ -83,6 +83,36 @@ public class BruteForceAttackGuardTest {
         assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(exchange("100a3f.eu-central-1-free-1.restheart.com"))));
     }
 
+    /**
+     * An override on the path decides on the whole path of the request, also when the service is
+     * bound to a prefix: Undertow then leaves in the exchange a relative path without that prefix,
+     * and the rule used to read that one.
+     */
+    @Test
+    public void overrideByPathReadsTheWholePath() {
+        var config = Map.<String, Object>of(
+                "x-forwarded-for-value-from-last-element", 0,
+                "x-forwarded-for-overrides", List.of(Map.of(
+                        "predicate", "path-prefix('/ping')",
+                        "value-from-last-element", 1)));
+
+        Metrics.xffValueRIndex(BruteForceAttackGuard.xffValueFromLast(config));
+        Metrics.xffOverrides(BruteForceAttackGuard.xffOverrides(config, getClass().getClassLoader()));
+
+        var toPing = new HttpServerExchange();
+        toPing.setRequestPath("/ping/status");
+        // what Undertow's PathHandler leaves for a service bound to /ping
+        toPing.setRelativePath("/status");
+
+        var elsewhere = new HttpServerExchange();
+        elsewhere.setRequestPath("/other/ping");
+        elsewhere.setRelativePath("/ping");
+
+        var xff = "6.6.6.6, 203.0.113.7, 10.0.1.5";
+        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(toPing)));
+        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(elsewhere)));
+    }
+
     @Test
     public void wrongOverridesAreLeftOut() {
         var config = Map.<String, Object>of("x-forwarded-for-overrides", List.of(
