@@ -108,7 +108,9 @@
           <excludes>
             <excludes>**/Minify.java</excludes>
             <!-- code taken from Undertow: it keeps its own Apache 2.0 header and copyright -->
-            <excludes>**/org/restheart/ported/undertow/**</excludes>
+            <excludes>**/org/restheart/path/**</excludes>
+            <excludes>**/org/restheart/attribute/**</excludes>
+            <excludes>**/org/restheart/predicate/**</excludes>
           </excludes>
         </configuration>
         <executions>
