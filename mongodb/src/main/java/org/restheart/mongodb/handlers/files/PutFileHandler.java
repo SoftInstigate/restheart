@@ -78,7 +78,7 @@ public class PutFileHandler extends PipelinedHandler {
 
         var metadata = request.content().asDocument();
 
-        var id = request.getDocumentId();
+        var id = request.documentId();
 
         if (metadata.containsKey("_id") && !metadata.get("_id").equals(id)) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is different than id in URL");
@@ -91,15 +91,15 @@ public class PutFileHandler extends PipelinedHandler {
         OperationResult result;
 
         try {
-            if (request.getFileInputStream() != null) {
+            if (request.fileInputStream() != null) {
                 result = gridFs.upsertFile(
                         request.rsOps(),
-                        request.getDBName(),
-                        request.getCollectionName(),
+                        request.dbName(),
+                        request.collectionName(),
                         metadata,
-                        request.getFileInputStream(),
-                        request.getFiltersDocument(),
-                        request.getETag(),
+                        request.fileInputStream(),
+                        request.filtersDocument(),
+                        request.etag(),
                         request.isETagCheckRequired());
             } else {
                 // throw new RuntimeException("error. file data is null");
@@ -119,7 +119,7 @@ public class PutFileHandler extends PipelinedHandler {
             throw t;
         }
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         response.status(result.getHttpCode());
 

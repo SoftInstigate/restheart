@@ -71,14 +71,14 @@ public class DeleteFileHandler extends PipelinedHandler {
 
         var result = this.gridFs.deleteFile(
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
-                request.getDocumentId(),
-                request.getFiltersDocument(),
-                request.getETag(),
+                request.dbName(),
+                request.collectionName(),
+                request.documentId(),
+                request.filtersDocument(),
+                request.etag(),
                 request.isETagCheckRequired());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // inject the etag
         if (result.getEtag() != null) {

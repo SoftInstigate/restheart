@@ -72,11 +72,11 @@ public class RequestFilters implements MongoInterceptor {
         var mongoPermissions = MongoPermissions.of(request);
 
         // the permission's order, when the client sends none of its own
-        if (request.isGet() && request.isCollection() && mongoPermissions.getSort() != null && request.getSortBy() == null) {
+        if (request.isGet() && request.isCollection() && mongoPermissions.getSort() != null && request.sortBy() == null) {
             try {
                 var sort = resolveSort(request, mongoPermissions.getSort());
                 if (sort != null) {
-                    request.setSortBy(new ArrayDeque<>(List.of(sort.toJson())));
+                    request.sortBy(new ArrayDeque<>(List.of(sort.toJson())));
                 }
             } catch (IllegalArgumentException e) {
                 response.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
@@ -187,10 +187,10 @@ public class RequestFilters implements MongoInterceptor {
 
         var resolvedFilter = AclVarsInterpolator.interpolateFilter(request, filter);
 
-        if (request.getFilter() == null) {
-            request.setFilter(new ArrayDeque<>());
+        if (request.filter() == null) {
+            request.filter(new ArrayDeque<>());
         }
 
-        request.getFilter().add(resolvedFilter.toString());
+        request.filter().add(resolvedFilter.toString());
     }
 }

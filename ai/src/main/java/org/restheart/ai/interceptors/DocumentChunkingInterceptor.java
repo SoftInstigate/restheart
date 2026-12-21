@@ -226,7 +226,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
-        if (response.isInError() || response.status() >= 300 || !BucketChunkingConfig.declares(request.getCollectionProps())) {
+        if (response.isInError() || response.status() >= 300 || !BucketChunkingConfig.declares(request.collectionProps())) {
             return false;
         }
         return isUpload(request) || isFileDelete(request) || isBulkFilesDelete(request);
@@ -234,21 +234,21 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var rules = BucketChunkingConfig.rules(request.getCollectionProps());
+        var rules = BucketChunkingConfig.rules(request.collectionProps());
         var targets = targetsOf(rules);
         Consumer<String> warn = message -> warn(response, message);
         if (isFileDelete(request)) {
-            deleteChunks(Caller.of(request), request.getDBName(), request.getCollectionName(), targets, List.of(request.getDocumentId()), warn);
+            deleteChunks(Caller.of(request), request.dbName(), request.collectionName(), targets, List.of(request.documentId()), warn);
         } else if (isBulkFilesDelete(request)) {
-            deleteChunks(Caller.of(request), request.getDBName(), request.getCollectionName(), targets, deletedOf(request), warn);
+            deleteChunks(Caller.of(request), request.dbName(), request.collectionName(), targets, deletedOf(request), warn);
         } else {
             var fileId = resolveFileId(request, response);
             if (fileId == null) {
-                LOGGER.warn("documentChunkingInterceptor: could not determine file id for {}/{}", request.getDBName(), request.getCollectionName());
+                LOGGER.warn("documentChunkingInterceptor: could not determine file id for {}/{}", request.dbName(), request.collectionName());
                 return;
             }
             var async = RequestOverrides.boolVal(request, RequestOverrides.CHUNKING_ASYNC, defaultAsync);
-            var upload = new Upload(Caller.of(request), request.getDBName(), request.getCollectionName(), fileId, request.isPut(), rules, targets,
+            var upload = new Upload(Caller.of(request), request.dbName(), request.collectionName(), fileId, request.isPut(), rules, targets,
                     RequestOverrides.intVal(request, RequestOverrides.CHUNK_SIZE, defaultChunkSize),
                     RequestOverrides.intVal(request, RequestOverrides.CHUNK_OVERLAP, defaultChunkOverlap),
                     async ? new ObjectId() : null);
@@ -279,7 +279,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     /** The part of the request's path before the bucket: the mount the other collections of its database are under. */
     static String baseOf(MongoRequest request) {
         var path = request.path();
-        var at = path.lastIndexOf("/" + request.getCollectionName());
+        var at = path.lastIndexOf("/" + request.collectionName());
         return at >= 0 ? path.substring(0, at) : "";
     }
 
@@ -484,7 +484,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     }
 
     static boolean isBulkFilesDelete(MongoRequest request) {
-        return request.getType() == TYPE.BULK_FILES && request.isDelete();
+        return request.type() == TYPE.BULK_FILES && request.isDelete();
     }
 
     // -------------------------------------------------------------------------
@@ -663,7 +663,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
         if (candidates == null || candidates.isEmpty()) {
             return List.of();
         }
-        var files = mclient.getDatabase(request.getDBName()).getCollection(request.getCollectionName(), BsonDocument.class);
+        var files = mclient.getDatabase(request.dbName()).getCollection(request.collectionName(), BsonDocument.class);
         var stillThere = new ArrayList<BsonValue>();
         files.find(Filters.in("_id", candidates)).projection(new BsonDocument("_id", new BsonInt32(1)))
                 .forEach(d -> stillThere.add(d.get("_id")));
@@ -788,9 +788,9 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
 
     private BsonValue resolveFileId(MongoRequest request, MongoResponse response) {
         if (request.isPut()) {
-            return request.getDocumentId();
+            return request.documentId();
         }
-        var opResult = response.getDbOperationResult();
+        var opResult = response.dbOperationResult();
         return opResult != null ? opResult.getNewId() : null;
     }
 

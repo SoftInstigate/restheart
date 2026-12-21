@@ -59,7 +59,7 @@ public class ConstraintsMetadataChecker implements MongoInterceptor {
                     MongoServiceConfiguration.get().getAggregationSecurityConfiguration());
 
             for (final var constraint : constraints) {
-                security.validatePipelineOrThrow(constraint.stages(), request.getDBName());
+                security.validatePipelineOrThrow(constraint.stages(), request.dbName());
             }
         } catch (final InvalidMetadataException ime) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, ime.getMessage());

@@ -58,7 +58,7 @@ public class TxnCloser implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        if (!(request.getClientSession() instanceof TxnClientSessionImpl txn)) {
+        if (!(request.clientSession() instanceof TxnClientSessionImpl txn)) {
             return;
         }
 
@@ -99,7 +99,7 @@ public class TxnCloser implements MongoInterceptor {
         if (request.isTxnRequested()) {
             LOGGER.debug("Transaction aborted, the write was rolled back");
         } else {
-            LOGGER.debug("Client transaction {} aborted: a write in it was rolled back", request.getTxnId());
+            LOGGER.debug("Client transaction {} aborted: a write in it was rolled back", request.txnId());
         }
     }
 
@@ -132,8 +132,8 @@ public class TxnCloser implements MongoInterceptor {
      */
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
-        return request.getClientSession() != null
-                && request.getClientSession().hasActiveTransaction()
+        return request.clientSession() != null
+                && request.clientSession().hasActiveTransaction()
                 && (request.isTxnRequested() || response.isRollbackRequested());
     }
 }

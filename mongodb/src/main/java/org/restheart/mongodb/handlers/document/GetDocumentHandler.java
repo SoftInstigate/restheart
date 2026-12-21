@@ -93,26 +93,26 @@ public class GetDocumentHandler extends PipelinedHandler {
             docId = new BsonString(DB_META_DOCID);
         } else if (request.isCollectionMeta() || request.isFilesBucketMeta() || request.isSchemaStoreMeta()) {
             collName = META_COLLNAME;
-            docId = new BsonString(COLL_META_DOCID_PREFIX.concat(request.getCollectionName()));
+            docId = new BsonString(COLL_META_DOCID_PREFIX.concat(request.collectionName()));
         } else {
-            collName = request.getCollectionName();
-            docId = request.getDocumentId();
+            collName = request.collectionName();
+            docId = request.documentId();
         }
 
         Bson query = eq("_id", docId);
 
         HashSet<Bson> terms = new HashSet<>();
 
-        if (request.getShardKey() != null) {
-            terms.add(request.getShardKey());
+        if (request.shardKey() != null) {
+            terms.add(request.shardKey());
         }
 
         // filters are applied to GET /db/coll/docid as well
         // to make easy implementing filter based access restrictions
         // for instance a Trasnformer can add a filter to limit access to data
         // on the basis of the user role
-        if (request.getFiltersDocument() != null) {
-            terms.add(request.getFiltersDocument());
+        if (request.filtersDocument() != null) {
+            terms.add(request.filtersDocument());
         }
 
         if (terms.size() > 0) {
@@ -122,7 +122,7 @@ public class GetDocumentHandler extends PipelinedHandler {
 
         final BsonDocument fieldsToReturn = new BsonDocument();
 
-        Deque<String> keys = request.getKeys();
+        Deque<String> keys = request.keys();
 
         if (keys != null) {
             keys.stream().forEach((String f) -> {
@@ -132,20 +132,20 @@ public class GetDocumentHandler extends PipelinedHandler {
             });
         }
 
-        var cs = request.getClientSession();
-        var coll = dbs.collection(request.rsOps(), request.getDBName(), collName);
+        var cs = request.clientSession();
+        var coll = dbs.collection(request.rsOps(), request.dbName(), collName);
 
         var document = cs == null
                 ? coll.find(query).projection(fieldsToReturn).first()
                 : coll.find(cs, query).projection(fieldsToReturn).first();
 
         if (document == null) {
-            String errMsg = request.getDocumentId() == null
+            String errMsg = request.documentId() == null
                     ? " does not exist"
-                    : " ".concat(BsonUtils.getIdAsString(request.getDocumentId(), true)).concat(" does not exist");
+                    : " ".concat(BsonUtils.getIdAsString(request.documentId(), true)).concat(" does not exist");
 
-            if (null != request.getType()) {
-                switch (request.getType()) {
+            if (null != request.type()) {
+                switch (request.type()) {
                     case DOCUMENT:
                         errMsg = "document".concat(errMsg);
                         break;
@@ -186,7 +186,7 @@ public class GetDocumentHandler extends PipelinedHandler {
 
         Object etag;
 
-        if (request.getType() == TYPE.FILE) {
+        if (request.type() == TYPE.FILE) {
             if (document.containsKey("metadata")
                     && document.get("metadata").isDocument()) {
                 etag = document.get("metadata").asDocument().get(("_etag"));

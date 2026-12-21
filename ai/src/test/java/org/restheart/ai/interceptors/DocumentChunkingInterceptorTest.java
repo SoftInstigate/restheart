@@ -198,7 +198,7 @@ public class DocumentChunkingInterceptorTest {
     @Test
     public void pathOf_keepsTheMountTheRequestAddressedTheBucketWith() {
         var req = org.mockito.Mockito.mock(org.restheart.exchange.MongoRequest.class);
-        org.mockito.Mockito.when(req.getCollectionName()).thenReturn("docs.files");
+        org.mockito.Mockito.when(req.collectionName()).thenReturn("docs.files");
         org.mockito.Mockito.when(req.path()).thenReturn("/mydb/docs.files");
         assertEquals("/mydb/manuals_chunks", DocumentChunkingInterceptor.pathOf(req, "manuals_chunks"));
         org.mockito.Mockito.when(req.path()).thenReturn("/docs.files/abc");

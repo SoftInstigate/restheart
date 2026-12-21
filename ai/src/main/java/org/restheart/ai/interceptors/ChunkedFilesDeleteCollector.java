@@ -59,10 +59,10 @@ public class ChunkedFilesDeleteCollector implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var filter = request.getFiltersDocument();
+        var filter = request.filtersDocument();
         var ids = new ArrayList<BsonValue>();
-        mclient.getDatabase(request.getDBName())
-                .getCollection(request.getCollectionName(), BsonDocument.class)
+        mclient.getDatabase(request.dbName())
+                .getCollection(request.collectionName(), BsonDocument.class)
                 .find(filter == null ? new BsonDocument() : filter)
                 .projection(new BsonDocument("_id", new BsonInt32(1)))
                 .forEach(d -> ids.add(d.get("_id")));
@@ -73,6 +73,6 @@ public class ChunkedFilesDeleteCollector implements MongoInterceptor {
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isHandledBy("mongo")
                 && DocumentChunkingInterceptor.isBulkFilesDelete(request)
-                && BucketChunkingConfig.declares(request.getCollectionProps());
+                && BucketChunkingConfig.declares(request.collectionProps());
     }
 }

@@ -166,7 +166,7 @@ public class MongoResponse extends BsonResponse {
 
         if (tosend != null) {
             if (request instanceof MongoRequest) {
-                return BsonUtils.toJson(tosend, ((MongoRequest) request).getJsonMode());
+                return BsonUtils.toJson(tosend, ((MongoRequest) request).jsonMode());
             } else {
                 return BsonUtils.toJson(tosend);
             }
@@ -228,7 +228,7 @@ public class MongoResponse extends BsonResponse {
      *
      * @return the database operation result, or null if no operation was performed
      */
-    public OperationResult getDbOperationResult() {
+    public OperationResult dbOperationResult() {
         return dbOperationResult;
     }
 
@@ -241,7 +241,7 @@ public class MongoResponse extends BsonResponse {
      *
      * @param dbOperationResult the database operation result to associate with this response
      */
-    public void setDbOperationResult(OperationResult dbOperationResult) {
+    public void dbOperationResult(OperationResult dbOperationResult) {
         this.dbOperationResult = dbOperationResult;
     }
 
@@ -255,7 +255,7 @@ public class MongoResponse extends BsonResponse {
      *
      * @return an unmodifiable list of warning messages
      */
-    public List<String> getWarnings() {
+    public List<String> warnings() {
         return Collections.unmodifiableList(warnings);
     }
 
@@ -341,7 +341,7 @@ public class MongoResponse extends BsonResponse {
      *
      * @return the document count, or -1 if not applicable
      */
-    public long getCount() {
+    public long count() {
         return count;
     }
 
@@ -355,7 +355,7 @@ public class MongoResponse extends BsonResponse {
      *
      * @param count the document count to set, or -1 if not applicable
      */
-    public void setCount(long count) {
+    public void count(long count) {
         this.count = count;
     }
 
@@ -435,8 +435,8 @@ public class MongoResponse extends BsonResponse {
         var _warnings = new BsonArray();
 
         // add warnings
-        if (getWarnings() != null && !getWarnings().isEmpty()) {
-            getWarnings().forEach(w -> _warnings.add(new BsonString(w)));
+        if (warnings() != null && !warnings().isEmpty()) {
+            warnings().forEach(w -> _warnings.add(new BsonString(w)));
 
             rep.put("_warnings", _warnings);
         }
@@ -547,7 +547,7 @@ public class MongoResponse extends BsonResponse {
         // client's whole transaction rather than this write alone. That is the only safe outcome:
         // leaving the refused document in the client's uncommitted transaction would let the client
         // commit it, which is exactly the write this rollback exists to prevent.
-        if (request.getClientSession() != null && request.getClientSession().hasActiveTransaction()) {
+        if (request.clientSession() != null && request.clientSession().hasActiveTransaction()) {
             this.rollbackRequested = true;
             return;
         }
@@ -556,21 +556,21 @@ public class MongoResponse extends BsonResponse {
             throw new UnsupportedOperationException("rollback() does not support bulk updates");
         }
 
-        var mdb = mclient.getDatabase(request.getDBName());
+        var mdb = mclient.getDatabase(request.dbName());
 
-        var coll = mdb.getCollection(request.getCollectionName(), BsonDocument.class);
+        var coll = mdb.getCollection(request.collectionName(), BsonDocument.class);
 
-        var oldData = getDbOperationResult().getOldData();
+        var oldData = dbOperationResult().getOldData();
 
-        var newEtag = getDbOperationResult().getEtag();
+        var newEtag = dbOperationResult().getEtag();
 
         if (oldData != null) {
             // document was updated, restore old one
             restoreDocument(
-                    request.getClientSession(),
+                    request.clientSession(),
                     coll,
                     oldData.get("_id"),
-                    request.getShardKey(),
+                    request.shardKey(),
                     oldData,
                     newEtag,
                     "_etag");
@@ -594,7 +594,7 @@ public class MongoResponse extends BsonResponse {
 
         } else {
             // document was created, delete it
-            var newId = getDbOperationResult().getNewData().get("_id");
+            var newId = dbOperationResult().getNewData().get("_id");
 
             coll.deleteOne(and(eq("_id", newId), eq("_etag", newEtag)));
 

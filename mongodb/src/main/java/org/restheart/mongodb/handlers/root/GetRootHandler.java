@@ -74,8 +74,8 @@ public class GetRootHandler extends PipelinedHandler {
 
         var data = new BsonArray();
 
-        if (request.getPagesize() >= 0) {
-            var _dbs = dbs.getDatabaseNames(Optional.ofNullable(request.getClientSession()));
+        if (request.pagesize() >= 0) {
+            var _dbs = dbs.getDatabaseNames(Optional.ofNullable(request.clientSession()));
 
             // filter out reserved resources
             var __dbs = _dbs.stream()
@@ -87,8 +87,8 @@ public class GetRootHandler extends PipelinedHandler {
             }
 
             size = __dbs.size();
-            var page = request.getPage();
-            var pagesize = request.getPagesize();
+            var page = request.page();
+            var pagesize = request.pagesize();
 
             if (size > 0) {
                 float _size = size + 0f;
@@ -102,18 +102,18 @@ public class GetRootHandler extends PipelinedHandler {
                         Collections.sort(__dbs); // sort by id
 
                         // apply page and pagesize
-                        __dbs = __dbs.subList((request.getPage() - 1) * pagesize,
-                                (request.getPage() - 1) * pagesize
+                        __dbs = __dbs.subList((request.page() - 1) * pagesize,
+                                (request.page() - 1) * pagesize
                                         + pagesize > __dbs.size()
                                         ? __dbs.size()
-                                        : (request.getPage() - 1) * pagesize
+                                        : (request.page() - 1) * pagesize
                                         + pagesize);
 
                         __dbs.stream().map(db -> {
                             if (MetadataCachesSingleton.isEnabled() && !request.isNoCache()) {
                                 return MetadataCachesSingleton.getInstance().getDBProperties(db);
                             } else {
-                                return dbs.getDatabaseProperties(Optional.ofNullable(request.getClientSession()), request.rsOps(), db);
+                                return dbs.getDatabaseProperties(Optional.ofNullable(request.clientSession()), request.rsOps(), db);
                             }
                         })
                                 .forEachOrdered(db -> data.add(db));
@@ -121,7 +121,7 @@ public class GetRootHandler extends PipelinedHandler {
                 }
             }
 
-            response.setCount(size);
+            response.count(size);
             response.content(data);
 
             response.contentTypeAsJson();

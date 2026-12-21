@@ -55,23 +55,23 @@ public class ContentSizeChecker implements MongoInterceptor {
      */
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        Integer max = request.getCollectionProps()
+        Integer max = request.collectionProps()
                 .get("checkContentSize")
                 .asDocument()
                 .get("max")
                 .asInt32()
                 .intValue();
 
-        Integer min = request.getCollectionProps()
+        Integer min = request.collectionProps()
                 .get("checkContentSize")
                 .asDocument()
                 .containsKey("min")
-                && request.getCollectionProps()
+                && request.collectionProps()
                 .get("checkContentSize")
                 .asDocument()
                 .get("min")
                 .isInt32()
-                ? request.getCollectionProps()
+                ? request.collectionProps()
                 .get("checkContentSize")
                 .asDocument()
                 .get("min")
@@ -121,17 +121,17 @@ public class ContentSizeChecker implements MongoInterceptor {
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isWriteDocument()
-                && request.getCollectionProps() != null
-                && request.getCollectionProps()
+                && request.collectionProps() != null
+                && request.collectionProps()
                 .containsKey("checkContentSize")
-                && request.getCollectionProps()
+                && request.collectionProps()
                 .get("checkContentSize")
                 .isDocument()
-                && request.getCollectionProps()
+                && request.collectionProps()
                 .get("checkContentSize")
                 .asDocument()
                 .containsKey("max")
-                && request.getCollectionProps()
+                && request.collectionProps()
                 .get("checkContentSize")
                 .asDocument()
                 .get("max")

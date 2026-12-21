@@ -374,10 +374,10 @@ public class StagesInterpolator {
     public static void injectAvars(MongoRequest request, BsonDocument avars) {
         // add @page, @pagesize, @limit and @skip to avars to allow handling
         // paging in the aggregation via default page and pagesize query params
-        avars.put("@page", new BsonInt32(request.getPage()));
-        avars.put("@pagesize", new BsonInt32(request.getPagesize()));
-        avars.put("@limit", new BsonInt32(request.getPagesize()));
-        avars.put("@skip", new BsonInt32(request.getPagesize() * (request.getPage() - 1)));
+        avars.put("@page", new BsonInt32(request.page()));
+        avars.put("@pagesize", new BsonInt32(request.pagesize()));
+        avars.put("@limit", new BsonInt32(request.pagesize()));
+        avars.put("@skip", new BsonInt32(request.pagesize() * (request.page() - 1)));
 
         // add @mongoPermissions to avars
         var mongoPermissions = MongoPermissions.of(request);

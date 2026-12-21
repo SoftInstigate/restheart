@@ -52,7 +52,7 @@ public class ConstraintsTxn implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        if (Constraint.getFromJson(request.getCollectionProps()).stream().noneMatch(Constraint::enabled)) {
+        if (Constraint.getFromJson(request.collectionProps()).stream().noneMatch(Constraint::enabled)) {
             return;
         }
 
@@ -66,7 +66,7 @@ public class ConstraintsTxn implements MongoInterceptor {
 
         if (query.containsKey(CLIENT_SESSION_KEY) && !query.containsKey(TXNID_KEY)) {
             response.setInError(HttpStatus.SC_BAD_REQUEST,
-                    "collection '" + request.getCollectionName() + "' declares constraints, which are "
+                    "collection '" + request.collectionName() + "' declares constraints, which are "
                             + "checked inside the write's transaction. Either drop the 'sid' parameter, "
                             + "or use a session with a transaction in progress ('txn').");
             return;
@@ -74,7 +74,7 @@ public class ConstraintsTxn implements MongoInterceptor {
 
         if (!ClientSessionInjector.transactionsAvailable()) {
             response.setInError(HttpStatus.SC_NOT_IMPLEMENTED,
-                    "collection '" + request.getCollectionName() + "' declares constraints, which need "
+                    "collection '" + request.collectionName() + "' declares constraints, which need "
                             + "MongoDB configured as a replica set: without transactions a write that "
                             + "breaks one could not be undone");
             return;
@@ -87,7 +87,7 @@ public class ConstraintsTxn implements MongoInterceptor {
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isHandledBy("mongo")
                 && ConstraintsChecker.isDocumentWrite(request)
-                && request.getCollectionProps() != null
-                && request.getCollectionProps().containsKey(Constraint.CONSTRAINTS_ELEMENT_NAME);
+                && request.collectionProps() != null
+                && request.collectionProps().containsKey(Constraint.CONSTRAINTS_ELEMENT_NAME);
     }
 }

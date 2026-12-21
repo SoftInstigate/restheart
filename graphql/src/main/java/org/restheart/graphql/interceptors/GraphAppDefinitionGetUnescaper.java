@@ -84,8 +84,8 @@ public class GraphAppDefinitionGetUnescaper implements MongoInterceptor {
         var db = overrideGQLAppsDb == null ? this.defaultAppDefDb : overrideGQLAppsDb;
 
         return enabled
-                && db.equals(request.getDBName())
-                && this.coll.equals(request.getCollectionName())
+                && db.equals(request.dbName())
+                && this.coll.equals(request.collectionName())
                 && request.isGet()
                 && response.content() != null;
     }

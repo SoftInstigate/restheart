@@ -70,8 +70,8 @@ public class JsonSchemaAfterWriteTxn implements MongoInterceptor {
                 && (request.isBulkDocuments()
                 ? ClientSessionInjector.transactionsAvailable()
                 : request.isWriteDocument())
-                && request.getCollectionProps() != null
-                && request.getCollectionProps().containsKey("jsonSchema")
-                && request.getCollectionProps().get("jsonSchema").isDocument();
+                && request.collectionProps() != null
+                && request.collectionProps().containsKey("jsonSchema")
+                && request.collectionProps().get("jsonSchema").isDocument();
     }
 }

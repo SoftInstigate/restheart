@@ -109,7 +109,7 @@ public class RootRoleGuard implements MongoInterceptor {
     }
 
     private void logWarning(MongoRequest request) {
-        var db = request.getDBName();
+        var db = request.dbName();
         var clientId = request.isAuthenticated() ? request.account().getPrincipal().getName() : "unknown";
         var clientRoles = request.isAuthenticated() ? request.account().getRoles() : "$unauthenticated";
         var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request);
@@ -163,10 +163,10 @@ public class RootRoleGuard implements MongoInterceptor {
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         if (request.attachedParam("override-users-db") == null) {
-            return enabled && request.isWriteDocument() && request.getDBName().equals(this.mra.getUsersDb()) && request.getCollectionName().equals(this.usersCollection);
+            return enabled && request.isWriteDocument() && request.dbName().equals(this.mra.getUsersDb()) && request.collectionName().equals(this.usersCollection);
         } else {
             // when users db can be overridden, all dbs must be checked
-            return enabled && request.isWriteDocument() && request.getCollectionName().equals(this.usersCollection);
+            return enabled && request.isWriteDocument() && request.collectionName().equals(this.usersCollection);
         }
     }
 }

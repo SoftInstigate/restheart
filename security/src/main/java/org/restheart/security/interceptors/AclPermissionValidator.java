@@ -108,9 +108,9 @@ public class AclPermissionValidator implements MongoInterceptor {
         return authorizer != null
                 && request.isHandledBy("mongo")
                 && (request.isPost() || request.isPut() || request.isPatch())
-                && request.getCollectionName() != null
-                && request.getCollectionName().equals(authorizer.aclCollection())
-                && request.getDBName() != null
-                && request.getDBName().equals(authorizer.aclDb(request));
+                && request.collectionName() != null
+                && request.collectionName().equals(authorizer.aclCollection())
+                && request.dbName() != null
+                && request.dbName().equals(authorizer.aclDb(request));
     }
 }

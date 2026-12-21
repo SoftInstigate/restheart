@@ -85,8 +85,8 @@ public class RepresentationUtils {
         String requestPath = URLUtils.removeTrailingSlashes(exchange.getRequestPath());
         String queryString = URLUtils.decodeQueryString(exchange.getQueryString());
 
-        int page = request.getPage();
-        int pagesize = request.getPagesize();
+        int page = request.page();
+        int pagesize = request.pagesize();
         long totalPages = 0;
 
         if (size >= 0) {

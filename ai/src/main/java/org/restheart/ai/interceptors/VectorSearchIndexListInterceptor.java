@@ -71,8 +71,8 @@ public class VectorSearchIndexListInterceptor implements MongoInterceptor {
         }
 
         try {
-            mclient.getDatabase(request.getDBName())
-                    .getCollection(request.getCollectionName(), BsonDocument.class)
+            mclient.getDatabase(request.dbName())
+                    .getCollection(request.collectionName(), BsonDocument.class)
                     .listSearchIndexes()
                     .forEach(doc -> {
                         var bi = BsonDocument.parse(doc.toJson());
@@ -84,12 +84,12 @@ public class VectorSearchIndexListInterceptor implements MongoInterceptor {
                         indexes.asArray().add(bi);
                     });
 
-            response.setCount(indexes.asArray().size());
+            response.count(indexes.asArray().size());
         } catch (Exception e) {
             // listSearchIndexes is only available on Atlas / MongoDB >= 8.2 with Atlas Search.
             // Skip so that standard index listing still works on Community Edition.
             LOGGER.warn("Could not list vector search indexes for {}/{}: {}",
-                    request.getDBName(), request.getCollectionName(), e.getMessage());
+                    request.dbName(), request.collectionName(), e.getMessage());
         }
     }
 }

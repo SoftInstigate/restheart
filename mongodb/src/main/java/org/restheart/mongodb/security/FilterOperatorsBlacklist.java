@@ -67,8 +67,8 @@ public class FilterOperatorsBlacklist implements Initializer {
     public void init() {
         this.registry.registerVeto(req -> {
             if (req instanceof MongoRequest mreq) {
-                return contains(mreq.getFiltersDocument(), blacklist)
-                        || contains(mreq.getProjectionDocument(), blacklist);
+                return contains(mreq.filtersDocument(), blacklist)
+                        || contains(mreq.projectionDocument(), blacklist);
             } else {
                 return false; // don't veto
             }

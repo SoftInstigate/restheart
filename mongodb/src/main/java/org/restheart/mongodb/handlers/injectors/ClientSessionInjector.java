@@ -125,7 +125,7 @@ public class ClientSessionInjector extends PipelinedHandler {
 
         if (exchange.getQueryParameters().containsKey(CLIENT_SESSION_KEY)) {
             try {
-                request.setClientSession(getClientSessionFactory().getClientSession(exchange));
+                request.clientSession(getClientSessionFactory().getClientSession(exchange));
             } catch (IllegalArgumentException ex) {
                 MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
                 next(exchange);
@@ -168,7 +168,7 @@ public class ClientSessionInjector extends PipelinedHandler {
             cs.startTransaction();
         }
 
-        request.setClientSession(cs);
+        request.clientSession(cs);
         request.getExchange().putAttachment(SERVER_STARTED_TXN, Boolean.TRUE);
 
         // Safety net for the one path that skips txnCloser: a RESPONSE interceptor that throws

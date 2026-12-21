@@ -58,7 +58,7 @@ public class GetTxnHandler extends PipelinedHandler {
             return;
         }
 
-        String _sid = request.getSid();
+        String _sid = request.sid();
 
         UUID sid;
 

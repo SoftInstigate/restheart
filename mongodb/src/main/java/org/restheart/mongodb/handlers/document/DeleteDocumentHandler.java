@@ -74,17 +74,17 @@ public class DeleteDocumentHandler extends PipelinedHandler {
         }
 
         var result = documents.deleteDocument(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
-                Optional.of(request.getDocumentId()),
-                Optional.ofNullable(request.getFiltersDocument()),
-                Optional.ofNullable(request.getShardKey()),
-                request.getETag(),
+                request.dbName(),
+                request.collectionName(),
+                Optional.of(request.documentId()),
+                Optional.ofNullable(request.filtersDocument()),
+                Optional.ofNullable(request.shardKey()),
+                request.etag(),
                 request.isETagCheckRequired());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // inject the etag
         if (result.getEtag() != null) {
@@ -101,7 +101,7 @@ public class DeleteDocumentHandler extends PipelinedHandler {
         // GET does, rather than an empty body an agent reads as nothing at all
         if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
             response.setInError(HttpStatus.SC_NOT_FOUND,
-                    "document " + BsonUtils.getIdAsString(request.getDocumentId(), true) + " does not exist");
+                    "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
             next(exchange);
             return;
         }

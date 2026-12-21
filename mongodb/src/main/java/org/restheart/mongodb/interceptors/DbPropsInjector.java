@@ -80,14 +80,14 @@ public class DbPropsInjector implements MongoInterceptor {
             return;
         }
 
-        var dbName = request.getDBName();
+        var dbName = request.dbName();
 
         if (dbName != null) {
             BsonDocument dbProps;
 
             try {
                 if (!MetadataCachesSingleton.isEnabled() || request.isNoCache()) {
-                    dbProps = dbs.getDatabaseProperties(Optional.ofNullable(request.getClientSession()), request.rsOps(), dbName);
+                    dbProps = dbs.getDatabaseProperties(Optional.ofNullable(request.clientSession()), request.rsOps(), dbName);
                 } else {
                     dbProps = MetadataCachesSingleton.getInstance().getDBProperties(dbName);
                 }
@@ -122,7 +122,7 @@ public class DbPropsInjector implements MongoInterceptor {
                 dbProps.append("_id", new BsonString(dbName));
             }
 
-            request.setDbProps(dbProps);
+            request.dbProps(dbProps);
         }
     }
 

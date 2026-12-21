@@ -560,7 +560,7 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
 
         return request.isPost()
                 && request.isWriteDocument()
-                && products.ordersCollection().equals(request.getCollectionName());
+                && products.ordersCollection().equals(request.collectionName());
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

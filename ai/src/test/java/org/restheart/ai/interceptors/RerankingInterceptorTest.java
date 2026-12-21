@@ -51,7 +51,7 @@ public class RerankingInterceptorTest {
     @Test
     public void resolveQuery_varReference_resolvesFromAggregationVars() {
         var request = mock(MongoRequest.class);
-        when(request.getAggregationVars()).thenReturn(new BsonDocument("q", new BsonString("electric cars")));
+        when(request.aggregationVars()).thenReturn(new BsonDocument("q", new BsonString("electric cars")));
         var rerankConfig = new BsonDocument("query", new BsonDocument("$var", new BsonString("q")));
 
         assertEquals("electric cars", RerankingInterceptor.resolveQuery(rerankConfig, request));
@@ -60,7 +60,7 @@ public class RerankingInterceptorTest {
     @Test
     public void resolveQuery_varWithDefault_usesDefaultWhenUnbound() {
         var request = mock(MongoRequest.class);
-        when(request.getAggregationVars()).thenReturn(new BsonDocument());
+        when(request.aggregationVars()).thenReturn(new BsonDocument());
         var rerankConfig = new BsonDocument("query",
                 new BsonDocument("$var", new BsonArray(List.of(new BsonString("q"), new BsonString("fallback")))));
 
@@ -70,7 +70,7 @@ public class RerankingInterceptorTest {
     @Test
     public void resolveQuery_varWithDefault_usesBoundValueWhenPresent() {
         var request = mock(MongoRequest.class);
-        when(request.getAggregationVars()).thenReturn(new BsonDocument("q", new BsonString("bound value")));
+        when(request.aggregationVars()).thenReturn(new BsonDocument("q", new BsonString("bound value")));
         var rerankConfig = new BsonDocument("query",
                 new BsonDocument("$var", new BsonArray(List.of(new BsonString("q"), new BsonString("fallback")))));
 
@@ -80,7 +80,7 @@ public class RerankingInterceptorTest {
     @Test
     public void resolveQuery_unboundVarWithNoDefault_returnsNull() {
         var request = mock(MongoRequest.class);
-        when(request.getAggregationVars()).thenReturn(new BsonDocument());
+        when(request.aggregationVars()).thenReturn(new BsonDocument());
         var rerankConfig = new BsonDocument("query", new BsonDocument("$var", new BsonString("q")));
 
         assertNull(RerankingInterceptor.resolveQuery(rerankConfig, request));
@@ -106,9 +106,9 @@ public class RerankingInterceptorTest {
                 new BsonDocument("uri", new BsonString("semantic-search")).append("rerank", escapedRerank)));
         var collProps = new BsonDocument("aggrs", aggrs);
 
-        when(request.getCollectionProps()).thenReturn(collProps);
-        when(request.getAggregationOperation()).thenReturn("semantic-search");
-        when(request.getAggregationVars()).thenReturn(new BsonDocument("q", new BsonString("electric cars")));
+        when(request.collectionProps()).thenReturn(collProps);
+        when(request.aggregationOperation()).thenReturn("semantic-search");
+        when(request.aggregationVars()).thenReturn(new BsonDocument("q", new BsonString("electric cars")));
 
         var rerankConfig = RerankingInterceptor.findRerankConfig(request);
         assertEquals("electric cars", RerankingInterceptor.resolveQuery(rerankConfig, request));
@@ -117,7 +117,7 @@ public class RerankingInterceptorTest {
     @Test
     public void resolveQuery_varResolvesToNonString_returnsNull() {
         var request = mock(MongoRequest.class);
-        when(request.getAggregationVars()).thenReturn(new BsonDocument("q", new BsonInt32(42)));
+        when(request.aggregationVars()).thenReturn(new BsonDocument("q", new BsonInt32(42)));
         var rerankConfig = new BsonDocument("query", new BsonDocument("$var", new BsonString("q")));
 
         assertNull(RerankingInterceptor.resolveQuery(rerankConfig, request));

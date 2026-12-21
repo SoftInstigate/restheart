@@ -68,7 +68,7 @@ public class DeleteIndexHandler extends PipelinedHandler {
             return;
         }
 
-        var indexId = request.getIndexId();
+        var indexId = request.indexId();
 
         if (indexId.startsWith("_") || indexId.equals("_id_")) {
             response.setInError(HttpStatus.SC_UNAUTHORIZED, indexId + " is a default index and cannot be deleted");
@@ -77,10 +77,10 @@ public class DeleteIndexHandler extends PipelinedHandler {
         }
 
         var httpCode = dbs.deleteIndex(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 indexId);
 
         response.status(httpCode);

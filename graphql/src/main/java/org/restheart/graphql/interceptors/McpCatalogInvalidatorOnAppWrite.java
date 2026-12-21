@@ -105,8 +105,8 @@ public class McpCatalogInvalidatorOnAppWrite implements MongoInterceptor {
 
         return enabled
                 && invalidator != null
-                && db.equals(request.getDBName())
-                && this.coll.equals(request.getCollectionName())
+                && db.equals(request.dbName())
+                && this.coll.equals(request.collectionName())
                 && request.isWriteDocument()
                 && response.status() > 0
                 && response.status() < HttpStatus.SC_BAD_REQUEST;

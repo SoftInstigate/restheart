@@ -133,7 +133,7 @@ public class AutoEmbeddingInterceptor implements MongoInterceptor {
         if (!request.isHandledBy("mongo") || !request.isWriteDocument() || response.isInError()) {
             return false;
         }
-        return !CollectionEmbeddingConfig.rules(request.getCollectionProps()).isEmpty();
+        return !CollectionEmbeddingConfig.rules(request.collectionProps()).isEmpty();
     }
 
     @Override
@@ -143,7 +143,7 @@ public class AutoEmbeddingInterceptor implements MongoInterceptor {
             return;
         }
         // a failure is a warning, not a refused write: the documents go without that vector
-        embedder.embed(request, CollectionEmbeddingConfig.rules(request.getCollectionProps()), docs)
+        embedder.embed(request, CollectionEmbeddingConfig.rules(request.collectionProps()), docs)
                 .forEach(response::addWarning);
     }
 

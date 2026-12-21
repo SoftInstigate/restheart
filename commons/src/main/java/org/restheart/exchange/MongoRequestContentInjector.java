@@ -474,7 +474,7 @@ public class MongoRequestContentInjector {
 
         try {
             fileInputStream = formData.getFirst(fileField).getFileItem().getInputStream();
-            request.setFileInputStream(fileInputStream);
+            request.fileInputStream(fileInputStream);
         } catch (IOException ioe) {
             response.addWarning("error getting binary field from request");
             LOGGER.warn("error getting binary field from request", ioe);

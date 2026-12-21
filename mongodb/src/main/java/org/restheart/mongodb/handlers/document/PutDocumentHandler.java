@@ -88,7 +88,7 @@ public class PutDocumentHandler extends PipelinedHandler {
 
         var content = _content.asDocument();
 
-        var id = request.getDocumentId();
+        var id = request.documentId();
 
         if (content.get("_id") == null) {
             content.put("_id", id);
@@ -99,20 +99,20 @@ public class PutDocumentHandler extends PipelinedHandler {
         }
 
         var result = this.documents.writeDocument(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 request.method(),
-                request.getWriteMode(),
-                Optional.of(request.getDocumentId()),
-                Optional.ofNullable(request.getFiltersDocument()),
-                Optional.ofNullable(request.getShardKey()),
+                request.writeMode(),
+                Optional.of(request.documentId()),
+                Optional.ofNullable(request.filtersDocument()),
+                Optional.ofNullable(request.shardKey()),
                 content,
-                request.getETag(),
+                request.etag(),
                 request.isETagCheckRequired());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // inject the etag
         if (result.getEtag() != null) {
@@ -143,7 +143,7 @@ public class PutDocumentHandler extends PipelinedHandler {
         // GET does, rather than an empty body an agent reads as nothing at all
         if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
             response.setInError(HttpStatus.SC_NOT_FOUND,
-                    "document " + BsonUtils.getIdAsString(request.getDocumentId(), true) + " does not exist");
+                    "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
             next(exchange);
             return;
         }

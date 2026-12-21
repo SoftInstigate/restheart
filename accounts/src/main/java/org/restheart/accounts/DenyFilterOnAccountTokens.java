@@ -69,9 +69,9 @@ public class DenyFilterOnAccountTokens implements MongoInterceptor {
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
-        var fields = tokensOf(request.getCollectionName());
+        var fields = tokensOf(request.collectionName());
 
-        return fields != null && (refersTo(request.getFilter(), fields) || refersTo(request.getSortBy(), fields));
+        return fields != null && (refersTo(request.filter(), fields) || refersTo(request.sortBy(), fields));
     }
 
     @Override

@@ -85,8 +85,8 @@ public class GraphAppDefinitionEscaper implements MongoInterceptor {
         var db = overrideGQLAppsDb == null ? this.defaultAppDefDb : overrideGQLAppsDb;
 
         return enabled
-                && db.equals(req.getDBName())
-                && this.coll.equals(req.getCollectionName())
+                && db.equals(req.dbName())
+                && this.coll.equals(req.collectionName())
                 && req.content() != null
                 && req.isWriteDocument();
     }

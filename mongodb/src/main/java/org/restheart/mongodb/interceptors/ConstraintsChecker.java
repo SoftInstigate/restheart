@@ -85,7 +85,7 @@ public class ConstraintsChecker implements MongoInterceptor {
         try {
             serialize(request);
         } catch (final com.mongodb.MongoException me) {
-            LOGGER.debug("Could not take the constraints guard for {}", request.getCollectionName(), me);
+            LOGGER.debug("Could not take the constraints guard for {}", request.collectionName(), me);
 
             // retryable, unlike the 409 a violated constraint returns just below: the write broke
             // no rule, it only lost a race, and sending it again is the whole fix
@@ -121,11 +121,11 @@ public class ConstraintsChecker implements MongoInterceptor {
      */
     private void serialize(MongoRequest request) {
         RHMongoClients.mclient()
-                .getDatabase(request.getDBName())
+                .getDatabase(request.dbName())
                 .getCollection(MongoServiceConfiguration.get().getConstraintsGuardCollection(), BsonDocument.class)
                 .updateOne(
-                        request.getClientSession(),
-                        eq("_id", new BsonString(request.getCollectionName())),
+                        request.clientSession(),
+                        eq("_id", new BsonString(request.collectionName())),
                         new BsonDocument("$inc", new BsonDocument("v", new BsonInt64(1))),
                         new UpdateOptions().upsert(true));
     }
@@ -144,9 +144,9 @@ public class ConstraintsChecker implements MongoInterceptor {
         final var rows = new ArrayList<BsonDocument>();
 
         RHMongoClients.mclient()
-                .getDatabase(request.getDBName())
-                .getCollection(request.getCollectionName(), BsonDocument.class)
-                .aggregate(request.getClientSession(), pipeline)
+                .getDatabase(request.dbName())
+                .getCollection(request.collectionName(), BsonDocument.class)
+                .aggregate(request.clientSession(), pipeline)
                 .into(rows);
 
         return rows;
@@ -177,13 +177,13 @@ public class ConstraintsChecker implements MongoInterceptor {
         }
 
         LOGGER.debug("Constraint '{}' broken by the write to {}, rolling it back",
-                constraint.name(), request.getCollectionName());
+                constraint.name(), request.collectionName());
 
         response.rollback(RHMongoClients.mclient());
     }
 
     private static List<Constraint> enabled(MongoRequest request) throws Exception {
-        return Constraint.getFromJson(request.getCollectionProps()).stream().filter(Constraint::enabled).toList();
+        return Constraint.getFromJson(request.collectionProps()).stream().filter(Constraint::enabled).toList();
     }
 
     /**
@@ -201,11 +201,11 @@ public class ConstraintsChecker implements MongoInterceptor {
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isHandledBy("mongo")
                 && isDocumentWrite(request)
-                && request.getCollectionProps() != null
-                && request.getCollectionProps().containsKey(Constraint.CONSTRAINTS_ELEMENT_NAME)
-                && request.getClientSession() != null
-                && request.getClientSession().hasActiveTransaction()
-                && response.getDbOperationResult() != null
-                && response.getDbOperationResult().getHttpCode() < 300;
+                && request.collectionProps() != null
+                && request.collectionProps().containsKey(Constraint.CONSTRAINTS_ELEMENT_NAME)
+                && request.clientSession() != null
+                && request.clientSession().hasActiveTransaction()
+                && response.dbOperationResult() != null
+                && response.dbOperationResult().getHttpCode() < 300;
     }
 }

@@ -118,7 +118,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
             return;
         }
 
-        var args = request.getCollectionProps()
+        var args = request.collectionProps()
                 .get("jsonSchema")
                 .asDocument();
 
@@ -140,7 +140,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
 
         if (_schemaStoreDb == null) {
             // if not specified assume the current db as the schema store db
-            schemaStoreDb = request.getDBName();
+            schemaStoreDb = request.dbName();
         } else if (_schemaStoreDb.isString()) {
             schemaStoreDb = _schemaStoreDb.asString().getValue();
         } else {
@@ -252,8 +252,8 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
                 // below never fired: bulk PATCH went through unvalidated.
                 && ((request.isWriteDocument() && !request.isPatch())
                 || (request.isPatch() && request.isBulkDocuments()))
-                && request.getCollectionProps() != null
-                && request.getCollectionProps().containsKey("jsonSchema")
-                && request.getCollectionProps().get("jsonSchema").isDocument();
+                && request.collectionProps() != null
+                && request.collectionProps().containsKey("jsonSchema")
+                && request.collectionProps().get("jsonSchema").isDocument();
     }
 }

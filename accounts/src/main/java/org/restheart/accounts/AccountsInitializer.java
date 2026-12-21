@@ -140,8 +140,8 @@ public class AccountsInitializer implements Initializer {
             // wildcard mount also exposes it. A path-prefix check on "/users" would miss
             // the second one entirely, letting a client bypass this restriction just by
             // using a different (but equally valid) URL for the same collection.
-            if (!"users".equals(mr.getCollectionName())) return false;
-            if (!RequestOverrides.db(mr, conf).equals(mr.getDBName())) return false;
+            if (!"users".equals(mr.collectionName())) return false;
+            if (!RequestOverrides.db(mr, conf).equals(mr.dbName())) return false;
 
             // A tenant that never enabled Sign-up Management never opted into
             // restheart-accounts's opinions on /users — see RequestOverrides.SIGNUP_MGMT_ENABLED.

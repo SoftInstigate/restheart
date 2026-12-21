@@ -32,28 +32,28 @@ public class ObsoleteChangeStreamRemover implements MongoInterceptor {
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         if (request.isDelete() && request.isDb()) {
-            closeAllOnDb(request.getDBName());
+            closeAllOnDb(request.dbName());
         } else if (request.isDelete() && request.isCollection()) {
-            closeAllOnCollection(request.getDBName(), request.getCollectionName());
+            closeAllOnCollection(request.dbName(), request.collectionName());
         } else if ((request.isPut() || request.isPatch()) && request.isCollection()) {
             // here we need to check if the collection stream definitions got updated
-            var oldStreams = response.getDbOperationResult() != null
-                    ? response.getDbOperationResult().getOldData() != null
-                    ? response.getDbOperationResult().getOldData().containsKey("streams")
-                    ? response.getDbOperationResult().getOldData().get("streams")
+            var oldStreams = response.dbOperationResult() != null
+                    ? response.dbOperationResult().getOldData() != null
+                    ? response.dbOperationResult().getOldData().containsKey("streams")
+                    ? response.dbOperationResult().getOldData().get("streams")
                     : null : null : null;
 
-            var newStreams = response.getDbOperationResult() != null
-                    ? response.getDbOperationResult().getNewData() != null
-                    ? response.getDbOperationResult().getNewData().containsKey("streams")
-                    ? response.getDbOperationResult().getNewData().get("streams")
+            var newStreams = response.dbOperationResult() != null
+                    ? response.dbOperationResult().getNewData() != null
+                    ? response.dbOperationResult().getNewData().containsKey("streams")
+                    ? response.dbOperationResult().getNewData().get("streams")
                     : null : null : null;
 
             if ((oldStreams == null && newStreams != null)
                     || (oldStreams != null && newStreams == null)
                     || (oldStreams != null && newStreams != null
                     && !oldStreams.equals(newStreams))) { // <- NEED TO CHECK THIS EQUALS
-                closeAllOnCollection(request.getDBName(), request.getCollectionName());
+                closeAllOnCollection(request.dbName(), request.collectionName());
             }
         }
     }

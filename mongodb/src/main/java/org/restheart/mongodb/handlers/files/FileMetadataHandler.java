@@ -87,7 +87,7 @@ public class FileMetadataHandler extends PipelinedHandler {
             return;
         }
 
-        if (request.getFileInputStream() != null) {
+        if (request.fileInputStream() != null) {
             // PUT request with non null data will be dealt with by previous handler (PutFileHandler)
             if (request.isPatch()) {
                 response.setInError(HttpStatus.SC_BAD_REQUEST, "only metadata is allowed for PATCH requests, not binary data");
@@ -131,7 +131,7 @@ public class FileMetadataHandler extends PipelinedHandler {
             content.put(FILENAME, filename);
         }
 
-        var id = request.getDocumentId();
+        var id = request.documentId();
 
         if (content.containsKey(_ID)) {
             if (!content.get(_ID).equals(id)) {
@@ -144,16 +144,16 @@ public class FileMetadataHandler extends PipelinedHandler {
 
 
         var result = gridFs.updateFileMetadata(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 request.method(),
                 Optional.of(id),
-                Optional.ofNullable(request.getFiltersDocument()),
-                Optional.ofNullable(request.getShardKey()),
+                Optional.ofNullable(request.filtersDocument()),
+                Optional.ofNullable(request.shardKey()),
                 content,
-                request.getETag(),
+                request.etag(),
                 request.isETagCheckRequired());
 
         if (RequestHelper.isResponseInConflict(result, exchange)) {

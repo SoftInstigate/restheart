@@ -170,7 +170,7 @@ public class RerankingInterceptor implements MongoInterceptor {
 
         if (query == null || query.isBlank()) {
             LOGGER.warn("rerankingInterceptor: cannot rerank – no query resolved for aggregation '{}'",
-                    request.getAggregationOperation());
+                    request.aggregationOperation());
             return;
         }
 
@@ -202,7 +202,7 @@ public class RerankingInterceptor implements MongoInterceptor {
         }
 
         response.content(reranked);
-        response.setCount(reranked.size());
+        response.count(reranked.size());
     }
 
     /**
@@ -223,13 +223,13 @@ public class RerankingInterceptor implements MongoInterceptor {
     // -------------------------------------------------------------------------
 
     static BsonDocument findRerankConfig(MongoRequest request) {
-        var collProps = request.getCollectionProps();
+        var collProps = request.collectionProps();
         if (collProps == null) return null;
 
         var _aggrs = collProps.get(AGGREGATIONS_ELEMENT_NAME);
         if (_aggrs == null || !_aggrs.isArray()) return null;
 
-        var uri = request.getAggregationOperation();
+        var uri = request.aggregationOperation();
         for (var item : _aggrs.asArray()) {
             if (!item.isDocument()) continue;
             var agg = item.asDocument();
@@ -262,7 +262,7 @@ public class RerankingInterceptor implements MongoInterceptor {
 
         BsonValue resolved;
         try {
-            resolved = VarsInterpolator.interpolate(VAR_OPERATOR.$var, queryVal, request.getAggregationVars(), request);
+            resolved = VarsInterpolator.interpolate(VAR_OPERATOR.$var, queryVal, request.aggregationVars(), request);
         } catch (Exception e) {
             return null;
         }

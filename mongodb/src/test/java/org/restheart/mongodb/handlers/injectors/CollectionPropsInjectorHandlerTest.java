@@ -59,7 +59,7 @@ public class CollectionPropsInjectorHandlerTest {
     public void testCheckCollectionPut() {
         var context = createRequest("/db/collection", "PUT");
 
-        assertEquals(TYPE.COLLECTION, context.getType());
+        assertEquals(TYPE.COLLECTION, context.type());
         assertEquals(METHOD.PUT, context.method());
         assertEquals(false, CollectionPropsInjector.checkCollection(context));
     }
@@ -71,7 +71,7 @@ public class CollectionPropsInjectorHandlerTest {
     public void testCheckCollectionFilesPost() {
         var context = createRequest("/db/fs.files", "POST");
 
-        assertEquals(TYPE.FILES_BUCKET, context.getType());
+        assertEquals(TYPE.FILES_BUCKET, context.type());
         assertEquals(METHOD.POST, context.method());
         assertEquals(true, CollectionPropsInjector.checkCollection(context));
     }
@@ -83,7 +83,7 @@ public class CollectionPropsInjectorHandlerTest {
     public void testCheckCollectionRoot() {
         var context = createRequest("/", "PUT");
 
-        assertEquals(TYPE.ROOT, context.getType());
+        assertEquals(TYPE.ROOT, context.type());
         assertEquals(METHOD.PUT, context.method());
         assertEquals(false, CollectionPropsInjector.checkCollection(context));
     }

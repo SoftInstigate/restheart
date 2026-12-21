@@ -695,7 +695,7 @@ public class AclVarsInterpolatorTest {
     public void testFilterVariable() {
         var request = mock(MongoRequest.class);
         var filterDoc = new BsonDocument().append("status", new BsonString("active"));
-        when(request.getFiltersDocument()).thenReturn(filterDoc);
+        when(request.filtersDocument()).thenReturn(filterDoc);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "k", "@filter");
 

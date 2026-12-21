@@ -61,7 +61,7 @@ public class SecretHider implements MongoInterceptor {
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isHandledBy("mongo")
                 && !request.isAccountInRole("admin")
-                && "/coll".equals(request.getCollectionName())
+                && "/coll".equals(request.collectionName())
                 && (request.isPost() || request.isPatch() || request.isPut());
     }
 

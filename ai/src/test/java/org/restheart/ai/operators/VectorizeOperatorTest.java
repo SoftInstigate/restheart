@@ -86,7 +86,7 @@ public class VectorizeOperatorTest {
     /** A MongoRequest whose attached params are a real map, so attach/restore can be observed. */
     private static MongoRequest mongoRequest(BsonDocument collectionProps, Map<String, Object> state) {
         var req = mock(MongoRequest.class);
-        when(req.getCollectionProps()).thenReturn(collectionProps);
+        when(req.collectionProps()).thenReturn(collectionProps);
         when(req.attachedParam(anyString())).thenAnswer(inv -> state.get(inv.getArgument(0, String.class)));
         doAnswer(inv -> state.put(inv.getArgument(0, String.class), inv.getArgument(1))).when(req).attachParam(anyString(), any());
         return req;

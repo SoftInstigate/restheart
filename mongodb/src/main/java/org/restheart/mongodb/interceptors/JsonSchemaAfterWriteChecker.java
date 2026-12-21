@@ -91,21 +91,21 @@ public class JsonSchemaAfterWriteChecker extends JsonSchemaBeforeWriteChecker {
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isHandledBy("mongo")
-                && request.getCollectionProps() != null
+                && request.collectionProps() != null
                 && request.isPatch()
                 // isWriteDocument() is false for a bulk PATCH, whose resource type is
                 // BULK_DOCUMENTS; there what stands in for it is having the ids to re-read
                 && (request.isBulkDocuments()
                 ? patchedIds(response) != null
                 : request.isWriteDocument())
-                && request.getCollectionProps().containsKey("jsonSchema")
-                && request.getCollectionProps().get("jsonSchema").isDocument()
-                && (response.getDbOperationResult() != null && response.getDbOperationResult().getHttpCode() < 300);
+                && request.collectionProps().containsKey("jsonSchema")
+                && request.collectionProps().get("jsonSchema").isDocument()
+                && (response.dbOperationResult() != null && response.dbOperationResult().getHttpCode() < 300);
     }
 
     /** The ids a bulk patch touched, or null when the write did not collect them. */
     private static List<BsonValue> patchedIds(MongoResponse response) {
-        return response.getDbOperationResult() instanceof BulkOperationResult bulk
+        return response.dbOperationResult() instanceof BulkOperationResult bulk
                 ? bulk.getPatchedIds()
                 : null;
     }
@@ -126,9 +126,9 @@ public class JsonSchemaAfterWriteChecker extends JsonSchemaBeforeWriteChecker {
             return patchedDocuments(request, patchedIds(response));
         }
 
-        var content = response.getDbOperationResult().getNewData() == null
+        var content = response.dbOperationResult().getNewData() == null
                 ? new BsonDocument()
-                : response.getDbOperationResult().getNewData();
+                : response.dbOperationResult().getNewData();
 
         return List.of(content);
     }
@@ -149,9 +149,9 @@ public class JsonSchemaAfterWriteChecker extends JsonSchemaBeforeWriteChecker {
         }
 
         RHMongoClients.mclient()
-                .getDatabase(request.getDBName())
-                .getCollection(request.getCollectionName(), BsonDocument.class)
-                .find(request.getClientSession(), in("_id", ids))
+                .getDatabase(request.dbName())
+                .getCollection(request.collectionName(), BsonDocument.class)
+                .find(request.clientSession(), in("_id", ids))
                 .into(docs);
 
         return docs;

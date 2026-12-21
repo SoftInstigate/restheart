@@ -100,9 +100,9 @@ final class BuiltInVarResolvers {
             }
 
             return switch (name) {
-                case "page" -> new BsonInt32(mreq.getPage());
-                case "pagesize", "limit" -> new BsonInt32(mreq.getPagesize());
-                case "skip" -> new BsonInt32(mreq.getPagesize() * (mreq.getPage() - 1));
+                case "page" -> new BsonInt32(mreq.page());
+                case "pagesize", "limit" -> new BsonInt32(mreq.pagesize());
+                case "skip" -> new BsonInt32(mreq.pagesize() * (mreq.page() - 1));
                 default -> BsonNull.VALUE;
             };
         }
@@ -266,7 +266,7 @@ final class BuiltInVarResolvers {
 
         @Override
         public BsonValue resolve(Request<?> request, String var) {
-            return request instanceof MongoRequest mongoRequest ? mongoRequest.getFiltersDocument() : BsonNull.VALUE;
+            return request instanceof MongoRequest mongoRequest ? mongoRequest.filtersDocument() : BsonNull.VALUE;
         }
     }
 

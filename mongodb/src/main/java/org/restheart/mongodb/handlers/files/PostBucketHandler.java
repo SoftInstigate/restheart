@@ -81,20 +81,20 @@ public class PostBucketHandler extends PipelinedHandler {
 
         OperationResult result;
 
-        if (request.getFileInputStream() != null) {
+        if (request.fileInputStream() != null) {
             result = gridFs.createFile(
                     request.rsOps(),
-                    request.getDBName(),
-                    request.getCollectionName(),
+                    request.dbName(),
+                    request.collectionName(),
                     metadata,
-                    request.getFileInputStream());
+                    request.fileInputStream());
         } else {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "POST file request is in a bad format");
             next(exchange);
             return;
         }
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // insert the Location handler
         response.headers().add("Location",

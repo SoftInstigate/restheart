@@ -152,7 +152,7 @@ public interface MongoMountResolver {
             return Optional.empty();
         }
 
-        final Map<String, String> params = request.getPathTemplateParameters();
+        final Map<String, String> params = request.pathTemplateParameters();
         final String tenantId = params != null
                 ? params.get("host[0]")
                 : null;

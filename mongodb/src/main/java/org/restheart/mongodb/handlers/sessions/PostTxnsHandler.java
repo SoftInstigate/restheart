@@ -60,7 +60,7 @@ public class PostTxnsHandler extends PipelinedHandler {
             return;
         }
 
-        var _sid = request.getSid();
+        var _sid = request.sid();
 
         UUID sid;
 
@@ -88,7 +88,7 @@ public class PostTxnsHandler extends PipelinedHandler {
             // propagate the transaction
             TxnsUtils.propagateSession(cs);
 
-            response.headers().add("Location", getReferenceLink(request.getMongoResourceUri(), new BsonString("" + nextTxnId)));
+            response.headers().add("Location", getReferenceLink(request.mongoResourceUri(), new BsonString("" + nextTxnId)));
 
             response.status(HttpStatus.SC_CREATED);
         } else {

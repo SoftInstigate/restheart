@@ -454,7 +454,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return type
      */
-    public TYPE getType() {
+    public TYPE type() {
         return type;
     }
 
@@ -466,7 +466,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @param name the collection name
      */
-    public static void setSchemaStore(String name) {
+    public static void schemaStore(String name) {
         schemaStore = name;
     }
 
@@ -715,7 +715,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if parent of the requested resource is accessible
      */
     public boolean isParentAccessible() {
-        return getType() == TYPE.DB
+        return type() == TYPE.DB
                 ? getExchange().getRequestPath().split(SLASH).length > 1
                 : getExchange().getRequestPath().split(SLASH).length > 2;
     }
@@ -724,7 +724,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return DB Name
      */
-    public String getDBName() {
+    public String dbName() {
         return getPathTokenAt(1);
     }
 
@@ -732,7 +732,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return collection name
      */
-    public String getCollectionName() {
+    public String collectionName() {
         return getPathTokenAt(2);
     }
 
@@ -740,7 +740,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return document id
      */
-    public String getDocumentIdRaw() {
+    public String documentIdRaw() {
         String _docId = getPathTokenAt(3);
 
         if (_docId == null) {
@@ -758,7 +758,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return index id
      */
-    public String getIndexId() {
+    public String indexId() {
         return getPathTokenAt(4);
     }
 
@@ -767,7 +767,7 @@ public class MongoRequest extends BsonRequest {
      * @return the txn id or null if request type is not SESSIONS, TRANSACTIONS
      *         or TRANSACTION
      */
-    public String getSid() {
+    public String sid() {
         return isTxn() || isTxns() || isSessions() ? getPathTokenAt(2) : null;
     }
 
@@ -775,7 +775,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return the txn id or null if request type is not TRANSACTION
      */
-    public Long getTxnId() {
+    public Long txnId() {
         return isTxn() ? Long.valueOf(getPathTokenAt(4)) : null;
     }
 
@@ -783,14 +783,14 @@ public class MongoRequest extends BsonRequest {
      *
      * @return collection name
      */
-    public String getAggregationOperation() {
+    public String aggregationOperation() {
         return getPathTokenAt(4);
     }
 
     /**
      * @return change stream operation name
      */
-    public String getChangeStreamOperation() {
+    public String changeStreamOperation() {
         return getPathTokenAt(4);
     }
 
@@ -810,60 +810,60 @@ public class MongoRequest extends BsonRequest {
      * @return isReservedResource
      */
     public boolean isReservedResource() {
-        if (getType() == TYPE.ROOT) {
+        if (type() == TYPE.ROOT) {
             return false;
         }
 
-        return isReservedDbName(getDBName()) || isReservedCollectionName(getCollectionName())
-                || isReservedDocumentId(getType(), getDocumentId());
+        return isReservedDbName(dbName()) || isReservedCollectionName(collectionName())
+                || isReservedDocumentId(type(), documentId());
     }
 
     /**
      * @return the whereUri
      */
-    public String getWhereUri() {
+    public String whereUri() {
         return whereUri;
     }
 
     /**
      * @return the whatUri
      */
-    public String getWhatUri() {
+    public String whatUri() {
         return whatUri;
     }
 
     /**
      * @return the page
      */
-    public int getPage() {
+    public int page() {
         return page;
     }
 
     /**
      * @param page the page to set
      */
-    public void setPage(int page) {
+    public void page(int page) {
         this.page = page;
     }
 
     /**
      * @return the pagesize
      */
-    public int getPagesize() {
+    public int pagesize() {
         return pagesize;
     }
 
     /**
      * @param pagesize the pagesize to set
      */
-    public void setPagesize(int pagesize) {
+    public void pagesize(int pagesize) {
         this.pagesize = pagesize;
     }
 
     /**
      * @return the representationFormat
      */
-    public REPRESENTATION_FORMAT getRepresentationFormat() {
+    public REPRESENTATION_FORMAT representationFormat() {
         return representationFormat;
     }
 
@@ -872,7 +872,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @param representationFormat
      */
-    public void setRepresentationFormat(REPRESENTATION_FORMAT representationFormat) {
+    public void representationFormat(REPRESENTATION_FORMAT representationFormat) {
         this.representationFormat = representationFormat;
     }
 
@@ -881,16 +881,16 @@ public class MongoRequest extends BsonRequest {
      */
     public boolean isCount() {
         return count
-                || getType() == TYPE.ROOT_SIZE
-                || getType() == TYPE.COLLECTION_SIZE
-                || getType() == TYPE.FILES_BUCKET_SIZE
-                || getType() == TYPE.SCHEMA_STORE_SIZE;
+                || type() == TYPE.ROOT_SIZE
+                || type() == TYPE.COLLECTION_SIZE
+                || type() == TYPE.FILES_BUCKET_SIZE
+                || type() == TYPE.SCHEMA_STORE_SIZE;
     }
 
     /**
      * @param count the count to set
      */
-    public void setCount(boolean count) {
+    public void count(boolean count) {
         this.count = count;
     }
 
@@ -915,28 +915,28 @@ public class MongoRequest extends BsonRequest {
     /**
      * @return the filter
      */
-    public Deque<String> getFilter() {
+    public Deque<String> filter() {
         return filter;
     }
 
     /**
      * @param filter the filter to set
      */
-    public void setFilter(Deque<String> filter) {
+    public void filter(Deque<String> filter) {
         this.filter = filter;
     }
 
     /**
      * @return the hint
      */
-    public Deque<String> getHint() {
+    public Deque<String> hint() {
         return hint;
     }
 
     /**
      * @param hint the hint to set
      */
-    public void setHint(Deque<String> hint) {
+    public void hint(Deque<String> hint) {
         this.hint = hint;
     }
 
@@ -944,7 +944,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return the $and composed filter qparam values
      */
-    public BsonDocument getFiltersDocument() throws JsonParseException {
+    public BsonDocument filtersDocument() throws JsonParseException {
         if (filter == null) {
             return new BsonDocument();
         }
@@ -958,7 +958,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return @throws JsonParseException
      */
-    public BsonDocument getSortByDocument() throws JsonParseException {
+    public BsonDocument sortByDocument() throws JsonParseException {
         if (sortBy == null) {
             return document().put("_id", -1).get();
         } else {
@@ -996,7 +996,7 @@ public class MongoRequest extends BsonRequest {
      * if the value is a string (not starting with + or -) than it is taken into account as an index name
      * @return an array of hints, either documents or strings (index names)
      */
-    public BsonArray getHintValue() {
+    public BsonArray hintValue() {
         if (hint == null || hint.isEmpty()) {
             return null;
         } else {
@@ -1028,7 +1028,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return @throws JsonParseException
      */
-    public BsonDocument getProjectionDocument() throws JsonParseException {
+    public BsonDocument projectionDocument() throws JsonParseException {
         if (keys == null || keys.isEmpty()) {
             return null;
         } else {
@@ -1042,56 +1042,56 @@ public class MongoRequest extends BsonRequest {
     /**
      * @return the aggregationVars
      */
-    public BsonDocument getAggregationVars() {
+    public BsonDocument aggregationVars() {
         return aggregationVars;
     }
 
     /**
      * @param aggregationVars the aggregationVars to set
      */
-    public void setAggregationVars(BsonDocument aggregationVars) {
+    public void aggregationVars(BsonDocument aggregationVars) {
         this.aggregationVars = aggregationVars;
     }
 
     /**
      * @return the sortBy
      */
-    public Deque<String> getSortBy() {
+    public Deque<String> sortBy() {
         return sortBy;
     }
 
     /**
      * @param sortBy the sortBy to set
      */
-    public void setSortBy(Deque<String> sortBy) {
+    public void sortBy(Deque<String> sortBy) {
         this.sortBy = sortBy;
     }
 
     /**
      * @return the collectionProps
      */
-    public BsonDocument getCollectionProps() {
+    public BsonDocument collectionProps() {
         return collectionProps;
     }
 
     /**
      * @param collectionProps the collectionProps to set
      */
-    public void setCollectionProps(BsonDocument collectionProps) {
+    public void collectionProps(BsonDocument collectionProps) {
         this.collectionProps = collectionProps;
     }
 
     /**
      * @return the dbProps
      */
-    public BsonDocument getDbProps() {
+    public BsonDocument dbProps() {
         return dbProps;
     }
 
     /**
      * @param dbProps the dbProps to set
      */
-    public void setDbProps(BsonDocument dbProps) {
+    public void dbProps(BsonDocument dbProps) {
         this.dbProps = dbProps;
     }
 
@@ -1101,7 +1101,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return the mongoResourceUri
      */
-    public String getMongoResourceUri() {
+    public String mongoResourceUri() {
         return mongoResourceUri;
     }
 
@@ -1111,7 +1111,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return
      */
-    public Map<String, String> getPathTemplateParameters() {
+    public Map<String, String> pathTemplateParameters() {
         if (this.pathTemplateMatch == null) {
             return null;
         } else {
@@ -1146,28 +1146,28 @@ public class MongoRequest extends BsonRequest {
     /**
      * @return the docIdType
      */
-    public DOC_ID_TYPE getDocIdType() {
+    public DOC_ID_TYPE docIdType() {
         return docIdType;
     }
 
     /**
      * @param docIdType the docIdType to set
      */
-    public void setDocIdType(DOC_ID_TYPE docIdType) {
+    public void docIdType(DOC_ID_TYPE docIdType) {
         this.docIdType = docIdType;
     }
 
     /**
      * @param documentId the documentId to set
      */
-    public void setDocumentId(BsonValue documentId) {
+    public void documentId(BsonValue documentId) {
         this.documentId = documentId;
     }
 
     /**
      * @return the documentId
      */
-    public BsonValue getDocumentId() {
+    public BsonValue documentId() {
         if (isDbMeta()) {
             return new BsonString(DB_META_DOCID);
         } else if (isCollectionMeta()) {
@@ -1209,21 +1209,21 @@ public class MongoRequest extends BsonRequest {
     /**
      * @return the clientSession
      */
-    public ClientSessionImpl getClientSession() {
+    public ClientSessionImpl clientSession() {
         return this.clientSession;
     }
 
     /**
      * @param clientSession the clientSession to set
      */
-    public void setClientSession(ClientSessionImpl clientSession) {
+    public void clientSession(ClientSessionImpl clientSession) {
         this.clientSession = clientSession;
     }
 
     /**
      * @return the jsonMode as specified by jsonMode query parameter
      */
-    public JsonMode getJsonMode() {
+    public JsonMode jsonMode() {
         return jsonMode;
     }
 
@@ -1245,9 +1245,9 @@ public class MongoRequest extends BsonRequest {
      * @throws org.restheart.exchange.BadRequestException
      * @throws java.io.IOException
      */
-    public InputStream getFileInputStream() throws BadRequestException, IOException {
+    public InputStream fileInputStream() throws BadRequestException, IOException {
         if (!isContentInjected()) {
-            LOGGER.debug("getFileInputStream() called but content has not been injected yet. Let's inject it.");
+            LOGGER.debug("fileInputStream() called but content has not been injected yet. Let's inject it.");
             MongoRequestContentInjector.inject(wrapped); // inject calls request.setFileInputStream(fileInputStream);
         }
 
@@ -1257,7 +1257,7 @@ public class MongoRequest extends BsonRequest {
     /**
      * @param fileInputStream the fileInputStream to set
      */
-    public void setFileInputStream(InputStream fileInputStream) {
+    public void fileInputStream(InputStream fileInputStream) {
         this.fileInputStream = fileInputStream;
         setContentInjected(true);
     }
@@ -1265,21 +1265,21 @@ public class MongoRequest extends BsonRequest {
     /**
      * @return keys
      */
-    public Deque<String> getKeys() {
+    public Deque<String> keys() {
         return keys;
     }
 
     /**
      * @param keys keys to set
      */
-    public void setKeys(Deque<String> keys) {
+    public void keys(Deque<String> keys) {
         this.keys = keys;
     }
 
     /**
      * @return the halMode
      */
-    public HAL_MODE getHalMode() {
+    public HAL_MODE halMode() {
         return halMode;
     }
 
@@ -1294,7 +1294,7 @@ public class MongoRequest extends BsonRequest {
     /**
      * @param halMode the halMode to set
      */
-    public void setHalMode(HAL_MODE halMode) {
+    public void halMode(HAL_MODE halMode) {
         this.halMode = halMode;
     }
 
@@ -1304,14 +1304,14 @@ public class MongoRequest extends BsonRequest {
      * @return
      */
     public boolean isDbNameInvalid() {
-        return isDbNameInvalid(getDBName());
+        return isDbNameInvalid(dbName());
     }
 
     /**
      *
      * @return
      */
-    public long getRequestStartTime() {
+    public long requestStartTime() {
         return requestStartTime;
     }
 
@@ -1339,7 +1339,7 @@ public class MongoRequest extends BsonRequest {
      * @return
      */
     public boolean isDbNameInvalidOnWindows() {
-        return isDbNameInvalidOnWindows(getDBName());
+        return isDbNameInvalidOnWindows(dbName());
     }
 
     /**
@@ -1364,7 +1364,7 @@ public class MongoRequest extends BsonRequest {
      * @return
      */
     public boolean isCollectionNameInvalid() {
-        return isCollectionNameInvalid(getCollectionName());
+        return isCollectionNameInvalid(collectionName());
     }
 
     /**
@@ -1381,21 +1381,21 @@ public class MongoRequest extends BsonRequest {
      *
      * @return
      */
-    public String getETag() {
+    public String etag() {
         return etag;
     }
 
     /**
      * @return the shardKey
      */
-    public BsonDocument getShardKey() {
+    public BsonDocument shardKey() {
         return shardKey;
     }
 
     /**
      * @param shardKey the shardKey to set
      */
-    public void setShardKey(BsonDocument shardKey) {
+    public void shardKey(BsonDocument shardKey) {
         this.shardKey = shardKey;
     }
 
@@ -1419,7 +1419,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.AGGREGATION
      */
     public boolean isAggregation() {
-        return getType() == TYPE.AGGREGATION;
+        return type() == TYPE.AGGREGATION;
     }
 
     /**
@@ -1428,7 +1428,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.BULK_DOCUMENTS
      */
     public boolean isBulkDocuments() {
-        return getType() == TYPE.BULK_DOCUMENTS;
+        return type() == TYPE.BULK_DOCUMENTS;
     }
 
     /**
@@ -1437,7 +1437,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.COLLECTION
      */
     public boolean isCollection() {
-        return getType() == TYPE.COLLECTION;
+        return type() == TYPE.COLLECTION;
     }
 
     /**
@@ -1446,7 +1446,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.COLLECTION_INDEXES
      */
     public boolean isCollectionIndexes() {
-        return getType() == TYPE.COLLECTION_INDEXES;
+        return type() == TYPE.COLLECTION_INDEXES;
     }
 
     /**
@@ -1455,7 +1455,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.DB
      */
     public boolean isDb() {
-        return getType() == TYPE.DB;
+        return type() == TYPE.DB;
     }
 
     /**
@@ -1464,7 +1464,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.DOCUMENT
      */
     public boolean isDocument() {
-        return getType() == TYPE.DOCUMENT;
+        return type() == TYPE.DOCUMENT;
     }
 
     /**
@@ -1473,7 +1473,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.FILE
      */
     public boolean isFile() {
-        return getType() == TYPE.FILE;
+        return type() == TYPE.FILE;
     }
 
     /**
@@ -1482,7 +1482,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.FILES_BUCKET
      */
     public boolean isFilesBucket() {
-        return getType() == TYPE.FILES_BUCKET;
+        return type() == TYPE.FILES_BUCKET;
     }
 
     /**
@@ -1491,7 +1491,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.FILE_BINARY
      */
     public boolean isFileBinary() {
-        return getType() == TYPE.FILE_BINARY;
+        return type() == TYPE.FILE_BINARY;
     }
 
     /**
@@ -1500,7 +1500,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.INDEX
      */
     public boolean isIndex() {
-        return getType() == TYPE.INDEX;
+        return type() == TYPE.INDEX;
     }
 
     /**
@@ -1509,7 +1509,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.ROOT
      */
     public boolean isRoot() {
-        return getType() == TYPE.ROOT;
+        return type() == TYPE.ROOT;
     }
 
     /**
@@ -1518,7 +1518,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.SESSIONS
      */
     public boolean isSessions() {
-        return getType() == TYPE.SESSIONS;
+        return type() == TYPE.SESSIONS;
     }
 
     /**
@@ -1527,7 +1527,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.SESSION
      */
     public boolean isSession() {
-        return getType() == TYPE.SESSION;
+        return type() == TYPE.SESSION;
     }
 
     /**
@@ -1536,7 +1536,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.TRANSACTIONS
      */
     public boolean isTxns() {
-        return getType() == TYPE.TRANSACTIONS;
+        return type() == TYPE.TRANSACTIONS;
     }
 
     /**
@@ -1545,7 +1545,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.TRANSACTION
      */
     public boolean isTxn() {
-        return getType() == TYPE.TRANSACTION;
+        return type() == TYPE.TRANSACTION;
     }
 
     /**
@@ -1554,7 +1554,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.SCHEMA
      */
     public boolean isSchema() {
-        return getType() == TYPE.SCHEMA;
+        return type() == TYPE.SCHEMA;
     }
 
     /**
@@ -1563,7 +1563,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.SCHEMA_STORE
      */
     public boolean isSchemaStore() {
-        return getType() == TYPE.SCHEMA_STORE;
+        return type() == TYPE.SCHEMA_STORE;
     }
 
     /**
@@ -1572,7 +1572,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.ROOT_SIZE
      */
     public boolean isRootSize() {
-        return getType() == TYPE.ROOT_SIZE;
+        return type() == TYPE.ROOT_SIZE;
     }
 
     /**
@@ -1581,7 +1581,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.DB_SIZE
      */
     public boolean isDbSize() {
-        return getType() == TYPE.DB_SIZE;
+        return type() == TYPE.DB_SIZE;
     }
 
     /**
@@ -1590,7 +1590,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.DB_META
      */
     public boolean isDbMeta() {
-        return getType() == TYPE.DB_META;
+        return type() == TYPE.DB_META;
     }
 
     /**
@@ -1599,7 +1599,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.COLLECTION_SIZE
      */
     public boolean isCollectionSize() {
-        return getType() == TYPE.COLLECTION_SIZE;
+        return type() == TYPE.COLLECTION_SIZE;
     }
 
     /**
@@ -1608,7 +1608,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.COLLECTION_META
      */
     public boolean isCollectionMeta() {
-        return getType() == TYPE.COLLECTION_META;
+        return type() == TYPE.COLLECTION_META;
     }
 
     /**
@@ -1617,7 +1617,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.FILES_BUCKET_SIZE
      */
     public boolean isFilesBucketSize() {
-        return getType() == TYPE.FILES_BUCKET_SIZE;
+        return type() == TYPE.FILES_BUCKET_SIZE;
     }
 
     /**
@@ -1626,7 +1626,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.FILES_BUCKET_META
      */
     public boolean isFilesBucketMeta() {
-        return getType() == TYPE.FILES_BUCKET_META;
+        return type() == TYPE.FILES_BUCKET_META;
     }
 
     /**
@@ -1635,7 +1635,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.SCHEMA_STORE_SIZE
      */
     public boolean isSchemaStoreSize() {
-        return getType() == TYPE.SCHEMA_STORE_SIZE;
+        return type() == TYPE.SCHEMA_STORE_SIZE;
     }
 
     /**
@@ -1644,7 +1644,7 @@ public class MongoRequest extends BsonRequest {
      * @return true if type is TYPE.SCHEMA_STORE_SIZE
      */
     public boolean isSchemaStoreMeta() {
-        return getType() == TYPE.SCHEMA_STORE_META;
+        return type() == TYPE.SCHEMA_STORE_META;
     }
 
     /**
@@ -1677,14 +1677,14 @@ public class MongoRequest extends BsonRequest {
     /**
      * @return the write mode
      */
-    public WRITE_MODE getWriteMode() {
+    public WRITE_MODE writeMode() {
         return writeMode;
     }
 
     /**
      * @param writeMode the write mode to set
      */
-    public void setWriteMode(WRITE_MODE writeMode) {
+    public void writeMode(WRITE_MODE writeMode) {
         this.writeMode = writeMode;
     }
 
@@ -1719,7 +1719,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @return the resolved context, or null if not yet resolved or resolver not available
      */
-    public ResolvedContext getResolvedContext() {
+    public ResolvedContext resolvedContext() {
         if (!resolvedContextCalculated && resolver != null) {
             synchronized (this) {
                 if (!resolvedContextCalculated) {
@@ -1734,11 +1734,11 @@ public class MongoRequest extends BsonRequest {
     /**
      * Sets the resolver for lazy resolution of MongoDB context.
      * Called internally by MongoService during request initialization.
-     * The context will be resolved on first call to getResolvedContext().
+     * The context will be resolved on first call to resolvedContext().
      *
      * @param resolver the resolver instance
      */
-    public void setResolver(MongoMountResolver resolver) {
+    public void resolver(MongoMountResolver resolver) {
         this.resolver = resolver;
     }
 
@@ -1748,7 +1748,7 @@ public class MongoRequest extends BsonRequest {
      *
      * @param context the resolved context
      */
-    public void setResolvedContext(ResolvedContext context) {
+    public void resolvedContext(ResolvedContext context) {
         this.resolvedContext = context;
         this.resolvedContextCalculated = true;
     }

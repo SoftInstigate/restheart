@@ -134,7 +134,7 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
         var content = request.content().asDocument();
-        var indexName = request.getIndexId();
+        var indexName = request.indexId();
 
         var _fields = content.get("fields");
         if (_fields == null || !_fields.isArray()) {
@@ -151,12 +151,12 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
                     Document.parse(definition.toJson()),
                     SearchIndexType.vectorSearch());
 
-            mclient.getDatabase(request.getDBName())
-                    .getCollection(request.getCollectionName(), BsonDocument.class)
+            mclient.getDatabase(request.dbName())
+                    .getCollection(request.collectionName(), BsonDocument.class)
                     .createSearchIndexes(java.util.List.of(model));
 
             LOGGER.info("Created vector search index '{}' on {}/{}", indexName,
-                    request.getDBName(), request.getCollectionName());
+                    request.dbName(), request.collectionName());
         } catch (com.mongodb.MongoCommandException mce) {
             var mongoMsg = mce.getErrorMessage();
             var hasAutoEmbed = _fields.asArray().stream()
@@ -179,7 +179,7 @@ public class VectorSearchIndexCreateInterceptor implements MongoInterceptor {
             return;
         } catch (Exception e) {
             LOGGER.warn("Error creating vector search index '{}' on {}/{}: {}",
-                    indexName, request.getDBName(), request.getCollectionName(), e.getMessage(), e);
+                    indexName, request.dbName(), request.collectionName(), e.getMessage(), e);
             response.setInError(HttpStatus.SC_BAD_REQUEST,
                     "error creating vector search index: " + e.getMessage());
             return;

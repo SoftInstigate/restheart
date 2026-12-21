@@ -112,14 +112,14 @@ public class MongoRequestTest {
         try {
             assertEquals(ExchangeKeys.TYPE.SCHEMA_STORE, MongoRequest.selectRequestType("/db/_schemas".split("/")));
 
-            MongoRequest.setSchemaStore("schemas");
+            MongoRequest.schemaStore("schemas");
 
             assertEquals(ExchangeKeys.TYPE.SCHEMA_STORE, MongoRequest.selectRequestType("/db/schemas".split("/")));
             assertEquals(ExchangeKeys.TYPE.SCHEMA, MongoRequest.selectRequestType("/db/schemas/todo".split("/")));
             assertEquals(ExchangeKeys.TYPE.SCHEMA_STORE_META, MongoRequest.selectRequestType("/db/schemas/_meta".split("/")));
             assertEquals(ExchangeKeys.TYPE.COLLECTION, MongoRequest.selectRequestType("/db/_schemas".split("/")));
         } finally {
-            MongoRequest.setSchemaStore(ExchangeKeys._SCHEMAS);
+            MongoRequest.schemaStore(ExchangeKeys._SCHEMAS);
         }
     }
 
@@ -160,49 +160,49 @@ public class MongoRequestTest {
         String whereUri = "/";
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/mycollection", request.getMongoResourceUri());
+        assertEquals("/db/mycollection", request.mongoResourceUri());
 
         whatUri = "*";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/", request.getMongoResourceUri());
+        assertEquals("/", request.mongoResourceUri());
 
         whatUri = "*";
         whereUri = "/data";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/", request.getMongoResourceUri());
+        assertEquals("/", request.mongoResourceUri());
 
         whatUri = "/data";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/data", request.getMongoResourceUri());
+        assertEquals("/data", request.mongoResourceUri());
 
         whatUri = "/db/coll";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/coll", request.getMongoResourceUri());
+        assertEquals("/db/coll", request.mongoResourceUri());
 
         whatUri = "/db/coll/doc";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/coll/doc", request.getMongoResourceUri());
+        assertEquals("/db/coll/doc", request.mongoResourceUri());
 
         whatUri = "/db/coll/";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/coll", request.getMongoResourceUri());
+        assertEquals("/db/coll", request.mongoResourceUri());
 
         whatUri = "/db/coll////";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/coll", request.getMongoResourceUri());
+        assertEquals("/db/coll", request.mongoResourceUri());
     }
 
     /**
@@ -218,25 +218,25 @@ public class MongoRequestTest {
         String whereUri = "/";
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/mycollection/x", request.getMongoResourceUri());
+        assertEquals("/db/mycollection/x", request.mongoResourceUri());
 
         whatUri = "*";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/x", request.getMongoResourceUri());
+        assertEquals("/x", request.mongoResourceUri());
 
         whatUri = "db";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/x", request.getMongoResourceUri());
+        assertEquals("/db/x", request.mongoResourceUri());
 
         whatUri = "db/coll";
         whereUri = "/";
 
         request = MongoRequest.init(ex, whereUri, whatUri);
-        assertEquals("/db/coll/x", request.getMongoResourceUri());
+        assertEquals("/db/coll/x", request.mongoResourceUri());
     }
 
     /**
@@ -262,9 +262,9 @@ public class MongoRequestTest {
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
-        assertEquals("/restheart/acme_coll", request.getMongoResourceUri());
-        assertEquals("restheart", request.getDBName());
-        assertEquals("acme_coll", request.getCollectionName());
+        assertEquals("/restheart/acme_coll", request.mongoResourceUri());
+        assertEquals("restheart", request.dbName());
+        assertEquals("acme_coll", request.collectionName());
     }
 
     /**
@@ -290,9 +290,9 @@ public class MongoRequestTest {
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
-        assertEquals("/restheart/acme_coll/docid/foo", request.getMongoResourceUri());
-        assertEquals("restheart", request.getDBName());
-        assertEquals("acme_coll", request.getCollectionName());
+        assertEquals("/restheart/acme_coll/docid/foo", request.mongoResourceUri());
+        assertEquals("restheart", request.dbName());
+        assertEquals("acme_coll", request.collectionName());
     }
 
     /**
@@ -332,52 +332,52 @@ public class MongoRequestTest {
     @Test
     public void testGetMappedRequestUriWithPathTemplate() {
         // where=/{*}
-        assertEquals("/", request("/", "/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a", request("/a", "/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a/b", request("/a/b", "/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a/b/c", request("/a/b/c", "/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a/b/*", request("/a/b/*", "/{*}", "{*}").getMongoResourceUri());
+        assertEquals("/", request("/", "/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a", request("/a", "/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a/b", request("/a/b", "/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a/b/c", request("/a/b/c", "/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a/b/*", request("/a/b/*", "/{*}", "{*}").mongoResourceUri());
 
-        assertEquals("/", request("/api/", "/api/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a", request("/api/a", "/api/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a/b", request("/api/a/b", "/api/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a/b/c", request("/api/a/b/c", "/api/{*}", "{*}").getMongoResourceUri());
-        assertEquals("/a/b/*", request("/api/a/b/*", "/api/{*}", "{*}").getMongoResourceUri());
+        assertEquals("/", request("/api/", "/api/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a", request("/api/a", "/api/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a/b", request("/api/a/b", "/api/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a/b/c", request("/api/a/b/c", "/api/{*}", "{*}").mongoResourceUri());
+        assertEquals("/a/b/*", request("/api/a/b/*", "/api/{*}", "{*}").mongoResourceUri());
 
-        assertEquals("/x/y/z", request("/x/y/z", "/{a}/{b}/{c}", "/{a}/{b}/{c}").getMongoResourceUri());
-        assertEquals("/a/b/c", request("/a/b/c", "/{a}/{b}/{*}", "/{a}/{b}/{*}").getMongoResourceUri());
-        assertEquals("/a/b/*", request("/a/b/*", "/{a}/{b}/{*}", "/{a}/{b}/{*}").getMongoResourceUri());
+        assertEquals("/x/y/z", request("/x/y/z", "/{a}/{b}/{c}", "/{a}/{b}/{c}").mongoResourceUri());
+        assertEquals("/a/b/c", request("/a/b/c", "/{a}/{b}/{*}", "/{a}/{b}/{*}").mongoResourceUri());
+        assertEquals("/a/b/*", request("/a/b/*", "/{a}/{b}/{*}", "/{a}/{b}/{*}").mongoResourceUri());
 
-        assertEquals("/1-2-x", request("/api/1/2", "/api/{a}/{b}", "/{a}-{b}-x").getMongoResourceUri());
+        assertEquals("/1-2-x", request("/api/1/2", "/api/{a}/{b}", "/{a}-{b}-x").mongoResourceUri());
 
-        assertEquals("/1-2", request("/1/2", "/{b}/{*}", "/{b}-{*}").getMongoResourceUri());
+        assertEquals("/1-2", request("/1/2", "/{b}/{*}", "/{b}-{*}").mongoResourceUri());
 
         // *=don't work well with path templates, matching paths always map to root resource
-        assertEquals("/", request("/api/1/2", "/api/{*}", "*").getMongoResourceUri());
+        assertEquals("/", request("/api/1/2", "/api/{*}", "*").mongoResourceUri());
 
         // Case with single document mapping
-        assertEquals("/db/mycollection/doc1", request("/api/coll/doc1", "/api/coll/{id}", "/db/mycollection/{id}").getMongoResourceUri());
+        assertEquals("/db/mycollection/doc1", request("/api/coll/doc1", "/api/coll/{id}", "/db/mycollection/{id}").mongoResourceUri());
 
         // Case with single document mapping
-        assertEquals("/db/mycollection/doc1", request("/api/coll/doc1", "/api/coll/{id}", "/db/mycollection/{id}").getMongoResourceUri());
+        assertEquals("/db/mycollection/doc1", request("/api/coll/doc1", "/api/coll/{id}", "/db/mycollection/{id}").mongoResourceUri());
 
         // Case with an additional path segment that matches the wildcard
-        assertEquals("/db/mycollection/subpath", request("/api/coll/subpath", "/api/coll/{*}", "/db/mycollection/{*}").getMongoResourceUri());
+        assertEquals("/db/mycollection/subpath", request("/api/coll/subpath", "/api/coll/{*}", "/db/mycollection/{*}").mongoResourceUri());
 
         // Case with empty path and wildcard for root mapping
-        assertEquals("/", request("/", "/{*}", "{*}").getMongoResourceUri());
+        assertEquals("/", request("/", "/{*}", "{*}").mongoResourceUri());
 
         // Case with variable for a specific document
-        assertEquals("/db/mycollection/doc1", request("/api/coll/doc1", "/api/coll/{id}", "/db/mycollection/{id}").getMongoResourceUri());
+        assertEquals("/db/mycollection/doc1", request("/api/coll/doc1", "/api/coll/{id}", "/db/mycollection/{id}").mongoResourceUri());
 
         // Case with base path without variables
-        assertEquals("/db/mycollection", request("/api/coll", "/api/coll", "/db/mycollection").getMongoResourceUri());
+        assertEquals("/db/mycollection", request("/api/coll", "/api/coll", "/db/mycollection").mongoResourceUri());
 
         // Case with special characters in identifier
-        assertEquals("/db/mycollection/abc%20def", request("/api/coll/abc%20def", "/api/coll/{name}", "/db/mycollection/{name}").getMongoResourceUri());
+        assertEquals("/db/mycollection/abc%20def", request("/api/coll/abc%20def", "/api/coll/{name}", "/db/mycollection/{name}").mongoResourceUri());
 
         // Edge case with identical paths for both request and template
-        assertEquals("/api/coll", request("/api/coll", "/api/coll", "/api/coll").getMongoResourceUri());
+        assertEquals("/api/coll", request("/api/coll", "/api/coll", "/api/coll").mongoResourceUri());
 
     }
 

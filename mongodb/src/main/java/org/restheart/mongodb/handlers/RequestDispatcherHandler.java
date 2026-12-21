@@ -118,7 +118,7 @@ public class RequestDispatcherHandler extends PipelinedHandler {
     public void handleRequest(final HttpServerExchange exchange) throws Exception {
         final var request = MongoRequest.of(exchange);
 
-        if (request.method() == METHOD.OTHER || request.getType() == TYPE.INVALID) {
+        if (request.method() == METHOD.OTHER || request.type() == TYPE.INVALID) {
             LOGGER.debug("This method is not allowed: returning a <{}> HTTP code",
                     HttpStatus.SC_METHOD_NOT_ALLOWED);
             MongoResponse.of(exchange).setInError(HttpStatus.SC_METHOD_NOT_ALLOWED,
@@ -127,14 +127,14 @@ public class RequestDispatcherHandler extends PipelinedHandler {
             return;
         }
 
-        final PipelinedHandler httpHandler = getPipedHttpHandler(request.getType(), request.method());
+        final PipelinedHandler httpHandler = getPipedHttpHandler(request.type(), request.method());
 
         if (httpHandler != null) {
             before(exchange);
             httpHandler.handleRequest(exchange);
             after(exchange);
         } else {
-            LOGGER.debug("Can't find PipelinedHandler({}, {})", request.getType(), request.method());
+            LOGGER.debug("Can't find PipelinedHandler({}, {})", request.type(), request.method());
             MongoResponse.of(exchange).setInError(HttpStatus.SC_METHOD_NOT_ALLOWED,
                     "method " + request.method().name() + " not allowed");
             next(exchange);

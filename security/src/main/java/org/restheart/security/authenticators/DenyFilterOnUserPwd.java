@@ -99,8 +99,8 @@ public class DenyFilterOnUserPwd implements MongoInterceptor {
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return enabled
-                && (request.attachedParam("override-users-db") != null || this.mra.getUsersDb(request).equalsIgnoreCase(request.getDBName())) // if usersdb is overridden then any users collection in any db must be processed
-                && this.usersCollection.equalsIgnoreCase(request.getCollectionName())
+                && (request.attachedParam("override-users-db") != null || this.mra.getUsersDb(request).equalsIgnoreCase(request.dbName())) // if usersdb is overridden then any users collection in any db must be processed
+                && this.usersCollection.equalsIgnoreCase(request.collectionName())
                 && (filtersOnPassword(request) || sortsByPassword(request));
     }
 
@@ -113,7 +113,7 @@ public class DenyFilterOnUserPwd implements MongoInterceptor {
      * @return true if a filter query parameter refers to the password property
      */
     private boolean filtersOnPassword(MongoRequest request) {
-        var filter = request.getFilter();
+        var filter = request.filter();
 
         if (filter == null || filter.isEmpty()) {
             return false;
@@ -157,7 +157,7 @@ public class DenyFilterOnUserPwd implements MongoInterceptor {
      * @return true if the sort or sort_by query parameter refers to the password property
      */
     private boolean sortsByPassword(MongoRequest request) {
-        var sortBy = request.getSortBy();
+        var sortBy = request.sortBy();
 
         if (sortBy == null || sortBy.isEmpty()) {
             return false;

@@ -73,7 +73,7 @@ public class PatchDBHandler extends PipelinedHandler {
             return;
         }
 
-        if (request.getDBName().isEmpty()) {
+        if (request.dbName().isEmpty()) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "wrong request, db name cannot be empty");
             next(exchange);
             return;
@@ -97,16 +97,16 @@ public class PatchDBHandler extends PipelinedHandler {
         var content = _content.asDocument();
 
         var result = dbs.upsertDB(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
+                request.dbName(),
                 request.method(),
-                request.getDbProps() != null, // true if updating
+                request.dbProps() != null, // true if updating
                 content,
-                request.getETag(),
+                request.etag(),
                 request.isETagCheckRequired());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // inject the etag
         if (result.getEtag() != null) {
@@ -121,7 +121,7 @@ public class PatchDBHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        MetadataCachesSingleton.getInstance().invalidateDb(request.getDBName());
+        MetadataCachesSingleton.getInstance().invalidateDb(request.dbName());
 
         next(exchange);
     }

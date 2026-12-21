@@ -70,7 +70,7 @@ public class PutIndexHandler extends PipelinedHandler {
             return;
         }
 
-        final String id = request.getIndexId();
+        final String id = request.indexId();
 
         if (id.startsWith("_")) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "index name cannot start with _");
@@ -119,10 +119,10 @@ public class PutIndexHandler extends PipelinedHandler {
 
         try {
             dbs.createIndex(
-                    Optional.ofNullable(request.getClientSession()),
+                    Optional.ofNullable(request.clientSession()),
                     request.rsOps(),
-                    request.getDBName(),
-                    request.getCollectionName(),
+                    request.dbName(),
+                    request.collectionName(),
                     keys,
                     Optional.of(ops));
         } catch (Throwable t) {

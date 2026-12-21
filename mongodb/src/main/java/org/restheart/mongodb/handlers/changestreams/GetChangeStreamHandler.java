@@ -146,9 +146,9 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             exchange.putAttachment(BOUND_VARS_EXCHANGE_KEY, boundVars);
 
             if (isWebSocketHandshakeRequest(exchange)) {
-                exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.getJsonMode());
+                exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
 
-                var _avars = request.getAggregationVars();
+                var _avars = request.aggregationVars();
                 if (_avars == null) {
                     _avars = new BsonDocument();
                 }
@@ -160,9 +160,9 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                 WEBSOCKET_HANDLER.handleRequest(exchange);
 
             } else if (isSseRequest(exchange)) {
-                exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.getJsonMode());
+                exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
 
-                var _avars = request.getAggregationVars();
+                var _avars = request.aggregationVars();
                 if (_avars == null) {
                     _avars = new BsonDocument();
                 }
@@ -190,7 +190,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             }
         } catch (QueryNotFoundException ex) {
             response.setInError(HttpStatus.SC_NOT_FOUND, "Change Stream does not exist");
-            LOGGER.debug("Requested Change Stream {} does not exist", request.getMongoResourceUri());
+            LOGGER.debug("Requested Change Stream {} does not exist", request.mongoResourceUri());
             next(exchange);
         } catch (QueryVariableNotBoundException ex) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
@@ -304,7 +304,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
 
         var stagesArray = new BsonArray();
         resolvedStages.forEach(stagesArray::add);
-        securityChecker.validatePipelineOrThrow(stagesArray, request.getDBName());
+        securityChecker.validatePipelineOrThrow(stagesArray, request.dbName());
 
         // the readFilter and projectResponse of the permission are not applied (since 9.16): the
         // stream's stages and notify_when segregate the events, and the cursor is one per stream
@@ -376,14 +376,14 @@ public class GetChangeStreamHandler extends PipelinedHandler {
 
     private static ChangeStreamOperation findOperation(MongoRequest request)
             throws InvalidMetadataException, QueryNotFoundException {
-        var changesStreamOperation = request.getChangeStreamOperation();
-        var streams = ChangeStreamOperation.getFromJson(request.getCollectionProps());
+        var changesStreamOperation = request.changeStreamOperation();
+        var streams = ChangeStreamOperation.getFromJson(request.collectionProps());
 
         return streams.stream()
                 .filter(q -> q.getUri().equals(changesStreamOperation))
                 .findFirst()
                 .orElseThrow(() -> new QueryNotFoundException(
-                        "Stream " + request.getMongoResourceUri() + " does not exist"));
+                        "Stream " + request.mongoResourceUri() + " does not exist"));
     }
 
     /**
@@ -412,7 +412,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
 
         // notify_when reads its variable here, not through the stages
         VarsInterpolator.checkOperatorQueryParameters(varName, request);
-        var vars = request.getAggregationVars();
+        var vars = request.aggregationVars();
         var value = vars != null ? vars.get(varName) : null;
         if (value == null) {
             throw new QueryVariableNotBoundException("variable " + varName + " not bound");
@@ -449,8 +449,8 @@ public class GetChangeStreamHandler extends PipelinedHandler {
         if (existingWorker$.isEmpty()) {
             var changeStreamWorker = new ChangeStreamWorker(csKey,
                     resolvedStages,
-                    request.getDBName(),
-                    request.getCollectionName(),
+                    request.dbName(),
+                    request.collectionName(),
                     resumeToken,
                     evaluator);
 

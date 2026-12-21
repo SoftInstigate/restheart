@@ -69,14 +69,14 @@ public class BulkDeleteDocumentsHandler extends PipelinedHandler {
         }
 
         var result = this.documents.bulkDeleteDocuments(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
-                request.getFiltersDocument(),
-                Optional.ofNullable(request.getShardKey()));
+                request.dbName(),
+                request.collectionName(),
+                request.filtersDocument(),
+                Optional.ofNullable(request.shardKey()));
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         response.status(result.getHttpCode());
 

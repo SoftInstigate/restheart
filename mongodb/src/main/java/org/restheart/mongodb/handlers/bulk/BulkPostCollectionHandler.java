@@ -87,16 +87,16 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        var result = this.documents.bulkPostDocuments(Optional.ofNullable(request.getClientSession()),
+        var result = this.documents.bulkPostDocuments(Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 content,
-                Optional.ofNullable(request.getFiltersDocument()),
-                Optional.ofNullable(request.getShardKey()),
-                request.getWriteMode());
+                Optional.ofNullable(request.filtersDocument()),
+                Optional.ofNullable(request.shardKey()),
+                request.writeMode());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // inject the etag
         if (result.getEtag() != null) {
@@ -131,15 +131,15 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
         if (document.isDocument()
                 && document.asDocument().containsKey("_id")
                 && document.asDocument().get("_id").isString()
-                && MongoRequest.isReservedDocumentId(request.getType(), document.asDocument().get("_id"))) {
+                && MongoRequest.isReservedDocumentId(request.type(), document.asDocument().get("_id"))) {
             MongoResponse.of(exchange).setInError(HttpStatus.SC_FORBIDDEN, "id is reserved: " + document.asDocument().get("_id").asString().getValue());
             next(exchange);
             return false;
         }
 
         if (document.isDocument() && document.asDocument().containsKey("_id")) {
-            if (!(request.getDocIdType() == DOC_ID_TYPE.OID || request.getDocIdType() == DOC_ID_TYPE.STRING_OID)) {
-                MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.getDocIdType().name());
+            if (!(request.docIdType() == DOC_ID_TYPE.OID || request.docIdType() == DOC_ID_TYPE.STRING_OID)) {
+                MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.docIdType().name());
                 next(exchange);
                 return false;
             }

@@ -134,7 +134,7 @@ public class VectorizeOperator implements CustomOperator {
         // put back afterwards so another $vectorize in the same pipeline starts clean
         var previous = new LinkedHashMap<String, Object>();
         if (request instanceof MongoRequest mongoRequest) {
-            ruleFor(mongoRequest.getCollectionProps(), field, placement)
+            ruleFor(mongoRequest.collectionProps(), field, placement)
                     .ifPresent(rule -> previous.putAll(CollectionEmbeddingConfig.attach(mongoRequest, rule, defaultProviderName)));
         }
 

@@ -88,7 +88,7 @@ class RootRepresentationFactory extends AbstractRepresentationFactory {
     private void addSpecialProperties(
             final Resource rep,
             MongoRequest request) {
-        rep.addProperty("_type", new BsonString(request.getType().name()));
+        rep.addProperty("_type", new BsonString(request.type().name()));
     }
 
     private void addEmbeddedData(

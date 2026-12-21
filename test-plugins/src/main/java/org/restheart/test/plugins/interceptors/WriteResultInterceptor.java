@@ -46,20 +46,20 @@ public class WriteResultInterceptor implements MongoInterceptor {
             response.content(resp);
         }
 
-        resp.append("oldData", response.getDbOperationResult().getOldData() == null
+        resp.append("oldData", response.dbOperationResult().getOldData() == null
                 ? new BsonNull()
-                : response.getDbOperationResult().getOldData());
+                : response.dbOperationResult().getOldData());
 
-        resp.append("newData", response.getDbOperationResult().getNewData() == null
+        resp.append("newData", response.dbOperationResult().getNewData() == null
                 ? new BsonNull()
-                : response.getDbOperationResult().getNewData());
+                : response.dbOperationResult().getNewData());
     }
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isHandledBy("mongo")
                 && !request.isGet()
-                && "xcoll".equals(request.getCollectionName())
-                && response.getDbOperationResult() != null;
+                && "xcoll".equals(request.collectionName())
+                && response.dbOperationResult() != null;
     }
 }

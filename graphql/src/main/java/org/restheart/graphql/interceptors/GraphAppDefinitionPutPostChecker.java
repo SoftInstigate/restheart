@@ -190,8 +190,8 @@ public class GraphAppDefinitionPutPostChecker implements MongoInterceptor {
         var db = overrideGQLAppsDb == null ? this.defaultAppDefDb : overrideGQLAppsDb;
 
         return enabled
-                && db.equals(request.getDBName())
-                && this.coll.equals(request.getCollectionName())
+                && db.equals(request.dbName())
+                && this.coll.equals(request.collectionName())
                 && request.content() != null
                 && ((request.isCollection() && request.isPost())
                 || (request.isDocument() && request.isPut()));

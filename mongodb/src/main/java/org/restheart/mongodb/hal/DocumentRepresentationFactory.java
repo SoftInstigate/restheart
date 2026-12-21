@@ -88,10 +88,10 @@ class DocumentRepresentationFactory {
         List<Relationship> rels = null;
 
         try {
-            rels = Relationship.getFromJson(request.getCollectionProps());
+            rels = Relationship.getFromJson(request.collectionProps());
         } catch (InvalidMetadataException ex) {
-            rep.addWarning("collection " + request.getDBName()
-                    + "/" + request.getCollectionName()
+            rep.addWarning("collection " + request.dbName()
+                    + "/" + request.collectionName()
                     + " has invalid relationships definition");
         }
 
@@ -99,8 +99,8 @@ class DocumentRepresentationFactory {
             for (Relationship rel : rels) {
                 try {
                     String link = rel.getRelationshipLink(request,
-                            request.getDBName(),
-                            request.getCollectionName(), data);
+                            request.dbName(),
+                            request.collectionName(), data);
 
                     if (link != null) {
                         rep.addLink(new Link(rel.getRel(), link));
@@ -156,9 +156,9 @@ class DocumentRepresentationFactory {
         String parentPath;
 
         // the document (file) representation can be asked for requests to collection (bucket)
-        boolean isEmbedded = TYPE.COLLECTION.equals(request.getType())
-                || TYPE.FILES_BUCKET.equals(request.getType())
-                || TYPE.SCHEMA_STORE.equals(request.getType());
+        boolean isEmbedded = TYPE.COLLECTION.equals(request.type())
+                || TYPE.FILES_BUCKET.equals(request.type())
+                || TYPE.SCHEMA_STORE.equals(request.type());
 
         if (isEmbedded) {
             parentPath = requestPath;
@@ -174,7 +174,7 @@ class DocumentRepresentationFactory {
         // link templates
         if (!isEmbedded && request.isFullHalMode()) {
 
-            addSpecialProperties(rep, request.getType(), data);
+            addSpecialProperties(rep, request.type(), data);
 
             if (data != null && isBinaryFile(data)) {
                 if (request.isParentAccessible()) {

@@ -54,13 +54,13 @@ public class SizeRequestTransformer extends PipelinedHandler {
         // for request phase
         if (phase) {
             // this avoids the query to be executed, just count
-            MongoRequest.of(exchange).setPagesize(0);
+            MongoRequest.of(exchange).pagesize(0);
         } else {
             var response = MongoResponse.of(exchange);
 
             // for response phase
-            if (response.getCount() >= 0) {
-                response.content(new BsonDocument("_size", new BsonInt64(response.getCount())));
+            if (response.count() >= 0) {
+                response.content(new BsonDocument("_size", new BsonInt64(response.count())));
             }
         }
 

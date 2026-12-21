@@ -64,7 +64,7 @@ class IndexesRepresentationFactory extends AbstractRepresentationFactory {
             throws IllegalQueryParameterException {
         var request = MongoRequest.of(exchange);
 
-        String requestPath = MongoURLUtils.removeTrailingSlashes(request.getMongoResourceUri());
+        String requestPath = MongoURLUtils.removeTrailingSlashes(request.mongoResourceUri());
 
         String queryString = exchange.getQueryString() == null
                 || exchange.getQueryString().isEmpty()
@@ -101,11 +101,11 @@ class IndexesRepresentationFactory extends AbstractRepresentationFactory {
 
         if (request.isFullHalMode()) {
             rep.addProperty("_type",
-                    new BsonString(request.getType().name()));
+                    new BsonString(request.type().name()));
 
             if (request.isParentAccessible()) {
                 // this can happen due to mongo-mounts mapped URL
-                if (request.getCollectionName().endsWith(
+                if (request.collectionName().endsWith(
                         FS_FILES_SUFFIX)) {
                     rep.addLink(new Link(
                             "rh:bucket",

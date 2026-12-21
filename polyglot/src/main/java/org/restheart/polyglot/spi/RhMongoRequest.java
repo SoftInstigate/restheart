@@ -58,14 +58,14 @@ public class RhMongoRequest extends ReadOnlyObject {
     @Override
     public Object getMember(String key) {
         return switch (key) {
-            case "dbName" -> request.getDBName();
-            case "collectionName" -> request.getCollectionName();
-            case "documentId" -> BsonProxy.toGuest(request.getDocumentId());
-            case "filter" -> request.getFilter() == null || request.getFilter().isEmpty() ? null : BsonProxy.toGuest(request.getFiltersDocument());
-            case "sort" -> request.getSortBy() == null || request.getSortBy().isEmpty() ? null : BsonProxy.toGuest(request.getSortByDocument());
-            case "projection" -> request.getKeys() == null || request.getKeys().isEmpty() ? null : BsonProxy.toGuest(request.getProjectionDocument());
-            case "page" -> request.getPage();
-            case "pagesize" -> request.getPagesize();
+            case "dbName" -> request.dbName();
+            case "collectionName" -> request.collectionName();
+            case "documentId" -> BsonProxy.toGuest(request.documentId());
+            case "filter" -> request.filter() == null || request.filter().isEmpty() ? null : BsonProxy.toGuest(request.filtersDocument());
+            case "sort" -> request.sortBy() == null || request.sortBy().isEmpty() ? null : BsonProxy.toGuest(request.sortByDocument());
+            case "projection" -> request.keys() == null || request.keys().isEmpty() ? null : BsonProxy.toGuest(request.projectionDocument());
+            case "page" -> request.page();
+            case "pagesize" -> request.pagesize();
             case "count" -> request.isCount();
             case "raw" -> request;
             case "isDocument" -> (ProxyExecutable) a -> request.isDocument();

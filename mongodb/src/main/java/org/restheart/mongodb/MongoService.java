@@ -297,7 +297,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
             var req = MongoRequest.of(e);
 
             // Set the resolver for lazy initialization of resolved context
-            req.setResolver(MongoMountResolverImpl.getInstance());
+            req.resolver(MongoMountResolverImpl.getInstance());
 
             return req;
         };
@@ -410,7 +410,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
         var defaultHeaders = Service.super.accessControlAllowHeaders(r);
 
         if (r instanceof MongoRequest mr) {
-            return switch (mr.getType()) {
+            return switch (mr.type()) {
                 case INVALID -> "";
 
                 case ROOT, ROOT_SIZE, AGGREGATION, COLLECTION_INDEXES, FILE_BINARY, CHANGE_STREAM -> ALLOW_HEADERS_BASE;
@@ -431,7 +431,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
             return "";
         }
 
-        return switch (mr.getType()) {
+        return switch (mr.type()) {
             case ROOT -> "";
 
             case COLLECTION, FILES_BUCKET, SCHEMA_STORE, SESSIONS, TRANSACTIONS ->
@@ -456,7 +456,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
     @Override
     public String accessControlAllowMethods(Request<?> r) {
         if (r instanceof MongoRequest mr) {
-            return switch (mr.getType()) {
+            return switch (mr.type()) {
                 case INVALID -> "";
 
                 case ROOT, ROOT_SIZE, DB_SIZE, DB_META, COLLECTION_META, COLLECTION_SIZE, CHANGE_STREAM,

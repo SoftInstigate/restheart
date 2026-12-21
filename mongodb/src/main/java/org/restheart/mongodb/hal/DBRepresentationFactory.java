@@ -112,7 +112,7 @@ class DBRepresentationFactory extends AbstractRepresentationFactory {
 
             addPaginationLinks(exchange, size, rep);
 
-            addSpecialProperties(rep, request.getType(), request.getDbProps());
+            addSpecialProperties(rep, request.type(), request.dbProps());
 
             addLinkTemplates(request, rep, requestPath);
         }
@@ -123,7 +123,7 @@ class DBRepresentationFactory extends AbstractRepresentationFactory {
     private void addProperties(
             final Resource rep,
             MongoRequest request) {
-        final BsonDocument dbProps = request.getDbProps();
+        final BsonDocument dbProps = request.dbProps();
 
         rep.addProperties(dbProps);
     }

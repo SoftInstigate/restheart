@@ -95,13 +95,13 @@ public class ChangeStreamWorkerKey {
      */
     public static ChangeStreamWorkerKey of(MongoRequest request)
             throws InvalidMetadataException, QueryVariableNotBoundException, QueryNotFoundException {
-        var avars = request.getAggregationVars() == null ? new BsonDocument() : request.getAggregationVars().clone();
+        var avars = request.aggregationVars() == null ? new BsonDocument() : request.aggregationVars().clone();
         StagesInterpolator.injectAvars(request, avars);
 
         var stages = new BsonArray();
         GetChangeStreamHandler.resolveStages(request, avars).forEach(stages::add);
 
-        return new ChangeStreamWorkerKey(encode(request.getExchange().getRequestPath()), stages, request.getJsonMode());
+        return new ChangeStreamWorkerKey(encode(request.getExchange().getRequestPath()), stages, request.jsonMode());
     }
 
     @Override

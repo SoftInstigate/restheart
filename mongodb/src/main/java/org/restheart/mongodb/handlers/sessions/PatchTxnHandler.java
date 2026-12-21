@@ -54,8 +54,8 @@ public class PatchTxnHandler extends PipelinedHandler {
             return;
         }
 
-        String _sid = request.getSid();
-        long txnId = request.getTxnId();
+        String _sid = request.sid();
+        long txnId = request.txnId();
 
         UUID sid;
 

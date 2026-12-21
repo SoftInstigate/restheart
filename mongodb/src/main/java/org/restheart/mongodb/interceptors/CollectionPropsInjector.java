@@ -88,15 +88,15 @@ public class CollectionPropsInjector implements MongoInterceptor {
             return;
         }
 
-        var dbName = request.getDBName();
-        var collName = request.getCollectionName();
+        var dbName = request.dbName();
+        var collName = request.collectionName();
 
         if (dbName != null && collName != null && !request.isDbMeta()) {
             BsonDocument collProps;
 
             try {
                 if (!MetadataCachesSingleton.isEnabled() || request.isNoCache()) {
-                    collProps = dbs.getCollectionProperties(Optional.ofNullable(request.getClientSession()), request.rsOps(), dbName, collName);
+                    collProps = dbs.getCollectionProperties(Optional.ofNullable(request.clientSession()), request.rsOps(), dbName, collName);
                 } else {
                     collProps = MetadataCachesSingleton.getInstance().getCollectionProperties(dbName, collName);
                 }
@@ -128,7 +128,7 @@ public class CollectionPropsInjector implements MongoInterceptor {
                 collProps = new BsonDocument("_id", new BsonString(collName));
             }
 
-            request.setCollectionProps(collProps);
+            request.collectionProps(collProps);
         }
     }
 
@@ -154,16 +154,16 @@ public class CollectionPropsInjector implements MongoInterceptor {
     protected void doesNotExists(MongoRequest request, MongoResponse response)
             throws Exception {
         final String errMsg;
-        final String resourceName = request.getCollectionName();
+        final String resourceName = request.collectionName();
 
         if (resourceName == null) {
             errMsg = RESOURCE_DOES_NOT_EXIST;
         } else if (resourceName.endsWith(FS_FILES_SUFFIX)) {
-            errMsg = String.format(FILE_BUCKET_DOES_NOT_EXIST, request.getCollectionName());
+            errMsg = String.format(FILE_BUCKET_DOES_NOT_EXIST, request.collectionName());
         } else if (MongoRequest.schemaStore().equals(resourceName)) {
             errMsg = SCHEMA_STORE_DOES_NOT_EXIST;
         } else {
-            errMsg = String.format(COLLECTION_DOES_NOT_EXIST, request.getCollectionName());
+            errMsg = String.format(COLLECTION_DOES_NOT_EXIST, request.collectionName());
         }
 
         response.setInError(HttpStatus.SC_NOT_FOUND, errMsg);

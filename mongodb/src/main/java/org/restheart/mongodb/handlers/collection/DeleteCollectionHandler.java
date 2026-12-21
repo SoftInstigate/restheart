@@ -71,17 +71,17 @@ public class DeleteCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        var etag = request.getETag() == null
+        var etag = request.etag() == null
                 ? null
-                : ObjectId.isValid(request.getETag())
-                ? new BsonObjectId(new ObjectId(request.getETag()))
+                : ObjectId.isValid(request.etag())
+                ? new BsonObjectId(new ObjectId(request.etag()))
                 : new BsonObjectId();
 
         var result = dbs.deleteCollection(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 etag,
                 request.isETagCheckRequired());
 
@@ -92,7 +92,7 @@ public class DeleteCollectionHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        MetadataCachesSingleton.getInstance().invalidateCollection(request.getDBName(), request.getCollectionName());
+        MetadataCachesSingleton.getInstance().invalidateCollection(request.dbName(), request.collectionName());
 
         next(exchange);
     }

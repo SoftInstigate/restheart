@@ -101,16 +101,16 @@ public class MongoRequestPropsInjector {
             }
         }
 
-        request.setRepresentationFormat(rep);
+        request.representationFormat(rep);
 
         // check database name to be a valid mongodb name
-        if (request.getDBName() != null && request.isDbNameInvalid()) {
+        if (request.dbName() != null && request.isDbNameInvalid()) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal database name, see https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions");
             return;
         }
 
         // check collection name to be a valid mongodb name
-        if (request.getCollectionName() != null && request.isCollectionNameInvalid()) {
+        if (request.collectionName() != null && request.isCollectionNameInvalid()) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal collection name, see https://www.mongodb.com/docs/manual/reference/limits/#naming-restrictions");
             return;
         }
@@ -118,7 +118,7 @@ public class MongoRequestPropsInjector {
         // check txnId to be a valid long
         if (request.isTxn()) {
             try {
-                request.getTxnId();
+                request.txnId();
             } catch (Throwable t) {
                 response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal txnId: it must be a number");
                 return;
@@ -150,7 +150,7 @@ public class MongoRequestPropsInjector {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal pagesize parameter, pagesize must be >= 0 and <= " + MAX_PAGESIZE);
             return;
         } else {
-            request.setPagesize(pagesize);
+            request.pagesize(pagesize);
         }
 
         var __page = exchange.getQueryParameters().get(PAGE_QPARAM_KEY);
@@ -168,13 +168,13 @@ public class MongoRequestPropsInjector {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal page parameter, it is < 1");
             return;
         } else {
-            request.setPage(page);
+            request.page(page);
         }
 
         var __count = exchange.getQueryParameters().get("count");
 
         if (__count != null) {
-            request.setCount(true);
+            request.count(true);
             if ("estimated".equalsIgnoreCase(__count.getFirst())) {
                 request.setEstimatedCount(true);
             }
@@ -204,7 +204,7 @@ public class MongoRequestPropsInjector {
                 response.addWarning("unexepecting sorting; the _created_on timestamp is generated from the _id property if it is an ObjectId");
             }
 
-            request.setSortBy(sort_by);
+            request.sortBy(sort_by);
         }
 
         // get and check hint parameter
@@ -220,7 +220,7 @@ public class MongoRequestPropsInjector {
                 return;
             }
 
-            request.setHint(hint);
+            request.hint(hint);
         }
 
         var keys = exchange.getQueryParameters().get(KEYS_QPARAM_KEY);
@@ -248,7 +248,7 @@ public class MongoRequestPropsInjector {
             })) {
                 return; // an error occurred
             }
-            request.setKeys(exchange.getQueryParameters().get(KEYS_QPARAM_KEY));
+            request.keys(exchange.getQueryParameters().get(KEYS_QPARAM_KEY));
         }
 
         // get and check filter parameter
@@ -282,11 +282,11 @@ public class MongoRequestPropsInjector {
                 return; // an error occurred
             }
 
-            request.setFilter(exchange.getQueryParameters().get(FILTER_QPARAM_KEY));
+            request.filter(exchange.getQueryParameters().get(FILTER_QPARAM_KEY));
         }
 
         // filter qparam is mandatory for bulk DELETE and PATCH
-        if (request.getType() == TYPE.BULK_DOCUMENTS && (request.isDelete() || request.isPatch()) && (filters == null || filters.isEmpty())) {
+        if (request.type() == TYPE.BULK_DOCUMENTS && (request.isDelete() || request.isPatch()) && (filters == null || filters.isEmpty())) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "filter parameter is mandatory for bulk write requests");
             return;
         }
@@ -351,7 +351,7 @@ public class MongoRequestPropsInjector {
                     try {
                         StagesInterpolator.shouldNotContainOperators(value);
                     } catch (SecurityException se) {
-                        if (request.getType() != TYPE.AGGREGATION && request.getType() != TYPE.CHANGE_STREAM) {
+                        if (request.type() != TYPE.AGGREGATION && request.type() != TYPE.CHANGE_STREAM) {
                             // only aggregations and change streams read the variables: elsewhere
                             // the value is not bound, and the request goes on as before
                             continue;
@@ -366,7 +366,7 @@ public class MongoRequestPropsInjector {
         }
 
         if (!qvars.isEmpty()) {
-            request.setAggregationVars(qvars);
+            request.aggregationVars(qvars);
         }
 
         if (!operatorParams.isEmpty()) {
@@ -392,15 +392,15 @@ public class MongoRequestPropsInjector {
             }
         }
 
-        request.setDocIdType(docIdType);
+        request.docIdType(docIdType);
 
         // for POST the doc _id is set by BodyjectorHandler
         if (!request.isPost()) {
             // get and check the document id
-            String _docId = request.getDocumentIdRaw();
+            String _docId = request.documentIdRaw();
 
             try {
-                request.setDocumentId(MongoURLUtils.getDocumentIdFromURI(_docId, docIdType));
+                request.documentId(MongoURLUtils.getDocumentIdFromURI(_docId, docIdType));
             } catch (UnsupportedDocumentIdException idide) {
                 response.setInError(HttpStatus.SC_BAD_REQUEST, "wrong document id format: not a valid " + docIdType.name(), idide);
                 return;
@@ -412,12 +412,12 @@ public class MongoRequestPropsInjector {
 
         if (__halMode == null || __halMode.isEmpty()) {
             // default is compact mode
-            request.setHalMode(HAL_MODE.COMPACT);
+            request.halMode(HAL_MODE.COMPACT);
         } else {
             String _halMode = __halMode.getFirst();
 
             try {
-                request.setHalMode(HAL_MODE.valueOf(_halMode.strip().toUpperCase()));
+                request.halMode(HAL_MODE.valueOf(_halMode.strip().toUpperCase()));
             } catch (IllegalArgumentException iae) {
                 response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal " + HAL_QPARAM_KEY + " parameter; valid values are " + Arrays.toString(HAL_MODE.values()));
                 return;
@@ -426,7 +426,7 @@ public class MongoRequestPropsInjector {
             // if representation has not been set explicitly, set to default
             if (exchange.getQueryParameters().get(REPRESENTATION_FORMAT_KEY) == null) {
 
-                request.setRepresentationFormat(MongoServiceConfiguration.get().getDefaultRepresentationFormat());
+                request.representationFormat(MongoServiceConfiguration.get().getDefaultRepresentationFormat());
             }
         }
 
@@ -449,7 +449,7 @@ public class MongoRequestPropsInjector {
                         return true;
                     }
 
-                    request.setShardKey(_shardKeys);
+                    request.shardKey(_shardKeys);
 
                 } catch (Throwable t) {
                     response.setInError(HttpStatus.SC_BAD_REQUEST, "illegal shardkey parameter: " + f, t);
@@ -461,7 +461,7 @@ public class MongoRequestPropsInjector {
                 return; // an error occurred
             }
 
-            request.setFilter(exchange.getQueryParameters().get(FILTER_QPARAM_KEY));
+            request.filter(exchange.getQueryParameters().get(FILTER_QPARAM_KEY));
         }
     }
 }

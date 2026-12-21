@@ -68,28 +68,28 @@ public class GetDBHandler extends PipelinedHandler {
             return;
         }
 
-        var colls = dbs.getCollectionNames(Optional.ofNullable(request.getClientSession()), request.rsOps(), request.getDBName());
+        var colls = dbs.getCollectionNames(Optional.ofNullable(request.clientSession()), request.rsOps(), request.dbName());
 
-        if (request.getPagesize() > 0) {
+        if (request.pagesize() > 0) {
             var data = dbs.getDatabaseData(
-                    Optional.ofNullable(request.getClientSession()),
+                    Optional.ofNullable(request.clientSession()),
                     request.rsOps(),
-                    request.getDBName(),
+                    request.dbName(),
                     colls,
-                    request.getPage(),
-                    request.getPagesize(),
+                    request.page(),
+                    request.pagesize(),
                     request.isNoCache());
             response.content(data);
         } else {
             response.content(new BsonArray());
         }
 
-        response.setCount(dbs.getDBSize(colls));
+        response.count(dbs.getDBSize(colls));
 
         response.contentTypeAsJson();
         response.status(HttpStatus.SC_OK);
 
-        ResponseHelper.injectEtagHeader(exchange, request.getDbProps());
+        ResponseHelper.injectEtagHeader(exchange, request.dbProps());
 
         next(exchange);
     }

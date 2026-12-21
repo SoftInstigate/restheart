@@ -158,7 +158,7 @@ public class RequestHelper {
      * @throws Exception
      */
     public static boolean isResponseInConflict(OperationResult result, HttpServerExchange exchange) throws Exception {
-        MongoResponse.of(exchange).setDbOperationResult(result);
+        MongoResponse.of(exchange).dbOperationResult(result);
         // inject the etag
         if (result.getEtag() != null) {
             ResponseHelper.injectEtagHeader(exchange, result.getEtag());

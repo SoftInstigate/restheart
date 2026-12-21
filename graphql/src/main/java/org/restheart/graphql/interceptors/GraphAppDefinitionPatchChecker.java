@@ -131,7 +131,7 @@ public class GraphAppDefinitionPatchChecker implements MongoInterceptor {
         String overrideGQLAppsDb = request.attachedParam("override-gql-apps-db");
         var db = overrideGQLAppsDb == null ? this.defaultAppDefDb : overrideGQLAppsDb;
 
-        var appDef = response.getDbOperationResult().getNewData();
+        var appDef = response.dbOperationResult().getNewData();
 
         try {
             // Note: restrictMappingDb validation happens at runtime via AppDefinitionLoader
@@ -163,12 +163,12 @@ public class GraphAppDefinitionPatchChecker implements MongoInterceptor {
         var db = overrideGQLAppsDb == null ? this.defaultAppDefDb : overrideGQLAppsDb;
 
         return enabled
-                && db.equals(req.getDBName())
-                && this.coll.equals(req.getCollectionName())
+                && db.equals(req.dbName())
+                && this.coll.equals(req.collectionName())
                 && (req.isBulkDocuments()
                 || (req.isDocument()
                 && req.isPatch()
-                && res.getDbOperationResult() != null
-                && res.getDbOperationResult().getNewData() != null));
+                && res.dbOperationResult() != null
+                && res.dbOperationResult().getNewData() != null));
     }
 }

@@ -251,7 +251,7 @@ class Resource {
      * @return true if representationFormat == HAL
      */
     public static boolean isHAL(MongoRequest request) {
-        return request.getRepresentationFormat() == REPRESENTATION_FORMAT.HAL;
+        return request.representationFormat() == REPRESENTATION_FORMAT.HAL;
     }
 
     /**
@@ -259,10 +259,10 @@ class Resource {
      * @return true if representationFormat == SHAL or PLAIN_JSON or PJ
      */
     public static boolean isSHAL(MongoRequest request) {
-        return request.getRepresentationFormat() == REPRESENTATION_FORMAT.SHAL
-                || request.getRepresentationFormat()
+        return request.representationFormat() == REPRESENTATION_FORMAT.SHAL
+                || request.representationFormat()
                 == REPRESENTATION_FORMAT.PLAIN_JSON
-                || request.getRepresentationFormat()
+                || request.representationFormat()
                 == REPRESENTATION_FORMAT.PJ;
     }
 
@@ -271,7 +271,7 @@ class Resource {
      * @return true if representationFormat == STSNDARD or S
      */
     public static boolean isStandardRep(MongoRequest request) {
-        return request.getRepresentationFormat() == REPRESENTATION_FORMAT.STANDARD
-                || request.getRepresentationFormat() == REPRESENTATION_FORMAT.S;
+        return request.representationFormat() == REPRESENTATION_FORMAT.STANDARD
+                || request.representationFormat() == REPRESENTATION_FORMAT.S;
     }
 }

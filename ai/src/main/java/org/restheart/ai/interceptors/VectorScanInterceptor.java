@@ -216,8 +216,8 @@ public class VectorScanInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var dbName = request.getDBName();
-        var collName = request.getCollectionName();
+        var dbName = request.dbName();
+        var collName = request.collectionName();
 
         var rawStages = findStagesArray(request);
         if (rawStages == null) {
@@ -227,7 +227,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
 
         List<BsonDocument> stages;
         try {
-            var avars = request.getAggregationVars() == null ? new BsonDocument() : request.getAggregationVars();
+            var avars = request.aggregationVars() == null ? new BsonDocument() : request.aggregationVars();
             StagesInterpolator.injectAvars(request, avars);
             stages = StagesInterpolator.interpolate(VAR_OPERATOR.$var, STAGE_OPERATOR.$ifvar, rawStages, avars, request);
         } catch (Exception e) {
@@ -333,7 +333,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
         }
 
         response.content(finalResult);
-        response.setCount(finalResult.size());
+        response.count(finalResult.size());
         response.contentTypeAsJson();
         response.status(HttpStatus.SC_OK);
 
@@ -354,7 +354,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
             var message = cappedMessage(option, requested, effective);
             response.addWarning(message);
             response.headers().add(HttpHeaders.WARNING, "299 - \"" + message + "\"");
-            LOGGER.debug("vectorScanInterceptor: {} for {}/{}", message, request.getDBName(), request.getCollectionName());
+            LOGGER.debug("vectorScanInterceptor: {} for {}/{}", message, request.dbName(), request.collectionName());
         }
         return effective;
     }
@@ -412,7 +412,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
     }
 
     static BsonArray findStagesArray(MongoRequest request) {
-        var collProps = request.getCollectionProps();
+        var collProps = request.collectionProps();
         if (collProps == null) {
             return null;
         }
@@ -420,7 +420,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
         if (aggrs == null || !aggrs.isArray()) {
             return null;
         }
-        var uri = request.getAggregationOperation();
+        var uri = request.aggregationOperation();
         for (var item : aggrs.asArray()) {
             if (!item.isDocument()) {
                 continue;

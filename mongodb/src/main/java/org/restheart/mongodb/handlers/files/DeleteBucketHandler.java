@@ -70,8 +70,8 @@ public class DeleteBucketHandler extends DeleteCollectionHandler {
         try {
             gridFs.deleteChunksCollection(
                     request.rsOps(),
-                    request.getDBName(),
-                    request.getCollectionName());
+                    request.dbName(),
+                    request.collectionName());
         } catch (Throwable t) {
             response.addWarning("error removing the bucket file chunks: " + t.getMessage());
         }

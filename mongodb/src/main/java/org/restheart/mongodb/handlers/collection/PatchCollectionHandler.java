@@ -71,13 +71,13 @@ public class PatchCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        if (request.getDBName().isEmpty()) {
+        if (request.dbName().isEmpty()) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "wrong request, db name cannot be empty");
             next(exchange);
             return;
         }
 
-        if (request.getCollectionName().isEmpty() || (request.getCollectionName().startsWith("_") && !request.getCollectionName().equals(MongoRequest.schemaStore()))) {
+        if (request.collectionName().isEmpty() || (request.collectionName().startsWith("_") && !request.collectionName().equals(MongoRequest.schemaStore()))) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "wrong request, collection name cannot be empty or start with _");
             next(exchange);
             return;
@@ -107,14 +107,14 @@ public class PatchCollectionHandler extends PipelinedHandler {
         final var content = _content.asDocument();
 
         var result = dbs.upsertCollection(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 request.method(),
-                request.getCollectionProps() != null, // true if updating
+                request.collectionProps() != null, // true if updating
                 content,
-                request.getETag(),
+                request.etag(),
                 request.isETagCheckRequired());
 
         if (RequestHelper.isResponseInConflict(result, exchange)) {
@@ -124,7 +124,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        MetadataCachesSingleton.getInstance().invalidateCollection(request.getDBName(), request.getCollectionName());
+        MetadataCachesSingleton.getInstance().invalidateCollection(request.dbName(), request.collectionName());
 
         next(exchange);
     }

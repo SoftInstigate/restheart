@@ -56,7 +56,7 @@ public class DeleteTxnHandler extends PipelinedHandler {
         UUID sid;
 
         try {
-            sid = UUID.fromString(request.getSid());
+            sid = UUID.fromString(request.sid());
         } catch (IllegalArgumentException iae) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "Invalid session id");
             next(exchange);
@@ -65,7 +65,7 @@ public class DeleteTxnHandler extends PipelinedHandler {
 
         var cs = TxnClientSessionFactory.getInstance().getTxnClientSession(sid, request.rsOps());
 
-        if (cs.getTxnServerStatus().getTxnId() != request.getTxnId() || cs.getTxnServerStatus().getStatus() != Txn.TransactionStatus.IN) {
+        if (cs.getTxnServerStatus().getTxnId() != request.txnId() || cs.getTxnServerStatus().getStatus() != Txn.TransactionStatus.IN) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "The given transaction is not in-progress");
         } else {
             cs.setMessageSentInCurrentTransaction(true);

@@ -73,20 +73,20 @@ public class DeleteDBHandler extends PipelinedHandler {
             return;
         }
 
-        var etag = request.getETag() == null
+        var etag = request.etag() == null
                 ? null
-                : ObjectId.isValid(request.getETag())
-                ? new BsonObjectId(new ObjectId(request.getETag()))
+                : ObjectId.isValid(request.etag())
+                ? new BsonObjectId(new ObjectId(request.etag()))
                 : new BsonObjectId();
 
         var result = dbs.deleteDatabase(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
+                request.dbName(),
                 etag,
                 request.isETagCheckRequired());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // inject the etag
         if (result.getEtag() != null) {
@@ -101,7 +101,7 @@ public class DeleteDBHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        MetadataCachesSingleton.getInstance().invalidateDb(request.getDBName());
+        MetadataCachesSingleton.getInstance().invalidateDb(request.dbName());
 
         next(exchange);
     }

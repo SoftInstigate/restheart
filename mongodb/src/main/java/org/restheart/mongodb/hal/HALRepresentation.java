@@ -100,7 +100,7 @@ public class HALRepresentation implements MongoInterceptor {
                 && !request.isSchemaStoreSize()
                 && !request.isFileBinary()
                 && request.isHandledBy("mongo")
-                && request.getRepresentationFormat() != null
+                && request.representationFormat() != null
                 && (Resource.isSHAL(request) || Resource.isHAL(request));
     }
 
@@ -128,13 +128,13 @@ public class HALRepresentation implements MongoInterceptor {
                 || (request.isCollection()
                 && request.content() != null
                 && request.content().isArray()
-                && response.getDbOperationResult() != null
-                && response.getDbOperationResult() instanceof BulkOperationResult)) {
+                && response.dbOperationResult() != null
+                && response.dbOperationResult() instanceof BulkOperationResult)) {
             var factory = new BulkResultRepresentationFactory();
 
             try {
                 return factory.getRepresentation(request.getExchange(),
-                        (BulkOperationResult) response.getDbOperationResult()).asBsonDocument();
+                        (BulkOperationResult) response.dbOperationResult()).asBsonDocument();
             } catch (IllegalQueryParameterException iqpe) {
                 // shoudn't happen
                 throw new IllegalStateException(iqpe);
@@ -159,7 +159,7 @@ public class HALRepresentation implements MongoInterceptor {
 
             try {
                 return factory
-                        .getRepresentation(request.getExchange(), content == null ? null : content.asArray(), response.getCount())
+                        .getRepresentation(request.getExchange(), content == null ? null : content.asArray(), response.count())
                         .asBsonDocument();
             } catch (IllegalQueryParameterException iqpe) {
                 // shoudn't happen

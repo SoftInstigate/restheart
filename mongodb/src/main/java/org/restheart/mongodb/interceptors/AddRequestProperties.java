@@ -71,7 +71,7 @@ public class AddRequestProperties implements MongoInterceptor {
      */
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var args = request.getCollectionProps().get("addRequestProperties");
+        var args = request.collectionProps().get("addRequestProperties");
 
         var content = request.content() != null
                 ? request.content()
@@ -96,12 +96,12 @@ public class AddRequestProperties implements MongoInterceptor {
                 && !request.isGet()
                 && !request.isOptions()
                 && !request.isDelete()
-                && request.getCollectionProps() != null
-                && request.getCollectionProps()
+                && request.collectionProps() != null
+                && request.collectionProps()
                 .containsKey("addRequestProperties")
-                && (request.getCollectionProps()
+                && (request.collectionProps()
                 .get("addRequestProperties").isArray()
-                || request.getCollectionProps()
+                || request.collectionProps()
                 .get("addRequestProperties").isDocument());
     }
 

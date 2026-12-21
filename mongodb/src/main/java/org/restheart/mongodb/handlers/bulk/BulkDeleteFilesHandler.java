@@ -57,9 +57,9 @@ public class BulkDeleteFilesHandler extends PipelinedHandler {
 
         long deleted = gridFs.bulkDeleteFiles(
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
-                request.getFiltersDocument());
+                request.dbName(),
+                request.collectionName(),
+                request.filtersDocument());
 
         response.status(HttpStatus.SC_OK);
         response.content(new BsonDocument("deleted", new BsonInt64(deleted)));

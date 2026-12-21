@@ -88,20 +88,20 @@ public class PutCollectionHandler extends PipelinedHandler {
         final BsonDocument content = _content.asDocument();
 
         var result = dbs.upsertCollection(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName(),
+                request.dbName(),
+                request.collectionName(),
                 request.method(),
-                request.getCollectionProps() != null, // true if updating
+                request.collectionProps() != null, // true if updating
                 content,
-                request.getETag(),
+                request.etag(),
                 request.isETagCheckRequired());
 
-        response.setDbOperationResult(result);
+        response.dbOperationResult(result);
 
         // invalidate the cache collection item
-        MetadataCachesSingleton.getInstance().invalidateCollection(request.getDBName(), request.getCollectionName());
+        MetadataCachesSingleton.getInstance().invalidateCollection(request.dbName(), request.collectionName());
 
         // inject the etag
         if (result.getEtag() != null) {

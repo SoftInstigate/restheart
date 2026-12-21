@@ -64,18 +64,18 @@ abstract class AbstractRepresentationFactory {
         if (size == 0) {
             rep.addProperty("_size", new BsonInt32(0));
 
-            if (request.getPagesize() > 0) {
+            if (request.pagesize() > 0) {
                 rep.addProperty("_total_pages", new BsonInt32(0));
             }
         }
 
         if (size > 0) {
             float _size = size + 0f;
-            float _pagesize = request.getPagesize() + 0f;
+            float _pagesize = request.pagesize() + 0f;
 
             rep.addProperty("_size", new BsonInt32(toIntExact(size)));
 
-            if (request.getPagesize() > 0) {
+            if (request.pagesize() > 0) {
                 rep.addProperty("_total_pages", new BsonInt32(
                         toIntExact(
                                 Math.max(1,
@@ -151,7 +151,7 @@ abstract class AbstractRepresentationFactory {
             final Resource rep)
             throws IllegalQueryParameterException {
         var request = MongoRequest.of(exchange);
-        if (request.getPagesize() > 0) {
+        if (request.pagesize() > 0) {
             TreeMap<String, String> links;
             links = RepresentationUtils.getPaginationLinks(exchange, size);
             if (links != null) {

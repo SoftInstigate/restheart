@@ -122,8 +122,8 @@ public class VectorScanInterceptorTest {
                 new BsonDocument("uri", new BsonString("semantic-search")).append("stages", stagesArray)));
         var collProps = new BsonDocument("aggrs", aggrs);
 
-        when(request.getCollectionProps()).thenReturn(collProps);
-        when(request.getAggregationOperation()).thenReturn("semantic-search");
+        when(request.collectionProps()).thenReturn(collProps);
+        when(request.aggregationOperation()).thenReturn("semantic-search");
 
         assertEquals(stagesArray, VectorScanInterceptor.findStagesArray(request));
     }
@@ -141,8 +141,8 @@ public class VectorScanInterceptorTest {
                 new BsonDocument("uri", new BsonString("semantic-search")).append("stages", escapedStages)));
         var collProps = new BsonDocument("aggrs", aggrs);
 
-        when(request.getCollectionProps()).thenReturn(collProps);
-        when(request.getAggregationOperation()).thenReturn("semantic-search");
+        when(request.collectionProps()).thenReturn(collProps);
+        when(request.aggregationOperation()).thenReturn("semantic-search");
 
         var found = VectorScanInterceptor.findStagesArray(request);
         assertEquals(1, VectorScanInterceptor.indexOfVectorScanStage(found));
@@ -156,8 +156,8 @@ public class VectorScanInterceptorTest {
                 new BsonDocument("uri", new BsonString("other")).append("stages", new BsonArray())));
         var collProps = new BsonDocument("aggrs", aggrs);
 
-        when(request.getCollectionProps()).thenReturn(collProps);
-        when(request.getAggregationOperation()).thenReturn("semantic-search");
+        when(request.collectionProps()).thenReturn(collProps);
+        when(request.aggregationOperation()).thenReturn("semantic-search");
 
         assertNull(VectorScanInterceptor.findStagesArray(request));
     }
@@ -165,8 +165,8 @@ public class VectorScanInterceptorTest {
     @Test
     public void findStagesArray_noAggrsMetadata_returnsNull() {
         var request = mock(MongoRequest.class);
-        when(request.getCollectionProps()).thenReturn(new BsonDocument());
-        when(request.getAggregationOperation()).thenReturn("semantic-search");
+        when(request.collectionProps()).thenReturn(new BsonDocument());
+        when(request.aggregationOperation()).thenReturn("semantic-search");
 
         assertNull(VectorScanInterceptor.findStagesArray(request));
     }

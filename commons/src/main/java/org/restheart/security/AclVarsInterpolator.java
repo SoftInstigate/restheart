@@ -1543,19 +1543,19 @@ public class AclVarsInterpolator {
         var properties = new BsonDocument();
 
         // the name of the db
-        properties.put("db", request.getDBName() == null
+        properties.put("db", request.dbName() == null
                 ? BsonNull.VALUE
-                : new BsonString(request.getDBName()));
+                : new BsonString(request.dbName()));
 
         // the name of the collection
-        properties.put("collection", request.getDBName() == null
+        properties.put("collection", request.dbName() == null
                 ? BsonNull.VALUE
-                : new BsonString(request.getCollectionName()));
+                : new BsonString(request.collectionName()));
 
         // the _id of the document
-        properties.put("_id", request.getDocumentId() == null
+        properties.put("_id", request.documentId() == null
                 ? BsonNull.VALUE
-                : request.getDocumentId());
+                : request.documentId());
 
         // the TYPE of the resource:
         // - INVALID, ROOT, ROOT_SIZE, DB, DB_SIZE, DB_META, CHANGE_STREAM, COLLECTION,
@@ -1563,7 +1563,7 @@ public class AclVarsInterpolator {
         // - FILES_BUCKET, FILES_BUCKET_SIZE, FILES_BUCKET_META, FILE, FILE_BINARY,
         // - AGGREGATION, SCHEMA, SCHEMA_STORE, SCHEMA_STORE_SIZE, SCHEMA_STORE_META,
         // - BULK_DOCUMENTS, SESSION, SESSIONS, TRANSACTIONS, TRANSACTION
-        properties.put("resourceType", new BsonString(request.getType().name()));
+        properties.put("resourceType", new BsonString(request.type().name()));
 
         var _userName = ExchangeAttributes.remoteUser().readAttribute(request);
 

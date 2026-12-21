@@ -68,10 +68,10 @@ public class GetIndexesHandler extends PipelinedHandler {
         }
 
         var _indexes = dbs.getCollectionIndexes(
-                Optional.ofNullable(request.getClientSession()),
+                Optional.ofNullable(request.clientSession()),
                 request.rsOps(),
-                request.getDBName(),
-                request.getCollectionName());
+                request.dbName(),
+                request.collectionName());
 
         final var indexes = new BsonArray();
 
@@ -80,7 +80,7 @@ public class GetIndexesHandler extends PipelinedHandler {
         }
 
         response.content(indexes);
-        response.setCount(indexes.size());
+        response.count(indexes.size());
 
         response.contentTypeAsJson();
         response.status(HttpStatus.SC_OK);

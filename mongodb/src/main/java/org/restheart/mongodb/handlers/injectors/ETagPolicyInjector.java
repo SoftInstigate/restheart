@@ -80,7 +80,7 @@ public class ETagPolicyInjector extends PipelinedHandler {
      */
     public boolean isETagCheckRequired(MongoRequest request) {
         // if client specifies the If-Match header, than check it
-        if (request.getETag() != null) {
+        if (request.etag() != null) {
             return true;
         }
 
@@ -89,8 +89,8 @@ public class ETagPolicyInjector extends PipelinedHandler {
             return true;
         }
 
-        var collectionProps = request.getCollectionProps();
-        var dbProps = request.getDbProps();
+        var collectionProps = request.collectionProps();
+        var dbProps = request.dbProps();
 
         // for documents consider db and coll etagDocPolicy metadata
         if (request.isDocument() || request.isFile()) {
@@ -204,8 +204,8 @@ public class ETagPolicyInjector extends PipelinedHandler {
 
         ExchangeKeys.ETAG_CHECK_POLICY policy = null;
 
-        if (null != request.getType()) {
-            switch (request.getType()) {
+        if (null != request.type()) {
+            switch (request.type()) {
                 case DB:
                     policy = dbP;
                     break;

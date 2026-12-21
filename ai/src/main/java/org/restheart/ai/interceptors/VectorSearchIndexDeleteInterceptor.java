@@ -65,9 +65,9 @@ public class VectorSearchIndexDeleteInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var indexName = request.getIndexId();
-        var collection = mclient.getDatabase(request.getDBName())
-                .getCollection(request.getCollectionName(), BsonDocument.class);
+        var indexName = request.indexId();
+        var collection = mclient.getDatabase(request.dbName())
+                .getCollection(request.collectionName(), BsonDocument.class);
 
         boolean isVectorSearchIndex;
         try {
@@ -77,7 +77,7 @@ public class VectorSearchIndexDeleteInterceptor implements MongoInterceptor {
         } catch (Exception e) {
             // Atlas Search not available on this deployment – let the standard handler run.
             LOGGER.warn("Could not check vector search indexes for {}/{}: {}",
-                    request.getDBName(), request.getCollectionName(), e.getMessage());
+                    request.dbName(), request.collectionName(), e.getMessage());
             return;
         }
 
@@ -89,7 +89,7 @@ public class VectorSearchIndexDeleteInterceptor implements MongoInterceptor {
         try {
             collection.dropSearchIndex(indexName);
             LOGGER.info("Dropped vector search index '{}' on {}/{}", indexName,
-                    request.getDBName(), request.getCollectionName());
+                    request.dbName(), request.collectionName());
         } catch (Exception e) {
             response.setInError(HttpStatus.SC_BAD_REQUEST, "error dropping vector search index", e);
             return;

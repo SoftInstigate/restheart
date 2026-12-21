@@ -103,7 +103,7 @@ public class MongoServiceConfiguration {
 
     public static MongoServiceConfiguration init(final Map<String, Object> confs, final boolean silent) {
         INSTANCE = new MongoServiceConfiguration(confs, silent);
-        MongoRequest.setSchemaStore(INSTANCE.getSchemaStore());
+        MongoRequest.schemaStore(INSTANCE.getSchemaStore());
         return INSTANCE;
     }
 

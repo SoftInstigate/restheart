@@ -95,18 +95,18 @@ public class GetFileBinaryHandler extends PipelinedHandler {
         }
 
         LOGGER.trace("GET {}", exchange.getRequestURL());
-        final var bucket = GridFs.extractBucketName(request.getCollectionName());
+        final var bucket = GridFs.extractBucketName(request.collectionName());
 
-        var gridFSBucket = GridFSBuckets.create(RHMongoClients.mclient().getDatabase(request.getDBName()), bucket);
+        var gridFSBucket = GridFSBuckets.create(RHMongoClients.mclient().getDatabase(request.dbName()), bucket);
 
         Bson filter;
 
-        var filterQparam = request.getFiltersDocument();
+        var filterQparam = request.filtersDocument();
 
         if (filterQparam != null && filterQparam.isNull()) {
-            filter = and(eq("_id", request.getDocumentId()), filterQparam);
+            filter = and(eq("_id", request.documentId()), filterQparam);
         } else {
-            filter = eq("_id", request.getDocumentId());
+            filter = eq("_id", request.documentId());
         }
 
         var dbsfile = gridFSBucket.find(filter).limit(1).iterator().tryNext();
@@ -152,7 +152,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
             MongoRequest request,
             HttpServerExchange exchange) throws Exception {
         final String errMsg = String.format(
-                "File with ID <%s> not found", request.getDocumentId());
+                "File with ID <%s> not found", request.documentId());
         LOGGER.trace(errMsg);
         MongoResponse.of(exchange).setInError(HttpStatus.SC_NOT_FOUND, errMsg);
         next(exchange);
@@ -185,8 +185,8 @@ public class GetFileBinaryHandler extends PipelinedHandler {
         response.status(HttpStatus.SC_OK);
 
         response.customSender(() -> {
-            if (request.getClientSession() != null) {
-                gridFSBucket.downloadToStream(request.getClientSession(), file.getId(), exchange.getOutputStream());
+            if (request.clientSession() != null) {
+                gridFSBucket.downloadToStream(request.clientSession(), file.getId(), exchange.getOutputStream());
             } else {
                 gridFSBucket.downloadToStream(file.getId(), exchange.getOutputStream());
             }

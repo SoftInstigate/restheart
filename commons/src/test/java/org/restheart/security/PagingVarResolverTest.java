@@ -18,8 +18,8 @@ public class PagingVarResolverTest {
 
     private static MongoRequest page(int page, int pagesize) {
         var request = mock(MongoRequest.class);
-        when(request.getPage()).thenReturn(page);
-        when(request.getPagesize()).thenReturn(pagesize);
+        when(request.page()).thenReturn(page);
+        when(request.pagesize()).thenReturn(pagesize);
         return request;
     }
 

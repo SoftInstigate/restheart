@@ -104,7 +104,7 @@ public class JsonSchemaTransformer extends PipelinedHandler {
                 }
 
                 // generate id as specs mandates
-                SchemaStoreURL uri = new SchemaStoreURL(request.getDBName(), request.getDocumentId());
+                SchemaStoreURL uri = new SchemaStoreURL(request.dbName(), request.documentId());
 
                 content.put("id", new BsonString(uri.toString()));
 
@@ -136,7 +136,7 @@ public class JsonSchemaTransformer extends PipelinedHandler {
                 }
 
                 SchemaStoreURL uri = new SchemaStoreURL(
-                        request.getDBName(),
+                        request.dbName(),
                         schemaId);
 
                 content.put("id", new BsonString(uri.toString()));

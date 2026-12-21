@@ -134,8 +134,8 @@ class CollectionRepresentationFactory
         if (request.isFullHalMode()) {
             addSpecialProperties(
                     rep,
-                    request.getType(),
-                    request.getCollectionProps());
+                    request.type(),
+                    request.collectionProps());
 
             addPaginationLinks(exchange, size, rep);
             addLinkTemplates(request, rep, requestPath);
@@ -148,7 +148,7 @@ class CollectionRepresentationFactory
             final Resource rep,
             final MongoRequest request) {
         // add the collection properties
-        final BsonDocument collProps = request.getCollectionProps();
+        final BsonDocument collProps = request.collectionProps();
 
         rep.addProperties(collProps);
     }
@@ -179,7 +179,7 @@ class CollectionRepresentationFactory
             final Resource rep,
             final String requestPath) {
         BsonValue _aggregations = request
-                .getCollectionProps()
+                .collectionProps()
                 .get(AbstractAggregationOperation.AGGREGATIONS_ELEMENT_NAME);
 
         if (_aggregations != null && _aggregations.isArray()) {
@@ -209,7 +209,7 @@ class CollectionRepresentationFactory
             final Resource rep,
             final String requestPath) {
         BsonValue _streams = request
-                .getCollectionProps()
+                .collectionProps()
                 .get(STREAMS_ELEMENT_NAME);
 
         if (_streams != null && _streams.isArray()) {
@@ -244,7 +244,7 @@ class CollectionRepresentationFactory
             rep.addLink(new Link(RHDB, MongoURLUtils.getParentPath(requestPath)));
         }
 
-        if (TYPE.FILES_BUCKET.equals(request.getType())) {
+        if (TYPE.FILES_BUCKET.equals(request.type())) {
             rep.addLink(new Link(
                     RHBUCKET,
                     MongoURLUtils.getParentPath(requestPath)
@@ -255,7 +255,7 @@ class CollectionRepresentationFactory
                     RHFILE,
                     requestPath + "/{fileid}{?id_type}",
                     true));
-        } else if (TYPE.COLLECTION.equals(request.getType())) {
+        } else if (TYPE.COLLECTION.equals(request.type())) {
 
             rep.addLink(new Link(
                     RHCOLL,
@@ -270,8 +270,8 @@ class CollectionRepresentationFactory
         rep.addLink(new Link(RHINDEXES,
                 requestPath
                         + "/"
-                        + request.getDBName()
-                        + "/" + request.getCollectionName()
+                        + request.dbName()
+                        + "/" + request.collectionName()
                         + "/_indexes"));
 
         rep.addLink(new Link(RHFILTER, requestPath + "{?filter}", true));
@@ -315,7 +315,7 @@ class CollectionRepresentationFactory
                                         d);
                     }
 
-                    if (null == request.getType()) {
+                    if (null == request.type()) {
                         if (request.isFullHalMode()) {
                             DocumentRepresentationFactory.addSpecialProperties(
                                     nrep,
@@ -325,7 +325,7 @@ class CollectionRepresentationFactory
 
                         rep.addChild(RHDOC, nrep);
                     } else {
-                        switch (request.getType()) {
+                        switch (request.type()) {
                             case FILES_BUCKET:
                                 if (request.isFullHalMode()) {
                                     DocumentRepresentationFactory.addSpecialProperties(

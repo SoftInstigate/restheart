@@ -84,13 +84,13 @@ public class GetCollectionHandler extends PipelinedHandler {
         long size = -1;
 
         if (request.isCount()) {
-            var filters = request.getFiltersDocument();
+            var filters = request.filtersDocument();
             var estimate = request.isEstimatedCount();
             size = dbs.getCollectionSize(
-                    Optional.ofNullable(request.getClientSession()),
+                    Optional.ofNullable(request.clientSession()),
                     request.rsOps(),
-                    request.getDBName(),
-                    request.getCollectionName(),
+                    request.dbName(),
+                    request.collectionName(),
                     filters,
                     estimate);
 
@@ -101,40 +101,40 @@ public class GetCollectionHandler extends PipelinedHandler {
         // ***** get data
         BsonArray data = null;
 
-        if (request.getPagesize() > 0) {
+        if (request.pagesize() > 0) {
             BsonDocument filter, sort;
 
             try {
-                filter = request.getFiltersDocument();
+                filter = request.filtersDocument();
             } catch (JsonParseException jpe) {
                 // invalid filter parameter
-                LOGGER.debug("invalid filter parameter {}", request.getFilter(), jpe);
+                LOGGER.debug("invalid filter parameter {}", request.filter(), jpe);
                 MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "Invalid filter parameter");
                 next(exchange);
                 return;
             }
 
             try {
-                sort = request.getSortByDocument();
+                sort = request.sortByDocument();
             } catch (JsonParseException jpe) {
                 // invalid sort parameter
-                LOGGER.debug("invalid sort parameter {}", request.getFilter(), jpe);
+                LOGGER.debug("invalid sort parameter {}", request.filter(), jpe);
                 MongoResponse.of(exchange).setInError(HttpStatus.SC_BAD_REQUEST, "Invalid sort parameter");
                 next(exchange);
                 return;
             }
 
             data = dbs.getCollectionData(
-                    Optional.ofNullable(request.getClientSession()),
+                    Optional.ofNullable(request.clientSession()),
                     request.rsOps(),
-                    request.getDBName(),
-                    request.getCollectionName(),
-                    request.getPage(),
-                    request.getPagesize(),
+                    request.dbName(),
+                    request.collectionName(),
+                    request.page(),
+                    request.pagesize(),
                     sort,
                     filter,
-                    request.getHintValue(),
-                    request.getProjectionDocument(),
+                    request.hintValue(),
+                    request.projectionDocument(),
                     request.isCache() && isGetCollectionCacheEnabled);
         }
 
@@ -145,12 +145,12 @@ public class GetCollectionHandler extends PipelinedHandler {
 
         try {
             response.content(data);
-            response.setCount(size);
+            response.count(size);
 
             response.contentTypeAsJson();
             response.status(HttpStatus.SC_OK);
 
-            ResponseHelper.injectEtagHeader(exchange, request.getCollectionProps());
+            ResponseHelper.injectEtagHeader(exchange, request.collectionProps());
 
             // call the ResponseTransformerMetadataHandler if piped in
             next(exchange);
