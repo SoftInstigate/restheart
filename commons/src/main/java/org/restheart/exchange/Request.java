@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
@@ -158,6 +159,92 @@ public abstract class Request<T> extends Exchange<T> {
      */
     public String getQueryString() {
         return wrapped.getQueryString();
+    }
+
+    /**
+     * Returns the query string after decoding, when the server decoded it, otherwise as received.
+     *
+     * @return the query string without the leading '?', or an empty string
+     */
+    public String getDecodedQueryString() {
+        return wrapped.getDecodedQueryString();
+    }
+
+    /**
+     * Returns the request URI as received, without the query string. Unlike {@link #getPath()}
+     * it is not decoded.
+     *
+     * @return the request URI
+     */
+    public String getURI() {
+        return wrapped.getRequestURI();
+    }
+
+    /**
+     * Returns the HTTP method exactly as received. Unlike {@link #getMethod()} it does not
+     * collapse the methods RESTHeart does not handle into {@code OTHER}.
+     *
+     * @return the name of the HTTP method, e.g. GET or PROPFIND
+     */
+    public String getMethodName() {
+        return wrapped.getRequestMethod().toString();
+    }
+
+    /**
+     * @return the protocol of the request, e.g. HTTP/1.1
+     */
+    public String getProtocol() {
+        return wrapped.getProtocol().toString();
+    }
+
+    /**
+     * @return the scheme of the request, http or https
+     */
+    public String getScheme() {
+        return wrapped.getRequestScheme();
+    }
+
+    /**
+     * Returns the host and port the request was sent to: the Host header when present, otherwise
+     * the address the server received it on. A default port is omitted.
+     *
+     * @return the host, followed by ':' and the port unless it is the default one of the scheme
+     */
+    public String getHostAndPort() {
+        return wrapped.getHostAndPort();
+    }
+
+    /**
+     * @return true if the request arrived over TLS, or was marked as secure by a proxy handler
+     */
+    public boolean isSecure() {
+        return wrapped.isSecure();
+    }
+
+    /**
+     * Returns the address of the client. Behind a proxy it is the address the forwarding headers
+     * give, when RESTHeart is configured to trust them, and may then be unresolved.
+     *
+     * @return the address of the client
+     */
+    public InetSocketAddress getRemoteAddress() {
+        return wrapped.getSourceAddress();
+    }
+
+    /**
+     * Returns the address of the other end of the connection: the client, or the last proxy.
+     *
+     * @return the address of the peer
+     */
+    public InetSocketAddress getPeerAddress() {
+        return (InetSocketAddress) wrapped.getConnection().getPeerAddress();
+    }
+
+    /**
+     * @return the local address the request was received on
+     */
+    public InetSocketAddress getLocalAddress() {
+        return (InetSocketAddress) wrapped.getConnection().getLocalAddress();
     }
 
     /**

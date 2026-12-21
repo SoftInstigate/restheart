@@ -201,4 +201,54 @@ public class HttpServerExchange extends AbstractAttachable {
     public String getHostName() {
         return "localhost";
     }
+
+    // what follows serves the attributes of the predicate language, which read these values
+
+    private String requestURI;
+    private HttpString protocol = HttpString.tryFromString("HTTP/1.1");
+    private java.net.InetSocketAddress sourceAddress;
+    private String hostAndPort = "localhost";
+
+    public String getRequestURI() {
+        return requestURI;
+    }
+
+    public HttpServerExchange setRequestURI(final String requestURI) {
+        this.requestURI = requestURI;
+        return this;
+    }
+
+    public String getDecodedQueryString() {
+        return queryString == null ? "" : queryString;
+    }
+
+    public HttpString getProtocol() {
+        return protocol;
+    }
+
+    public HttpServerExchange setProtocol(final HttpString protocol) {
+        this.protocol = protocol;
+        return this;
+    }
+
+    public java.net.InetSocketAddress getSourceAddress() {
+        return sourceAddress;
+    }
+
+    public HttpServerExchange setSourceAddress(final java.net.InetSocketAddress sourceAddress) {
+        this.sourceAddress = sourceAddress;
+        return this;
+    }
+
+    public String getHostAndPort() {
+        return hostAndPort;
+    }
+
+    public void setHostAndPort(final String hostAndPort) {
+        this.hostAndPort = hostAndPort;
+    }
+
+    public boolean isSecure() {
+        return "https".equalsIgnoreCase(requestScheme);
+    }
 }
