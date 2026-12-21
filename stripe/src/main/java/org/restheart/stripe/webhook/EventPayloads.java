@@ -22,6 +22,7 @@ package org.restheart.stripe.webhook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.gson.JsonParser;
 import com.stripe.Stripe;
 import com.stripe.exception.EventDataObjectDeserializationException;
 import com.stripe.model.Event;
@@ -77,5 +78,37 @@ final class EventPayloads {
         }
 
         return (T) payload;
+    }
+
+    /**
+     * The Stripe Customer an event is about, read from the raw payload: the {@code customer} of
+     * its object, or the object's own id when the object is the customer.
+     *
+     * <p>Read without deserializing the object, so it does not depend on the event's API version
+     * matching the SDK's: the customer is all a sync needs from an event (#853).
+     *
+     * @param event the verified Stripe event
+     * @return the customer id, or {@code null} if the object names none
+     */
+    static String customerId(Event event) {
+        var raw = event.getDataObjectDeserializer().getRawJson();
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            var object = JsonParser.parseString(raw).getAsJsonObject();
+            var customer = object.get("customer");
+            if (customer != null && customer.isJsonPrimitive()) {
+                return customer.getAsString();
+            }
+            // an expanded customer
+            if (customer != null && customer.isJsonObject() && customer.getAsJsonObject().has("id")) {
+                return customer.getAsJsonObject().get("id").getAsString();
+            }
+            return null;
+        } catch (RuntimeException e) {
+            LOGGER.error("[stripe] could not read the customer of {} {}", event.getType(), event.getId(), e);
+            return null;
+        }
     }
 }

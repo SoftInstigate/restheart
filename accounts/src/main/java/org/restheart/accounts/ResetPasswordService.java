@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -124,7 +125,7 @@ public class ResetPasswordService implements JsonService {
             return;
         }
         var obj = body.getAsJsonObject();
-        var email = obj.has("email") ? obj.get("email").getAsString() : null;
+        var email = obj.has("email") ? Emails.normalize(obj.get("email").getAsString()) : null;
         var token = obj.has("token") ? obj.get("token").getAsString() : null;
         var password = obj.has("password") ? obj.get("password").getAsString() : null;
 

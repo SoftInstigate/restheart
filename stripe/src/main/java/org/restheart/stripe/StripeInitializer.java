@@ -25,6 +25,7 @@ import org.restheart.plugins.InitPoint;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.Initializer;
 import org.restheart.plugins.RegisterPlugin;
+import org.restheart.plugins.accounts.MembershipProviderRegistry;
 import org.restheart.plugins.stripe.BillingScope;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.security.AclVarsRegistry;
@@ -103,6 +104,10 @@ public class StripeInitializer implements Initializer {
     @Inject("acl-vars-registry")
     private AclVarsRegistry aclVarsRegistry;
 
+    // restheart-accounts, when deployed: tells who joins a team, for seats.auto-license
+    @Inject(value = "accountsService", required = false)
+    private MembershipProviderRegistry accountsService;
+
     @Override
     public void init() {
         // 1. Validate shared credentials — logs only, never gates what follows. A multi-tenant
@@ -138,6 +143,17 @@ public class StripeInitializer implements Initializer {
                         + "@subscription ACL variable will NOT be registered");
             } else {
                 aclVarsRegistry.register(new SubscriptionVarResolver(stripeService, conf));
+            }
+        }
+
+        // 3b. seats.auto-license: listen to restheart-accounts for new members. Registered whatever
+        //     the static configuration says: a multi-tenant node enables subscriptions and sets the
+        //     plans per request, and the listener reads them from the request.
+        if (accountsService != null) {
+            try {
+                accountsService.registerMembershipListener(new AutoLicenseListener(stripeService, conf));
+            } catch (UnsupportedOperationException e) {
+                LOGGER.warn("[stripe] accountsService does not announce new members: seats.auto-license applies only on subscription changes");
             }
         }
 

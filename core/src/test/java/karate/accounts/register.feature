@@ -53,6 +53,23 @@ Feature: POST /auth/register
     Then status 409
 
   # ---------------------------------------------------------------------------
+  Scenario: the email is the id in lowercase — the same email with capitals returns 409 (#846)
+  # ---------------------------------------------------------------------------
+    * def local = 'reg-case-' + java.util.UUID.randomUUID()
+    * def lower = local + '@example.com'
+    * def upper = local.toUpperCase() + '@Example.COM'
+
+    Given path '/auth/register'
+    And request { firstName: 'Ilaria', lastName: 'Case', teamName: 'Case Corp', email: '#(upper)', password: 'Password123!' }
+    When method POST
+    Then status 201
+
+    Given path '/auth/register'
+    And request { firstName: 'Ilaria', lastName: 'Case', teamName: 'Case Corp', email: '#(lower)', password: 'Password123!' }
+    When method POST
+    Then status 409
+
+  # ---------------------------------------------------------------------------
   Scenario: missing password — returns 400
   # ---------------------------------------------------------------------------
     * def email = 'reg-nopwd-' + java.util.UUID.randomUUID() + '@example.com'
@@ -136,3 +153,82 @@ Feature: POST /auth/register
     And match response.team.role == '#notpresent'
     And match response.teams == '#notpresent'
     And match response.emailVerificationToken == '#notnull'
+
+  # ---------------------------------------------------------------------------
+  Scenario: locale — a registration with a locale stores it on the user, in lower case
+  # ---------------------------------------------------------------------------
+    * def email = 'reg-locale-' + java.util.UUID.randomUUID() + '@example.com'
+
+    Given path '/auth/register'
+    And request
+      """
+      {
+        "firstName": "Laura",
+        "lastName":  "Locale",
+        "teamName":  "LL Corp",
+        "email":     "#(email)",
+        "password":  "Password123!",
+        "locale":    "IT"
+      }
+      """
+    When method POST
+    Then status 201
+
+    Given path '/users/' + email
+    And header Authorization = adminAuth
+    And param rep = 's'
+    When method GET
+    Then status 200
+    And match response.locale == 'it'
+
+  # ---------------------------------------------------------------------------
+  Scenario: locale — a registration without a locale stores none
+  # ---------------------------------------------------------------------------
+    * def email = 'reg-nolocale-' + java.util.UUID.randomUUID() + '@example.com'
+
+    Given path '/auth/register'
+    And request
+      """
+      {
+        "firstName": "Nora",
+        "lastName":  "None",
+        "teamName":  "NN Corp",
+        "email":     "#(email)",
+        "password":  "Password123!"
+      }
+      """
+    When method POST
+    Then status 201
+
+    Given path '/users/' + email
+    And header Authorization = adminAuth
+    And param rep = 's'
+    When method GET
+    Then status 200
+    And match response.locale == '#notpresent'
+
+  # ---------------------------------------------------------------------------
+  Scenario: locale — an invalid locale returns 400 and registers nobody
+  # ---------------------------------------------------------------------------
+    * def email = 'reg-badlocale-' + java.util.UUID.randomUUID() + '@example.com'
+
+    Given path '/auth/register'
+    And request
+      """
+      {
+        "firstName": "Bad",
+        "lastName":  "Locale",
+        "teamName":  "BL Corp",
+        "email":     "#(email)",
+        "password":  "Password123!",
+        "locale":    "it-IT"
+      }
+      """
+    When method POST
+    Then status 400
+    And match response.message contains 'locale'
+
+    Given path '/users/' + email
+    And header Authorization = adminAuth
+    When method GET
+    Then status 404

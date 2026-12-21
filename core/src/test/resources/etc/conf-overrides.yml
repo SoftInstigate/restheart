@@ -196,6 +196,51 @@
         mergeRequest: >
           {"team": "@team._id"}
 
+    # #832: @teams, all the caller's teams. An insert names its team in the body and passes only
+    # for a team the caller owns; a read sees the documents of every team the caller is in,
+    # whichever is active. Exercised by teams-variable.feature.
+    - role: user
+      predicate: >
+        path-prefix[path="/restheart-test/teams-scoped"] and method[value="POST"]
+        and in(value=@request.body.team, array=@teams.owner)
+      priority: 100
+
+    - role: user
+      predicate: >
+        path-prefix[path="/restheart-test/teams-scoped"] and method[value="GET"]
+      priority: 100
+      mongo:
+        readFilter: >
+          {"team": {"$in": "@teams._id"}}
+
+    # #849: @teams.licensed, the teams where the caller holds a seat licence. An insert passes only
+    # for such a team. Exercised by stripe/licenses-and-subscription.feature.
+    - role: user
+      predicate: >
+        path-prefix[path="/restheart-test/licensed-scoped"] and method[value="POST"]
+        and in(value=@request.body.team, array=@teams.licensed)
+      priority: 100
+
+    # #833: the application roles of a membership. An insert passes only for a caller that is a
+    # manager in its active team; a read sees the documents of the teams where the caller is a
+    # manager. Exercised by app-roles.feature.
+    - role: user
+      predicate: >
+        path-prefix[path="/restheart-test/app-roles-scoped"] and method[value="POST"]
+        and in(value='manager', array=@team.appRoles)
+      priority: 100
+      mongo:
+        mergeRequest: >
+          {"team": "@team._id"}
+
+    - role: user
+      predicate: >
+        path-prefix[path="/restheart-test/app-roles-scoped"] and method[value="GET"]
+      priority: 100
+      mongo:
+        readFilter: >
+          {"team": {"$in": "@teams.manager"}}
+
     # #754: `test` may write to this bucket and nowhere near the chunks collections its rules
     # fill; karate/ai/chunking-rules.feature proves the chunks are written anyway
     - role: test
@@ -683,6 +728,7 @@
 /removeMemberService/enabled: true
 /updateMemberRoleService/enabled: true
 /listTeamMembersService/enabled: true
+/listInvitationsService/enabled: true
 /teamService/enabled: true
 /updateProfileService/enabled: true
 /changePasswordService/enabled: true
@@ -751,9 +797,13 @@
 
 # restheart-stripe — db/teams-collection are sourced from mongoRealmAuthenticator
 # (see /mongoRealmAuthenticator/users-db above), same "teams" collection accountsConfig
-# uses. secret-key is a fake sk_test_ value: the karate suite only exercises paths that
-# never call the real Stripe API (webhook signature verification against
-# webhook-secret, and the auth checks on checkout/portal/licenses).
+# uses. secret-key is a fake sk_test_ value: the karate suite never calls the real Stripe
+# API. The webhook reads the subscriptions from the stand-in fakeStripe (test-plugins),
+# where each test sets what Stripe "has" before it delivers an event (#853).
+/fakeStripe/enabled: true
+/stripeWebhookService/stripe-api-base: http://localhost:8080/test-stripe
+/stripePortalService/stripe-api-base: http://localhost:8080/test-stripe
+/stripeSubscriptionService/stripe-api-base: http://localhost:8080/test-stripe
 /stripeConfig/enabled: true
 /stripeConfig/secret-key: sk_test_fake_key_for_tests_only
 /stripeConfig/webhook-secret: whsec_test_secret_for_karate_tests
@@ -768,6 +818,14 @@
 /stripeConfig/subscriptions/plans/gold/price-id-annual: price_test_gold_annual
 /stripeConfig/subscriptions/plans/gold/seats/mode: capped
 /stripeConfig/subscriptions/plans/gold/seats/max: 10
+# a per-seat plan, for the seats chosen at checkout and changed later (#848)
+/stripeConfig/subscriptions/plans/team/price-id-monthly: price_test_team_monthly
+/stripeConfig/subscriptions/plans/team/seats/mode: per_seat
+/stripeConfig/subscriptions/plans/team/seats/max: 5
+# a per-seat plan whose members get the free seats by themselves (#850)
+/stripeConfig/subscriptions/plans/crew/price-id-monthly: price_test_crew_monthly
+/stripeConfig/subscriptions/plans/crew/seats/mode: per_seat
+/stripeConfig/subscriptions/plans/crew/seats/auto-license: true
 
 # products mode. The catalog/orders/transactions collections live in restheart-test
 # (sourced from mongoRealmAuthenticator/users-db, same as everything else here).

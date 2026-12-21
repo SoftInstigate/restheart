@@ -23,8 +23,8 @@ import java.time.Instant;
 
 /**
  * Immutable snapshot of an entity's subscription state, as read/written through
- * {@link SubscriptionOwnerProvider#readSubscription(SubscriptionOwner)} /
- * {@link SubscriptionOwnerProvider#writeSubscription(SubscriptionOwner, SubscriptionState, Instant)}.
+ * {@link SubscriptionOwnerProvider#readSubscription(SubscriptionOwner, String)} /
+ * {@link SubscriptionOwnerProvider#writeSubscription(SubscriptionOwner, SubscriptionState, long)}.
  *
  * <p>Lives in {@code restheart-commons}, alongside {@link SubscriptionOwnerProvider}, since
  * the SPI's method signatures reference it — a downstream module implementing the SPI must

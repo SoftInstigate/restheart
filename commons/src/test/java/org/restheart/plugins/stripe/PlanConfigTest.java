@@ -1,6 +1,7 @@
 package org.restheart.plugins.stripe;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,14 @@ class PlanConfigTest {
         assertEquals(SeatsMode.PER_SEAT, plan.seats().mode());
         assertEquals(100, plan.seats().max());
         assertEquals(50, plan.limits().get("max-projects"));
+    }
+
+    @Test
+    void fromMap_autoLicense_isOffUnlessTrue() {
+        assertEquals(true, PlanConfig.fromMap(Map.of("seats", Map.of("mode", "per_seat", "auto-license", true))).seats().autoLicense());
+        assertEquals(false, PlanConfig.fromMap(Map.of("seats", Map.of("mode", "per_seat"))).seats().autoLicense());
+        assertEquals(false, PlanConfig.fromMap(Map.of("seats", Map.of("mode", "per_seat", "auto-license", "yes"))).seats().autoLicense());
+        assertEquals(false, PlanConfig.fromMap(Map.of("price-id-monthly", "price_x")).seats().autoLicense());
     }
 
     @Test
@@ -88,5 +97,56 @@ class PlanConfigTest {
         bsonConvertedLike.put("seats", Map.of("mode", "capped", "max", 5));
 
         assertEquals(PlanConfig.fromMap(yamlLike), PlanConfig.fromMap(bsonConvertedLike));
+    }
+
+    @Test
+    void aTrialWithoutCardIsReadFromThePlan() {
+        // #837
+        var plan = PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "trial-period-days", 30, "trial-without-card", true));
+
+        assertTrue(plan.trialWithoutCard());
+    }
+
+    @Test
+    void aTrialAsksForACardUnlessThePlanSaysOtherwise() {
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "trial-period-days", 30)).trialWithoutCard());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).trialWithoutCard());
+    }
+
+    @Test
+    void theIntervalOfAPriceOfThePlan() {
+        // #854
+        var plan = PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "price-id-annual", "price_y"));
+
+        assertEquals("month", plan.intervalOf("price_m"));
+        assertEquals("year", plan.intervalOf("price_y"));
+        assertEquals(null, plan.intervalOf("price_other"));
+        assertEquals(null, plan.intervalOf(null));
+        // a plan with no prices, as a free one
+        assertEquals(null, PlanConfig.fromMap(Map.of()).intervalOf("price_m"));
+    }
+
+    @Test
+    void fromMap_managedPayments_defaultsToFalse_andReadsTrue() {
+        // #852
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).managedPayments());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).managedPayments());
+        assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "managed-payments", true)).managedPayments());
+    }
+
+    @Test
+    void fromMap_allowPromotionCodes_defaultsToFalse_andReadsTrue() {
+        // #858
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).allowPromotionCodes());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of()).allowPromotionCodes());
+        assertFalse(new PlanConfig("price_m", null, 30, null, Map.of(), false, true, true).allowPromotionCodes());
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "allow-promotion-codes", "true")).allowPromotionCodes());
+        assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "allow-promotion-codes", true)).allowPromotionCodes());
+    }
+
+    @Test
+    void fromMap_adjustableQuantity_defaultsToTrue_andReadsFalse() {
+        assertTrue(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m")).adjustableQuantity());
+        assertFalse(PlanConfig.fromMap(Map.of("price-id-monthly", "price_m", "adjustable-quantity", false)).adjustableQuantity());
     }
 }

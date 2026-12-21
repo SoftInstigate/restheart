@@ -8,6 +8,7 @@ import org.bson.Document;
 import org.restheart.plugins.accounts.AccountsConfigData;
 import org.restheart.exchange.ExchangeKeys.METHOD;
 import org.restheart.exchange.MongoRequest;
+import org.restheart.exchange.Request;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.plugins.InitPoint;
 import org.restheart.plugins.Initializer;
@@ -15,10 +16,12 @@ import org.restheart.plugins.Inject;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.accounts.acl.TeamVarResolver;
+import org.restheart.accounts.acl.TeamsVarResolver;
 import org.restheart.accounts.spi.MembershipMigration;
 import org.restheart.security.ACLRegistry;
 import org.restheart.security.AclVarsRegistry;
 import org.restheart.security.predicates.BsonRequestBlacklistPredicate;
+import org.restheart.security.tokens.JwtTokenManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -92,6 +95,9 @@ public class AccountsInitializer implements Initializer {
     // and every membership-role check ("owner"). These services must not be reachable
     // until the email is verified — enforced centrally by the veto in init().
     //
+    // The same services are the ones that act on the caller's own account and teams, so an API key
+    // may only read from them: see isApiKeyWrite().
+    //
     // Matched by plugin *name* (isHandledBy), not URL: the defaultURI of each service can
     // be overridden by configuration, but its registered name is fixed — so this stays
     // correct regardless of how a deployment remaps the /auth/* paths.
@@ -118,6 +124,9 @@ public class AccountsInitializer implements Initializer {
         // jwtConfigProvider/account-properties-claims, which makes POST /token carry the same claim
         // the accounts endpoints issue, whatever the membership provider stores (#765)
         aclVarsRegistry.register(new TeamVarResolver(accountsService, conf.teamClaimName()));
+        // @teams: all the caller's teams, for a credential that acts in every team of its user, with
+        // the team kept in the document and checked against them (#832)
+        aclVarsRegistry.register(new TeamsVarResolver(accountsService, conf.teamClaimName() + "s"));
 
         // Generic REST writes to /users are restricted to self-service profile/app-level
         // edits — see USER_WRITE_DENYLIST above for why this is safe to enforce
@@ -190,6 +199,12 @@ public class AccountsInitializer implements Initializer {
             return VERIFIED_ONLY_SERVICES.stream().anyMatch(sr::isHandledBy);
         });
 
+        // An API key must not write through these services. They check the user, or the role of the
+        // user in the team, never the roles of the key: a key with no role at all could switch
+        // team and receive a token with all the roles of its owner, set the password of an owner
+        // who has none, or invite and remove members.
+        aclRegistry.registerVeto(AccountsInitializer::isApiKeyWrite);
+
         var database = mclient.getDatabase(conf.db());
         var existing = new HashSet<String>();
         database.listCollectionNames().forEach(existing::add);
@@ -246,6 +261,17 @@ public class AccountsInitializer implements Initializer {
         if (conf.migrateMemberships()) {
             migrateMemberships(database);
         }
+    }
+
+    /**
+     * Whether an API key, or a token issued to one, is writing through a service that acts on the
+     * account or the teams of its owner. Reads, as {@code GET /auth/teams}, are not writes.
+     */
+    static boolean isApiKeyWrite(Request<?> r) {
+        if (!(r instanceof ServiceRequest<?> sr)) return false;
+        if (sr.isGet() || sr.isOptions()) return false;
+        if (!JwtTokenManager.fromApiKey(sr.getAuthenticatedAccount())) return false;
+        return VERIFIED_ONLY_SERVICES.stream().anyMatch(sr::isHandledBy);
     }
 
     /**

@@ -22,6 +22,7 @@ package org.restheart.stripe;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import org.restheart.emails.EmailSender;
 import org.restheart.exchange.ByteArrayRequest;
@@ -33,11 +34,14 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.security.ACLRegistry;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.StripeApi;
 import org.restheart.stripe.util.StripeCatalogCache;
+import org.restheart.stripe.util.StripeSubscriptions;
 import org.restheart.stripe.webhook.OrderEventHandler;
 import org.restheart.stripe.webhook.StripeEventContext;
 import org.restheart.stripe.webhook.StripeEventHandler;
 import org.restheart.stripe.webhook.SubscriptionEventHandler;
+import org.restheart.stripe.webhook.SubscriptionReader;
 import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,10 +70,11 @@ import com.stripe.net.Webhook;
  *       recognise as transient, which is correct here — the tenant does not have this
  *       endpoint.</li>
  *   <li>{@code 400} — signature verification failed, or no webhook secret is configured</li>
- *   <li>{@code 200} — verified event, whether handled, unhandled, or skipped as stale: Stripe
- *       must stop retrying an event that succeeded or that a newer update has superseded</li>
- *   <li>{@code 500} — an unexpected failure (e.g. MongoDB) applying an otherwise-valid event
- *       — Stripe should retry</li>
+ *   <li>{@code 200} — verified event, whether handled or unhandled, and whether or not it
+ *       changed anything: a duplicate finds the state already there</li>
+ *   <li>{@code 500} — the event could not be applied: Stripe could not be read for the
+ *       subscription state, other deliveries kept writing first, or an unexpected failure
+ *       (e.g. MongoDB) — Stripe retries</li>
  * </ul>
  */
 @RegisterPlugin(
@@ -101,7 +106,13 @@ public class StripeWebhookService implements ByteArrayService {
     @Inject("mclient")
     private com.mongodb.client.MongoClient mclient;
 
+    @Inject("config")
+    private Map<String, Object> config;
+
     private final List<StripeEventHandler> handlers = new ArrayList<>();
+
+    /** The address of the Stripe API, when not Stripe's own: {@code stripe-api-base}, for tests and stripe-mock. */
+    private String stripeApiBase;
 
     @OnInit
     public void onInit() {
@@ -110,6 +121,11 @@ public class StripeWebhookService implements ByteArrayService {
 
         if (emailSender == null) {
             LOGGER.info("[stripe] 'emails' plugin not found or not enabled — billing notifications will not be sent");
+        }
+
+        stripeApiBase = StripeApi.base(config);
+        if (stripeApiBase != null) {
+            LOGGER.warn("[stripe] the webhook reads subscriptions from {} instead of Stripe (stripe-api-base)", stripeApiBase);
         }
 
         handlers.add(new SubscriptionEventHandler(catalogCache, emailSender));
@@ -162,9 +178,11 @@ public class StripeWebhookService implements ByteArrayService {
                 stripeService.getSubscriptionOwnerProvider(),
                 RequestOverrides.scope(req, conf),
                 RequestOverrides.products(req, conf),
+                RequestOverrides.plans(req, conf),
                 RequestOverrides.defaultPlan(req, conf),
                 Instant.ofEpochSecond(event.getCreated() != null ? event.getCreated() : Instant.now().getEpochSecond()),
-                mclient);
+                mclient,
+                subscriptionReader(req));
 
         try {
             var handled = false;
@@ -185,5 +203,11 @@ public class StripeWebhookService implements ByteArrayService {
         }
 
         res.setStatusCode(HttpStatus.SC_OK);
+    }
+
+    /** Reads a customer's subscription in force from Stripe with the secret key of this request, on a multi-tenant node the tenant's. */
+    private SubscriptionReader subscriptionReader(ByteArrayRequest req) {
+        var built = StripeApi.options(RequestOverrides.secretKey(req, conf), stripeApiBase);
+        return customerId -> StripeSubscriptions.current(customerId, built);
     }
 }

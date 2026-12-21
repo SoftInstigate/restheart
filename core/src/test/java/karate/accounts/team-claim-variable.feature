@@ -51,7 +51,7 @@ Feature: no team claim in the accounts tokens, @team in ACL rules, "@team" in ac
     When method POST
     Then status 200
     * def withTeam = payloadOf(response.access_token)
-    And match withTeam.team == { _id: '#(storedTeamId)', role: 'owner' }
+    And match withTeam.team == { _id: '#(storedTeamId)', role: 'owner', appRoles: [] }
 
   # ---------------------------------------------------------------------------
   Scenario: after a switch, every path says the new team, and the token issued before reads as it too
@@ -73,7 +73,7 @@ Feature: no team claim in the accounts tokens, @team in ACL rules, "@team" in ac
     And request { "teamId": "#(firstTeamId)" }
     When method POST
     Then status 200
-    And match response.team == { _id: '#(firstTeamId)', role: 'owner' }
+    And match response.team == { _id: '#(firstTeamId)', role: 'owner', appRoles: [] }
     # the body answers the action; the token says nothing about the team
     * def switchedPlain = payloadOf(cookieJwt(responseHeaders))
     And match switchedPlain.team == '#notpresent'

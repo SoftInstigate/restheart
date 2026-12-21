@@ -23,7 +23,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import org.bson.BsonDocument;
 import org.restheart.exchange.ServiceRequest;
 
 /**
@@ -137,30 +136,42 @@ public interface SubscriptionOwnerProvider {
     SubscriptionState readSubscription(SubscriptionOwner owner, String defaultPlanId);
 
     /**
-     * Replaces the subscription state, unless a newer update was already applied.
+     * The stored subscription state together with its revision, read in one go: the pair a sync
+     * needs for its conditional write.
      *
-     * @param owner     the entity
-     * @param state     the new state
-     * @param appliedAt the source Stripe event's own timestamp — Stripe delivers events
-     *                  out of order, so this must be compared against the last-applied
-     *                  timestamp, kept by the provider next to the state, never inside it
-     * @return {@code false} if the write was skipped as stale — a newer update already
-     *         landed, the state is correct and nothing is pending. Not an error: the
-     *         webhook must answer {@code 200} either way.
+     * @param owner         the entity
+     * @param defaultPlanId the effective default plan id
+     * @return the state (the {@code defaultPlanId} state when there is none) and its revision,
+     *         {@code 0} for a state never written by a sync
      */
-    boolean writeSubscription(SubscriptionOwner owner, SubscriptionState state, Instant appliedAt);
+    StoredSubscription readStoredSubscription(SubscriptionOwner owner, String defaultPlanId);
 
     /**
-     * Applies a partial update to the subscription state, with the same staleness rule
-     * as {@link #writeSubscription(SubscriptionOwner, SubscriptionState, Instant)}.
-     * Fields absent from {@code changes} are left untouched.
+     * Replaces the subscription state if its revision is still {@code revision}, and increments it.
      *
-     * @param owner     the entity
-     * @param changes   a document whose top-level keys are the state fields to set
-     * @param appliedAt the source event's timestamp
-     * @return {@code false} if skipped as stale — not an error
+     * <p>The state is read from Stripe at each event, never taken from the event (Stripe delivers
+     * events in any order, and tells integrations not to order them by {@code created}). Two
+     * deliveries can be processed at once: each reads the revision, then reads Stripe, then
+     * writes here. A write that succeeds was read from Stripe after every write already stored,
+     * so the newest read wins; one that fails starts again from a new read (#853).
+     *
+     * @param owner    the entity
+     * @param state    the state read from Stripe
+     * @param revision the revision read with {@link #readStoredSubscription} before reading Stripe
+     * @return {@code false} if another write got in between: read again and retry
      */
-    boolean patchSubscription(SubscriptionOwner owner, BsonDocument changes, Instant appliedAt);
+    boolean writeSubscription(SubscriptionOwner owner, SubscriptionState state, long revision);
+
+    /**
+     * Records that the notice of a trial about to end was sent for the trial ending at
+     * {@code trialEnd}, once.
+     *
+     * @param owner    the entity
+     * @param trialEnd the end of the trial the notice is about
+     * @return {@code true} the first time for this {@code trialEnd}; {@code false} if it was
+     *         already recorded, as for a redelivered event
+     */
+    boolean markTrialWillEndNotified(SubscriptionOwner owner, Instant trialEnd);
 
     // ── seat licensing ───────────────────────────────────────────────────────
 
@@ -200,9 +211,38 @@ public interface SubscriptionOwnerProvider {
     List<String> licensedUserIds(SubscriptionOwner owner);
 
     /**
+     * The members without a seat licence, in the order they joined: the ones
+     * {@code seats.auto-license} licenses when seats are free. A provider that does not override
+     * this gets no automatic licences.
+     *
+     * @param owner the entity
+     * @return the ids of the members without a licence
+     */
+    default List<String> unlicensedUserIds(SubscriptionOwner owner) {
+        return List.of();
+    }
+
+    /**
      * @param owner  the entity
      * @param userId a member id
      * @return {@code true} if that member currently holds a seat licence
      */
     boolean isLicensed(SubscriptionOwner owner, String userId);
+
+    // ── language ─────────────────────────────────────────────────────────────
+
+    /**
+     * The language the entity's billing contact chose: the emails to
+     * {@link SubscriptionOwner#ownerEmail()} are written in it, and Stripe is told about it.
+     *
+     * <p>Asked only when an email is about to be sent or a Stripe Customer created, never on
+     * the path of an ordinary request: an implementation may read the database here.
+     *
+     * @param owner the entity
+     * @return a language code of 2 to 5 letters, or empty when the contact has none; the
+     *         default implementation knows none
+     */
+    default Optional<String> locale(SubscriptionOwner owner) {
+        return Optional.empty();
+    }
 }

@@ -1,10 +1,12 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.accounts.util.Errors;
@@ -113,7 +115,7 @@ public class ActivateService implements JsonService {
         }
         var jo = body.getAsJsonObject();
 
-        var email = stringField(jo, "email");
+        var email = Emails.normalize(stringField(jo, "email"));
         var token = stringField(jo, "token");
         var password = stringField(jo, "password");
 
@@ -130,7 +132,7 @@ public class ActivateService implements JsonService {
             return;
         }
 
-        var normalizedEmail = email.trim().toLowerCase();
+        var normalizedEmail = email;
 
         // 2. Find invitation by (email, token) in auth_invitations
         var inviteOpt = db(req).findInvitationByEmailAndToken(normalizedEmail, token);
@@ -183,7 +185,8 @@ public class ActivateService implements JsonService {
         // 9. Add org membership now that the user has activated (invitation accepted)
         var teamId = invite.get("teamId");
         var orgRole = invite.getString("role").getValue();
-        accountsService.getMembershipProvider(req).addMember(normalizedEmail, teamId, orgRole);
+        accountsService.getMembershipProvider(req).addMember(normalizedEmail, teamId, orgRole, AppRoles.of(invite));
+        accountsService.memberAdded(req, normalizedEmail, teamId);
 
         // 10. Delete the invitation from auth_invitations (one-shot token)
         db(req).deleteInvitation(invite.getObjectId("_id"));

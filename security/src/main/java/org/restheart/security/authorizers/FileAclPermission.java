@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Set;
 
 import org.restheart.configuration.ConfigurationException;
+import org.restheart.security.AclBody;
 import org.restheart.security.AclVarsInterpolator;
 import org.restheart.security.BaseAclPermission;
 import org.slf4j.Logger;
@@ -47,7 +48,8 @@ public class FileAclPermission extends BaseAclPermission {
     private final String requestPredicate;
 
     private FileAclPermission(String requestPredicate, Set<String> roles, int priority, Map<String, Object> raw) throws ConfigurationException {
-        super(req -> AclVarsInterpolator.interpolatePredicate(req, requestPredicate, FileAclPermission.class.getClassLoader()).resolve(req.getExchange()), roles, priority, raw);
+        // a bulk POST is authorized if every element is, each read as the body (#847)
+        super(req -> AclBody.allElements(req, r -> AclVarsInterpolator.interpolatePredicate(r, requestPredicate, FileAclPermission.class.getClassLoader()).resolve(r.getExchange())), roles, priority, raw);
         this.requestPredicate = requestPredicate;
     }
 

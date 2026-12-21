@@ -1,5 +1,6 @@
 package org.restheart.accounts.oauth;
 
+import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
@@ -9,10 +10,12 @@ import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.restheart.accounts.AccountsService;
 import org.restheart.plugins.accounts.AccountsConfigData;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.accounts.util.JwtHelper;
 import org.restheart.accounts.util.TokenDelivery;
+import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.ExchangeKeys.METHOD;
 import org.restheart.exchange.Request;
 import org.restheart.exchange.StringRequest;
@@ -178,13 +181,20 @@ public class OAuthCallback implements StringService {
             // 1. Exchange code + verify state → user profile + invite context
             var callbackResult = oauthService.handleCallback(provider, code, state, req);
             var profile = callbackResult.profile();
-            var email = profile.getString("email").getValue();
+            // the email is the user id: lowercase, whatever case the provider returned (#846)
+            profile.put("email", new BsonString(Emails.normalize(profile.getString("email").getValue())));
+            var providerEmail = profile.getString("email").getValue();
 
-            LOGGER.info("OAuth callback: authenticated {} via {}", email, provider);
+            LOGGER.info("OAuth callback: authenticated {} via {}", providerEmail, provider);
 
             // 2. Find or create user (membership delegated to the provider)
             var focr = findOrCreateUser(req, profile, provider);
             var user = focr.user();
+            // from here on the stored id: a user saved with capitals before 9.20.0 keeps theirs
+            var email = user.getString("_id", new BsonString(providerEmail)).getValue();
+
+            // 2b. The language of the login, ?locale or the browser's, for a user who has none (#834)
+            recordLocale(req, email, user, callbackResult.locale());
 
             // Check if user is unverified (invited or self-registered, not yet activated)
             var userRoles = user.containsKey("roles") && user.get("roles").isArray()
@@ -234,7 +244,8 @@ public class OAuthCallback implements StringService {
                     inviteDb.findInvitationByEmailAndToken(email, pendingInviteToken).ifPresent(invite -> {
                         var teamId = invite.get("teamId");
                         var role = invite.getString("role").getValue();
-                        accountsService.getMembershipProvider(req).addMember(email, teamId, role);
+                        accountsService.getMembershipProvider(req).addMember(email, teamId, role, AppRoles.of(invite));
+                        accountsService.memberAdded(req, email, teamId);
                     });
                 }
 
@@ -279,7 +290,8 @@ public class OAuthCallback implements StringService {
                 var teamId = invite.get("teamId");
                 var role = invite.getString("role").getValue();
 
-                accountsService.getMembershipProvider(req).addMember(email, teamId, role);
+                accountsService.getMembershipProvider(req).addMember(email, teamId, role, AppRoles.of(invite));
+                accountsService.memberAdded(req, email, teamId);
                 db.deleteInvitation(invite.getObjectId("_id"));
 
                 LOGGER.info("Existing user <{}> accepted invitation to team={} via {} OAuth", email, teamId, provider);
@@ -377,8 +389,8 @@ public class OAuthCallback implements StringService {
 
         var existing = db(req).findUser(email);
         if (existing.isPresent()) {
-            // Optionally update name / avatar from provider on every login
-            maybeUpdateProfile(req, email, profile);
+            // Optionally update name / avatar from provider on every login, on the stored id
+            maybeUpdateProfile(req, existing.get().getString("_id").getValue(), profile);
             return new FindOrCreateResult(existing.get(), false);
         }
 
@@ -416,7 +428,9 @@ public class OAuthCallback implements StringService {
         db(req).insertUser(userDoc);
 
         // Delegate team creation and membership linking to the MembershipProvider
-        accountsService.getMembershipProvider(req).createInitialTeam(email, name + "'s Team");
+        var teamRef = accountsService.getMembershipProvider(req).createInitialTeam(email, name + "'s Team");
+        // the new user is the team's first member
+        accountsService.memberAdded(req, email, teamRef.id());
 
         LOGGER.info("New user created via {} OAuth: <{}>", provider, email);
 
@@ -443,6 +457,25 @@ public class OAuthCallback implements StringService {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /**
+     * Writes the language of the OAuth login as the user's {@code locale}, unless the user has
+     * one already: a language the user chose always wins (#834). A failure, such as a users
+     * collection whose JSON Schema refuses {@code locale}, is logged and does not stop the login.
+     */
+    private void recordLocale(StringRequest req, String email, BsonDocument user, String locale) {
+        if (locale == null || EmailLocale.ofUser(user) != null) {
+            return;
+        }
+
+        try {
+            db(req).updateUser(email, new BsonDocument(EmailLocale.FIELD, new BsonString(locale)));
+            user.put(EmailLocale.FIELD, new BsonString(locale));
+            LOGGER.debug("OAuth login: locale '{}' recorded for <{}>", locale, email);
+        } catch (Exception e) {
+            LOGGER.warn("OAuth login: could not record locale '{}' for <{}>: {}", locale, email, e.getMessage());
+        }
+    }
 
     private DbHelper db(StringRequest req) {
         return new DbHelper(mclient, RequestOverrides.db(req, conf), RequestOverrides.usersCollection(req, conf), jsonSchemas);

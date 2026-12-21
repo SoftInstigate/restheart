@@ -19,16 +19,28 @@
  */
 package org.restheart.stripe;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
 import org.bson.BsonDocument;
+import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.BsonRequest;
 import org.restheart.exchange.BsonResponse;
 import org.restheart.plugins.BsonService;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.RegisterPlugin;
+import org.restheart.plugins.stripe.PlanConfig;
 import org.restheart.plugins.stripe.SeatsMode;
 import org.restheart.plugins.stripe.StripeConfigData;
+import org.restheart.stripe.util.SeatBounds;
 import org.restheart.stripe.util.CustomerProvisioning;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.StripeLocales;
 import org.restheart.stripe.util.StripeIds;
 import org.restheart.utils.BsonUtils;
 import org.restheart.utils.HttpStatus;
@@ -111,6 +123,26 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
 
+        // optional, for a per-seat plan: the seats the application chose (#848)
+        Long requestedQuantity = null;
+        if (body.containsKey("quantity")) {
+            var q = body.get("quantity");
+            if (q == null || !(q.isInt32() || q.isInt64())) {
+                res.setInError(HttpStatus.SC_BAD_REQUEST, "'quantity' must be an integer");
+                return;
+            }
+            requestedQuantity = q.isInt32() ? q.asInt32().getValue() : q.asInt64().getValue();
+        }
+
+        // optional: the language of the page the caller is on, for the Checkout page
+        String requestLocale;
+        try {
+            requestLocale = EmailLocale.ofRequest(body);
+        } catch (IllegalArgumentException e) {
+            res.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            return;
+        }
+
         var provider = stripeService.getSubscriptionOwnerProvider();
         var scope = RequestOverrides.scope(req, conf);
 
@@ -140,6 +172,18 @@ public class StripeCheckoutService implements BsonService {
             return;
         }
 
+        var seatsMode = planConf.seats() != null ? planConf.seats().mode() : SeatsMode.UNLIMITED;
+        var isPerSeat = seatsMode == SeatsMode.PER_SEAT;
+        // the seats asked for are checked before anything is created on Stripe (#848)
+        var bounds = SeatBounds.of(planConf, isPerSeat ? provider.licensedCount(owner) : 0);
+        if (isPerSeat && requestedQuantity != null) {
+            var violation = bounds.violation(requestedQuantity);
+            if (violation != null) {
+                res.setInError(HttpStatus.SC_BAD_REQUEST, violation);
+                return;
+            }
+        }
+
         var apiKey = RequestOverrides.secretKey(req, conf);
         var ownerId = StripeIds.toIdString(owner.id());
 
@@ -153,22 +197,28 @@ public class StripeCheckoutService implements BsonService {
         }
 
         var priceId = planConf.priceId(interval);
-        var seatsMode = planConf.seats() != null ? planConf.seats().mode() : SeatsMode.UNLIMITED;
-        var isPerSeat = seatsMode == SeatsMode.PER_SEAT;
 
-        // Pre-fill with the current licensed count for per-seat plans (at least 1) — the
-        // buyer can still adjust it in the hosted page, since adjustable_quantity is enabled
-        // only for per-seat. For capped plans the price already includes the cap: quantity
-        // must stay 1, and adjustable_quantity must stay disabled, or the buyer could
-        // multiply the cap by raising it.
-        var quantity = isPerSeat ? Math.max(1, provider.licensedCount(owner)) : 1;
+        // Per-seat plans: the seats the application chose (#848), within the bounds, else the
+        // current licensed count (at least 1). The buyer can change it on the hosted page unless
+        // the plan says adjustable-quantity: false, and never below the seats in use. For capped
+        // plans the price already includes the cap: quantity must stay 1, and
+        // adjustable_quantity must stay disabled, or the buyer could multiply the cap by raising it.
+        long quantity = 1;
+        var adjustable = SessionCreateParams.LineItem.AdjustableQuantity.builder().setEnabled(false);
+        if (isPerSeat) {
+            quantity = requestedQuantity != null ? requestedQuantity : bounds.min();
+            if (planConf.adjustableQuantity()) {
+                adjustable = SessionCreateParams.LineItem.AdjustableQuantity.builder()
+                        .setEnabled(true)
+                        .setMinimum((long) bounds.min())
+                        .setMaximum((long) bounds.max());
+            }
+        }
 
         var lineItemBuilder = SessionCreateParams.LineItem.builder()
                 .setPrice(priceId)
-                .setQuantity((long) quantity)
-                .setAdjustableQuantity(SessionCreateParams.LineItem.AdjustableQuantity.builder()
-                        .setEnabled(isPerSeat)
-                        .build());
+                .setQuantity(quantity)
+                .setAdjustableQuantity(adjustable.build());
 
         var sessionBuilder = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
@@ -180,24 +230,52 @@ public class StripeCheckoutService implements BsonService {
                 .putMetadata("owner_id", ownerId)
                 .putMetadata("plan", planId);
 
-        var trialDays = conf.effectiveTrialPeriodDays(planId);
+        // The Checkout page is shown now, to the caller: the language the client names for this
+        // request comes first, then the one of the billing contact. With neither, nothing is
+        // set and Stripe follows the browser, as before.
+        // Managed Payments (#852): Stripe is the merchant of record of the subscription, and
+        // calculates and collects the taxes; this session sets none of the parameters it refuses
+        // (automatic_tax, tax_id_collection, invoice_creation, customer_update name/address)
+        managedPayments(sessionBuilder, planConf);
+        // the promotion code field (#858), of the plan of this request: on a multi-tenant node the
+        // tenant's plan (RequestOverrides), so each tenant decides for its own Checkout
+        promotionCodes(sessionBuilder, planConf);
+
+        var checkoutLocale = StripeLocales.checkout(
+                requestLocale != null ? requestLocale : provider.locale(owner).orElse(null));
+        checkoutLocale.ifPresent(sessionBuilder::setLocale);
+
+        // the plan of this request, which on a multi-tenant node is the tenant's (RequestOverrides),
+        // not the node's own configuration: its trial first, then the node's default
+        var trialDays = planConf.trialPeriodDays() != null ? planConf.trialPeriodDays() : conf.effectiveTrialPeriodDays(planId);
         if (trialDays > 0) {
-            sessionBuilder.setSubscriptionData(
-                    SessionCreateParams.SubscriptionData.builder()
-                            .setTrialPeriodDays((long) trialDays)
-                            .putMetadata("owner_id", ownerId)
-                            .putMetadata("plan", planId)
-                            .build());
+            var subscriptionData = SessionCreateParams.SubscriptionData.builder()
+                    .setTrialPeriodDays((long) trialDays)
+                    .putMetadata("owner_id", ownerId)
+                    .putMetadata("plan", planId);
+            // trial-without-card: Checkout asks for no card, and a trial that ends with none
+            // cancels the subscription, so the entity goes back to the default plan
+            if (planConf.trialWithoutCard()) {
+                sessionBuilder.setPaymentMethodCollection(SessionCreateParams.PaymentMethodCollection.IF_REQUIRED);
+                subscriptionData.setTrialSettings(SessionCreateParams.SubscriptionData.TrialSettings.builder()
+                        .setEndBehavior(SessionCreateParams.SubscriptionData.TrialSettings.EndBehavior.builder()
+                                .setMissingPaymentMethod(
+                                        SessionCreateParams.SubscriptionData.TrialSettings.EndBehavior.MissingPaymentMethod.CANCEL)
+                                .build())
+                        .build());
+            }
+            sessionBuilder.setSubscriptionData(subscriptionData.build());
         }
 
+        var params = sessionBuilder.build();
         var opts = RequestOptions.builder()
                 .setApiKey(apiKey)
-                .setIdempotencyKey("stripe-checkout-" + ownerId + "-" + planId + "-" + interval)
+                .setIdempotencyKey(idempotencyKey(ownerId, params.toMap()))
                 .build();
 
         Session session;
         try {
-            session = Session.create(sessionBuilder.build(), opts);
+            session = Session.create(params, opts);
         } catch (StripeException e) {
             LOGGER.error("[stripe] failed to create Checkout session for owner {}: {}", ownerId, e.getMessage());
             res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
@@ -206,6 +284,65 @@ public class StripeCheckoutService implements BsonService {
 
         res.setStatusCode(HttpStatus.SC_CREATED);
         res.setContent(BsonUtils.document().put("url", session.getUrl()));
+    }
+
+    /**
+     * Sets {@code managed_payments[enabled]} on the subscription Checkout of a plan with
+     * {@code managed-payments: true} (#852): Stripe sells as merchant of record. A plan without it
+     * leaves the parameter out, as before.
+     */
+    static void managedPayments(SessionCreateParams.Builder sessionBuilder, PlanConfig planConf) {
+        if (planConf.managedPayments()) {
+            sessionBuilder.setManagedPayments(SessionCreateParams.ManagedPayments.builder().setEnabled(true).build());
+        }
+    }
+
+    /**
+     * Sets {@code allow_promotion_codes} on the subscription Checkout of a plan with
+     * {@code allow-promotion-codes: true} (#858): the page has the field where the buyer enters a
+     * promotion code created in the Dashboard. A plan without it leaves the parameter out, as
+     * before. Compatible with Managed Payments, which does not refuse it; the session sets no
+     * {@code discounts}, which Stripe does not accept together with it.
+     */
+    static void promotionCodes(SessionCreateParams.Builder sessionBuilder, PlanConfig planConf) {
+        if (planConf.allowPromotionCodes()) {
+            sessionBuilder.setAllowPromotionCodes(true);
+        }
+    }
+
+    /**
+     * The idempotency key of a checkout: the owner and a hash of every parameter sent to Stripe.
+     *
+     * <p>A double click sends the same parameters and gets the same session. Any change (the plan,
+     * the interval, the language, the return addresses, the seats, the trial) gives a new key.
+     * Stripe keeps a key for 24 hours and refuses it with other parameters, so a key made of a few
+     * of them only (the owner, the plan, the interval, the language) blocked the owner's checkout
+     * for a day as soon as another parameter changed (#840).
+     */
+    static String idempotencyKey(String ownerId, Map<String, Object> params) {
+        try {
+            var digest = MessageDigest.getInstance("SHA-256").digest(canonical(params).getBytes(StandardCharsets.UTF_8));
+            return "stripe-checkout-" + ownerId + "-" + HexFormat.of().formatHex(digest, 0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
+    }
+
+    /** The parameters as a string whose map keys are sorted at every level, so equal maps give equal strings. */
+    private static String canonical(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            var sorted = new TreeMap<String, Object>();
+            map.forEach((k, v) -> sorted.put(String.valueOf(k), v));
+            var out = new StringBuilder("{");
+            sorted.forEach((k, v) -> out.append(k).append('=').append(canonical(v)).append(';'));
+            return out.append('}').toString();
+        }
+        if (value instanceof List<?> list) {
+            var out = new StringBuilder("[");
+            list.forEach(v -> out.append(canonical(v)).append(','));
+            return out.append(']').toString();
+        }
+        return String.valueOf(value);
     }
 
     private static String stringField(BsonDocument body, String key) {

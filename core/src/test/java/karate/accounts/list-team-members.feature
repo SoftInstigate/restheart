@@ -33,7 +33,7 @@ Feature: GET /auth/team/members
     When method GET
     Then status 200
     And match response == '#[1]'
-    And match response[0] == { email: 'owner-test@example.com', name: 'Owner Test', role: 'owner', joinedAt: '#string' }
+    And match response[0] == { email: 'owner-test@example.com', name: 'Owner Test', role: 'owner', appRoles: [], joinedAt: '#string' }
 
   # ---------------------------------------------------------------------------
   Scenario: after inviting and activating a member, both appear in the list

@@ -393,4 +393,22 @@ public class ListApisToolTest {
         var resources = (List<Map<String, Object>>) result.get("resources");
         assertEquals(0, resources.size());
     }
+
+    /** The body fields every rule reads join the schema's required, once each (#847). */
+    @Test
+    void theBodyFieldsTheRulesReadAreRequired() {
+        var schema = Map.of("type", "object", "required", List.of("project", "issue"));
+
+        assertEquals(List.of("project", "issue", "team"),
+                ((Map<?, ?>) ListApisTool.withRequired(schema, List.of("team", "issue"))).get("required"));
+        assertEquals(List.of("team"),
+                ((Map<?, ?>) ListApisTool.withRequired(Map.of("type", "object"), List.of("team"))).get("required"));
+    }
+
+    @Test
+    void theSingleDocumentSentenceReplacesTheCollectionsOne() {
+        var description = ListApisTool.SEVERAL_AT_ONCE + " Body: the whole document.";
+        assertEquals(ListApisTool.ONE_PER_CALL + " Body: the whole document.",
+                description.replace(ListApisTool.SEVERAL_AT_ONCE, ListApisTool.ONE_PER_CALL));
+    }
 }

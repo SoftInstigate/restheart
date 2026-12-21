@@ -39,13 +39,53 @@ import java.util.Map;
  * @param limits             arbitrary additional plan limits (e.g. {@code max-projects}),
  *                            opaque to the module — surfaced via {@code GET /stripe/plans}
  *                            and {@code @subscription} for the deployment's own ACL rules
+ * @param trialWithoutCard   whether Checkout asks for no card during the trial
+ * @param adjustableQuantity for a {@code per_seat} plan, whether the Stripe Checkout page lets
+ *                            the buyer change the quantity ({@code adjustable-quantity}, default
+ *                            {@code true}); with {@code false} it shows the seats the application
+ *                            chose with {@code quantity}, without the control (#848)
+ * @param managedPayments    whether the subscription Checkout of this plan uses Stripe Managed
+ *                            Payments, Stripe as merchant of record ({@code managed-payments},
+ *                            default {@code false}, #852)
+ * @param allowPromotionCodes whether the subscription Checkout page of this plan has the field
+ *                            where the buyer enters a promotion code ({@code allow-promotion-codes},
+ *                            default {@code false}, #858)
  */
 public record PlanConfig(
         String priceIdMonthly,
         String priceIdAnnual,
         Integer trialPeriodDays,
         SeatsConfig seats,
-        Map<String, Object> limits) {
+        Map<String, Object> limits,
+        boolean trialWithoutCard,
+        boolean adjustableQuantity,
+        boolean managedPayments,
+        boolean allowPromotionCodes) {
+
+    /** A plan whose Checkout takes no promotion code, as every plan did before {@code allow-promotion-codes}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity, boolean managedPayments) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, adjustableQuantity, managedPayments, false);
+    }
+
+    /** A plan sold without Managed Payments, as every plan was before {@code managed-payments}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, adjustableQuantity, false);
+    }
+
+    /** A plan whose Checkout quantity the buyer can change, as every plan did before {@code adjustable-quantity}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits, boolean trialWithoutCard) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, true);
+    }
+
+
+    /** A plan whose trial asks for a card, as every plan did before {@code trial-without-card}. */
+    public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
+            Map<String, Object> limits) {
+        this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, false);
+    }
 
     /**
      * @return {@code true} if this plan has a price id for the given interval
@@ -65,9 +105,28 @@ public record PlanConfig(
     }
 
     /**
+     * The billing interval a price of this plan stands for (#854).
+     *
+     * @param priceId a Stripe Price id
+     * @return {@code "month"} for the plan's monthly price, {@code "year"} for its annual one,
+     *         {@code null} for any other price, or none
+     */
+    public String intervalOf(String priceId) {
+        if (priceId == null || priceId.isBlank()) {
+            return null;
+        }
+        if (priceId.equals(priceIdMonthly)) {
+            return "month";
+        }
+        return priceId.equals(priceIdAnnual) ? "year" : null;
+    }
+
+    /**
      * Parses a single plan entry using the same field names {@code stripeConfig.plans.<id>} uses
      * in YAML: {@code price-id-monthly}, {@code price-id-annual}, {@code trial-period-days},
-     * {@code seats.mode} / {@code seats.max}, {@code limits}.
+     * {@code trial-without-card}, {@code adjustable-quantity}, {@code managed-payments},
+     * {@code allow-promotion-codes}, {@code seats.mode} / {@code seats.max} / {@code seats.auto-license},
+     * {@code limits}.
      *
      * <p>This is the <em>one</em> parser for a plan entry — {@code StripeConfig} (this module's
      * own YAML loader) and a multi-tenant deployment's own per-tenant config interceptor (which
@@ -91,7 +150,11 @@ public record PlanConfig(
                 configVal(planMap, "price-id-annual", (String) null),
                 configVal(planMap, "trial-period-days", (Integer) null),
                 seats,
-                limits);
+                limits,
+                Boolean.TRUE.equals(planMap.get("trial-without-card")),
+                !Boolean.FALSE.equals(planMap.get("adjustable-quantity")),
+                Boolean.TRUE.equals(planMap.get("managed-payments")),
+                Boolean.TRUE.equals(planMap.get("allow-promotion-codes")));
     }
 
     private static SeatsConfig parseSeats(Map<String, Object> seatsMap) {
@@ -106,7 +169,8 @@ public record PlanConfig(
             mode = SeatsMode.UNLIMITED;
         }
         var max = configVal(seatsMap, "max", (Integer) null);
-        return new SeatsConfig(mode, max);
+        var autoLicense = Boolean.TRUE.equals(seatsMap.get("auto-license"));
+        return new SeatsConfig(mode, max, autoLicense);
     }
 
     @SuppressWarnings("unchecked")

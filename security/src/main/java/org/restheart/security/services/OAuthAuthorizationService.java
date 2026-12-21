@@ -46,6 +46,7 @@ import org.restheart.security.WithProperties;
 import org.restheart.security.interceptors.FormDataToBasicAuthInterceptor;
 import org.restheart.security.tokens.JwtConfigProvider;
 import org.restheart.security.tokens.DefaultJwtIssuer;
+import org.restheart.security.tokens.JwtTokenManager;
 import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -574,6 +575,13 @@ public class OAuthAuthorizationService implements ByteArrayService {
         codeBuilder = jwtIssuer.applyAccountClaims(codeBuilder,
                 account instanceof WithProperties<?> awp ? awp.propertiesAsMap() : null,
                 DefaultJwtIssuer.claimsOverride(request), request);
+
+        // The claims above never include the mark of an API key (DefaultJwtIssuer denylists it), and
+        // the token is later built from this code alone: without the mark, its first renewal would
+        // replace the roles of the key with those of the user.
+        if (JwtTokenManager.fromApiKey(account)) {
+            codeBuilder = codeBuilder.withClaim(JwtTokenManager.FROM_API_KEY, true);
+        }
 
         if (!sealed.isEmpty()) {
             // Signed, not encrypted, and about to travel in a redirect URL: the issuer was told

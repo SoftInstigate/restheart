@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import org.restheart.accounts.config.AccountsEmailPolicy;
 
 import com.mongodb.client.MongoClient;
@@ -9,6 +10,7 @@ import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.restheart.plugins.accounts.AccountsConfigData;
 import org.restheart.emails.EmailSender;
+import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.DbHelper;
 import org.restheart.accounts.util.Errors;
 import org.restheart.accounts.util.RequestOverrides;
@@ -17,6 +19,7 @@ import org.restheart.emails.EmailTemplateLoader;
 import org.restheart.accounts.util.TokenUtils;
 import org.restheart.exchange.JsonRequest;
 import org.restheart.exchange.JsonResponse;
+import org.restheart.emails.EmailLocale;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.schema.JsonSchemas;
 import org.restheart.plugins.JsonService;
@@ -31,6 +34,7 @@ import org.slf4j.LoggerFactory;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.restheart.plugins.security.PasswordPolicy;
 
 /**
@@ -45,9 +49,15 @@ import org.restheart.plugins.security.PasswordPolicy;
  *
  * <p>Expected body:
  * <pre>{@code
- * { "email": "...", "role": "<memberRoleName>|<ownershipRole>" }
+ * { "email": "...", "role": "<memberRoleName>|<ownershipRole>", "appRoles": ["manager"], "locale": "it" }
  * }</pre>
  * {@code role} is optional and defaults to the configured {@code member-role-name}.
+ * {@code appRoles} is optional (since 9.19.0): the application roles the member gets when the
+ * invitation is accepted, see {@link AppRoles}.
+ *
+ * <p>{@code locale} is optional: the language of the invitation email, see {@link EmailLocale}.
+ * For a new user it is also stored on the user document this endpoint creates. For an existing
+ * user it is used only when the user has no {@code locale}, and it is never stored.
  *
  * <p>This endpoint can be disabled via {@code accountsConfig.membership-endpoints-enabled: false}.
  */
@@ -144,7 +154,7 @@ public class InviteService implements JsonService {
             Errors.error(res, HttpStatus.SC_BAD_REQUEST, "email is required");
             return;
         }
-        var invitedEmail = jo.get("email").getAsString().trim().toLowerCase();
+        var invitedEmail = Emails.normalize(jo.get("email").getAsString());
 
         var defaultRole = conf.memberRoleName();
         var role = defaultRole;
@@ -155,6 +165,25 @@ public class InviteService implements JsonService {
                         "role must be '" + defaultRole + "' or '" + ownershipRole + "'");
                 return;
             }
+        }
+
+        // the application roles the member gets on acceptance (#833)
+        List<String> appRoles = List.of();
+        if (jo.has(AppRoles.FIELD) && !jo.get(AppRoles.FIELD).isJsonNull()) {
+            try {
+                appRoles = AppRoles.parse(jo.get(AppRoles.FIELD), ownershipRole, defaultRole);
+            } catch (IllegalArgumentException e) {
+                Errors.error(res, HttpStatus.SC_BAD_REQUEST, e.getMessage());
+                return;
+            }
+        }
+
+        String requestLocale;
+        try {
+            requestLocale = EmailLocale.ofRequest(jo);
+        } catch (IllegalArgumentException e) {
+            Errors.error(res, HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            return;
         }
 
         var membershipProvider = accountsService.getMembershipProvider(req);
@@ -187,6 +216,10 @@ public class InviteService implements JsonService {
             userDoc.put("password", new BsonString(hashedPwd));
             userDoc.put("roles", rolesArr);
             userDoc.put("profile", new BsonDocument());
+            // the language the inviter chose for this person, until they have one of their own
+            if (requestLocale != null) {
+                userDoc.put(EmailLocale.FIELD, new BsonString(requestLocale));
+            }
 
             if (!db(req).insertUser(userDoc)) {
                 Errors.error(res, HttpStatus.SC_CONFLICT, "User already registered");
@@ -195,7 +228,7 @@ public class InviteService implements JsonService {
         }
 
         // Always store the invite token in auth_invitations (single source of truth)
-        db(req).createInvitation(invitedEmail, inviteToken, callerTeam, role, INVITE_TTL_MS, isNewUser);
+        db(req).createInvitation(invitedEmail, inviteToken, callerTeam, role, appRoles, INVITE_TTL_MS, isNewUser);
         LOGGER.info("Invitation created for {} user <{}> to team={}", isNewUser ? "new" : "existing", invitedEmail, callerTeam);
 
         // 7. Load team name for the email
@@ -233,7 +266,9 @@ public class InviteService implements JsonService {
                             "inviter-name", inviterName != null ? inviterName : "",
                             "team-name", teamName != null ? teamName : "",
                             "role", roleDisplay);
-                    var rendered = EmailRenderer.render(tmpl, vars, conf.defaultLocale());
+                    // an existing user's own locale wins over the request's
+                    var lang = EmailLocale.choose(existing.orElse(null), requestLocale, RequestOverrides.defaultLocale(req, conf));
+                    var rendered = EmailRenderer.render(tmpl, vars, lang);
                     emails.sendEmailAsync(req, invitedEmail, invitedEmail, rendered.subject(), rendered.htmlBody());
                 }
 

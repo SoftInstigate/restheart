@@ -69,7 +69,10 @@ import com.mongodb.client.model.Updates;
  *     "seats":                   5,
  *     "cancel_at_period_end":    false,
  *     "over_limit_since":        ISODate,
- *     "last_applied_event_at":   ISODate   // staleness bookkeeping — never in SubscriptionState
+ *     "sync_rev":                3,        // revision of the state, for the conditional write of a sync (#853)
+ *     "synced_at":               ISODate,  // when the state was last read from Stripe (#857)
+ *     "trial_will_end_notified_for": ISODate,  // the trial end whose notice was sent
+ *     "trial_will_end_notified_at":  ISODate   // when it was sent
  *   },
  *   "members": [
  *     { "userId": "...", "role": "...", "joinedAt": ISODate, "licensed": true }
@@ -87,7 +90,12 @@ public class TeamRepository {
     /** Name of the index {@link #ensureIndexes} creates — public so {@code StripeInitTracker} can check for its existence without duplicating the literal. */
     public static final String STRIPE_CUSTOMER_ID_INDEX = "stripe_customer_id_unique_sparse";
     private static final String MEMBERS = "members";
+    /** Written by the releases that ordered events by their timestamp; removed at the next sync (#853). */
     private static final String LAST_APPLIED_EVENT_AT = SUBSCRIPTION + ".last_applied_event_at";
+    private static final String SYNC_REV = "sync_rev";
+    private static final String SYNCED_AT = "synced_at";
+    private static final String TRIAL_NOTIFIED_FOR = SUBSCRIPTION + ".trial_will_end_notified_for";
+    private static final String TRIAL_NOTIFIED_AT = SUBSCRIPTION + ".trial_will_end_notified_at";
 
     private final MongoClient mclient;
 
@@ -210,80 +218,102 @@ public class TeamRepository {
     }
 
     /**
-     * Replaces the {@code subscription} sub-document, unless a newer update was already applied.
+     * The revision of the stored subscription state: how many times a sync wrote it.
      *
-     * @param scope     the storage scope
-     * @param teamId    the team's {@code _id}
-     * @param state     the new subscription state
-     * @param appliedAt the source event's timestamp
-     * @return {@code false} if the write was skipped as stale
+     * @param teamDoc the team document, or {@code null}
+     * @return the revision, {@code 0} when no sync has written the state yet
      */
-    public boolean writeSubscriptionState(BillingScope scope, BsonValue teamId, SubscriptionState state, Instant appliedAt) {
-        var filter = staleGuard(teamId, appliedAt);
-        var update = Updates.set(SUBSCRIPTION, toBson(state, appliedAt));
+    public static long revision(BsonDocument teamDoc) {
+        if (teamDoc == null || !teamDoc.containsKey(SUBSCRIPTION) || !teamDoc.get(SUBSCRIPTION).isDocument()) {
+            return 0;
+        }
+        var rev = teamDoc.getDocument(SUBSCRIPTION).get(SYNC_REV);
+        return rev != null && rev.isNumber() ? rev.asNumber().longValue() : 0;
+    }
 
-        var updated = collection(scope).findOneAndUpdate(filter, update);
+    /**
+     * When the stored subscription state was last read from Stripe (#857).
+     *
+     * @param teamDoc the team document, or {@code null}
+     * @return the moment, or {@code null} for a state no sync has stamped
+     */
+    public static Instant syncedAt(BsonDocument teamDoc) {
+        if (teamDoc == null || !teamDoc.containsKey(SUBSCRIPTION) || !teamDoc.get(SUBSCRIPTION).isDocument()) {
+            return null;
+        }
+        var at = teamDoc.getDocument(SUBSCRIPTION).get(SYNCED_AT);
+        return at != null && at.isDateTime() ? Instant.ofEpochMilli(at.asDateTime().getValue()) : null;
+    }
+
+    /**
+     * Writes the subscription state if its revision is still {@code revision}, and increments it.
+     *
+     * <p>Each field of the state is set or removed on its own, so what is kept beside the state
+     * (the record of the trial notice) stays.
+     *
+     * @param scope    the storage scope
+     * @param teamId   the team's {@code _id}
+     * @param state    the state read from Stripe
+     * @param revision the revision read before reading Stripe
+     * @return {@code false} if the revision changed meanwhile: another sync wrote first
+     */
+    public boolean writeSubscriptionState(BillingScope scope, BsonValue teamId, SubscriptionState state, long revision) {
+        var updated = collection(scope).findOneAndUpdate(revisionGuard(teamId, revision), stateUpdate(state, revision + 1));
         if (updated == null) {
-            LOGGER.debug("[stripe] writeSubscriptionState skipped as stale for team {} (appliedAt={})", teamId, appliedAt);
+            LOGGER.debug("[stripe] writeSubscriptionState: revision {} of team {} changed meanwhile", revision, teamId);
         }
         return updated != null;
     }
 
     /**
-     * Applies a partial update to the {@code subscription} sub-document, with the same
-     * staleness rule as {@link #writeSubscriptionState}.
+     * Records the notice of a trial about to end, once for each trial end.
      *
-     * @param scope     the storage scope
-     * @param teamId    the team's {@code _id}
-     * @param changes   top-level keys are the {@code subscription.*} fields to set
-     * @param appliedAt the source event's timestamp
-     * @return {@code false} if skipped as stale
+     * @param scope    the storage scope
+     * @param teamId   the team's {@code _id}
+     * @param trialEnd the end of the trial the notice is about
+     * @return {@code true} the first time for this {@code trialEnd}
      */
-    public boolean patchSubscriptionState(BillingScope scope, BsonValue teamId, BsonDocument changes, Instant appliedAt) {
-        var filter = staleGuard(teamId, appliedAt);
+    public boolean markTrialWillEndNotified(BillingScope scope, BsonValue teamId, Instant trialEnd) {
+        var notifiedFor = new BsonDateTime(trialEnd.toEpochMilli());
+        var filter = Filters.and(Filters.eq("_id", teamId), Filters.ne(TRIAL_NOTIFIED_FOR, notifiedFor));
+        var update = Updates.combine(
+                Updates.set(TRIAL_NOTIFIED_FOR, notifiedFor),
+                Updates.set(TRIAL_NOTIFIED_AT, new BsonDateTime(Instant.now().toEpochMilli())));
+        return collection(scope).findOneAndUpdate(filter, update) != null;
+    }
 
+    /**
+     * Matches the team while its subscription state is at {@code revision}. A state that no sync
+     * has written carries no revision and counts as {@code 0}.
+     */
+    static org.bson.conversions.Bson revisionGuard(BsonValue teamId, long revision) {
+        var path = SUBSCRIPTION + "." + SYNC_REV;
+        var atRevision = revision == 0
+                ? Filters.or(Filters.exists(path, false), Filters.eq(path, 0L))
+                : Filters.eq(path, revision);
+        return Filters.and(Filters.eq("_id", teamId), atRevision);
+    }
+
+    /** Sets every field of the state, removes the ones it does not have, and stamps the new revision. */
+    static org.bson.conversions.Bson stateUpdate(SubscriptionState state, long newRevision) {
         var updates = new ArrayList<org.bson.conversions.Bson>();
-        for (var key : changes.keySet()) {
-            updates.add(Updates.set(SUBSCRIPTION + "." + key, changes.get(key)));
-        }
-        updates.add(Updates.set(LAST_APPLIED_EVENT_AT, new BsonDateTime(appliedAt.toEpochMilli())));
-
-        var updated = collection(scope).findOneAndUpdate(filter, Updates.combine(updates));
-        if (updated == null) {
-            LOGGER.debug("[stripe] patchSubscriptionState skipped as stale for team {} (appliedAt={})", teamId, appliedAt);
-        }
-        return updated != null;
+        updates.add(Updates.set(SUBSCRIPTION + ".plan", str(state.plan())));
+        updates.add(Updates.set(SUBSCRIPTION + ".price_id", str(state.priceId())));
+        updates.add(Updates.set(SUBSCRIPTION + ".status", str(state.status())));
+        updates.add(Updates.set(SUBSCRIPTION + ".stripe_subscription_id", str(state.stripeSubscriptionId())));
+        updates.add(Updates.set(SUBSCRIPTION + ".seats", new BsonInt32(state.seats())));
+        updates.add(Updates.set(SUBSCRIPTION + ".cancel_at_period_end", BsonBoolean.valueOf(state.cancelAtPeriodEnd())));
+        updates.add(dateOrUnset(SUBSCRIPTION + ".trial_end", state.trialEnd()));
+        updates.add(dateOrUnset(SUBSCRIPTION + ".current_period_end", state.currentPeriodEnd()));
+        updates.add(dateOrUnset(SUBSCRIPTION + ".over_limit_since", state.overLimitSince()));
+        updates.add(Updates.set(SUBSCRIPTION + "." + SYNC_REV, new org.bson.BsonInt64(newRevision)));
+        updates.add(Updates.set(SUBSCRIPTION + "." + SYNCED_AT, new BsonDateTime(Instant.now().toEpochMilli())));
+        updates.add(Updates.unset(LAST_APPLIED_EVENT_AT));
+        return Updates.combine(updates);
     }
 
-    private org.bson.conversions.Bson staleGuard(BsonValue teamId, Instant appliedAt) {
-        return Filters.and(
-                Filters.eq("_id", teamId),
-                Filters.or(
-                        Filters.exists(LAST_APPLIED_EVENT_AT, false),
-                        Filters.lt(LAST_APPLIED_EVENT_AT, new BsonDateTime(appliedAt.toEpochMilli()))));
-    }
-
-    private static BsonDocument toBson(SubscriptionState state, Instant appliedAt) {
-        var doc = new BsonDocument()
-                .append("plan", str(state.plan()))
-                .append("price_id", str(state.priceId()))
-                .append("status", str(state.status()))
-                .append("stripe_subscription_id", str(state.stripeSubscriptionId()))
-                .append("seats", new BsonInt32(state.seats()))
-                .append("cancel_at_period_end", BsonBoolean.valueOf(state.cancelAtPeriodEnd()))
-                .append("last_applied_event_at", new BsonDateTime(appliedAt.toEpochMilli()));
-
-        if (state.trialEnd() != null) {
-            doc.append("trial_end", new BsonDateTime(state.trialEnd().toEpochMilli()));
-        }
-        if (state.currentPeriodEnd() != null) {
-            doc.append("current_period_end", new BsonDateTime(state.currentPeriodEnd().toEpochMilli()));
-        }
-        if (state.overLimitSince() != null) {
-            doc.append("over_limit_since", new BsonDateTime(state.overLimitSince().toEpochMilli()));
-        }
-
-        return doc;
+    private static org.bson.conversions.Bson dateOrUnset(String path, Instant value) {
+        return value != null ? Updates.set(path, new BsonDateTime(value.toEpochMilli())) : Updates.unset(path);
     }
 
     private static BsonValue str(String s) {
@@ -399,6 +429,32 @@ public class TeamRepository {
                 if (userId != null) {
                     ids.add(userId);
                 }
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * @return the ids of the members without a seat licence, in the order of the {@code members}
+     *         array (the order they joined); empty if the team is not found
+     */
+    public java.util.List<String> unlicensedUserIds(BillingScope scope, BsonValue teamId) {
+        var teamDoc = collection(scope).find(Filters.eq("_id", teamId)).first();
+        if (teamDoc == null || !teamDoc.containsKey(MEMBERS) || !teamDoc.get(MEMBERS).isArray()) {
+            return java.util.List.of();
+        }
+
+        var ids = new ArrayList<String>();
+        for (var m : teamDoc.getArray(MEMBERS)) {
+            if (!m.isDocument()) {
+                continue;
+            }
+            var entry = m.asDocument();
+            var licensed = entry.containsKey("licensed") && entry.get("licensed").isBoolean()
+                    && entry.getBoolean("licensed").getValue();
+            var userId = str(entry, "userId", null);
+            if (!licensed && userId != null) {
+                ids.add(userId);
             }
         }
         return ids;

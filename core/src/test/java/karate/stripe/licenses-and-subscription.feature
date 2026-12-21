@@ -42,6 +42,42 @@ Scenario: owner grants themselves a seat licence, at the free plan's 1-seat cap
     And match response.seats.licensed == 1
     And match response.seats.available == 0
 
+Scenario: a rule on @teams.licensed lets in only the teams where the caller holds a seat licence (#849)
+    Given path '/auth/teams'
+    And header Authorization = authHeader
+    When method GET
+    Then status 200
+    # the active team, the one /stripe/licenses acts on; the licence starts revoked whatever ran before
+    * def teamId = karate.filter(response, function(x){ return x.active })[0].id
+
+    Given path '/restheart-test/licensed-scoped'
+    And header Authorization = adminAuth
+    When method PUT
+    * match [200, 201] contains responseStatus
+
+    Given path '/stripe/licenses'
+    And header Authorization = authHeader
+    And request { userId: '#(ownerEmail)' }
+    When method DELETE
+
+    Given path '/restheart-test/licensed-scoped'
+    And header Authorization = authHeader
+    And request { title: 'without a seat', team: '#(teamId)' }
+    When method POST
+    Then status 403
+
+    Given path '/stripe/licenses'
+    And header Authorization = authHeader
+    And request { userId: '#(ownerEmail)' }
+    When method POST
+    Then status 201
+
+    Given path '/restheart-test/licensed-scoped'
+    And header Authorization = authHeader
+    And request { title: 'with a seat', team: '#(teamId)' }
+    When method POST
+    Then status 201
+
 Scenario: granting a licence already held is idempotent, not an error
     Given path '/stripe/licenses'
     And header Authorization = authHeader

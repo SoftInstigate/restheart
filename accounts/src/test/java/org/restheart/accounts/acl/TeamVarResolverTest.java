@@ -26,8 +26,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.Optional;
 
+import org.bson.BsonArray;
+import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonNull;
 import org.bson.BsonObjectId;
@@ -38,6 +41,7 @@ import org.restheart.accounts.AccountsService;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.accounts.Membership;
 import org.restheart.plugins.accounts.MembershipProvider;
+import org.restheart.security.EvaluationScope;
 
 import io.undertow.security.idm.Account;
 
@@ -78,8 +82,23 @@ class TeamVarResolverTest {
     void theWholeVariableIsTheTeamClaimDocument() {
         var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "owner", true)));
 
-        assertEquals(new BsonDocument("_id", TEAM_ID).append("role", new BsonString("owner")),
+        assertEquals(new BsonDocument("_id", TEAM_ID).append("role", new BsonString("owner")).append("appRoles", new BsonArray()),
                 resolver.resolve(request("alice@example.com"), "@team"));
+    }
+
+    @Test
+    void theApplicationRolesAreAnArray() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true, List.of("manager", "reviewer"))));
+
+        assertEquals(new BsonArray(List.of(new BsonString("manager"), new BsonString("reviewer"))),
+                resolver.resolve(request("alice@example.com"), "@team.appRoles"));
+    }
+
+    @Test
+    void noApplicationRolesIsAnEmptyArrayNotAnUnresolvedValue() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true)));
+
+        assertEquals(new BsonArray(), resolver.resolve(request("alice@example.com"), "@team.appRoles"));
     }
 
     @Test
@@ -120,5 +139,29 @@ class TeamVarResolverTest {
         when(provider.activeMembership(any())).thenThrow(new IllegalStateException("database away"));
 
         assertEquals(BsonNull.VALUE, resolver("team", provider).resolve(request("alice@example.com"), "@team"));
+    }
+
+    @Test
+    void theTeamIsAValueOfTheSession() {
+        // read from the account's membership, never from the request: a change stream may keep
+        // teams apart with notify_when on it (#835)
+        assertEquals(EvaluationScope.Scope.LISTING, resolver("team", mock(MembershipProvider.class)).scope());
+    }
+
+    /** Since 9.20.0: @team.licensed, read fresh, while the whole document keeps its claim shape. */
+    @Test
+    void licensedIsReadAsAPathAndNotPutInTheDocument() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true, List.of(), true)));
+
+        assertEquals(BsonBoolean.TRUE, resolver.resolve(request("alice@example.com"), "@team.licensed"));
+        assertEquals(new BsonDocument("_id", TEAM_ID).append("role", new BsonString("member")).append("appRoles", new BsonArray()),
+                resolver.resolve(request("alice@example.com"), "@team"));
+    }
+
+    @Test
+    void licensedIsFalseWithoutALicence() {
+        var resolver = resolver("team", providerWith(new Membership(TEAM_ID, "Acme", null, "member", true)));
+
+        assertEquals(BsonBoolean.FALSE, resolver.resolve(request("alice@example.com"), "@team.licensed"));
     }
 }

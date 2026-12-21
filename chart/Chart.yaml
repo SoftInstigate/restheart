@@ -2,7 +2,7 @@ apiVersion: v2
 name: restheart
 description: A Helm chart for RESTHeart, a Java backend framework for REST, GraphQL, and WebSocket APIs with MongoDB.
 type: application
-version: 0.3.0
+version: 10.0.0-SNAPSHOT
 appVersion: "10.0.0-SNAPSHOT"
 
 home: https://restheart.org

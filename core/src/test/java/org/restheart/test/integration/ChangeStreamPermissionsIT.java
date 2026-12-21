@@ -44,7 +44,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Since 9.16 change streams do not apply the {@code readFilter} and {@code projectResponse} of the
  * caller's permission (#810): the stream segregates the events itself, in its stages or with
- * {@code notify_when} on a {@code @user} variable the server resolves for the session (#807), on a
+ * {@code notify_when} on a variable the server resolves from the session, as {@code @user} (#807)
+ * or {@code @team} (#835), on a
  * cursor shared by every client of the stream. A stream that does not segregate visibly, under a
  * permission with a {@code readFilter}, is refused, so that an upgrade does not silently send every
  * event to everyone.
@@ -91,7 +92,9 @@ public class ChangeStreamPermissionsIT extends AbstactIT {
                   {"uri": "all", "stages": []},
                   {"uri": "mine", "stages": [], "notify_when": {"fullDocument::owner": {"$var": "@user.userid"}}},
                   {"uri": "everything", "stages": [], "segregation": "none"},
-                  {"uri": "byId", "stages": [], "notify_when": {"fullDocument::owner": {"$var": "@user._id"}}}
+                  {"uri": "byId", "stages": [], "notify_when": {"fullDocument::owner": {"$var": "@user._id"}}},
+                  {"uri": "bySession", "stages": [], "notify_when": {"fullDocument::signedIn": {"$var": "@authenticated"}}},
+                  {"uri": "byParam", "stages": [], "notify_when": {"fullDocument::owner": {"$var": "@qparams['owner']"}}}
                 ]}""";
 
         var status = send("PUT", TEST_COLL, streams);
@@ -214,5 +217,22 @@ public class ChangeStreamPermissionsIT extends AbstactIT {
         var answer = open("aclowner1", "byId");
 
         assertTrue(answer.startsWith("400"), "an unbound @user._id must refuse the connection; got: " + answer);
+    }
+
+    @Test
+    void notifyWhenOnAnyVariableOfTheSessionSegregates() throws Exception {
+        // not only @user: any variable whose resolver reads the session alone, as @authenticated
+        // here or @team._id with restheart-accounts (#835)
+        var answer = open("aclowner1", "bySession");
+
+        assertTrue(answer.startsWith("200"), "notify_when on a variable of the session must open the stream; got: " + answer);
+    }
+
+    @Test
+    void notifyWhenOnAVariableOfTheRequestDoesNotSegregate() throws Exception {
+        // @qparams is chosen by the client: it keeps nobody apart
+        var answer = open("aclowner1", "byParam?owner=aclowner2");
+
+        assertTrue(answer.startsWith("403"), "notify_when on a variable of the request must be refused; got: " + answer);
     }
 }

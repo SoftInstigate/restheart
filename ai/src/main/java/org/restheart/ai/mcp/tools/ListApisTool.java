@@ -134,6 +134,17 @@ public final class ListApisTool {
                     action.put("body_schema", withoutRequired(schema, set));
                 }
 
+                // What every rule that could apply reads from the body must be sent: without it the
+                // variable is unresolved and the call gets 403 (#847)
+                if (verdict.get("body_requires") instanceof List<?> reads && action.get("body_schema") instanceof Map<?, ?> schema) {
+                    action.put("body_schema", withRequired(schema, reads));
+                }
+
+                // Every rule that could apply refuses an array body: a write is one document per call
+                if (Boolean.TRUE.equals(verdict.get("single_document")) && action.get("description") instanceof String description) {
+                    action.put("description", description.replace(SEVERAL_AT_ONCE, ONE_PER_CALL));
+                }
+
                 // What the caller's rules do not allow on a read (filter, sort, sort_by without
                 // mongo.allowFilter) is not offered: the call without it works, with it gets 403
                 if (verdict.get("withheld_params") instanceof List<?> withheldParams && action.get("params") instanceof Map<?, ?> params) {
@@ -192,6 +203,23 @@ public final class ListApisTool {
      * A copy of a JSON Schema whose {@code required} lists, at every level — the branches of a
      * {@code oneOf} included, one per kind of document — no longer name {@code fields}.
      */
+    /** The sentence of a collection's create that a single-document rule makes untrue. */
+    static final String SEVERAL_AT_ONCE = "Creates one document, or several at once when the body is an array of them.";
+    static final String ONE_PER_CALL = "Creates one document per call: the permissions refuse an array body.";
+
+    /** The schema with {@code fields} added to its top-level {@code required}. Visible for testing. */
+    static Object withRequired(Map<?, ?> schema, List<?> fields) {
+        var copy = new LinkedHashMap<String, Object>();
+        schema.forEach((k, v) -> copy.put(String.valueOf(k), v));
+        var required = new java.util.ArrayList<Object>();
+        if (copy.get("required") instanceof List<?> existing) {
+            required.addAll(existing);
+        }
+        fields.stream().filter(f -> !required.contains(f)).forEach(required::add);
+        copy.put("required", List.copyOf(required));
+        return copy;
+    }
+
     static Object withoutRequired(Object schema, List<?> fields) {
         if (schema instanceof Map<?, ?> map) {
             var copy = new LinkedHashMap<String, Object>();

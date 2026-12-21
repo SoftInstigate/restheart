@@ -19,21 +19,33 @@
  */
 package org.restheart.stripe;
 
+import java.util.Map;
+
+import org.bson.BsonDocument;
+import org.restheart.emails.EmailLocale;
 import org.restheart.exchange.BsonRequest;
 import org.restheart.exchange.BsonResponse;
 import org.restheart.plugins.BsonService;
 import org.restheart.plugins.Inject;
+import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.stripe.StripeConfigData;
 import org.restheart.stripe.util.RequestOverrides;
+import org.restheart.stripe.util.StripeApi;
+import org.restheart.stripe.util.InvoiceView;
+import org.restheart.stripe.util.PortalRequest;
+import org.restheart.stripe.util.StripeLocales;
 import org.restheart.utils.BsonUtils;
 import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.stripe.exception.StripeException;
+import com.stripe.model.Invoice;
+import com.stripe.model.Subscription;
 import com.stripe.model.billingportal.Session;
 import com.stripe.net.RequestOptions;
+import com.stripe.param.InvoiceListParams;
 import com.stripe.param.billingportal.SessionCreateParams;
 
 /**
@@ -49,6 +61,12 @@ import com.stripe.param.billingportal.SessionCreateParams;
  * <p>Gated on {@code canManageBilling}: the Portal gives full control over the subscription
  * (cancel it, change plan, see every invoice and the billing address on them) — not
  * something every member of an entity should be able to do.
+ *
+ * <p>Optional body field {@code seats} (#851): on a {@code per_seat} plan, the session opens on
+ * Stripe's confirmation of that quantity ({@code subscription_update_confirm}), and goes back to
+ * the return url once confirmed. The checks of {@link SeatChange} run first: {@code 409} without
+ * an active per-seat subscription, {@code 400} outside the bounds or for the current quantity.
+ * Stripe applies the portal configuration's proration and end-of-period rules.
  *
  * <p>{@code 404} when {@code rh-stripe-subscriptions-disabled} is attached — see
  * {@link RequestOverrides}.
@@ -67,6 +85,22 @@ public class StripePortalService implements BsonService {
 
     @Inject("stripeService")
     private StripeService stripeService;
+
+    @Inject("config")
+    private Map<String, Object> config;
+
+    /** The address of the Stripe API, when not Stripe's own: {@code stripe-api-base}, for tests and stripe-mock. */
+    private String stripeApiBase;
+
+    @OnInit
+    public void onInit() {
+        stripeApiBase = StripeApi.base(config);
+    }
+
+    /** The options of a call to Stripe: the secret key of this request, on a multi-tenant node the tenant's. */
+    private RequestOptions stripe(BsonRequest req) {
+        return StripeApi.options(RequestOverrides.secretKey(req, conf), stripeApiBase);
+    }
 
     @Override
     public void handle(BsonRequest req, BsonResponse res) throws Exception {
@@ -88,7 +122,8 @@ public class StripePortalService implements BsonService {
             res.setStatusCode(HttpStatus.SC_NOT_FOUND);
             return;
         }
-        if (!req.isPost()) {
+        var invoices = req.isGet() && req.getPath().endsWith("/invoices");
+        if (!req.isPost() && !invoices) {
             res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
@@ -96,6 +131,23 @@ public class StripePortalService implements BsonService {
             res.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
+        if (invoices) {
+            invoices(req, res);
+            return;
+        }
+        // The body is optional, and so are its fields: the language of the page the caller is
+        // on, and what to open: a change to confirm, a page of the portal, or its home (#851, #855).
+        String requestLocale;
+        PortalRequest asked;
+        try {
+            var body = req.getContent() instanceof BsonDocument b ? b : null;
+            requestLocale = body != null ? EmailLocale.ofRequest(body) : null;
+            asked = PortalRequest.of(body);
+        } catch (IllegalArgumentException e) {
+            res.setInError(HttpStatus.SC_BAD_REQUEST, e.getMessage());
+            return;
+        }
+
         var provider = stripeService.getSubscriptionOwnerProvider();
         var scope = RequestOverrides.scope(req, conf);
 
@@ -116,7 +168,20 @@ public class StripePortalService implements BsonService {
             return;
         }
 
-        var apiKey = RequestOverrides.secretKey(req, conf);
+        // what is asked is checked before anything is asked of Stripe (#851, #855)
+        String subscriptionId = null;
+        String priceId = null;
+        if (asked.needsSubscription()) {
+            var plans = RequestOverrides.plans(req, conf);
+            var state = provider.readSubscription(owner, RequestOverrides.defaultPlan(req, conf));
+            var refusal = asked.check(state, plans, provider.licensedCount(owner));
+            if (refusal != null) {
+                res.setInError(refusal.status(), refusal.message());
+                return;
+            }
+            subscriptionId = state.stripeSubscriptionId();
+            priceId = asked.interval() != null ? plans.get(state.plan()).priceId(asked.interval()) : null;
+        }
 
         // Where Stripe sends them back.
         //
@@ -137,12 +202,40 @@ public class StripePortalService implements BsonService {
             return;
         }
 
-        var params = SessionCreateParams.builder()
+        var paramsBuilder = SessionCreateParams.builder()
                 .setCustomer(owner.stripeCustomerId())
-                .setReturnUrl(returnUrl)
-                .build();
+                .setReturnUrl(returnUrl);
 
-        var opts = RequestOptions.builder().setApiKey(apiKey).build();
+        // The same rule as the Checkout page: the language the client names for this request,
+        // then the one of the billing contact. With neither, nothing is set and Stripe follows
+        // the Customer's preferred_locales or the browser, as before.
+        StripeLocales.portal(requestLocale != null ? requestLocale : provider.locale(owner).orElse(null))
+                .ifPresent(paramsBuilder::setLocale);
+
+        var opts = stripe(req);
+
+        String itemId = null;
+        if (asked.isChange()) {
+            // Stripe confirms a change of one item, by its id: the subscription is read for it
+            try {
+                var items = Subscription.retrieve(subscriptionId, opts).getItems().getData();
+                if (items.size() != 1) {
+                    res.setInError(HttpStatus.SC_CONFLICT, "the subscription has " + items.size() + " items: change it in the portal");
+                    return;
+                }
+                itemId = items.get(0).getId();
+            } catch (StripeException e) {
+                LOGGER.error("[stripe] failed to read subscription {}: {}", subscriptionId, e.getMessage());
+                res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+                return;
+            }
+        }
+        var flowData = asked.flowData(subscriptionId, itemId, priceId, returnUrl);
+        if (flowData != null) {
+            paramsBuilder.setFlowData(flowData);
+        }
+
+        var params = paramsBuilder.build();
 
         Session session;
         try {
@@ -156,5 +249,44 @@ public class StripePortalService implements BsonService {
 
         res.setStatusCode(HttpStatus.SC_CREATED);
         res.setContent(BsonUtils.document().put("url", session.getUrl()));
+    }
+
+    /**
+     * {@code GET /stripe/portal/invoices}: the invoices of the caller's entity, newest first, for
+     * who can manage its billing (#855). {@code limit} is how many, 12 by default and at most 100.
+     * An entity that never went to Stripe has none.
+     */
+    private void invoices(BsonRequest req, BsonResponse res) {
+        var provider = stripeService.getSubscriptionOwnerProvider();
+        var ownerOpt = provider.fromRequest(req, RequestOverrides.scope(req, conf));
+        if (ownerOpt.isEmpty() || !provider.canManageBilling(req, ownerOpt.get())) {
+            res.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            return;
+        }
+        var owner = ownerOpt.get();
+
+        long limit;
+        try {
+            limit = Long.parseLong(req.getQueryParameterOrDefault("limit", "12"));
+        } catch (NumberFormatException e) {
+            limit = -1;
+        }
+        if (limit < 1 || limit > 100) {
+            res.setInError(HttpStatus.SC_BAD_REQUEST, "'limit' must be an integer between 1 and 100");
+            return;
+        }
+
+        if (owner.stripeCustomerId() == null || owner.stripeCustomerId().isBlank()) {
+            res.setContent(new org.bson.BsonArray());
+            return;
+        }
+
+        try {
+            var page = Invoice.list(InvoiceListParams.builder().setCustomer(owner.stripeCustomerId()).setLimit(limit).build(), stripe(req));
+            res.setContent(InvoiceView.of(page.getData()));
+        } catch (StripeException e) {
+            LOGGER.error("[stripe] failed to list the invoices of customer {}: {}", owner.stripeCustomerId(), e.getMessage());
+            res.setInError(HttpStatus.SC_BAD_GATEWAY, "unable to reach Stripe");
+        }
     }
 }

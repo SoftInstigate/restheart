@@ -33,7 +33,7 @@ Feature: GET /auth/teams
     And header Authorization = 'Bearer ' + ownerJwt
     When method GET
     Then status 200
-    And match each response == { id: '#notnull', name: '#string', role: '#string', active: '#boolean' }
+    And match each response == { id: '#notnull', name: '#string', role: '#string', active: '#boolean', appRoles: '#array' }
 
   # ---------------------------------------------------------------------------
   Scenario: exactly one entry has active=true (the current JWT team)

@@ -273,6 +273,10 @@ final class CatalogVisibility {
         var filterInputs = new LinkedHashSet<String>();
         var queryAllowed = Truth.FALSE;
         Set<String> serverSets = null;
+        // the body fields every rule that could apply reads: whichever one decides, they must be sent
+        Set<String> bodyRequires = null;
+        // whether every rule that could apply refuses an array body: then a write is one document
+        var singleDocument = true;
 
         for (var permission : rules) {
             var predicate = predicateTruth(permission, context);
@@ -296,6 +300,15 @@ final class CatalogVisibility {
                 } else {
                     serverSets.retainAll(merged);
                 }
+
+                var source = permission.predicateSource().orElse("");
+                var read = bodyFieldsOf(source);
+                if (bodyRequires == null) {
+                    bodyRequires = new LinkedHashSet<>(read);
+                } else {
+                    bodyRequires.retainAll(read);
+                }
+                singleDocument = singleDocument && refusesArrays(source);
             }
         }
 
@@ -315,6 +328,20 @@ final class CatalogVisibility {
 
         if (best.mayBeTrue() && serverSets != null && !serverSets.isEmpty() && carriesABody(action)) {
             verdict.put("server_sets", List.copyOf(serverSets));
+        }
+
+        if (best.mayBeTrue() && bodyRequires != null && carriesABody(action)) {
+            if (serverSets != null) {
+                bodyRequires.removeAll(serverSets);
+            }
+            if (!bodyRequires.isEmpty()) {
+                verdict.put("body_requires", List.copyOf(bodyRequires));
+            }
+        }
+
+        if (best.mayBeTrue() && singleDocument && "POST".equals(methodOf(action))
+                && (action.pathTemplate() == null || action.pathTemplate().isEmpty())) {
+            verdict.put("single_document", true);
         }
 
         var queryParams = queryParamsOf(action);
@@ -415,11 +442,40 @@ final class CatalogVisibility {
             }
         }
 
-        if (predicate.contains("bson-request-")) {
+        if (predicate.contains("bson-request-") || predicate.contains("@request.body")) {
             names.add(BODY);
         }
 
         return List.copyOf(names);
+    }
+
+    private static final Pattern BODY_FIELD = Pattern.compile("@request\\.body\\.([A-Za-z0-9_$-]+)");
+
+    /**
+     * The top-level body fields a predicate reads through {@code @request.body.<field>}: without
+     * them the variable is unresolved and the rule refuses the call (#847). Visible for testing.
+     */
+    static Set<String> bodyFieldsOf(String predicate) {
+        var fields = new LinkedHashSet<String>();
+        var m = BODY_FIELD.matcher(predicate);
+        while (m.find()) {
+            fields.add(m.group(1));
+        }
+        return fields;
+    }
+
+    private static final Pattern REFUSES_ARRAYS = Pattern.compile(
+            "not\\s+bson-request-is-array\\b|(?<!not\\s)bson-request-is-document\\b");
+    private static final Pattern OR = Pattern.compile("\\bor\\b");
+
+    /**
+     * Whether a predicate refuses an array body, with {@code not bson-request-is-array()} or
+     * {@code bson-request-is-document()} (#847). Read off the text, so only a predicate with no
+     * {@code or} counts: with one, an array may pass by another branch, and the catalog errs on the
+     * side of announcing. Visible for testing.
+     */
+    static boolean refusesArrays(String predicate) {
+        return !OR.matcher(predicate).find() && REFUSES_ARRAYS.matcher(predicate).find();
     }
 
     private static String noteOn(Collection<String> inputs) {

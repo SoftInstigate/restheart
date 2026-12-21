@@ -11,3 +11,5 @@ org.restheart.security.predicates.BsonRequestArrayIsSubsetPredicate$Builder
 org.restheart.security.predicates.InPredicate$Builder
 org.restheart.security.predicates.GtePredicate$Builder
 org.restheart.security.predicates.LtePredicate$Builder
+org.restheart.security.predicates.BsonRequestIsArrayPredicate$Builder
+org.restheart.security.predicates.BsonRequestIsDocumentPredicate$Builder

@@ -1,5 +1,6 @@
 package org.restheart.accounts;
 
+import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
 import io.undertow.util.Headers;
 import org.bson.BsonArray;
@@ -125,7 +126,7 @@ public class EmailVerificationService implements JsonService {
         }
 
         // ── 1. Read query parameters ─────────────────────────────────────────
-        var email = req.getQueryParameterOrDefault("email", null);
+        var email = Emails.normalize(req.getQueryParameterOrDefault("email", null));
         var token = req.getQueryParameterOrDefault("token", null);
         var delivery = req.getQueryParameterOrDefault("delivery", "cookie");
 
