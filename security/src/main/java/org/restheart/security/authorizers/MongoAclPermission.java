@@ -51,7 +51,7 @@ public class MongoAclPermission extends BaseAclPermission {
 
     MongoAclPermission(BsonValue _id, String requestPredicate, Set<String> roles, int priority, BsonDocument raw) throws ConfigurationException {
         // a bulk POST is authorized if every element is, each read as the body (#847)
-        super(req -> AclBody.allElements(req, r -> AclVarsInterpolator.interpolatePredicate(r, requestPredicate, MongoAclPermission.class.getClassLoader()).resolve(r.getExchange())), roles, priority, raw);
+        super(req -> AclBody.allElements(req, r -> AclVarsInterpolator.interpolatePredicate(r, requestPredicate, MongoAclPermission.class.getClassLoader()).resolve(r)), roles, priority, raw);
         this._id = _id;
         this.requestPredicate = requestPredicate;
     }

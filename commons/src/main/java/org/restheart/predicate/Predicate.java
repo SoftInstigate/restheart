@@ -72,7 +72,10 @@ public interface Predicate {
         Map<String, Object> context = params == null ? null : (Map<String, Object>) params.get(PREDICATE_CONTEXT);
         if (context == null) {
             context = new TreeMap<>();
-            request.attachParam(PREDICATE_CONTEXT, context);
+            // a request that cannot hold attached parameters gets a context that lasts one evaluation
+            if (params != null) {
+                params.put(PREDICATE_CONTEXT, context);
+            }
         }
         return context;
     }

@@ -21,7 +21,7 @@
 package org.restheart.security.authorizers;
 
 import static com.google.common.collect.Sets.newHashSet;
-import static io.undertow.predicate.Predicate.PREDICATE_CONTEXT;
+import org.restheart.predicate.Predicate;
 import io.undertow.security.idm.Account;
 import io.undertow.server.HttpServerExchange;
 import java.io.FileNotFoundException;
@@ -143,11 +143,9 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
 
         var exchange = request.getExchange();
 
-        // this fixes undertow bug 377
-        // https://issues.jboss.org/browse/UNDERTOW-377
-        if (exchange.getAttachment(PREDICATE_CONTEXT) == null) {
-            exchange.putAttachment(PREDICATE_CONTEXT, new TreeMap<>());
-        }
+        // the predicate context exists before the rules are evaluated
+        // (it was a workaround of https://issues.jboss.org/browse/UNDERTOW-377)
+        Predicate.context(request);
 
         // Predicate.resolve() uses getRelativePath() that is the path relative to
         // the last PathHandler we want to check against the full request path
@@ -244,11 +242,9 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
         var ps = rolePermissions($UNAUTHENTICATED);
 
         if (ps != null) {
-            // this fixes undertow bug 377
-            // https://issues.jboss.org/browse/UNDERTOW-377
-            if (exchange.getAttachment(PREDICATE_CONTEXT) == null) {
-                exchange.putAttachment(PREDICATE_CONTEXT, new TreeMap<>());
-            }
+            // the predicate context exists before the rules are evaluated
+            // (it was a workaround of https://issues.jboss.org/browse/UNDERTOW-377)
+            Predicate.context(request);
 
             // Predicate.resolve() uses getRelativePath() that is the path relative to
             // the last PathHandler we want to check against the full request path

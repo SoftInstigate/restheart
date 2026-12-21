@@ -27,7 +27,7 @@ import org.restheart.security.EvaluationScope.Scope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.predicate.PredicateBuilder;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * When each predicate of the language can be evaluated.
@@ -110,6 +110,13 @@ public final class PredicateScopes {
             } else {
                 LOGGER.debug("predicate {} declares no evaluation scope: the MCP catalog will treat "
                         + "it as opaque and list what it might allow", builder.name());
+            }
+        }
+
+        // the predicates of the modules that still build on Undertow's interface
+        for (var builder : ServiceLoader.load(io.undertow.predicate.PredicateBuilder.class)) {
+            if (builder instanceof EvaluationScope scoped) {
+                scopes.putIfAbsent(builder.name(), scoped.scope());
             }
         }
 

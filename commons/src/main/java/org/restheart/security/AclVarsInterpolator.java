@@ -41,9 +41,9 @@ import org.slf4j.LoggerFactory;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import io.undertow.attribute.ExchangeAttributes;
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateParser;
+import org.restheart.attribute.ExchangeAttributes;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateParser;
 
 /**
  * Helper class that provides variable interpolation capabilities for Access Control List (ACL) permissions.
@@ -647,7 +647,7 @@ public class AclVarsInterpolator {
         if (value == null) {
             return BsonNull.VALUE;
         } else if ("%USER".equals(value)) {
-            return new BsonString(ExchangeAttributes.remoteUser().readAttribute(request.getExchange()));
+            return new BsonString(ExchangeAttributes.remoteUser().readAttribute(request));
         } else if ("%ROLES".equals(value)) {
             if (Objects.nonNull(request.getAuthenticatedAccount())
                     && Objects.nonNull(request.getAuthenticatedAccount().getRoles())) {
@@ -1540,8 +1540,6 @@ public class AclVarsInterpolator {
     }
 
     static BsonDocument getRequestObject(final MongoRequest request) {
-        var exchange = request.getExchange();
-
         var properties = new BsonDocument();
 
         // the name of the db
@@ -1567,7 +1565,7 @@ public class AclVarsInterpolator {
         // - BULK_DOCUMENTS, SESSION, SESSIONS, TRANSACTIONS, TRANSACTION
         properties.put("resourceType", new BsonString(request.getType().name()));
 
-        var _userName = ExchangeAttributes.remoteUser().readAttribute(exchange);
+        var _userName = ExchangeAttributes.remoteUser().readAttribute(request);
 
         var userName = _userName != null
                 ? new BsonString(_userName)
@@ -1580,31 +1578,31 @@ public class AclVarsInterpolator {
         properties.put("epochTimeStamp", new BsonDateTime(Instant.now().getEpochSecond() * 1000));
 
         // dateTime
-        properties.put("dateTime", new BsonString(ExchangeAttributes.dateTime().readAttribute(exchange)));
+        properties.put("dateTime", new BsonString(ExchangeAttributes.dateTime().readAttribute(request)));
 
         // local ip
-        properties.put("localIp", new BsonString(ExchangeAttributes.localIp().readAttribute(exchange)));
+        properties.put("localIp", new BsonString(ExchangeAttributes.localIp().readAttribute(request)));
 
         // local port
-        properties.put("localPort", new BsonString(ExchangeAttributes.localPort().readAttribute(exchange)));
+        properties.put("localPort", new BsonString(ExchangeAttributes.localPort().readAttribute(request)));
 
         // local server name
-        properties.put("localServerName", new BsonString(ExchangeAttributes.localServerName().readAttribute(exchange)));
+        properties.put("localServerName", new BsonString(ExchangeAttributes.localServerName().readAttribute(request)));
 
         // request query string
-        properties.put("queryString", new BsonString(ExchangeAttributes.queryString().readAttribute(exchange)));
+        properties.put("queryString", new BsonString(ExchangeAttributes.queryString().readAttribute(request)));
 
         // request relative path
-        properties.put("relativePath", new BsonString(ExchangeAttributes.relativePath().readAttribute(exchange)));
+        properties.put("relativePath", new BsonString(ExchangeAttributes.relativePath().readAttribute(request)));
 
         // remote ip
-        properties.put("remoteIp", new BsonString(ExchangeAttributes.remoteIp().readAttribute(exchange)));
+        properties.put("remoteIp", new BsonString(ExchangeAttributes.remoteIp().readAttribute(request)));
 
         // request method
-        properties.put("method", new BsonString(ExchangeAttributes.requestMethod().readAttribute(exchange)));
+        properties.put("method", new BsonString(ExchangeAttributes.requestMethod().readAttribute(request)));
 
         // request protocol
-        properties.put("protocol", new BsonString(ExchangeAttributes.requestProtocol().readAttribute(exchange)));
+        properties.put("protocol", new BsonString(ExchangeAttributes.requestProtocol().readAttribute(request)));
 
         return properties;
     }

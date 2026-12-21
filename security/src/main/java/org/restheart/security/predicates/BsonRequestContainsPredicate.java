@@ -32,9 +32,8 @@ import org.restheart.exchange.Request;
 import org.restheart.security.EvaluationScope;
 import org.restheart.utils.BsonUtils;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -57,8 +56,8 @@ public class BsonRequestContainsPredicate implements Predicate {
     }
 
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        var _request = Request.of(exchange);
+    public boolean resolve(Request<?> request) {
+        var _request = Request.of(request.getExchange());
 
         if (_request == null || !(_request instanceof BsonRequest)) {
             LOGGER.warn("bson-request-contains predicate not invoked on BsonRequest but {}, it won't allow the request", _request == null ? _request : _request.getClass().getSimpleName());

@@ -20,9 +20,9 @@
  */
 package org.restheart.security.predicates;
 
-import io.undertow.attribute.ExchangeAttribute;
-import io.undertow.predicate.Predicate;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.Request;
+import org.restheart.attribute.ExchangeAttribute;
+import org.restheart.predicate.Predicate;
 
 /**
  * Base for numeric-comparison predicates ({@code gte}, {@code lte}). Every {@code @variable}
@@ -63,9 +63,9 @@ abstract class NumericComparisonPredicate implements Predicate {
     }
 
     @Override
-    public final boolean resolve(HttpServerExchange exchange) {
-        var leftValue = parseNumber(left.readAttribute(exchange));
-        var rightValue = parseNumber(right.readAttribute(exchange));
+    public final boolean resolve(Request<?> request) {
+        var leftValue = parseNumber(left.readAttribute(request));
+        var rightValue = parseNumber(right.readAttribute(request));
         if (leftValue == null || rightValue == null) {
             return false;
         }

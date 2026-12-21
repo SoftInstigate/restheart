@@ -27,7 +27,7 @@ import org.restheart.security.analysis.PredicateExpression.Atom;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.predicate.PredicateParser;
+import org.restheart.predicate.PredicateParser;
 
 /**
  * A {@link ListingContext} over a real request and a candidate resource.
@@ -117,7 +117,7 @@ public class RequestListingContext implements ListingContext {
         try {
             var predicate = PredicateParser.parse(atom.text(), getClass().getClassLoader());
 
-            return Optional.of(predicate.resolve(request.getExchange()));
+            return Optional.of(predicate.resolve(request));
         } catch (Exception e) {
             LOGGER.debug("predicate {} declares LISTING but could not be evaluated for a catalog listing: {}",
                     atom.name(), e.getMessage());

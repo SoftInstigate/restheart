@@ -24,7 +24,7 @@
  * - parser() no longer takes a ClassLoader
  * - requestHeader takes the header name as a String in place of an HttpString
  * - resolve takes an org.restheart.exchange.Request in place of an HttpServerExchange
- * - the factory methods of the attributes that are not taken removed: cookie, bytesSent, localPort, localServerName, remoteObfuscatedIp, responseCode, responseReasonPhrase, responseHeader, transportProtocol, threadName, authenticationType
+ * - the factory methods of the attributes that are not taken removed: cookie, bytesSent, remoteObfuscatedIp, responseCode, responseReasonPhrase, responseHeader, transportProtocol, threadName, authenticationType
  */
 package org.restheart.attribute;
 
@@ -54,6 +54,14 @@ public class ExchangeAttributes {
 
     public static ExchangeAttribute localIp() {
         return LocalIPAttribute.INSTANCE;
+    }
+
+    public static ExchangeAttribute localPort() {
+        return LocalPortAttribute.INSTANCE;
+    }
+
+    public static ExchangeAttribute localServerName() {
+        return LocalServerNameAttribute.INSTANCE;
     }
 
     public static ExchangeAttribute queryString() {

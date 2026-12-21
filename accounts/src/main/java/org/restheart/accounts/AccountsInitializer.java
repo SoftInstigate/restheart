@@ -175,7 +175,7 @@ public class AccountsInitializer implements Initializer {
 
             // Covers dot notation (team._id) and update operators ($set, $push, ...)
             // alike — see BsonRequestBlacklistPredicate.
-            if (!USER_WRITE_DENYLIST.resolve(mr.getExchange())) {
+            if (!USER_WRITE_DENYLIST.resolve(mr)) {
                 LOGGER.warn("[accounts] vetoed PATCH to /users: the request touches a "
                         + "field reserved to the accounts plugin's own endpoints");
                 return true;

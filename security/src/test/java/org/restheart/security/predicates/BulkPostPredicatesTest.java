@@ -49,7 +49,7 @@ public class BulkPostPredicatesTest {
     private static boolean authorized(String predicate, HttpServerExchange exchange) {
         var request = Request.of(exchange);
         return AclBody.allElements(request,
-                r -> AclVarsInterpolator.interpolatePredicate(r, predicate, CL).resolve(r.getExchange()));
+                r -> AclVarsInterpolator.interpolatePredicate(r, predicate, CL).resolve(r));
     }
 
     private static HttpServerExchange request(String method, String path, String content) {

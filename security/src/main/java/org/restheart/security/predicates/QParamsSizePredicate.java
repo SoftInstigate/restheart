@@ -20,15 +20,15 @@
  */
 package org.restheart.security.predicates;
 
+import org.restheart.exchange.Request;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
 import org.restheart.security.EvaluationScope;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * a predicate that resolve to true if the request contains a number of 'size' query parameters
@@ -41,8 +41,8 @@ public class QParamsSizePredicate implements Predicate {
     }
 
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        var qparamsInExchange = exchange.getQueryParameters();
+    public boolean resolve(Request<?> request) {
+        var qparamsInExchange = request.getQueryParameters();
 
         return (qparamsInExchange == null && this.size == 0) ||
                 (qparamsInExchange != null && qparamsInExchange.keySet().size() == this.size);

@@ -419,7 +419,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@" + varName + ", 'admin')", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     @Test
@@ -615,7 +615,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@user.team.role, 'owner')", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     @Test
@@ -660,7 +660,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@" + varName + ".plan.tier, 'enterprise')", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     @Test
@@ -743,7 +743,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "not(equals(@now, '0'))", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     @Test
@@ -755,7 +755,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "not(equals(@rnd(32), 'not-gonna-match'))", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     @Test
@@ -767,7 +767,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@mongoPermissions.allowWriteMode, 'false')", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     /**
@@ -799,7 +799,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@" + varName + ", 'true')", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     // ── Safety of the new predicate-generalization mechanism ──────────────────────────────────
@@ -832,7 +832,7 @@ public class AclVarsInterpolatorTest {
 
         var predicate = AclVarsInterpolator.interpolatePredicate(request, predicateText, getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     @Test
@@ -870,7 +870,7 @@ public class AclVarsInterpolatorTest {
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@" + longName + ", 'LONG')", getClass().getClassLoader());
 
-        assertTrue(predicate.resolve(exchange));
+        assertTrue(predicate.resolve(request));
     }
 
     /**
@@ -903,7 +903,7 @@ public class AclVarsInterpolatorTest {
 
         // Mirrors exactly how MongoAclPermission/FileAclPermission build their predicate.
         java.util.function.Predicate<Request<?>> testPredicate = req -> AclVarsInterpolator
-                .interpolatePredicate(req, requestPredicate, classLoader).resolve(req.getExchange());
+                .interpolatePredicate(req, requestPredicate, classLoader).resolve(req);
 
         var permission = new BaseAclPermission(testPredicate, Set.of("user"), 0, null) {
         };

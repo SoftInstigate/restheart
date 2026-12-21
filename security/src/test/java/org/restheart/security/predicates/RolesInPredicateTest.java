@@ -54,7 +54,7 @@ public class RolesInPredicateTest {
         // this needs one even when the value is a constant.
         return AclVarsInterpolator
                 .interpolatePredicate(request, predicate, RolesInPredicateTest.class.getClassLoader())
-                .resolve(mock(HttpServerExchange.class));
+                .resolve(request);
     }
 
     @Test

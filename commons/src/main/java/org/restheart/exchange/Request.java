@@ -215,6 +215,13 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
+     * @return the host name of the request: the host of the Host header, or the name of the local address
+     */
+    public String getHostName() {
+        return wrapped.getHostName();
+    }
+
+    /**
      * @return true if the request arrived over TLS, or was marked as secure by a proxy handler
      */
     public boolean isSecure() {

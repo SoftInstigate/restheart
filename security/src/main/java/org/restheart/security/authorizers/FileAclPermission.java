@@ -49,7 +49,7 @@ public class FileAclPermission extends BaseAclPermission {
 
     private FileAclPermission(String requestPredicate, Set<String> roles, int priority, Map<String, Object> raw) throws ConfigurationException {
         // a bulk POST is authorized if every element is, each read as the body (#847)
-        super(req -> AclBody.allElements(req, r -> AclVarsInterpolator.interpolatePredicate(r, requestPredicate, FileAclPermission.class.getClassLoader()).resolve(r.getExchange())), roles, priority, raw);
+        super(req -> AclBody.allElements(req, r -> AclVarsInterpolator.interpolatePredicate(r, requestPredicate, FileAclPermission.class.getClassLoader()).resolve(r)), roles, priority, raw);
         this.requestPredicate = requestPredicate;
     }
 

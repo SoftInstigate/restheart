@@ -28,9 +28,8 @@ import org.restheart.exchange.Request;
 import org.restheart.security.AclBody;
 import org.restheart.security.EvaluationScope;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * {@code bson-request-is-document()}: {@code true} when the request body is a single document,
@@ -43,8 +42,8 @@ import io.undertow.server.HttpServerExchange;
  */
 public class BsonRequestIsDocumentPredicate implements Predicate {
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        var content = AclBody.whole(Request.of(exchange));
+    public boolean resolve(Request<?> request) {
+        var content = AclBody.whole(Request.of(request.getExchange()));
         return content != null && content.isDocument();
     }
 

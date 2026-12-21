@@ -3459,6 +3459,9 @@
       "glob": "META-INF/services/java.nio.file.spi.FileSystemProvider"
     },
     {
+      "glob": "META-INF/services/org.restheart.predicate.PredicateBuilder"
+    },
+    {
       "glob": "META-INF/services/org.apache.tika.metadata.filter.MetadataFilter"
     },
     {

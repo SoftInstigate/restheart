@@ -94,6 +94,11 @@ class FileAclAuthorizerTest {
         when(exchange.getSecurityContext()).thenReturn(context);
         var request = mock(Request.class);
         when(request.getExchange()).thenReturn(exchange);
+        // the predicates read the request: a real one takes these values from its exchange
+        final var path = exchange.getRequestPath();
+        final var method = exchange.getRequestMethod().toString();
+        when(request.getPath()).thenReturn(path);
+        when(request.getMethodName()).thenReturn(method);
         return request;
     }
 }

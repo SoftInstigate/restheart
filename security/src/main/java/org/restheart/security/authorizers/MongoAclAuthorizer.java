@@ -61,7 +61,7 @@ import static com.google.common.collect.Sets.newHashSet;
 import com.mongodb.client.MongoClient;
 import static com.mongodb.client.model.Filters.eq;
 
-import static io.undertow.predicate.Predicate.PREDICATE_CONTEXT;
+import org.restheart.predicate.Predicate;
 import io.undertow.security.idm.Account;
 import io.undertow.server.HttpServerExchange;
 
@@ -167,11 +167,9 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             return true;
         }
 
-        // this fixes undertow bug 377
-        // https://issues.jboss.org/browse/UNDERTOW-377
-        if (exchange.getAttachment(PREDICATE_CONTEXT) == null) {
-            exchange.putAttachment(PREDICATE_CONTEXT, new TreeMap<>());
-        }
+        // the predicate context exists before the rules are evaluated
+        // (it was a workaround of https://issues.jboss.org/browse/UNDERTOW-377)
+        Predicate.context(req);
 
         // Predicate.resolve() uses getRelativePath() that is the path relative to
         // the last PathHandler we want to check against the full request path
@@ -270,11 +268,9 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
         var ps = rolePermissions(new CacheKey(UNAUTHENTICATED, aclDb(request)));
 
         if (ps != null) {
-            // this fixes undertow bug 377
-            // https://issues.jboss.org/browse/UNDERTOW-377
-            if (exchange.getAttachment(PREDICATE_CONTEXT) == null) {
-                exchange.putAttachment(PREDICATE_CONTEXT, new TreeMap<>());
-            }
+            // the predicate context exists before the rules are evaluated
+            // (it was a workaround of https://issues.jboss.org/browse/UNDERTOW-377)
+            Predicate.context(request);
 
             // Predicate.resolve() uses getRelativePath() that is the path relative to
             // the last PathHandler we want to check against the full request path

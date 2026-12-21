@@ -21,7 +21,7 @@
  * Taken from Undertow 2.4.4.Final, io.undertow.attribute.ExchangeAttributeParser.
  * Changes:
  * - moved to the package org.restheart.attribute
- * - the attributes are a fixed list of 18, the ones that describe the request, in place of the ServiceLoader lookup of ExchangeAttributeBuilder: the constructor no longer takes a ClassLoader
+ * - the attributes are a fixed list of 20, the ones that describe the request, in place of the ServiceLoader lookup of ExchangeAttributeBuilder: the constructor no longer takes a ClassLoader
  * - UndertowMessages.mismatchedBraces(), a RuntimeException, replaced by an IllegalArgumentException with the same text, without the UT000057 code
  * - UndertowLogger.unknownVariable() replaced by an SLF4J error with the same text
  */
@@ -65,6 +65,8 @@ public class ExchangeAttributeParser {
         new SecureExchangeAttribute.Builder(),
         new RequestLineAttribute.Builder(),
         new LocalIPAttribute.Builder(),
+        new LocalPortAttribute.Builder(),
+        new LocalServerNameAttribute.Builder(),
         new DateTimeAttribute.Builder(),
         new PredicateContextAttribute.Builder());
 

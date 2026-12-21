@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import io.undertow.predicate.PredicateParser;
+import org.restheart.predicate.PredicateParser;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -39,7 +39,7 @@ public class NumericComparisonPredicatesTest {
         // io.undertow.server.HttpServerExchange is stubbed under src/test/java in this
         // module; both operands here are constants, so the exchange is never read.
         return PredicateParser.parse(predicate, NumericComparisonPredicatesTest.class.getClassLoader())
-                .resolve(new HttpServerExchange());
+                .resolve(req(new HttpServerExchange()));
     }
 
     @Test
@@ -94,5 +94,14 @@ public class NumericComparisonPredicatesTest {
         // Fails at startup, when the ACL is parsed — not silently at request time.
         assertThrows(RuntimeException.class, () -> resolve("gte(5)"));
         assertThrows(RuntimeException.class, () -> resolve("gte(5, 4, 3)"));
+    }
+
+    /** The request of an exchange: the one a test bound to it, otherwise a new one. */
+    private static org.restheart.exchange.Request<?> req(io.undertow.server.HttpServerExchange exchange) {
+        try {
+            return org.restheart.exchange.ServiceRequest.of(exchange);
+        } catch (IllegalStateException | NullPointerException notBound) {
+            return org.restheart.exchange.ByteArrayRequest.init(exchange);
+        }
     }
 }

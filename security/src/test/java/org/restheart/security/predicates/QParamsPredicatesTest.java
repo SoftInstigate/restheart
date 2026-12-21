@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.restheart.security.utils.MongoUtils;
 
-import io.undertow.predicate.PredicateParser;
+import org.restheart.predicate.PredicateParser;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 
@@ -38,14 +38,14 @@ public class QParamsPredicatesTest {
 
         var exchange = exchangeWithQParams("foo", "bar");
 
-        assertTrue(predicateT.resolve(exchange), "check positive predicate");
-        assertFalse(predicateF.resolve(exchange), "check negative predicate");
+        assertTrue(predicateT.resolve(req(exchange)), "check positive predicate");
+        assertFalse(predicateF.resolve(req(exchange)), "check negative predicate");
 
         var predicate0 = PredicateParser.parse("qparams-size(0)", MongoUtils.class.getClassLoader());
 
         var exchangeNQP = exchangeWithQParams();
-        assertTrue(predicate0.resolve(exchangeNQP), "check positive predicate");
-        assertFalse(predicate0.resolve(exchange), "check positive predicate");
+        assertTrue(predicate0.resolve(req(exchangeNQP)), "check positive predicate");
+        assertFalse(predicate0.resolve(req(exchange)), "check positive predicate");
     }
 
     @Test
@@ -57,10 +57,10 @@ public class QParamsPredicatesTest {
 
         var exchange = exchangeWithQParams("foo", "bar");
 
-        assertTrue(predicateT1.resolve(exchange), "check positive predicate");
-        assertTrue(predicateT2.resolve(exchange), "check positive predicate");
-        assertFalse(predicateF1.resolve(exchange), "check negative predicate");
-        assertFalse(predicateF2.resolve(exchange), "check negative predicate");
+        assertTrue(predicateT1.resolve(req(exchange)), "check positive predicate");
+        assertTrue(predicateT2.resolve(req(exchange)), "check positive predicate");
+        assertFalse(predicateF1.resolve(req(exchange)), "check negative predicate");
+        assertFalse(predicateF2.resolve(req(exchange)), "check negative predicate");
     }
 
     @Test
@@ -73,12 +73,12 @@ public class QParamsPredicatesTest {
         var exchangeF1 = exchangeWithQParams("other");
         var exchangeF2 = exchangeWithQParams("foo", "other");
 
-        assertTrue(predicate.resolve(exchangeT1), "check positive predicate");
-        assertTrue(predicate.resolve(exchangeT2), "check positive predicate");
-        assertFalse(predicate.resolve(exchangeF1), "check negative predicate");
-        assertFalse(predicate.resolve(exchangeF2), "check negative predicate");
+        assertTrue(predicate.resolve(req(exchangeT1)), "check positive predicate");
+        assertTrue(predicate.resolve(req(exchangeT2)), "check positive predicate");
+        assertFalse(predicate.resolve(req(exchangeF1)), "check negative predicate");
+        assertFalse(predicate.resolve(req(exchangeF2)), "check negative predicate");
 
-        assertFalse(predicateNOQP.resolve(exchangeF1), "check negative predicate");
+        assertFalse(predicateNOQP.resolve(req(exchangeF1)), "check negative predicate");
     }
 
     @Test
@@ -90,10 +90,10 @@ public class QParamsPredicatesTest {
         var exchangeF1 = exchangeWithQParams("other", "foo");
         var exchangeF2 = exchangeWithQParams("foo");
 
-        assertTrue(predicate.resolve(exchangeT1), "check positive predicate");
-        assertTrue(predicate.resolve(exchangeT2), "check positive predicate");
-        assertFalse(predicate.resolve(exchangeF1), "check negative predicate");
-        assertFalse(predicate.resolve(exchangeF2), "check negative predicate");
+        assertTrue(predicate.resolve(req(exchangeT1)), "check positive predicate");
+        assertTrue(predicate.resolve(req(exchangeT2)), "check positive predicate");
+        assertFalse(predicate.resolve(req(exchangeF1)), "check negative predicate");
+        assertFalse(predicate.resolve(req(exchangeF2)), "check negative predicate");
     }
 
     private HttpServerExchange exchangeWithQParams(String... qparams) {
@@ -124,5 +124,14 @@ public class QParamsPredicatesTest {
         exchange.setQueryString(queryString);
 
         return exchange;
+    }
+
+    /** The request of an exchange: the one a test bound to it, otherwise a new one. */
+    private static org.restheart.exchange.Request<?> req(io.undertow.server.HttpServerExchange exchange) {
+        try {
+            return org.restheart.exchange.ServiceRequest.of(exchange);
+        } catch (IllegalStateException | NullPointerException notBound) {
+            return org.restheart.exchange.ByteArrayRequest.init(exchange);
+        }
     }
 }

@@ -20,6 +20,7 @@
  */
 package org.restheart.security.predicates;
 
+import org.restheart.exchange.Request;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
@@ -29,10 +30,9 @@ import org.restheart.security.EvaluationScope;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 
-import io.undertow.attribute.ExchangeAttribute;
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.attribute.ExchangeAttribute;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * a predicate that resolve to true if ExchangeAttribute 'value' is in 'array'
@@ -47,8 +47,8 @@ public class InPredicate implements Predicate {
     }
 
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        return Arrays.stream(array).filter(e -> e != null).anyMatch(this.value.readAttribute(exchange)::equals);
+    public boolean resolve(Request<?> request) {
+        return Arrays.stream(array).filter(e -> e != null).anyMatch(this.value.readAttribute(request)::equals);
     }
 
 

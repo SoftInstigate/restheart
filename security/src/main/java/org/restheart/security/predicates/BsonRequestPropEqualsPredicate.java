@@ -34,10 +34,9 @@ import org.restheart.security.EvaluationScope;
 import org.restheart.security.AclVarsInterpolator;
 import org.restheart.utils.BsonUtils;
 
-import io.undertow.attribute.ExchangeAttribute;
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.attribute.ExchangeAttribute;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -62,8 +61,8 @@ public class BsonRequestPropEqualsPredicate implements Predicate {
     }
 
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        var _request = Request.of(exchange);
+    public boolean resolve(Request<?> request) {
+        var _request = Request.of(request.getExchange());
 
         if (_request == null) {
             LOGGER.warn("bson-request-prop-equals predicate invkoed on null BsonRequest");
@@ -81,7 +80,7 @@ public class BsonRequestPropEqualsPredicate implements Predicate {
 
                 if (_value.isPresent()) {
                     // the quotes of the value come back from the placeholders of the ACL parser
-                    var expected = BsonUtils.parse(AclVarsInterpolator.restoreQuotes(this.value.readAttribute(exchange)));
+                    var expected = BsonUtils.parse(AclVarsInterpolator.restoreQuotes(this.value.readAttribute(request)));
                     return _value.get().equals(expected);
 
                 } else {

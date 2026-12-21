@@ -20,6 +20,7 @@
  */
 package org.restheart.security.predicates;
 
+import org.restheart.exchange.Request;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -28,9 +29,8 @@ import org.restheart.security.EvaluationScope;
 
 import com.google.common.collect.Sets;
 
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * a predicate that resolve to true if none of query parameters in the request are
@@ -48,8 +48,8 @@ public class QParamsBlacklistPredicate implements Predicate {
     }
 
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        var qparamsInExchange = exchange.getQueryParameters();
+    public boolean resolve(Request<?> request) {
+        var qparamsInExchange = request.getQueryParameters();
 
         return qparamsInExchange == null
                 || qparamsInExchange.keySet().stream().noneMatch(this.blacklist::contains);

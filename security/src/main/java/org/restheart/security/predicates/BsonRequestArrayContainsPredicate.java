@@ -33,9 +33,8 @@ import org.restheart.exchange.Request;
 import org.restheart.security.EvaluationScope;
 import org.restheart.security.AclVarsInterpolator;
 import org.restheart.utils.BsonUtils;
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,8 +69,8 @@ public class BsonRequestArrayContainsPredicate implements Predicate {
     }
 
     @Override
-    public boolean resolve(HttpServerExchange exchange) {
-        var _request = Request.of(exchange);
+    public boolean resolve(Request<?> request) {
+        var _request = Request.of(request.getExchange());
 
         if (_request == null) {
             LOGGER.warn("bson-request-array-contains predicate invkoed on null BsonRequest");

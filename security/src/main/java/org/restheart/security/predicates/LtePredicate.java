@@ -28,9 +28,9 @@ import org.restheart.security.EvaluationScope;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 
-import io.undertow.attribute.ExchangeAttribute;
-import io.undertow.predicate.Predicate;
-import io.undertow.predicate.PredicateBuilder;
+import org.restheart.attribute.ExchangeAttribute;
+import org.restheart.predicate.Predicate;
+import org.restheart.predicate.PredicateBuilder;
 
 /**
  * {@code lte(value1, value2)} — true if {@code value1 <= value2}, numerically.
