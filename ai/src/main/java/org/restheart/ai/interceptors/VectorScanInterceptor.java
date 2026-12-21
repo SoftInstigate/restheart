@@ -353,7 +353,7 @@ public class VectorScanInterceptor implements MongoInterceptor {
         if (effective != requested) {
             var message = cappedMessage(option, requested, effective);
             response.addWarning(message);
-            response.getHeaders().add(HttpHeaders.WARNING, "299 - \"" + message + "\"");
+            response.headers().add(HttpHeaders.WARNING, "299 - \"" + message + "\"");
             LOGGER.debug("vectorScanInterceptor: {} for {}/{}", message, request.getDBName(), request.getCollectionName());
         }
         return effective;

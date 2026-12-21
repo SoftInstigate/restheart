@@ -248,9 +248,8 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
         var exchange = request.getExchange();
         var response = Response.of(exchange);
 
-        response.getHeaders()
-                .put(ACCESS_CONTROL_ALLOW_METHODS, accessControlAllowMethods(request))
-                .put(ACCESS_CONTROL_ALLOW_HEADERS, accessControlAllowHeaders(request));
+        response.headers().set(ACCESS_CONTROL_ALLOW_METHODS, accessControlAllowMethods(request))
+                .set(ACCESS_CONTROL_ALLOW_HEADERS, accessControlAllowHeaders(request));
 
         response.setStatusCode(HttpStatus.SC_OK);
         exchange.endExchange();

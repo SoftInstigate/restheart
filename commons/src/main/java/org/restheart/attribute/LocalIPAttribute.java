@@ -48,7 +48,7 @@ public class LocalIPAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        InetSocketAddress localAddress = request.getLocalAddress();
+        InetSocketAddress localAddress = request.localAddress();
         return localAddress.getAddress().getHostAddress();
     }
 

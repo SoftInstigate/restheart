@@ -37,17 +37,17 @@ final class UndertowHeaders implements Headers {
     }
 
     @Override
-    public String getFirst(final String name) {
+    public String first(final String name) {
         return map.getFirst(name);
     }
 
     @Override
-    public String getLast(final String name) {
+    public String last(final String name) {
         return map.getLast(name);
     }
 
     @Override
-    public List<String> get(final String name) {
+    public List<String> all(final String name) {
         return map.get(name);
     }
 
@@ -68,19 +68,19 @@ final class UndertowHeaders implements Headers {
     }
 
     @Override
-    public Headers put(final String name, final String value) {
+    public Headers set(final String name, final String value) {
         map.put(HttpString.tryFromString(name), value);
         return this;
     }
 
     @Override
-    public Headers put(final String name, final long value) {
+    public Headers set(final String name, final long value) {
         map.put(HttpString.tryFromString(name), value);
         return this;
     }
 
     @Override
-    public Headers putAll(final String name, final Collection<String> values) {
+    public Headers setAll(final String name, final Collection<String> values) {
         map.putAll(HttpString.tryFromString(name), values);
         return this;
     }
@@ -91,7 +91,7 @@ final class UndertowHeaders implements Headers {
     }
 
     @Override
-    public Collection<String> getHeaderNames() {
+    public Collection<String> names() {
         final var names = new ArrayList<String>(map.size());
         for (var name : map.getHeaderNames()) {
             names.add(name.toString());

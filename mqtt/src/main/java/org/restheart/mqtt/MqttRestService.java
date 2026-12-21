@@ -121,7 +121,7 @@ public class MqttRestService implements JsonService {
     }
 
     private String extractTopic(JsonRequest request) {
-        var topicParam = request.getQueryParameters().get("topic");
+        var topicParam = request.qparams().get("topic");
         if (topicParam != null && !topicParam.isEmpty()) {
             return URLDecoder.decode(topicParam.getFirst(), StandardCharsets.UTF_8);
         }

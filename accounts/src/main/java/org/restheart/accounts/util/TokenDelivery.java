@@ -93,7 +93,7 @@ public final class TokenDelivery {
                 RequestOverrides.cookieDomain(req, conf),
                 conf.jwtTtl(),
                 RequestOverrides.cookieSecure(req, conf));
-        res.getHeaders().add(SET_COOKIE.toString(), header);
+        res.headers().add(SET_COOKIE.toString(), header);
     }
 
     /**
@@ -103,7 +103,7 @@ public final class TokenDelivery {
      * @param responseBody the JSON object the caller will set as the response content
      */
     public static void body(ServiceResponse<?> res, JsonObject responseBody, AccountsConfigData conf, String jwt) {
-        res.getHeaders().put(AUTH_TOKEN.toString(), jwt);
+        res.headers().set(AUTH_TOKEN.toString(), jwt);
         responseBody.addProperty("access_token", jwt);
         responseBody.addProperty("token_type", "Bearer");
         if (conf.jwtTtl() > 0) {

@@ -104,7 +104,7 @@ class MqttTopicAuthorizerTest {
             values.add(topic);
             queryParams.put("topic", values);
         }
-        doReturn(queryParams).when(request).getQueryParameters();
+        doReturn(queryParams).when(request).qparams();
         when(request.getPath()).thenReturn("/mqtt-sse");
         when(request.getAuthenticatedAccount()).thenReturn(account);
         return request;
@@ -556,7 +556,7 @@ class MqttTopicAuthorizerTest {
         var account = accountWithRoles("admin");
 
         ServiceRequest<Object> request = mock(ServiceRequest.class);
-        doReturn(new HashMap<String, java.util.Deque<String>>()).when(request).getQueryParameters();
+        doReturn(new HashMap<String, java.util.Deque<String>>()).when(request).qparams();
         when(request.getPath()).thenReturn("/mqtt");
         when(request.getAuthenticatedAccount()).thenReturn(account);
         ServiceResponse<?> response = mock(ServiceResponse.class);

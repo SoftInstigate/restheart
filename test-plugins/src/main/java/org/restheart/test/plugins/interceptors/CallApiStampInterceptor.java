@@ -44,7 +44,7 @@ public class CallApiStampInterceptor implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.getHeaders().put(STAMP.toString(), Exchange.isInProcess(request.getExchange()) ? "in-process" : "listener");
+        response.headers().set(STAMP.toString(), Exchange.isInProcess(request.getExchange()) ? "in-process" : "listener");
     }
 
     @Override

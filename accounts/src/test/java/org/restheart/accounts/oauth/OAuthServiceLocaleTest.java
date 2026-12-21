@@ -30,13 +30,13 @@ class OAuthServiceLocaleTest {
         if (locale != null) {
             params.put("locale", new ArrayDeque<>(List.of(locale)));
         }
-        when(req.getQueryParameters()).thenReturn(params);
+        when(req.qparams()).thenReturn(params);
 
         var headers = new SimpleHeaders();
         for (var value : acceptLanguage) {
             headers.add("Accept-Language", value);
         }
-        when(req.getHeaders()).thenReturn(headers);
+        when(req.headers()).thenReturn(headers);
 
         return req;
     }

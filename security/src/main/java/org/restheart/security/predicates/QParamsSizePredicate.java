@@ -42,7 +42,7 @@ public class QParamsSizePredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> request) {
-        var qparamsInExchange = request.getQueryParameters();
+        var qparamsInExchange = request.qparams();
 
         return (qparamsInExchange == null && this.size == 0) ||
                 (qparamsInExchange != null && qparamsInExchange.keySet().size() == this.size);

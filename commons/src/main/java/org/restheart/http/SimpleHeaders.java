@@ -32,19 +32,19 @@ public final class SimpleHeaders implements Headers {
     private final TreeMap<String, List<String>> map = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
 
     @Override
-    public String getFirst(final String name) {
+    public String first(final String name) {
         final var values = map.get(name);
         return values == null || values.isEmpty() ? null : values.getFirst();
     }
 
     @Override
-    public String getLast(final String name) {
+    public String last(final String name) {
         final var values = map.get(name);
         return values == null || values.isEmpty() ? null : values.getLast();
     }
 
     @Override
-    public List<String> get(final String name) {
+    public List<String> all(final String name) {
         return map.get(name);
     }
 
@@ -67,7 +67,7 @@ public final class SimpleHeaders implements Headers {
     }
 
     @Override
-    public Headers put(final String name, final String value) {
+    public Headers set(final String name, final String value) {
         final var values = new ArrayList<String>(1);
         values.add(value);
         map.put(name, values);
@@ -75,12 +75,12 @@ public final class SimpleHeaders implements Headers {
     }
 
     @Override
-    public Headers put(final String name, final long value) {
-        return put(name, Long.toString(value));
+    public Headers set(final String name, final long value) {
+        return set(name, Long.toString(value));
     }
 
     @Override
-    public Headers putAll(final String name, final Collection<String> values) {
+    public Headers setAll(final String name, final Collection<String> values) {
         map.put(name, new ArrayList<>(values));
         return this;
     }
@@ -91,7 +91,7 @@ public final class SimpleHeaders implements Headers {
     }
 
     @Override
-    public Collection<String> getHeaderNames() {
+    public Collection<String> names() {
         return new ArrayList<>(map.keySet());
     }
 

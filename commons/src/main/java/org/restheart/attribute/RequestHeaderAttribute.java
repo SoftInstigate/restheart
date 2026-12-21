@@ -46,7 +46,7 @@ public class RequestHeaderAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        List<String> header = request.getHeaders().get(requestHeader);
+        List<String> header = request.headers().all(requestHeader);
         if (header == null) {
             return null;
         } else if(header.size() == 1) {

@@ -156,15 +156,15 @@ public class OAuthCallback implements StringService {
         var provider = parts[4].toLowerCase();
 
         // Check for error from provider
-        var errorParam = req.getQueryParameters().get("error");
+        var errorParam = req.qparams().get("error");
         if (errorParam != null && !errorParam.isEmpty()) {
             LOGGER.warn("OAuth provider returned error: {}", errorParam.getFirst());
             redirectError(res, req, "Provider error: " + errorParam.getFirst());
             return;
         }
 
-        var codeParam = req.getQueryParameters().get("code");
-        var stateParam = req.getQueryParameters().get("state");
+        var codeParam = req.qparams().get("code");
+        var stateParam = req.qparams().get("state");
 
         if (codeParam == null || codeParam.isEmpty()) {
             redirectError(res, req, "Missing authorization code");
@@ -338,7 +338,7 @@ public class OAuthCallback implements StringService {
      */
     private void setAuthCookieAndRedirect(StringResponse res, StringRequest req, String jwtToken, String flow, String returnTo) {
         if (flow != null) {
-            res.getHeaders().add("X-OAuth-Flow", flow);
+            res.headers().add("X-OAuth-Flow", flow);
         }
 
         // Browser-navigation flow: cookie|fragment are the meaningful modes. When the
@@ -364,12 +364,12 @@ public class OAuthCallback implements StringService {
         var location = delivery == TokenDelivery.Mode.COOKIE
                 ? baseUrl
                 : TokenDelivery.fragmentUrl(baseUrl, conf, jwtToken);
-        res.getHeaders().put(HttpHeaders.LOCATION, location);
+        res.headers().set(HttpHeaders.LOCATION, location);
     }
 
     /** Reads the optional {@code delivery} query parameter, or {@code null} if absent. */
     private static String deliveryParam(StringRequest req) {
-        var v = req.getQueryParameters().get("delivery");
+        var v = req.qparams().get("delivery");
         return (v != null && !v.isEmpty()) ? v.getFirst() : null;
     }
 
@@ -509,6 +509,6 @@ public class OAuthCallback implements StringService {
         var url = frontendErrorUrl + sep + "reason="
                 + URLEncoder.encode(reason, StandardCharsets.UTF_8);
         res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
-        res.getHeaders().put(HttpHeaders.LOCATION, url);
+        res.headers().set(HttpHeaders.LOCATION, url);
     }
 }

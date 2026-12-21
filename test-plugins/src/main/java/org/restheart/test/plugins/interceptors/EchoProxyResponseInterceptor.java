@@ -44,7 +44,7 @@ import org.restheart.utils.BuffersUtils;
 public class EchoProxyResponseInterceptor implements ProxyInterceptor {
     @Override
     public void handle(ByteArrayProxyRequest request, ByteArrayProxyResponse response) throws Exception {
-        response.getHeaders().add("header", "added by echoProxyResponseInterceptor " + request.getPath());
+        response.headers().add("header", "added by echoProxyResponseInterceptor " + request.getPath());
 
         var content = response.readContent();
         if (content != null && response.isContentTypeJson()) {

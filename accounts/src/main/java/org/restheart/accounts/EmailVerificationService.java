@@ -228,6 +228,6 @@ public class EmailVerificationService implements JsonService {
 
     private static void redirect(JsonResponse res, String url) {
         res.setStatusCode(HttpStatus.SC_MOVED_TEMPORARILY);
-        res.getHeaders().put(HttpHeaders.LOCATION, url);
+        res.headers().set(HttpHeaders.LOCATION, url);
     }
 }

@@ -46,7 +46,7 @@ public class RequestURLAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        return request.getURI();
+        return request.uri();
     }
 
     @Override

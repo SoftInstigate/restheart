@@ -128,8 +128,8 @@ public abstract class Response<T> extends Exchange<T> {
      */
     @Override
     public String getContentType() {
-        if (getHeaders().get(HttpHeaders.CONTENT_TYPE) != null) {
-            return getHeaders().get(HttpHeaders.CONTENT_TYPE).getFirst();
+        if (headers().all(HttpHeaders.CONTENT_TYPE) != null) {
+            return headers().all(HttpHeaders.CONTENT_TYPE).getFirst();
         } else {
             return null;
         }
@@ -247,7 +247,7 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @return the mutable response headers map
      */
-    public org.restheart.http.Headers getHeaders() {
+    public org.restheart.http.Headers headers() {
         if (headers == null) {
             final var map = wrapped.getResponseHeaders();
             // an exchange without headers, as a test double may be: no headers, as before
@@ -263,7 +263,7 @@ public abstract class Response<T> extends Exchange<T> {
      * Returns the first value of the specified response header.
      * <p>
      * Note: An HTTP header can have multiple values. This method only returns
-     * the first one. Use {@link #getHeaders()} to access all header values.
+     * the first one. Use {@link #headers()} to access all header values.
      * Header name matching is case-insensitive.
      * </p>
      *
@@ -271,14 +271,14 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the first value of the response header, or null if the header is not present
      */
     public String getHeader(String name) {
-        return getHeaders().getFirst(name);
+        return headers().first(name);
     }
 
     /**
      * Sets a response header value, replacing any existing values for that header.
      * <p>
      * Note: An HTTP header can have multiple values. This method sets the given
-     * value while clearing any existing ones. Use {@code getHeaders().add(name, value)}
+     * value while clearing any existing ones. Use {@code headers().add(name, value)}
      * to add a value without clearing existing ones.
      * </p>
      *
@@ -286,7 +286,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param value the value to set for the header
      */
     public void setHeader(String name, String value) {
-        getHeaders().put(name, value);
+        headers().set(name, value);
     }
 
     /**

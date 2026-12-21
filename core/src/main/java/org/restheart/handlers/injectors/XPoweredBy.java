@@ -42,7 +42,7 @@ public class XPoweredBy implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.getHeaders().add(X_POWERED_BY.toString(), RESTHEART_ORG);
+        response.headers().add(X_POWERED_BY.toString(), RESTHEART_ORG);
     }
 
     @Override

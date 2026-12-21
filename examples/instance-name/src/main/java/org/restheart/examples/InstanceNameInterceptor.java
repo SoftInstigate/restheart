@@ -48,7 +48,7 @@ public class InstanceNameInterceptor implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
-        response.getHeaders().put(X_RESTHEART_INSTANCE_HEADER, this.instanceName);
+        response.getHeaders().set(X_RESTHEART_INSTANCE_HEADER, this.instanceName);
     }
 
     @Override

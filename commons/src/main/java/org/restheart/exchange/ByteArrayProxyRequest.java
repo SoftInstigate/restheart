@@ -167,7 +167,7 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
             // updated request content length
             // this is not needed in Response.writeContent() since done
             // by ModificableContentSinkConduit.updateContentLenght();
-            getHeaders().put(HttpHeaders.CONTENT_LENGTH, copied);
+            headers().set(HttpHeaders.CONTENT_LENGTH, copied);
         }
     }
 }

@@ -247,7 +247,7 @@ public class PlugSseServiceWiringTest {
             exchange.setRequestPath(URI + "/clock");
             exchange.setRequestMethod(new HttpString("GET"));
 
-            var handler = handlerPluggedFor(registry.getRootRouter(), URI + "/clock");
+            var handler = handlerPluggedFor(registry.rootRouter(), URI + "/clock");
             assertNotNull(handler, "plugSseService must have plugged a handler reachable from the root path handler for " + URI);
 
             handler.handleRequest(exchange);
@@ -279,7 +279,7 @@ public class PlugSseServiceWiringTest {
      * cannot affect other tests in this JVM fork.
      */
     private static void assertNoLeakedPipeline(PluginsRegistryImpl registry) throws ReflectiveOperationException {
-        assertEquals(null, handlerPluggedFor(registry.getRootRouter(), URI + "/clock"),
+        assertEquals(null, handlerPluggedFor(registry.rootRouter(), URI + "/clock"),
                 "unplug() must remove the handler plugged for " + URI + " from the root path handler");
     }
 }

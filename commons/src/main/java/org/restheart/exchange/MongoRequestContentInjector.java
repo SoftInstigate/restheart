@@ -219,7 +219,7 @@ public class MongoRequestContentInjector {
 
         BsonValue content;
 
-        final var contentType = request.getHeaders().get(HttpHeaders.CONTENT_TYPE);
+        final var contentType = request.headers().all(HttpHeaders.CONTENT_TYPE);
 
         if (contentType == null) {
             content = injectBson(exchange); // if no content type is specified assume is application/json

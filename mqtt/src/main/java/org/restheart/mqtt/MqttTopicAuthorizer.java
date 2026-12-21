@@ -303,7 +303,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
      * Extracts the topic filter from the request query string.
      */
     private String extractTopic(ServiceRequest<?> request) {
-        var topicParam = request.getQueryParameters().get("topic");
+        var topicParam = request.qparams().get("topic");
         if (topicParam != null && !topicParam.isEmpty()) {
             return URLDecoder.decode(topicParam.getFirst(), StandardCharsets.UTF_8);
         }

@@ -137,9 +137,9 @@ public interface CORSHeaders {
      * @return the origin value to allow, either the request origin or "*"
      */
     default String accessControlAllowOrigin(Request<?> r) {
-        var requestHeaders = r.getHeaders();
+        var requestHeaders = r.headers();
         if (requestHeaders.contains(ORIGIN)) {
-            return requestHeaders.get(ORIGIN).getFirst();
+            return requestHeaders.first(ORIGIN);
         } else {
             return DEFAULT_ACCESS_CONTROL_ALLOW_ORIGIN;
         }

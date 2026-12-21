@@ -57,7 +57,7 @@ public class IdempotentPredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> value) {
-        return METHODS.contains(value.getMethodName().toUpperCase(java.util.Locale.ROOT));
+        return METHODS.contains(value.methodName().toUpperCase(java.util.Locale.ROOT));
     }
 
     @Override

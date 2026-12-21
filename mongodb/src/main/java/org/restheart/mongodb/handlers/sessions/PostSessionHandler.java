@@ -82,7 +82,7 @@ public class PostSessionHandler extends PipelinedHandler {
         try {
             UUID sid = Sid.randomUUID(options(request));
 
-            response.getHeaders().add("Location",
+            response.headers().add("Location",
                     RepresentationUtils.getReferenceLink(
                             MongoURLUtils.getRemappedRequestURL(exchange),
                             new BsonString(sid.toString())));

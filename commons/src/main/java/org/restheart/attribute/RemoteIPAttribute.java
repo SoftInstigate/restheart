@@ -49,12 +49,12 @@ public class RemoteIPAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        final InetSocketAddress sourceAddress = request.getRemoteAddress();
+        final InetSocketAddress sourceAddress = request.remoteAddress();
         InetAddress address = sourceAddress.getAddress();
         if (address == null) {
             //this can happen when we have an unresolved X-forwarded-for address
             //in this case we just return the IP of the balancer
-            address = request.getPeerAddress().getAddress();
+            address = request.peerAddress().getAddress();
         }
         if(address == null) {
             return null;

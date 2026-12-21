@@ -47,15 +47,15 @@ public class RequestLineAttribute implements ExchangeAttribute {
     @Override
     public String readAttribute(final Request<?> request) {
         StringBuilder sb = new StringBuilder()
-                .append(request.getMethodName())
+                .append(request.methodName())
                 .append(' ')
-                .append(request.getURI());
-        if (!request.getDecodedQueryString().isEmpty()) {
+                .append(request.uri());
+        if (!request.decodedQueryString().isEmpty()) {
             sb.append('?');
-            sb.append(request.getDecodedQueryString());
+            sb.append(request.decodedQueryString());
         }
         sb.append(' ')
-                .append(request.getProtocol()).toString();
+                .append(request.protocol()).toString();
         return sb.toString();
     }
 

@@ -45,7 +45,7 @@ public class RequestSchemeAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        return request.getScheme();
+        return request.scheme();
     }
 
     @Override

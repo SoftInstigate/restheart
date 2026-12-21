@@ -50,7 +50,7 @@ public class QueryStringAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        String qs = request.getDecodedQueryString();
+        String qs = request.decodedQueryString();
         if(qs.isEmpty() || !includeQuestionMark) {
             return qs;
         }

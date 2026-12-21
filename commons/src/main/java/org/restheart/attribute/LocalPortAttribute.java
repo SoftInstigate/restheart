@@ -49,7 +49,7 @@ public class LocalPortAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        InetSocketAddress localAddress = request.getLocalAddress();
+        InetSocketAddress localAddress = request.localAddress();
         return Integer.toString(localAddress.getPort());
     }
 

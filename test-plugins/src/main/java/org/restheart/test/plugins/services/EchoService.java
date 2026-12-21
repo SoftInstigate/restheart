@@ -98,11 +98,11 @@ public class EchoService implements ByteArrayService {
         var headers = new JsonObject();
         resp.add("headers", headers);
 
-        for (var name : request.getHeaders().getHeaderNames()) {
+        for (var name : request.headers().names()) {
             var _values = new JsonArray();
             headers.add(name, _values);
 
-            request.getHeaders().get(name).forEach(_values::add);
+            request.headers().all(name).forEach(_values::add);
         }
 
         response.setContent(resp.toString().getBytes());

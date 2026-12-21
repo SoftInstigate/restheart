@@ -27,29 +27,27 @@ import java.util.function.BiConsumer;
  * The headers of a request or of a response. Names are case-insensitive and a header can have
  * several values.
  *
- * <p>The methods have the names of Undertow's HeaderMap, which {@code Request.getHeaders()} and
- * {@code Response.getHeaders()} returned before, so that the code written for it needs little
- * change: the names of the headers are plain strings.</p>
+ * <p>{@code Request.headers()} and {@code Response.headers()} return it.</p>
  */
 public interface Headers {
     /**
      * @param name the name of the header
      * @return the first value of the header, or null if the header is absent
      */
-    String getFirst(String name);
+    String first(String name);
 
     /**
      * @param name the name of the header
      * @return the last value of the header, or null if the header is absent
      */
-    String getLast(String name);
+    String last(String name);
 
     /**
      * @param name the name of the header
      * @return the values of the header, or null if the header is absent. The list is live: a
      *         change to it changes the header
      */
-    List<String> get(String name);
+    List<String> all(String name);
 
     /**
      * @param name the name of the header
@@ -79,7 +77,7 @@ public interface Headers {
      * @param value the value
      * @return these headers
      */
-    Headers put(String name, String value);
+    Headers set(String name, String value);
 
     /**
      * Sets the value of a header to a number, in place of any it has.
@@ -88,7 +86,7 @@ public interface Headers {
      * @param value the value
      * @return these headers
      */
-    Headers put(String name, long value);
+    Headers set(String name, long value);
 
     /**
      * Sets the values of a header, in place of any it has.
@@ -97,7 +95,7 @@ public interface Headers {
      * @param values the values
      * @return these headers
      */
-    Headers putAll(String name, Collection<String> values);
+    Headers setAll(String name, Collection<String> values);
 
     /**
      * @param name the name of the header
@@ -108,7 +106,7 @@ public interface Headers {
     /**
      * @return the names of the headers that are present
      */
-    Collection<String> getHeaderNames();
+    Collection<String> names();
 
     /**
      * @return how many headers are present
@@ -128,8 +126,8 @@ public interface Headers {
      * @param action receives the name of the header and one of its values
      */
     default void forEach(BiConsumer<String, String> action) {
-        for (var name : getHeaderNames()) {
-            var values = get(name);
+        for (var name : names()) {
+            var values = all(name);
             if (values != null) {
                 for (var value : List.copyOf(values)) {
                     action.accept(name, value);

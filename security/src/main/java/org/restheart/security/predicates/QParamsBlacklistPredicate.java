@@ -49,7 +49,7 @@ public class QParamsBlacklistPredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> request) {
-        var qparamsInExchange = request.getQueryParameters();
+        var qparamsInExchange = request.qparams();
 
         return qparamsInExchange == null
                 || qparamsInExchange.keySet().stream().noneMatch(this.blacklist::contains);

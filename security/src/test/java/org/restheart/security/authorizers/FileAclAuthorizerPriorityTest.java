@@ -174,7 +174,7 @@ class FileAclAuthorizerPriorityTest {
         final var path = exchange.getRequestPath();
         final var method = exchange.getRequestMethod().toString();
         when(request.getPath()).thenReturn(path);
-        when(request.getMethodName()).thenReturn(method);
+        when(request.methodName()).thenReturn(method);
         return request;
     }
 }

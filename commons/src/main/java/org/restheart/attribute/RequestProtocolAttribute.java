@@ -46,7 +46,7 @@ public class RequestProtocolAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        return request.getProtocol();
+        return request.protocol();
     }
 
     @Override

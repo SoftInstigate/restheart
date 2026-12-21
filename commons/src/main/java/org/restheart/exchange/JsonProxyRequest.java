@@ -159,7 +159,7 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
         setContentTypeAsJson();
         if (content == null) {
             setBuffer(null);
-            getHeaders().remove(HttpHeaders.CONTENT_LENGTH);
+            headers().remove(HttpHeaders.CONTENT_LENGTH);
         } else {
             PooledByteBuffer[] dest;
             if (isContentAvailable()) {
@@ -174,7 +174,7 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
             // updated request content length
             // this is not needed in Response.writeContent() since done
             // by ModificableContentSinkConduit.updateContentLenght();
-            getHeaders().put(HttpHeaders.CONTENT_LENGTH, copied);
+            headers().set(HttpHeaders.CONTENT_LENGTH, copied);
         }
     }
 }

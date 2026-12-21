@@ -171,7 +171,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the query string without the leading '?', or an empty string
      */
-    public String getDecodedQueryString() {
+    public String decodedQueryString() {
         return wrapped.getDecodedQueryString();
     }
 
@@ -181,7 +181,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the request URI
      */
-    public String getURI() {
+    public String uri() {
         return wrapped.getRequestURI();
     }
 
@@ -191,21 +191,21 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the name of the HTTP method, e.g. GET or PROPFIND
      */
-    public String getMethodName() {
+    public String methodName() {
         return wrapped.getRequestMethod().toString();
     }
 
     /**
      * @return the protocol of the request, e.g. HTTP/1.1
      */
-    public String getProtocol() {
+    public String protocol() {
         return wrapped.getProtocol().toString();
     }
 
     /**
      * @return the scheme of the request, http or https
      */
-    public String getScheme() {
+    public String scheme() {
         return wrapped.getRequestScheme();
     }
 
@@ -215,7 +215,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the host, followed by ':' and the port unless it is the default one of the scheme
      */
-    public String getHostAndPort() {
+    public String hostAndPort() {
         return wrapped.getHostAndPort();
     }
 
@@ -226,14 +226,14 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the match, or null if the request was not routed by a path template
      */
-    public PathTemplateMatch getPathTemplateMatch() {
+    public PathTemplateMatch pathTemplateMatch() {
         return wrapped.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
     }
 
     /**
      * @return the host name of the request: the host of the Host header, or the name of the local address
      */
-    public String getHostName() {
+    public String hostName() {
         return wrapped.getHostName();
     }
 
@@ -265,7 +265,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the address of the client
      */
-    public InetSocketAddress getRemoteAddress() {
+    public InetSocketAddress remoteAddress() {
         return wrapped.getSourceAddress();
     }
 
@@ -274,14 +274,14 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the address of the peer
      */
-    public InetSocketAddress getPeerAddress() {
+    public InetSocketAddress peerAddress() {
         return (InetSocketAddress) wrapped.getConnection().getPeerAddress();
     }
 
     /**
      * @return the local address the request was received on
      */
-    public InetSocketAddress getLocalAddress() {
+    public InetSocketAddress localAddress() {
         return (InetSocketAddress) wrapped.getConnection().getLocalAddress();
     }
 
@@ -320,7 +320,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return a mutable map of query parameters
      */
-    public Map<String, Deque<String>> getQueryParameters() {
+    public Map<String, Deque<String>> qparams() {
         return wrapped.getQueryParameters();
     }
 
@@ -342,7 +342,7 @@ public abstract class Request<T> extends Exchange<T> {
      * Returns the first value of a query parameter, or a default value if not present.
      * <p>
      * If the parameter has multiple values, only the first one is returned.
-     * Use {@link #getQueryParameters()} to access all values.
+     * Use {@link #qparams()} to access all values.
      * </p>
      *
      * @param name the name of the query parameter
@@ -364,7 +364,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @return the request headers
      */
-    public org.restheart.http.Headers getHeaders() {
+    public org.restheart.http.Headers headers() {
         if (headers == null) {
             final var map = wrapped.getRequestHeaders();
             // an exchange without headers, as a test double may be: no headers, as before
@@ -380,7 +380,7 @@ public abstract class Request<T> extends Exchange<T> {
      * Returns the first value of the specified header.
      * <p>
      * Note: An HTTP header can have multiple values. This method only returns
-     * the first one. Use {@link #getHeaders()} to access all header values.
+     * the first one. Use {@link #headers()} to access all header values.
      * Header name matching is case-insensitive.
      * </p>
      *
@@ -388,14 +388,14 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the first value of the header, or null if the header is not present
      */
     public String getHeader(final String name) {
-        return getHeaders().getFirst(name);
+        return headers().first(name);
     }
 
     /**
      * Sets a header value, replacing any existing values for that header.
      * <p>
      * Note: An HTTP header can have multiple values. This method sets the given
-     * value while clearing any existing ones. Use {@code getHeaders().add(name, value)}
+     * value while clearing any existing ones. Use {@code headers().add(name, value)}
      * to add a value without clearing existing ones.
      * </p>
      *
@@ -403,7 +403,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param value the value to set for the header
      */
     public void setHeader(final String name, final String value) {
-        getHeaders().put(name, value);
+        headers().set(name, value);
     }
 
     /**
@@ -480,7 +480,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param responseContentType the Content-Type to set
      */
     public void setContentType(final String responseContentType) {
-        getHeaders().put(HttpHeaders.CONTENT_TYPE, responseContentType);
+        headers().set(HttpHeaders.CONTENT_TYPE, responseContentType);
     }
 
     /**
@@ -496,7 +496,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param length the content length in bytes
      */
     protected void setContentLength(final int length) {
-        getHeaders().put(HttpHeaders.CONTENT_LENGTH, length);
+        headers().set(HttpHeaders.CONTENT_LENGTH, length);
     }
 
     /**

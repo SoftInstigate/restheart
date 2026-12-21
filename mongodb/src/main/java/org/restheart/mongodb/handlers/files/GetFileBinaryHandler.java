@@ -169,16 +169,16 @@ public class GetFileBinaryHandler extends PipelinedHandler {
         LOGGER.trace("Content length = {}", file.getLength());
 
         if (file.getMetadata() != null && file.getMetadata().get("contentType") != null) {
-            response.getHeaders().put(HttpHeaders.CONTENT_TYPE, file.getMetadata().get("contentType").toString());
+            response.headers().set(HttpHeaders.CONTENT_TYPE, file.getMetadata().get("contentType").toString());
         } else {
-            response.getHeaders().put(HttpHeaders.CONTENT_TYPE, APPLICATION_OCTET_STREAM);
+            response.headers().set(HttpHeaders.CONTENT_TYPE, APPLICATION_OCTET_STREAM);
         }
 
-        response.getHeaders().put(HttpHeaders.CONTENT_LENGTH, file.getLength());
+        response.headers().set(HttpHeaders.CONTENT_LENGTH, file.getLength());
 
-        response.getHeaders().put(HttpHeaders.CONTENT_DISPOSITION, String.format("inline; filename=\"%s\"", extractFilename(file)));
+        response.headers().set(HttpHeaders.CONTENT_DISPOSITION, String.format("inline; filename=\"%s\"", extractFilename(file)));
 
-        response.getHeaders().put("Content-Transfer-Encoding", CONTENT_TRANSFER_ENCODING_BINARY);
+        response.headers().set("Content-Transfer-Encoding", CONTENT_TRANSFER_ENCODING_BINARY);
 
         ResponseHelper.injectEtagHeader(exchange, file.getMetadata());
 

@@ -55,13 +55,13 @@ public class HeadersProxy implements ProxyObject {
 
     @Override
     public Object getMember(String key) {
-        return headers.getFirst(key);
+        return headers.first(key);
     }
 
     @Override
     public Object getMemberKeys() {
         var keys = new ArrayList<Object>();
-        for (var name : headers.getHeaderNames()) {
+        for (var name : headers.names()) {
             keys.add(name.toLowerCase(Locale.ROOT));
         }
         return ProxyArray.fromList(keys);
@@ -82,7 +82,7 @@ public class HeadersProxy implements ProxyObject {
         if (value == null || value.isNull()) {
             headers.remove(key);
         } else {
-            headers.put(key, value.isString() ? value.asString() : value.toString());
+            headers.set(key, value.isString() ? value.asString() : value.toString());
         }
     }
 
@@ -102,7 +102,7 @@ public class HeadersProxy implements ProxyObject {
      * @return the values, an empty array when the header is absent
      */
     public Object all(String key) {
-        var values = headers.get(key);
+        var values = headers.all(key);
         return ProxyArray.fromList(values == null ? new ArrayList<>() : new ArrayList<Object>(values));
     }
 }

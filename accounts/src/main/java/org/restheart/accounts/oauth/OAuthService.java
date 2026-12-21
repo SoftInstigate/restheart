@@ -98,7 +98,7 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
 
     private static String queryParam(ServiceRequest<?> req, String name) {
         if (req == null) return null;
-        var values = req.getQueryParameters().get(name);
+        var values = req.qparams().get(name);
         return (values != null && !values.isEmpty()) ? values.getFirst() : null;
     }
 
@@ -270,7 +270,7 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
             return locale;
         }
 
-        var header = req.getHeaders() == null ? null : req.getHeaders().get(HttpHeaders.ACCEPT_LANGUAGE);
+        var header = req.headers() == null ? null : req.headers().all(HttpHeaders.ACCEPT_LANGUAGE);
 
         return header == null || header.isEmpty() ? null : EmailLocale.ofAcceptLanguage(String.join(",", header));
     }

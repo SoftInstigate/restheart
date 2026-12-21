@@ -100,9 +100,9 @@ public class RhRequest implements ProxyObject {
             case "method" -> request.getMethod().name();
             case "url" -> request.getURL();
             case "queryString" -> request.getQueryString();
-            case "query" -> new QueryProxy(request.getQueryParameters(), false);
-            case "queryAll" -> new QueryProxy(request.getQueryParameters(), true);
-            case "headers" -> new HeadersProxy(request.getHeaders(), true);
+            case "query" -> new QueryProxy(request.qparams(), false);
+            case "queryAll" -> new QueryProxy(request.qparams(), true);
+            case "headers" -> new HeadersProxy(request.headers(), true);
             case "account" -> account();
             case "content" -> content();
             case "contentType" -> request.getContentType();

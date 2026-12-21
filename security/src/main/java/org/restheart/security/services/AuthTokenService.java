@@ -235,8 +235,8 @@ public class AuthTokenService implements ByteArrayService {
                 return;
             }
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
-                    && !request.getExchange().getQueryParameters().containsKey("noauthchallenge")) {
-                response.getHeaders().put("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
+                    && !request.qparams().containsKey("noauthchallenge")) {
+                response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
             response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
             return;
@@ -281,8 +281,8 @@ public class AuthTokenService implements ByteArrayService {
         }
 
         // Set Cache-Control: no-store (OAuth 2.0 security requirement)
-        response.getHeaders().put("Cache-Control", "no-store");
-        response.getHeaders().put("Pragma", "no-cache");
+        response.headers().set("Cache-Control", "no-store");
+        response.headers().set("Pragma", "no-cache");
         response.setContentTypeAsJson();
 
         response.setContent(resp.toString());
@@ -385,8 +385,8 @@ public class AuthTokenService implements ByteArrayService {
         // refresh_token and presents it at expiry then finds a grant that accepts it.
         resp.add("refresh_token", new JsonPrimitive(tokenString));
 
-        response.getHeaders().put("Cache-Control", "no-store");
-        response.getHeaders().put("Pragma", "no-cache");
+        response.headers().set("Cache-Control", "no-store");
+        response.headers().set("Pragma", "no-cache");
         response.setContentTypeAsJson();
         response.setContent(resp.toString());
         response.setStatusCode(HttpStatus.SC_OK);
@@ -439,8 +439,8 @@ public class AuthTokenService implements ByteArrayService {
             resp.add("refresh_token", new JsonPrimitive(issued.refreshToken()));
         }
 
-        response.getHeaders().put("Cache-Control", "no-store");
-        response.getHeaders().put("Pragma", "no-cache");
+        response.headers().set("Cache-Control", "no-store");
+        response.headers().set("Pragma", "no-cache");
         response.setContentTypeAsJson();
         response.setContent(resp.toString());
         response.setStatusCode(HttpStatus.SC_OK);
@@ -583,7 +583,7 @@ public class AuthTokenService implements ByteArrayService {
         if (isCookieEndpoint) {
             // authCookieSetter reads this header and writes the cookie. The token stays out of the
             // body: handing it to JavaScript would undo the HttpOnly cookie this endpoint is for.
-            response.getHeaders().put(AUTH_TOKEN_HEADER.toString(), tokenString);
+            response.headers().set(AUTH_TOKEN_HEADER.toString(), tokenString);
             resp.add("authenticated", new JsonPrimitive(true));
             resp.add("username", new JsonPrimitive(username));
         } else {
@@ -599,8 +599,8 @@ public class AuthTokenService implements ByteArrayService {
             resp.add("expires_in", new JsonPrimitive(expiresIn));
         }
 
-        response.getHeaders().put("Cache-Control", "no-store");
-        response.getHeaders().put("Pragma", "no-cache");
+        response.headers().set("Cache-Control", "no-store");
+        response.headers().set("Pragma", "no-cache");
         response.setContentTypeAsJson();
         response.setContent(resp.toString());
         response.setStatusCode(HttpStatus.SC_OK);
@@ -694,8 +694,8 @@ public class AuthTokenService implements ByteArrayService {
     private void handleGet(ByteArrayRequest request, ByteArrayResponse response) {
         if (!request.isAuthenticated()) {
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
-                    && !request.getExchange().getQueryParameters().containsKey("noauthchallenge")) {
-                response.getHeaders().put("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
+                    && !request.qparams().containsKey("noauthchallenge")) {
+                response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
             response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
             return;
@@ -764,8 +764,8 @@ public class AuthTokenService implements ByteArrayService {
     private void handleRedirect(ByteArrayRequest request, ByteArrayResponse response) {
         if (!request.isAuthenticated()) {
             if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
-                    && !request.getExchange().getQueryParameters().containsKey("noauthchallenge")) {
-                response.getHeaders().put("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
+                    && !request.qparams().containsKey("noauthchallenge")) {
+                response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
             response.setStatusCode(HttpStatus.SC_UNAUTHORIZED);
             return;
@@ -801,13 +801,13 @@ public class AuthTokenService implements ByteArrayService {
         resp.add("username", new JsonPrimitive(account.getPrincipal().getName()));
         resp.add("roles", rolesAsJsonArray(account));
 
-        response.getHeaders().put("Cache-Control", "no-store");
-        response.getHeaders().put("Pragma", "no-cache");
+        response.headers().set("Cache-Control", "no-store");
+        response.headers().set("Pragma", "no-cache");
         response.setContentTypeAsJson();
         response.setContent(resp.toString());
 
         var location = TokenRedirectHelper.appendTokenFragment(redirectUrl, authTokenHeader, tokenType, expiresIn);
-        response.getHeaders().put("Location", location);
+        response.headers().set("Location", location);
         response.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
 
         LOGGER.debug("Token issued via redirect for user '{}'", account.getPrincipal().getName());

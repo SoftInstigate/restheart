@@ -45,7 +45,7 @@ public class QueryParameterAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        Deque<String> res = request.getQueryParameters().get(parameter);
+        Deque<String> res = request.qparams().get(parameter);
         if(res == null) {
             return null;
         }else if(res.isEmpty()) {

@@ -245,7 +245,7 @@ public interface PluginsRegistry {
      *
      * @return the root router of RESTHeart
      */
-    public PathRouter getRootRouter();
+    public PathRouter rootRouter();
 
     /**
      * Plugs a pipeline into the root handler binding it to the specified path.

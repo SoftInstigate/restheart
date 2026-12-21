@@ -269,7 +269,7 @@ public class MongoRequest extends BsonRequest {
         this.type = selectRequestType(pathTokens);
 
         // etag
-        var etagHvs = getHeaders() == null ? null : getHeaders().get(HttpHeaders.IF_MATCH);
+        var etagHvs = headers() == null ? null : headers().all(HttpHeaders.IF_MATCH);
 
         this.etag = etagHvs == null || etagHvs.getFirst() == null ? null : etagHvs.getFirst();
 

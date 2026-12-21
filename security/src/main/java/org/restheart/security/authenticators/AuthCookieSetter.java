@@ -106,7 +106,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
         var setCookie = AuthCookie.header(this.name, authToken, domain(req), this.path,
                 this.secure, this.httpOnly, this.sameSite, this.sameSiteMode, this.secondsUntilExpiration);
 
-        res.getHeaders().add(HttpHeaders.SET_COOKIE, setCookie);
+        res.headers().add(HttpHeaders.SET_COOKIE, setCookie);
     }
 
     private String domain(ServiceRequest<?> req) {
@@ -142,7 +142,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
         }
 
         // Legacy: ?set-auth-cookie query parameter (if enabled)
-        if (this.allowLegacy && req.getQueryParameters().containsKey("set-auth-cookie")) {
+        if (this.allowLegacy && req.qparams().containsKey("set-auth-cookie")) {
             return true;
         }
 

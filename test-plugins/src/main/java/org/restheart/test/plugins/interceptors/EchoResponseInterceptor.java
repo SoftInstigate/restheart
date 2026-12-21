@@ -44,7 +44,7 @@ import org.restheart.plugins.RegisterPlugin;
 public class EchoResponseInterceptor implements ByteArrayInterceptor {
     @Override
     public void handle(ByteArrayRequest request, ByteArrayResponse response) throws Exception {
-        response.getHeaders()
+        response.headers()
                 .add("header",
                         "added by echoResponseInterceptor "
                                 + request.getPath());

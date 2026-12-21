@@ -48,7 +48,7 @@ public class QParamsContainPredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> request) {
-        var qparamsInExchange = request.getQueryParameters();
+        var qparamsInExchange = request.qparams();
 
         return (qparamsInExchange == null && qparams.size() == 0)
                 || (qparamsInExchange != null &&

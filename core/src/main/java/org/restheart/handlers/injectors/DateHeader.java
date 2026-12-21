@@ -54,7 +54,7 @@ public class DateHeader implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.getHeaders().add(DATE.toString(), FORMATTER.format(ZonedDateTime.now(GMT)));
+        response.headers().add(DATE.toString(), FORMATTER.format(ZonedDateTime.now(GMT)));
     }
 
     @Override

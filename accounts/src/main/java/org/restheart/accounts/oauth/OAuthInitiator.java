@@ -98,7 +98,7 @@ public class OAuthInitiator implements StringService {
             var result = oauthService.getAuthorizationUrl(provider, req);
             LOGGER.info("OAuth authorize → redirecting to {} consent screen", provider);
             res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
-            res.getHeaders().put(HttpHeaders.LOCATION, result.url());
+            res.headers().set(HttpHeaders.LOCATION, result.url());
         } catch (OAuthService.OAuthException e) {
             LOGGER.warn("OAuth authorize error for {}: {}", provider, e.getMessage());
             var frontendErrorUrl = RequestOverrides.oauthFrontendErrorUrl(req, oauthConfig);
@@ -106,7 +106,7 @@ public class OAuthInitiator implements StringService {
             var errorUrl = frontendErrorUrl + sep + "reason="
                     + URLEncoder.encode(e.getMessage(), StandardCharsets.UTF_8);
             res.setStatusCode(HttpStatus.SC_TEMPORARY_REDIRECT);
-            res.getHeaders().put(HttpHeaders.LOCATION, errorUrl);
+            res.headers().set(HttpHeaders.LOCATION, errorUrl);
         }
     }
 }

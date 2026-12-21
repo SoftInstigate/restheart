@@ -52,7 +52,7 @@ public class MethodPredicate implements Predicate {
     @Override
     public boolean resolve(final Request<?> value) {
         for(int i =0; i < methods.length; ++i) {
-            if(value.getMethodName().equalsIgnoreCase(methods[i])) {
+            if(value.methodName().equalsIgnoreCase(methods[i])) {
                 return true;
             }
         }

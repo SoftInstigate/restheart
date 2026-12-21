@@ -45,7 +45,7 @@ public class QParamsWhitelistPredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> request) {
-        var qparamsInExchange = request.getQueryParameters();
+        var qparamsInExchange = request.qparams();
 
         if (whitelist.isEmpty()) {
             return qparamsInExchange.isEmpty();

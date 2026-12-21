@@ -85,7 +85,7 @@ public class RhResponse implements ProxyObject {
     public Object getMember(String key) {
         return switch (key) {
             case "statusCode" -> response.getStatusCode();
-            case "headers" -> new HeadersProxy(response.getHeaders(), true);
+            case "headers" -> new HeadersProxy(response.headers(), true);
             case "content" -> content();
             case "contentType" -> response.getContentType();
             case "raw" -> response;

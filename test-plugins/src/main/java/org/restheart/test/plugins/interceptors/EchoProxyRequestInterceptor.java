@@ -38,7 +38,7 @@ import org.restheart.plugins.RegisterPlugin;
 public class EchoProxyRequestInterceptor implements ProxyInterceptor {
     @Override
     public void handle(ByteArrayProxyRequest request, ByteArrayProxyResponse response) throws Exception {
-        request.getHeaders().add("header", "added by echoProxyRequestInterceptor " + request.getPath());
+        request.headers().add("header", "added by echoProxyRequestInterceptor " + request.getPath());
 
         if (request.isContentAvailable() && request.isContentTypeJson()) {
             var content = new String(request.readContent(), Charset.forName("utf-8"));

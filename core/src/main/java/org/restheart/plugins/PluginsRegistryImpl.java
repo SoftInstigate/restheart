@@ -515,7 +515,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     }
 
     @Override
-    public PathRouter getRootRouter() {
+    public PathRouter rootRouter() {
         return ROOT_ROUTER;
     }
 
@@ -630,8 +630,8 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * {@link SseWildcardInterceptorsExecutor} for why this is a dedicated executor rather
      * than {@link RequestInterceptorsExecutor}, and why this pipeline does not include a
      * {@code QueryStringRebuilder}: {@code WildcardInterceptor}s mutate query parameters via
-     * {@code Request#getQueryParameters()}, which is backed by the same live map that
-     * Undertow's {@code ServerSentEventConnection#getQueryParameters()} exposes to the SSE
+     * {@code Request#qparams()}, which is backed by the same live map that
+     * Undertow's {@code ServerSentEventConnection#qparams()} exposes to the SSE
      * service, so any such mutation is visible downstream without rebuilding the raw query
      * string.
      *

@@ -45,7 +45,7 @@ public class HostAndPortAttribute implements ExchangeAttribute {
 
     @Override
     public String readAttribute(final Request<?> request) {
-        return request.getHostAndPort();
+        return request.hostAndPort();
     }
 
     @Override

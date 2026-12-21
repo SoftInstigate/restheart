@@ -88,6 +88,6 @@ public class XHeadersToQParams implements WildcardInterceptor {
 
         updatedAccessControlAllowHeaders = accessControlAllowHeaders.concat(",").concat(updatedAccessControlAllowHeaders);
 
-        response.getHeaders().put(ACCESS_CONTROL_EXPOSE_HEADERS, updatedAccessControlAllowHeaders);
+        response.getHeaders().set(ACCESS_CONTROL_EXPOSE_HEADERS, updatedAccessControlAllowHeaders);
     }
 }
