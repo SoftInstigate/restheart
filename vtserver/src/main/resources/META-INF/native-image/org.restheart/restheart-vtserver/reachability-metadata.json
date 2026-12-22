@@ -1,0 +1,62 @@
+{
+  "foreign": {
+    "downcalls": [
+      {
+        "returnType": "jint",
+        "parameterTypes": [],
+        "options": {
+          "critical": {
+            "allowHeapAccess": false
+          }
+        }
+      },
+      {
+        "returnType": "void",
+        "parameterTypes": [
+          "void*",
+          "void*"
+        ],
+        "options": {
+          "critical": {
+            "allowHeapAccess": false
+          }
+        }
+      },
+      {
+        "returnType": "jlong",
+        "parameterTypes": [
+          "void*",
+          "void*",
+          "jlong",
+          "jlong",
+          "void*",
+          "jint"
+        ],
+        "options": {
+          "critical": {
+            "allowHeapAccess": false
+          }
+        }
+      },
+      {
+        "returnType": "jint",
+        "parameterTypes": [
+          "void*",
+          "void*",
+          "jlong",
+          "void*"
+        ],
+        "options": {
+          "critical": {
+            "allowHeapAccess": false
+          }
+        }
+      }
+    ]
+  },
+  "resources": [
+    {
+      "glob": "native/linux-*/librhhttp.so"
+    }
+  ]
+}
