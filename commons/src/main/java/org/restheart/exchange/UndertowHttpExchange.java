@@ -252,6 +252,24 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public void endWithoutBody() {
+        final var encoding = exchange.getRequestHeaders().getFirst("Transfer-Encoding");
+        // the channel is shut down only if the body is not chunked, otherwise Undertow fails with
+        // UT000029: Channel was closed mid chunk
+        if (encoding == null || !encoding.startsWith("chunked")) {
+            final var requestChannel = exchange.getRequestChannel();
+            if (requestChannel != null) {
+                try {
+                    requestChannel.shutdownReads();
+                } catch (java.io.IOException ie) {
+                    // the request is refused anyway
+                }
+            }
+        }
+        exchange.endExchange();
+    }
+
+    @Override
     public boolean isComplete() {
         return exchange.isComplete();
     }

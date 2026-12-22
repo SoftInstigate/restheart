@@ -140,6 +140,14 @@ public interface HttpExchange {
     /** Ends the exchange: what was not sent of the response is sent, with no further body. */
     void end();
 
+    /**
+     * Ends the exchange without reading what is left of the request body, when the request is
+     * refused before its body is needed: a large body is not waited for.
+     */
+    default void endWithoutBody() {
+        end();
+    }
+
     /** @return true once the exchange has ended */
     boolean isComplete();
 

@@ -20,10 +20,8 @@
  */
 package org.restheart.handlers.injectors;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.Response;
-import io.undertow.server.HttpServerExchange;
 import org.restheart.exchange.Request;
 import org.restheart.handlers.PipelinedHandler;
 import org.restheart.logging.RequestPhaseContext;
@@ -80,7 +78,6 @@ public class TokenInjector extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var requestPath = httpExchange.path();
         var requestMethod = httpExchange.method();
         var securityContext = org.restheart.exchange.Exchange.securityContext(httpExchange);
@@ -95,7 +92,7 @@ public class TokenInjector extends PipelinedHandler {
         } else if (!isAuthenticated) {
             LOGGER.debug("Request not authenticated for {} {} - Skipping token injection",
                     requestMethod, requestPath);
-        } else if (!shouldInjectToken(requestPath, exchange)) {
+        } else if (!shouldInjectToken(requestPath, httpExchange)) {
             LOGGER.debug("Endpoint {} not configured for token injection - Skipping", requestPath);
         } else {
             var tokenStartTime = System.currentTimeMillis();
@@ -149,7 +146,7 @@ public class TokenInjector extends PipelinedHandler {
      * @param exchange the HTTP exchange
      * @return true if token should be injected, false otherwise
      */
-    private boolean shouldInjectToken(String requestPath, HttpServerExchange exchange) {
+    private boolean shouldInjectToken(String requestPath, org.restheart.http.HttpExchange exchange) {
         // Legacy mode: inject on all authenticated endpoints
         if (injectOnAllEndpoints) {
             return true;
@@ -162,7 +159,7 @@ public class TokenInjector extends PipelinedHandler {
         }
 
         // Legacy: honor ?renew-auth-token query parameter on any endpoint (if enabled)
-        if (allowLegacy && exchange.getQueryParameters().containsKey("renew-auth-token")) {
+        if (allowLegacy && exchange.queryParameters().containsKey("renew-auth-token")) {
             LOGGER.warn("Using legacy ?renew-auth-token query parameter on {} - Consider migrating to POST /token?renew=true",
                     requestPath);
             return true;

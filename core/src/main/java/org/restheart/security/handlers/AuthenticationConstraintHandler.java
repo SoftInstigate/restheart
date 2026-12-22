@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -34,7 +33,6 @@ import org.restheart.utils.PluginUtils;
 
 import com.google.common.collect.Sets;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -66,7 +64,7 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
      * @param exchange
      * @return true if all enabled authorizers of type ALLOWER require authentication
      */
-    protected boolean isAuthenticationRequired(final HttpServerExchange exchange) {
+    protected boolean isAuthenticationRequired(final org.restheart.http.HttpExchange exchange) {
         return this.allowers.isEmpty()
                 ? false
                 : allowers.stream().allMatch(a -> a.isAuthenticationRequired(Request.of(exchange)));
@@ -74,8 +72,7 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        if (isAuthenticationRequired(exchange)) {
+        if (isAuthenticationRequired(httpExchange)) {
             org.restheart.exchange.Exchange.securityContext(httpExchange).setAuthenticationRequired();
         }
 

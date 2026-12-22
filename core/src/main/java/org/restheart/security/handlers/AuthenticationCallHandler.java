@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.io.IOException;
 
@@ -35,8 +34,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * This is the PipelinedHandler version of
@@ -65,7 +62,6 @@ public class AuthenticationCallHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var sc = org.restheart.exchange.Exchange.securityContext(httpExchange);
 
         if (sc.authenticate() && (!sc.isAuthenticationRequired() || sc.isAuthenticated())) {
@@ -106,38 +102,8 @@ public class AuthenticationCallHandler extends PipelinedHandler {
                 response.status(HttpStatus.SC_UNAUTHORIZED);
             }
 
-            fastEndExchange(exchange);
+            // the body of a refused request is not read
+            httpExchange.endWithoutBody();
         }
-    }
-
-    private static final HttpString TRANSFER_ENCODING = HttpString.tryFromString("Transfer-Encoding");
-
-    /**
-     * shutdowns the request channel and ends the exchange
-     *
-     * Closing the request channel prevents delays when handling requests
-     * with large data payloads.
-     *
-     * @param exchange
-     * @throws java.io.IOException
-     */
-    private void fastEndExchange(HttpServerExchange exchange) throws IOException {
-        var requestChannel = exchange.getRequestChannel();
-        var econding = exchange.getRequestHeaders().get(TRANSFER_ENCODING);
-
-        // shutdown channel only if Transfer-Encoding is not chunked
-        // otherwise we get error
-        // java.io.IOException: UT000029: Channel was closed mid chunk, if you have attempted to write chunked data you cannot shutdown the channel until after it has all been written
-        if (econding == null || !econding.getFirst().startsWith("chunked")) {
-            if (requestChannel != null) {
-                try {
-                    requestChannel.shutdownReads();
-                } catch (IOException ie) {
-                    LOGGER.debug("ingoring error shutting down reads", ie);
-                }
-            }
-        }
-
-        exchange.endExchange();
     }
 }

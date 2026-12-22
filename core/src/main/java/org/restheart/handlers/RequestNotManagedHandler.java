@@ -20,10 +20,7 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.server.HttpHandler;
-import io.undertow.util.StatusCodes;
 
 /**
  *
@@ -48,22 +45,13 @@ public class RequestNotManagedHandler extends PipelinedHandler {
     }
 
     /**
-     * Creates a new instance of RequestProxyHandler
-     *
-     * @param handler
-     */
-    public RequestNotManagedHandler(HttpHandler handler) {
-        super(null);
-    }
-
-    /**
      *
      * @param exchange
      * @throws Exception
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        httpExchange.status(StatusCodes.BAD_GATEWAY);
+        httpExchange.status(org.restheart.utils.HttpStatus.SC_BAD_GATEWAY);
         httpExchange.end();
     }
 }
