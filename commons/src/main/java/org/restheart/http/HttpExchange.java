@@ -166,7 +166,7 @@ public interface HttpExchange {
      * Runs {@code task} on a thread that is allowed to block, and keeps the exchange open until it
      * ends: the way for a service that is not blocking to do what cannot be done without waiting, such
      * as reading a body too large to be buffered. When the thread at hand can block already, the task
-     * runs on it, before this method returns. An exception of the task is a 500.
+     * runs on it, before this method returns, and what it throws goes up as it is.
      *
      * @param task what to do
      */

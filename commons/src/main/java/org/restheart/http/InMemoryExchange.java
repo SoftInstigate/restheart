@@ -172,10 +172,8 @@ public final class InMemoryExchange implements HttpExchange {
     public void runBlocking(final BlockingTask task) {
         try {
             task.run();
-        } catch (final RuntimeException e) {
-            throw e;
         } catch (final Exception e) {
-            throw new IllegalStateException(e);
+            org.restheart.utils.LambdaUtils.throwsSneakyException(e);
         }
     }
 

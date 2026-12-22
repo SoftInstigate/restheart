@@ -314,12 +314,19 @@ public final class UndertowHttpExchange implements HttpExchange {
     @Override
     public void runBlocking(final BlockingTask task) {
         if (exchange.isInIoThread()) {
-            exchange.dispatch(org.restheart.utils.ThreadsUtils.virtualThreadsExecutor(), ex -> {
-                ex.startBlocking();
-                task.run();
-            });
-        } else {
-            handle(ex -> task.run());
+            exchange.startBlocking();
+            exchange.dispatch(org.restheart.utils.ThreadsUtils.virtualThreadsExecutor(), ex -> task.run());
+            return;
+        }
+        // already off the IO thread, e.g. dispatched to the XNIO worker by HttpContinueAcceptingHandler
+        // after sending 100 Continue: the exchange is not blocking yet (#795)
+        if (!exchange.isBlocking()) {
+            exchange.startBlocking();
+        }
+        try {
+            task.run();
+        } catch (final Exception e) {
+            org.restheart.utils.LambdaUtils.throwsSneakyException(e);
         }
     }
 

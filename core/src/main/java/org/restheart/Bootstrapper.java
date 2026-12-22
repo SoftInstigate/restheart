@@ -65,6 +65,10 @@ import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import org.restheart.plugins.Interceptor;
+import org.restheart.plugins.InterceptPoint;
+import org.restheart.handlers.ResponseInterceptorsExecutor;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -76,17 +80,12 @@ import javax.net.ssl.TrustManagerFactory;
 
 import org.fusesource.jansi.Ansi;
 import org.fusesource.jansi.AnsiConsole;
-import org.restheart.buffers.ThreadAwareByteBufferPool;
 import org.restheart.configuration.Configuration;
 import org.restheart.configuration.ConfigurationException;
 import org.restheart.configuration.ProxiedResource;
-import org.restheart.configuration.Utils;
-import org.restheart.exchange.Exchange;
-import org.restheart.exchange.ExchangeKeys;
 import org.restheart.exchange.PipelineInfo;
 import org.restheart.handlers.*;
 import org.restheart.handlers.injectors.AuthHeadersRemover;
-import org.restheart.handlers.injectors.ConduitInjector;
 import org.restheart.handlers.injectors.PipelineInfoInjector;
 import org.restheart.handlers.injectors.RequestContentInjector;
 import org.restheart.handlers.injectors.XForwardedHeadersInjector;
@@ -110,22 +109,8 @@ import org.restheart.utils.ResourcesExtractor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.restheart.utils.InProcessDispatcher;
-import org.restheart.utils.ThreadsUtils;
-import org.xnio.OptionMap;
-import org.xnio.Options;
-import org.xnio.Xnio;
-import org.xnio.XnioWorker;
 
-import io.undertow.UndertowOptions;
-import io.undertow.connector.ByteBufferPool;
-import io.undertow.protocols.ssl.UndertowXnioSsl;
-import io.undertow.server.handlers.AllowedMethodsHandler;
 import io.undertow.server.handlers.GracefulShutdownHandler;
-import io.undertow.server.handlers.HttpContinueAcceptingHandler;
-import io.undertow.server.handlers.proxy.LoadBalancingProxyClient;
-import io.undertow.server.handlers.proxy.ProxyHandler;
-import io.undertow.server.handlers.resource.FileResourceManager;
-import io.undertow.util.HttpString;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -891,42 +876,35 @@ public final class Bootstrapper {
                 return;
             }
 
-            final var proxyClient = new LoadBalancingProxyClient()
-                    .setConnectionsPerThread(proxy.connectionPerThread())
-                    .setSoftMaxConnectionsPerThread(proxy.softMaxConnectionsPerThread())
-                    .setMaxQueueSize(proxy.maxQueueSize())
-                    .setProblemServerRetry(proxy.problemServerRetry())
-                    .setTtl(proxy.connectionsTTL());
-
-            proxy.proxyPass().stream().forEach(pp -> {
+            final var targets = new ArrayList<URI>();
+            proxy.proxyPass().forEach(pp -> {
                 try {
-                    final var byteBufferPool = new ThreadAwareByteBufferPool(
-                            configuration.coreModule().directBuffers(),
-                            configuration.coreModule().bufferSize(),
-                            configuration.coreModule().buffersPooling());
-
-                    final var xnioSsl = new UndertowXnioSsl(Xnio.getInstance(), OptionMap.EMPTY, byteBufferPool);
-                    final var uri = new URI(pp);
-                    proxyClient.addHost(uri, xnioSsl);
+                    targets.add(new URI(pp));
                 } catch (final URISyntaxException t) {
                     BootstrapLogger.item(LOGGER, "✗ Invalid location URI {}, resource {} not bound ", proxy.location(),
                             pp);
-                } catch (final GeneralSecurityException ex) {
-                    logErrorAndExit("error configuring ssl", ex, false, -13);
                 }
             });
 
-            final var proxyHandler = ProxyHandler.builder()
-                    .setRewriteHostHeader(proxy.rewriteHostHeader())
-                    .setProxyClient(proxyClient)
-                    .build();
+            // the content of the response is kept in memory only if some interceptor may ask for it
+            final var responseInterceptors = new ArrayList<Interceptor<?, ?>>();
+            responseInterceptors.addAll(PluginsRegistryImpl.getInstance().proxyInterceptors(InterceptPoint.RESPONSE));
+            responseInterceptors.addAll(PluginsRegistryImpl.getInstance().proxyInterceptors(InterceptPoint.RESPONSE_ASYNC));
+            final var needsContent = responseInterceptors.stream().anyMatch(PluginUtils::requiresContent);
+
+            final PipelinedHandler proxyHandler;
+            try {
+                proxyHandler = httpServer().proxy(proxy, targets, new ResponseInterceptorsExecutor(!needsContent), needsContent, new ResponseSender(null), configuration);
+            } catch (final GeneralSecurityException ex) {
+                logErrorAndExit("error configuring ssl", ex, false, -13);
+                return;
+            }
 
             final var rhProxy = pipe(
                     new WorkingThreadsPoolDispatcher(),
                     new PipelineInfoInjector(),
                     new TracingInstrumentationHandler(),
                     new RequestLogger(),
-                    new ProxyExchangeBuffersCloser(),
                     new BeforeExchangeInitInterceptorsExecutor(),
                     new RequestContentInjector(ON_REQUIRES_CONTENT_BEFORE_AUTH),
                     new RequestInterceptorsExecutor(REQUEST_BEFORE_AUTH),
@@ -937,9 +915,7 @@ public final class Bootstrapper {
                     new RequestContentInjector(ON_REQUIRES_CONTENT_AFTER_AUTH),
                     new RequestInterceptorsExecutor(REQUEST_AFTER_AUTH),
                     new QueryStringRebuilder(),
-                    new ConduitInjector(),
-                    PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(proxyHandler, configuration, new ResponseSender(null)))); // Must be after
-            // ConduitInjector
+                    proxyHandler);
 
             PluginsRegistryImpl.getInstance().plugPipeline(proxy.location(), rhProxy,
                     new PipelineInfo(PROXY, proxy.location(), proxy.name()));
@@ -1016,11 +992,10 @@ public final class Bootstrapper {
                 }
 
                 if (file.exists()) {
-                    final var handler = resource(new FileResourceManager(file, 3)).addWelcomeFiles(sr.welcomeFile())
-                            .setDirectoryListingEnabled(false);
+                    final var handler = httpServer().staticResources(file.toPath(), sr.welcomeFile());
 
                     final var ph = PipelinedHandler.pipe(new PipelineInfoInjector(), new RequestLogger(),
-                            new WorkingThreadsPoolDispatcher(PipelinedWrappingHandler.wrap(handler)));
+                            new WorkingThreadsPoolDispatcher(handler));
 
                     PluginsRegistryImpl.getInstance().plugPipeline(sr.where(), ph,
                             new PipelineInfo(STATIC_RESOURCE, sr.where(), sr.what()));

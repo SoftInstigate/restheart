@@ -261,6 +261,21 @@ public final class UndertowServer implements HttpServer {
     }
 
     @Override
+    public PipelinedHandler proxy(final org.restheart.configuration.ProxiedResource resource, final java.util.List<java.net.URI> targets,
+                                  final PipelinedHandler onResponse, final boolean needsContent, final PipelinedHandler sender,
+                                  final Configuration configuration) throws java.security.GeneralSecurityException {
+        return new UndertowProxy(resource, targets, onResponse, needsContent, sender, configuration);
+    }
+
+    @Override
+    public PipelinedHandler staticResources(final java.nio.file.Path directory, final String welcomeFile) {
+        return org.restheart.handlers.PipelinedWrappingHandler.wrap(
+                io.undertow.Handlers.resource(new io.undertow.server.handlers.resource.FileResourceManager(directory.toFile(), 3))
+                        .addWelcomeFiles(welcomeFile)
+                        .setDirectoryListingEnabled(false));
+    }
+
+    @Override
     public InProcessDispatcher inProcessDispatcher() {
         return inProcessDispatcher;
     }

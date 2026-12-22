@@ -31,36 +31,11 @@ import io.undertow.server.HttpServerExchange;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
-import org.restheart.utils.BuffersUtils;
 
 /**
- * ProxyResponse implementation that handles JSON content for proxy operations.
- * <p>
- * This class provides specialized handling for JSON content in proxy response scenarios,
- * extending ProxyResponse to offer efficient JSON parsing, validation, and
- * manipulation capabilities. It uses Google's Gson library for JSON processing
- * and supports buffering for content that needs to be sent back to clients.
- * </p>
- * <p>
- * JsonProxyResponse is commonly used in proxy scenarios where JSON content
- * received from backend services needs to be inspected, transformed, or validated
- * before being forwarded to clients. The class provides efficient memory management
- * through Undertow's PooledByteBuffer system while offering convenient JSON access methods.
- * </p>
- * <p>
- * Key features:
- * <ul>
- *   <li>Efficient JSON parsing with error handling and validation</li>
- *   <li>Content buffering for proxy operations</li>
- *   <li>Automatic Content-Type header management</li>
- *   <li>Structured error response generation in JSON format</li>
- *   <li>Memory-efficient handling of large JSON payloads</li>
- *   <li>Support for null and empty content scenarios</li>
- *   <li>Stack trace inclusion support for debugging</li>
- * </ul>
- * </p>
+ * The response of a proxied resource, with the content as JSON. The content is
+ * in memory only for the interceptors registered with {@code requiresContent = true}.
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
@@ -102,25 +77,8 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
     }
 
     /**
-     * Reads the buffered JSON content and parses it into a JsonElement.
-     * <p>
-     * This method retrieves the JSON content from the internal PooledByteBuffer
-     * and parses it using Gson's JsonParser. The method handles various content
-     * states including null content, empty content, and malformed JSON.
-     * </p>
-     * <p>
-     * The parsing process:
-     * <ol>
-     *   <li>Checks if content is available in the buffer</li>
-     *   <li>Returns null if no content is buffered</li>
-     *   <li>Returns JsonNull.INSTANCE if content is empty</li>
-     *   <li>Parses the buffered content as JSON using UTF-8 encoding</li>
-     *   <li>Throws IOException with details if parsing fails</li>
-     * </ol>
-     * </p>
-     *
-     * @return the parsed JSON content as a JsonElement, JsonNull.INSTANCE for empty content, or null if no content available
-     * @throws IOException if there is an error reading from the buffer or parsing the JSON content
+     * @return the content of the response, JSON null when it is empty, null when it is not in memory
+     * @throws IOException if it is not JSON
      */
     @Override
     public JsonElement readContent() throws IOException {
@@ -128,57 +86,23 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
             return null;
         }
 
-        if (getWrappedExchange().getAttachment(getRawContentKey()) == null) {
-            return JsonNull.INSTANCE;
-        } else {
-            try {
-                return JsonParser.parseString(BuffersUtils.toString(getBuffer(), StandardCharsets.UTF_8));
-            } catch (JsonParseException ex) {
-                throw new IOException("Error parsing json", ex);
-            }
+        try {
+            return JsonParser.parseString(new String(bytes(), StandardCharsets.UTF_8));
+        } catch (JsonParseException ex) {
+            throw new IOException("Error parsing json", ex);
         }
     }
 
     /**
-     * Updates the response content with the provided JsonElement.
-     * <p>
-     * This method replaces the current buffered content with the provided JsonElement,
-     * converting it to its JSON string representation and storing it efficiently in
-     * PooledByteBuffer segments. The method automatically sets the appropriate
-     * Content-Type header to "application/json".
-     * </p>
-     * <p>
-     * The method handles null content by clearing the buffer. For non-null content,
-     * it serializes the JsonElement to its JSON string representation and stores
-     * it in the buffer system. Unlike the request counterpart, this method does not
-     * update Content-Length headers as that is handled by Undertow's response
-     * processing pipeline.
-     * </p>
-     * <p>
-     * <strong>Important:</strong> This method allocates PooledByteBuffer resources
-     * that must be properly released. Ensure that {@code close()} is called on
-     * the response to avoid memory leaks.
-     * </p>
+     * Replaces the content of the response, which becomes JSON; the server updates its length when it sends it.
      *
-     * @param content the JSON content to write, or null to clear the current content
-     * @throws IOException if there is an error during JSON serialization or buffer operations
+     * @param content the new content, or null for none
+     * @throws IOException never
      */
     @Override
     public void writeContent(JsonElement content) throws IOException {
         contentTypeAsJson();
-        if (content == null) {
-            setBuffer(null);
-        } else {
-            PooledByteBuffer[] dest;
-            if (isContentAvailable()) {
-                dest = getBuffer();
-            } else {
-                dest = new PooledByteBuffer[MAX_BUFFERS];
-                setBuffer(dest);
-            }
-
-            BuffersUtils.transfer(ByteBuffer.wrap(content.toString().getBytes()), dest, wrapped);
-        }
+        content(http, content == null ? null : content.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     /**

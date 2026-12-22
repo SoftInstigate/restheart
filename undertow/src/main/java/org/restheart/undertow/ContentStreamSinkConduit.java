@@ -18,14 +18,15 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * =========================LICENSE_END==================================
  */
-package org.restheart.handlers;
+package org.restheart.undertow;
 
-import io.undertow.server.HttpServerExchange;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 
-import org.restheart.exchange.ByteArrayProxyRequest;
+import org.restheart.exchange.Exchange;
+import org.restheart.handlers.PipelinedHandler;
+import org.restheart.http.HttpExchange;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.xnio.channels.StreamSourceChannel;
@@ -39,29 +40,29 @@ import org.xnio.conduits.StreamSinkConduit;
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
-public class ContentStreamSinkConduit extends AbstractStreamSinkConduit<StreamSinkConduit> {
+final class ContentStreamSinkConduit extends AbstractStreamSinkConduit<StreamSinkConduit> {
 
     static final Logger LOGGER = LoggerFactory.getLogger(ContentStreamSinkConduit.class);
 
     private final StreamSinkConduit _next;
 
-    private final ResponseInterceptorsExecutor responseInterceptorsExecutor = new ResponseInterceptorsExecutor(true);
 
     /**
      * Construct a new instance.
      *
      * @param next
      * @param exchange
+     * @param onResponse runs on the response before it goes to the client
      */
-    public ContentStreamSinkConduit(StreamSinkConduit next, HttpServerExchange exchange) {
+    ContentStreamSinkConduit(final StreamSinkConduit next, final HttpExchange exchange, final PipelinedHandler onResponse) {
         super(next);
         this._next = next;
 
         try {
-            this.responseInterceptorsExecutor.handleRequest(exchange);
+            onResponse.handleRequest(exchange);
         } catch (Exception e) {
             LOGGER.error("Error executing interceptors", e);
-            ByteArrayProxyRequest.of(exchange).inError(true);
+            Exchange.setInError(exchange);
             throw new RuntimeException(e);
         }
     }

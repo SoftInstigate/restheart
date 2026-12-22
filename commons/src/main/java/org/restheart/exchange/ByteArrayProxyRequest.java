@@ -22,7 +22,6 @@ package org.restheart.exchange;
 import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 import java.lang.reflect.Type;
-import java.nio.ByteBuffer;
 
 import org.restheart.utils.BuffersUtils;
 
@@ -32,29 +31,8 @@ import io.undertow.connector.PooledByteBuffer;
 import io.undertow.server.HttpServerExchange;
 
 /**
- * ProxyRequest implementation that handles binary content as byte arrays.
- * <p>
- * This class provides a specialized request handler for proxying binary data
- * such as images, files, or other non-text content. It extends ProxyRequest
- * and implements buffering functionality to store and manipulate byte array
- * content efficiently.
- * </p>
- * <p>
- * ByteArrayProxyRequest is commonly used in proxy scenarios where binary
- * content needs to be forwarded to backend services without modification,
- * or where content inspection/transformation of binary data is required.
- * The class provides efficient memory management through Undertow's
- * PooledByteBuffer system.
- * </p>
- * <p>
- * Key features:
- * <ul>
- *   <li>Efficient binary content handling with minimal memory overhead</li>
- *   <li>Support for large binary files through buffer segmentation</li>
- *   <li>Automatic Content-Length header management</li>
- *   <li>Resource management to prevent memory leaks</li>
- * </ul>
- * </p>
+ * The request of a proxied resource, with the content as bytes. The content is
+ * in memory only for the interceptors registered with {@code requiresContent = true}.
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
@@ -115,66 +93,24 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
     }
 
     /**
-     * Reads the buffered binary content and converts it to a byte array.
-     * <p>
-     * This method retrieves the binary content from the internal PooledByteBuffer
-     * and converts it to a byte array for easier manipulation. The conversion
-     * is performed efficiently using BuffersUtils to minimize memory allocation
-     * and copying operations.
-     * </p>
-     * <p>
-     * The returned byte array contains the complete binary content of the request.
-     * For large files, this may consume significant memory, so callers should
-     * be mindful of memory usage patterns.
-     * </p>
-     *
-     * @return the complete binary content as a byte array, or null if no content is buffered
-     * @throws IOException if there is an error reading from the buffer or converting to byte array
+     * @return the content of the request
+     * @throws IOException never
      */
     @Override
     public byte[] readContent() throws IOException {
-        return BuffersUtils.toByteArray(getBuffer());
+        return bytes();
     }
 
     /**
-     * Updates the request content with the provided byte array.
-     * <p>
-     * This method replaces the current buffered content with the provided byte array.
-     * The content is efficiently stored in PooledByteBuffer segments to handle
-     * large binary files without excessive memory allocation.
-     * </p>
-     * <p>
-     * The method automatically updates the Content-Length header to reflect the
-     * size of the new content, ensuring proper HTTP protocol compliance.
-     * </p>
-     * <p>
-     * <strong>Important:</strong> This method allocates PooledByteBuffer resources
-     * that must be properly released. Ensure that {@code close()} is called on
-     * the request to avoid memory leaks.
-     * </p>
+     * Replaces the content of the request and updates its length.
      *
-     * @param content the binary content to write, or null to clear the current content
-     * @throws IOException if there is an error during content conversion or buffer operations
+     * @param content the new content, or null for none
+     * @throws IOException never
      */
     @Override
     public void writeContent(byte[] content) throws IOException {
-        if (content == null) {
-            setBuffer(null);
-        } else {
-            PooledByteBuffer[] dest;
-            if (isContentAvailable()) {
-                dest = getBuffer();
-            } else {
-                dest = new PooledByteBuffer[MAX_BUFFERS];
-                setBuffer(dest);
-            }
-
-            int copied = BuffersUtils.transfer(ByteBuffer.wrap(content), dest, wrapped);
-
-            // updated request content length
-            // this is not needed in Response.writeContent() since done
-            // by ModificableContentSinkConduit.updateContentLenght();
-            headers().set(HttpHeaders.CONTENT_LENGTH, copied);
-        }
+        final byte[] bytes = content == null ? new byte[0] : content;
+        content(http, bytes);
+        headers().set(HttpHeaders.CONTENT_LENGTH, bytes.length);
     }
 }

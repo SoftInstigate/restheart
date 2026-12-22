@@ -20,13 +20,14 @@
  */
 package org.restheart.handlers.injectors;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.List;
 
 import org.restheart.exchange.ByteArrayProxyRequest;
+import org.restheart.exchange.ProxyRequest;
+import org.restheart.http.BodyTooLargeException;
+import org.restheart.utils.HttpStatus;
 import org.restheart.exchange.ByteArrayProxyResponse;
-import static org.restheart.exchange.Exchange.MAX_BUFFERS;
 import org.restheart.exchange.Request;
 import org.restheart.exchange.Response;
 import org.restheart.exchange.ServiceRequest;
@@ -44,9 +45,6 @@ import static org.restheart.utils.PluginUtils.requiresContent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpHandler;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.RequestBufferingHandler;
 
 /**
  * injects in the exchange the request content if the request involves a Service
@@ -65,8 +63,6 @@ public class RequestContentInjector extends PipelinedHandler {
 
     private final Policy policy;
 
-    private HttpHandler bufferingHandler = null;
-
     private final PluginsRegistry pluginsRegistry = PluginsRegistryImpl.getInstance();
 
     /**
@@ -75,7 +71,6 @@ public class RequestContentInjector extends PipelinedHandler {
      */
     public RequestContentInjector(PipelinedHandler next, Policy policy) {
         super(next);
-        this.bufferingHandler = new RequestBufferingHandler(PipelinedHandler.undertow(next), MAX_BUFFERS);
         this.policy = policy;
     }
 
@@ -84,14 +79,7 @@ public class RequestContentInjector extends PipelinedHandler {
      */
     public RequestContentInjector(Policy policy) {
         super();
-        this.bufferingHandler = null;
         this.policy = policy;
-    }
-
-    @Override
-    protected void setNext(PipelinedHandler next) {
-        super.setNext(next);
-        this.bufferingHandler = new RequestBufferingHandler(PipelinedHandler.undertow(next), MAX_BUFFERS);
     }
 
     /**
@@ -100,12 +88,7 @@ public class RequestContentInjector extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        if (this.bufferingHandler == null) {
-            throw new IllegalStateException("Cannot invoke handleRequest next if not set via setNext()");
-        }
-
+    public void handleRequest(final HttpExchange exchange) throws Exception {
         if (shallInject(exchange, this.policy)) {
             if (LOGGER.isTraceEnabled()) {
                 var ip = this.policy == Policy.ON_REQUIRES_CONTENT_AFTER_AUTH ? "AFTER_AUTH" : "BEFORE_AUTH";
@@ -114,24 +97,31 @@ public class RequestContentInjector extends PipelinedHandler {
 
             markInjected(exchange);
 
-            bufferingHandler.handleRequest(UndertowHttpExchange.undertow(httpExchange));
+            try {
+                ProxyRequest.content(exchange, exchange.requestBody().bytes());
+            } catch (final BodyTooLargeException e) {
+                exchange.status(HttpStatus.SC_REQUEST_TOO_LONG);
+                exchange.end();
+                return;
+            }
         } else {
             if (LOGGER.isTraceEnabled()) {
                 var ip = this.policy == Policy.ON_REQUIRES_CONTENT_AFTER_AUTH ? "AFTER_AUTH" : "BEFORE_AUTH";
                 LOGGER.trace("Request content is not available for Request.getContent() at {}", ip);
             }
-            next(httpExchange);
         }
+
+        next(exchange);
     }
 
-    private boolean shallInject(HttpServerExchange exchange, Policy policy) {
+    private boolean shallInject(HttpExchange exchange, Policy policy) {
         return !isAlreadyInjected(exchange) && (policy == ALWAYS
                 || (policy == ON_REQUIRES_CONTENT_AFTER_AUTH && isContentRequired(exchange, InterceptPoint.REQUEST_AFTER_AUTH))
                 || (policy == ON_REQUIRES_CONTENT_BEFORE_AUTH && isContentRequired(exchange, InterceptPoint.REQUEST_BEFORE_AUTH)));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private boolean isContentRequired(HttpServerExchange exchange, InterceptPoint interceptPoint) {
+    private boolean isContentRequired(HttpExchange exchange, InterceptPoint interceptPoint) {
         Request<?> request;
         Response<?> response;
 
@@ -156,19 +146,19 @@ public class RequestContentInjector extends PipelinedHandler {
                     try {
                         return ri.resolve(request, response);
                     } catch (Exception e) {
-                        LOGGER.warn("Error resolving interceptor {} for {} on intercept point {} to check if the content is required; assuming requiresContent=false", ri.getClass().getSimpleName(), exchange.getRequestPath(), interceptPoint, e);
+                        LOGGER.warn("Error resolving interceptor {} for {} on intercept point {} to check if the content is required; assuming requiresContent=false", ri.getClass().getSimpleName(), exchange.path(), interceptPoint, e);
                         return false;
                     }
                 })
                 .anyMatch(ri -> requiresContent(ri));
     }
 
-    private void markInjected(HttpServerExchange exchange) {
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(INJECTED_KEY, true);
+    private static void markInjected(final HttpExchange exchange) {
+        exchange.attachments().put(INJECTED_KEY, Boolean.TRUE);
     }
 
-    private boolean isAlreadyInjected(HttpServerExchange exchange) {
-        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(INJECTED_KEY)) != null && ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(INJECTED_KEY));
+    private static boolean isAlreadyInjected(final HttpExchange exchange) {
+        return exchange.attachments().containsKey(INJECTED_KEY);
     }
 
     public enum Policy {

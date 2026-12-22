@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Set;
 
@@ -93,7 +92,6 @@ public class AuthorizersHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = Request.of(httpExchange);
         final var debug = LOGGER.isDebugEnabled();
         final var authorizationStartTime = debug ? System.currentTimeMillis() : 0L;
@@ -136,7 +134,8 @@ public class AuthorizersHandler extends PipelinedHandler {
             final String vetoMessage = (String) request.attachedParam(Authorizer.VETO_MESSAGE);
             if (vetoMessage != null) {
                 httpExchange.responseHeaders().set("Content-Type", Exchange.JSON_MEDIA_TYPE);
-                exchange.getResponseSender().send(BsonUtils.toJson(new BsonDocument("message", new BsonString(vetoMessage))));
+                final var message = BsonUtils.toJson(new BsonDocument("message", new BsonString(vetoMessage)));
+                httpExchange.send(new java.nio.ByteBuffer[] {java.nio.ByteBuffer.wrap(message.getBytes(java.nio.charset.StandardCharsets.UTF_8))});
             }
 
             httpExchange.end();

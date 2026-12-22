@@ -21,7 +21,6 @@
 package org.restheart.handlers;
 
 import org.restheart.http.HttpExchange;
-import org.restheart.exchange.UndertowHttpExchange;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
 import org.bson.BsonString;
@@ -76,7 +75,6 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var initStartTime = System.currentTimeMillis();
         final var debug = LOGGER.isDebugEnabled();
 
@@ -148,10 +146,10 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
 
                 httpExchange.status(bre.status());
                 httpExchange.responseHeaders().set("Content-Type", bre.contentType());
-                exchange.getResponseSender().send(
-                        bre.isJsonMessage()
-                                ? bre.getMessage()
-                                : BsonUtils.toJson(getErrorDocument(bre.status(), bre.getMessage())));
+                final var message = bre.isJsonMessage()
+                        ? bre.getMessage()
+                        : BsonUtils.toJson(getErrorDocument(bre.status(), bre.getMessage()));
+                httpExchange.send(new java.nio.ByteBuffer[] {java.nio.ByteBuffer.wrap(message.getBytes(java.nio.charset.StandardCharsets.UTF_8))});
                 return;
             } catch (Throwable t) {
                 var initDuration = System.currentTimeMillis() - initStartTime;

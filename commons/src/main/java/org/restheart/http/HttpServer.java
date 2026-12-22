@@ -77,6 +77,39 @@ public interface HttpServer extends ConfigurablePlugin {
     }
 
     /**
+     * Passes requests on to a backend: RESTHeart binds the handler to the location of the resource,
+     * after authentication, authorization and the interceptors of the request.
+     *
+     * <p>When {@link org.restheart.exchange.ProxyRequest#content(HttpExchange) the content of the
+     * request} is in memory, that is what goes to the backend. When the backend answers,
+     * {@code onResponse} runs, once, before the client gets anything: it may change the headers
+     * and, if {@code needsContent}, the content, which the server reads whole and sets with
+     * {@link org.restheart.exchange.ProxyResponse#content(HttpExchange, byte[])} before, and sends
+     * after. It may change the status too, but a server is allowed to ignore that when
+     * {@code needsContent}, as Undertow does.</p>
+     *
+     * @param resource the settings of the proxy
+     * @param targets the addresses of the backend, at least one, among which requests are spread
+     * @param onResponse runs on the response of the backend
+     * @param needsContent whether {@code onResponse} may need the content
+     * @param sender sends the response RESTHeart prepared, for a request the handler refuses
+     * @param configuration the configuration of RESTHeart
+     * @return the handler
+     * @throws java.security.GeneralSecurityException if TLS towards the backend cannot be set up
+     */
+    PipelinedHandler proxy(org.restheart.configuration.ProxiedResource resource, java.util.List<java.net.URI> targets, PipelinedHandler onResponse,
+                           boolean needsContent, PipelinedHandler sender, Configuration configuration) throws java.security.GeneralSecurityException;
+
+    /**
+     * Serves the files of a directory, without listing it.
+     *
+     * @param directory the directory
+     * @param welcomeFile the file served for the directory itself
+     * @return the handler, called on a thread that can block
+     */
+    PipelinedHandler staticResources(java.nio.file.Path directory, String welcomeFile);
+
+    /**
      * Asked for before the server starts, because plugins are given it when they are created; it is
      * used after.
      *
