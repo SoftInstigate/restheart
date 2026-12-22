@@ -104,7 +104,7 @@ import org.restheart.http.HttpExchange;
  * RESTHeart's whole handler chain in-process, with the session's own identity, so no credential
  * is ever handed to an agent and no agent needs a network path to the API.
  *
- * <p>Transport is {@link UndertowStreamableServerTransportProvider}, ported from
+ * <p>Transport is {@link HttpStreamableServerTransportProvider}, ported from
  * Sophia (already running there in production) — session lifecycle, SSE for
  * tool-call responses and server notifications, and stale-session auto-recovery
  * all come from it; this class only wires RESTHeart's own {@link ListApisTool}/
@@ -225,7 +225,7 @@ public class McpService implements ByteArrayService {
      * request would then land on a closed transport.
      */
     private record ScopedServer(String scope,
-                                UndertowStreamableServerTransportProvider provider,
+                                HttpStreamableServerTransportProvider provider,
                                 McpSyncServer server,
                                 AtomicBoolean resourcesInitialized,
                                 AtomicInteger inFlight) {
@@ -315,7 +315,7 @@ public class McpService implements ByteArrayService {
 
         // Without this, a client's open GET/SSE stream (or an in-flight tool-call's SSE
         // response) blocks its worker thread forever inside
-        // UndertowStreamableServerTransportProvider's queue.take() loop — nothing signals
+        // HttpStreamableServerTransportProvider's queue.take() loop — nothing signals
         // it to unblock on its own. RESTHeart's graceful shutdown then waits for that
         // worker thread to finish and hangs. closeGracefully() closes every open session
         // (and so every associated queue), which is what actually lets the pending
@@ -503,7 +503,7 @@ public class McpService implements ByteArrayService {
     }
 
     private ScopedServer newScopedServer(String scope) {
-        var scopedProvider = new UndertowStreamableServerTransportProvider(jsonMapper);
+        var scopedProvider = new HttpStreamableServerTransportProvider(jsonMapper);
         scopedProvider.maxSessions(maxSessionsPerScope);
         scopedProvider.keepAlive(demand::hasSubscriptions);
         scopedProvider.streamKeepAlive(streamKeepAliveSeconds * 1000L);
@@ -866,7 +866,7 @@ public class McpService implements ByteArrayService {
     private final ResourceDemand demand = new ResourceDemand();
 
     /** The sessions ended for being idle, across every scope: see the transport's {@code expired}. */
-    private final org.restheart.cache.Cache<String, Boolean> expiredSessions = UndertowStreamableServerTransportProvider.newExpiredSessions();
+    private final org.restheart.cache.Cache<String, Boolean> expiredSessions = HttpStreamableServerTransportProvider.newExpiredSessions();
 
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{([^?][^}]*)\\}");
 

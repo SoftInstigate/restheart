@@ -31,8 +31,6 @@ import org.restheart.exchange.ByteArrayResponse;
 import org.restheart.plugins.ByteArrayService;
 import org.restheart.plugins.RegisterPlugin;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * A non-blocking service that reports how it got the request body: buffered by the
@@ -57,23 +55,24 @@ public class NonBlockingBodyService implements ByteArrayService {
             return;
         }
 
-        final var exchange = request.getExchange();
+        final var exchange = request.http();
         final var buffered = BufferedContent.get(exchange);
 
+        response.contentTypeAsJson();
+
         if (buffered != null) {
-            response.contentTypeAsJson();
             response.content(report(true, buffered).getBytes(StandardCharsets.UTF_8));
             return;
         }
 
-        // not buffered by the core: read it here, without blocking the IO thread
-        response.customSender(() -> exchange.getRequestReceiver()
-                .receiveFullBytes((ex, body) -> send(ex, report(false, body))));
-    }
-
-    private static void send(HttpServerExchange exchange, String json) {
-        exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, "application/json");
-        exchange.getResponseSender().send(json);
+        // not buffered by the core: read it here, on a thread that can wait for it
+        response.customSender(() -> exchange.runBlocking(() -> {
+            final var json = report(false, exchange.requestBody().bytes()).getBytes(StandardCharsets.UTF_8);
+            exchange.responseHeaders().set("Content-Type", "application/json");
+            try (var out = exchange.responseStream()) {
+                out.write(json);
+            }
+        }));
     }
 
     private static String report(boolean buffered, byte[] body) {

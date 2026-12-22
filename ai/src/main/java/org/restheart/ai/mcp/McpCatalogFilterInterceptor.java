@@ -46,7 +46,7 @@ import com.google.gson.JsonParser;
  * <a href="https://github.com/modelcontextprotocol/java-sdk/issues/578">java-sdk#578</a>, targeted
  * at SDK 3.0. Until then the listing is filtered on the way out, which is possible because those
  * methods now answer through RESTHeart's own response sender rather than writing SSE into the
- * exchange — see {@code UndertowStreamableServerTransportProvider.BUFFERED_METHODS}.
+ * exchange — see {@code HttpStreamableServerTransportProvider.BUFFERED_METHODS}.
  *
  * <p>The rule is not restated here: {@link CatalogVisibility} reads the caller's own permissions,
  * the same ones the authorization chain applies, so this listing and {@code list_apis} cannot

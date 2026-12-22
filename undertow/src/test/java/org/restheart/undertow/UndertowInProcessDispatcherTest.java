@@ -18,7 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * =========================LICENSE_END==================================
  */
-package org.restheart.ai.mcp;
+package org.restheart.undertow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -39,6 +39,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.Exchange;
 import org.restheart.utils.InProcessDispatcher;
+import org.restheart.http.SimpleHeaders;
 import org.xnio.OptionMap;
 import org.xnio.Options;
 import org.xnio.Xnio;
@@ -49,23 +50,20 @@ import com.google.gson.JsonParser;
 import io.undertow.UndertowOptions;
 import io.undertow.server.DefaultByteBufferPool;
 import io.undertow.server.HttpHandler;
-import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
-import io.undertow.util.Methods;
 
 /**
  * PROOF OF CONCEPT: a request dispatched over an XNIO pipe reaches a real Undertow
  * handler chain, with a real exchange, and the response comes back whole.
  */
-public class InProcessDispatcherTest {
+public class UndertowInProcessDispatcherTest {
     private static XnioWorker worker;
     private static DefaultByteBufferPool pool;
 
     /** echoes method, request target, one header and the body as JSON, with status 201 */
     private static final HttpHandler ECHO = exchange -> {
         if (exchange.isInIoThread()) {
-            exchange.dispatch(InProcessDispatcherTest::echo);
+            exchange.dispatch(UndertowInProcessDispatcherTest::echo);
             return;
         }
         echo(exchange);
@@ -102,23 +100,23 @@ public class InProcessDispatcherTest {
         pool.close();
     }
 
-    private static InProcessDispatcher dispatcher(HttpHandler handler) {
-        return new InProcessDispatcher(worker, pool, OptionMap.EMPTY, handler, Duration.ofSeconds(5));
+    private static UndertowInProcessDispatcher dispatcher(HttpHandler handler) {
+        return new UndertowInProcessDispatcher(worker, pool, OptionMap.EMPTY, handler);
     }
 
     @Test
     public void requestReachesTheChainAndTheResponseComesBack() throws Exception {
-        var headers = new HeaderMap();
-        headers.put(Headers.HOST, "c0ffee.example.com:8080");
-        headers.put(HttpString.tryFromString("X-Test"), "yes");
-        headers.put(Headers.CONTENT_TYPE, "application/json");
+        var headers = new SimpleHeaders();
+        headers.set("Host", "c0ffee.example.com:8080");
+        headers.set("X-Test", "yes");
+        headers.set("Content-Type", "application/json");
 
         var body = "{\"title\":\"buy milk\"}".getBytes(StandardCharsets.UTF_8);
 
-        var response = dispatcher(ECHO).dispatch(Methods.POST, "/todos?page=2", headers, body);
+        var response = dispatcher(ECHO).dispatch("POST", "/todos?page=2", headers, body);
 
         assertEquals(201, response.status());
-        assertEquals("application/json", response.headers().getFirst(Headers.CONTENT_TYPE));
+        assertEquals("application/json", response.headers().first("Content-Type"));
 
         var echoed = JsonParser.parseString(response.bodyAsString()).getAsJsonObject();
         assertEquals("POST", echoed.get("method").getAsString());
@@ -132,7 +130,7 @@ public class InProcessDispatcherTest {
 
     @Test
     public void theExchangeHasASourceAddress() throws Exception {
-        var response = dispatcher(ECHO).dispatch(Methods.GET, "/", new HeaderMap(), null);
+        var response = dispatcher(ECHO).dispatch("GET", "/", new SimpleHeaders(), null);
 
         var echoed = JsonParser.parseString(response.bodyAsString()).getAsJsonObject();
         var peer = echoed.get("peer").getAsString();
@@ -160,7 +158,7 @@ public class InProcessDispatcherTest {
             stream.handleRequest(exchange);
         };
 
-        var response = dispatcher(streaming).dispatch(Methods.GET, "/stream", new HeaderMap(), null);
+        var response = dispatcher(streaming).dispatch("GET", "/stream", new SimpleHeaders(), null);
 
         assertEquals(200, response.status());
         var lines = response.bodyAsString().split("\n");
@@ -176,7 +174,7 @@ public class InProcessDispatcherTest {
             exchange.getResponseSender().send("{\"message\":\"not found\"}");
         };
 
-        var response = dispatcher(notFound).dispatch(Methods.DELETE, "/missing", new HeaderMap(), null);
+        var response = dispatcher(notFound).dispatch("DELETE", "/missing", new SimpleHeaders(), null);
 
         assertEquals(404, response.status());
         assertEquals("not found", JsonParser.parseString(response.bodyAsString()).getAsJsonObject().get("message").getAsString());
@@ -187,7 +185,7 @@ public class InProcessDispatcherTest {
         var dispatcher = dispatcher(ECHO);
 
         for (var i = 0;i < 50;i++) {
-            var response = dispatcher.dispatch(Methods.GET, "/seq/" + i, new HeaderMap(), null);
+            var response = dispatcher.dispatch("GET", "/seq/" + i, new SimpleHeaders(), null);
             assertEquals(201, response.status());
             assertEquals("/seq/" + i, JsonParser.parseString(response.bodyAsString()).getAsJsonObject().get("path").getAsString());
         }
@@ -201,8 +199,8 @@ public class InProcessDispatcherTest {
         HttpHandler noContent = exchange -> exchange.setStatusCode(204);
         var dispatcher = dispatcher(noContent);
 
-        var first = dispatcher.dispatch(Methods.DELETE, "/x", new HeaderMap(), null);
-        var second = dispatcher.dispatch(Methods.DELETE, "/y", new HeaderMap(), null);
+        var first = dispatcher.dispatch("DELETE", "/x", new SimpleHeaders(), null);
+        var second = dispatcher.dispatch("DELETE", "/y", new SimpleHeaders(), null);
 
         assertEquals(204, first.status());
         assertEquals(204, second.status());
@@ -219,7 +217,7 @@ public class InProcessDispatcherTest {
             var n = i;
             tasks.add(() -> {
                 var body = ("{\"n\":" + n + "}").getBytes(StandardCharsets.UTF_8);
-                var response = dispatcher.dispatch(Methods.POST, "/n/" + n, new HeaderMap(), body);
+                var response = dispatcher.dispatch("POST", "/n/" + n, new SimpleHeaders(), body);
                 var echoed = JsonParser.parseString(response.bodyAsString()).getAsJsonObject();
                 return echoed.get("path").getAsString() + "=" + echoed.getAsJsonObject("body").get("n").getAsInt();
             });
@@ -247,10 +245,10 @@ public class InProcessDispatcherTest {
     @Test
     public void aBodyOverMaxEntitySizeDoesNotReachTheHandlerWhole() throws Exception {
         var options = OptionMap.create(UndertowOptions.MAX_ENTITY_SIZE, 1024L);
-        var dispatcher = new InProcessDispatcher(worker, pool, options, ECHO, Duration.ofSeconds(5));
+        var dispatcher = new UndertowInProcessDispatcher(worker, pool, options, ECHO);
 
         try {
-            var response = dispatcher.dispatch(Methods.POST, "/big", new HeaderMap(), jsonStringOf(4096));
+            var response = dispatcher.dispatch("POST", "/big", new SimpleHeaders(), jsonStringOf(4096));
             assertNotEquals(201, response.status(), "a body over MAX_ENTITY_SIZE must be refused in-process as from the network");
         } catch (IOException terminated) {
             // Undertow may terminate the connection instead of answering: refused all the same
@@ -260,9 +258,9 @@ public class InProcessDispatcherTest {
     @Test
     public void aBodyWithinMaxEntitySizePasses() throws Exception {
         var options = OptionMap.create(UndertowOptions.MAX_ENTITY_SIZE, 1024L);
-        var dispatcher = new InProcessDispatcher(worker, pool, options, ECHO, Duration.ofSeconds(5));
+        var dispatcher = new UndertowInProcessDispatcher(worker, pool, options, ECHO);
 
-        var response = dispatcher.dispatch(Methods.POST, "/small", new HeaderMap(), jsonStringOf(512));
+        var response = dispatcher.dispatch("POST", "/small", new SimpleHeaders(), jsonStringOf(512));
 
         assertEquals(201, response.status());
     }

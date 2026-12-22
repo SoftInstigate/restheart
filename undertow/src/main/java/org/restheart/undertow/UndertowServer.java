@@ -38,6 +38,7 @@ import org.restheart.configuration.Configuration;
 import org.restheart.configuration.Utils;
 import org.restheart.exchange.Exchange;
 import org.restheart.exchange.ExchangeKeys;
+import org.restheart.utils.InProcessDispatcher;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.utils.BootstrapLogger;
 import org.slf4j.Logger;
@@ -76,6 +77,8 @@ public final class UndertowServer implements HttpServer {
     private XnioWorker worker;
     private ByteBufferPool bufferPool;
     private OptionMap options = OptionMap.EMPTY;
+    // it asks for the worker and the handlers at the first dispatch, when the server is up
+    private final InProcessDispatcher inProcessDispatcher = new UndertowInProcessDispatcher(() -> worker, () -> bufferPool, () -> options, () -> handlers);
 
 
     @Override
@@ -257,24 +260,9 @@ public final class UndertowServer implements HttpServer {
         return org.restheart.handlers.PipelinedWrappingHandler.wrap(new org.restheart.handlers.ConfigurableEncodingHandler(PipelinedHandler.undertow(service), configuration, sender));
     }
 
-    /** @return the XNIO worker, for the in-process dispatcher */
-    public XnioWorker worker() {
-        return undertow.getWorker();
-    }
-
-    /** @return the buffer pool, for the in-process dispatcher */
-    public ByteBufferPool bufferPool() {
-        return bufferPool;
-    }
-
-    /** @return the connection options, for the in-process dispatcher */
-    public OptionMap options() {
-        return options;
-    }
-
-    /** @return the root Undertow handler, for the in-process dispatcher */
-    public GracefulShutdownHandler handlers() {
-        return handlers;
+    @Override
+    public InProcessDispatcher inProcessDispatcher() {
+        return inProcessDispatcher;
     }
 
     private SSLContext initSSLContext() {

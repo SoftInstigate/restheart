@@ -61,6 +61,7 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.security.ACLRegistry;
 import org.restheart.utils.BsonUtils;
+import org.restheart.http.SimpleHeaders;
 import org.restheart.utils.InProcessDispatcher;
 import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
@@ -73,10 +74,6 @@ import com.mongodb.client.model.Updates;
 
 import org.restheart.security.Account;
 
-import io.undertow.util.HeaderMap;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
-import io.undertow.util.Methods;
 
 /**
  * Splits the files uploaded to a GridFS bucket into text chunks and writes them to a collection,
@@ -614,10 +611,10 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
         var target = pathOf(upload.caller().base(), targetCollection);
         try {
             var body = new BsonArray(documents);
-            var answer = dispatch(upload.caller(), Methods.POST, target, body);
+            var answer = dispatch(upload.caller(), "POST", target, body);
             if (answer.status() == 404) {
-                dispatch(upload.caller(), Methods.PUT, target, new BsonDocument());
-                answer = dispatch(upload.caller(), Methods.POST, target, body);
+                dispatch(upload.caller(), "PUT", target, new BsonDocument());
+                answer = dispatch(upload.caller(), "POST", target, body);
             }
             if (answer.status() >= 400) {
                 warn.accept("chunks of file " + idString(fileId) + " not written to '" + targetCollection + "': HTTP " + answer.status() + " " + answer.bodyAsString());
@@ -643,7 +640,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
         var filter = new BsonDocument("source", new BsonDocument("$in", sources));
         for (var target : targets) {
             try {
-                var answer = dispatch(caller, Methods.DELETE, pathOf(caller.base(), target) + "/*?filter=" + encode(BsonUtils.toJson(filter)), null);
+                var answer = dispatch(caller, "DELETE", pathOf(caller.base(), target) + "/*?filter=" + encode(BsonUtils.toJson(filter)), null);
                 // 404: the collection was never written to, so there is nothing to delete
                 if (answer.status() >= 400 && answer.status() != 404) {
                     warn.accept("chunks not deleted from '" + target + "': HTTP " + answer.status() + " " + answer.bodyAsString());
@@ -670,22 +667,22 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     }
 
     /** A request through the handler chain, in process, signed in as the uploader and marked as the chunker's. */
-    private InProcessDispatcher.Response dispatch(Caller caller, HttpString method, String target, BsonValue body) throws Exception {
-        var headers = new HeaderMap();
+    private InProcessDispatcher.Response dispatch(Caller caller, String method, String target, BsonValue body) throws Exception {
+        var headers = new SimpleHeaders();
         if (caller.host() != null) {
-            headers.put(Headers.HOST, caller.host());
+            headers.set("Host", caller.host());
         }
-        headers.put(Headers.CONTENT_TYPE, "application/json");
+        headers.set("Content-Type", "application/json");
         var bytes = body == null ? new byte[0] : BsonUtils.toJson(body).getBytes(StandardCharsets.UTF_8);
         var principal = caller.principal();
         var attached = caller.attached();
         return dispatcher.dispatch(method, target, headers, bytes, exchange -> {
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(CHUNKER_WRITE, Boolean.TRUE);
+            exchange.attachments().put(CHUNKER_WRITE, Boolean.TRUE);
             if (principal != null) {
-                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, principal);
+                exchange.attachments().put(InProcessDispatcher.PRINCIPAL, principal);
             }
             if (attached != null && !attached.isEmpty()) {
-                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attached));
+                exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attached));
             }
         });
     }

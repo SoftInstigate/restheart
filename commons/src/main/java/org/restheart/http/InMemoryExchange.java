@@ -169,6 +169,17 @@ public final class InMemoryExchange implements HttpExchange {
     }
 
     @Override
+    public void runBlocking(final BlockingTask task) {
+        try {
+            task.run();
+        } catch (final RuntimeException e) {
+            throw e;
+        } catch (final Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
     public void onComplete(final Runnable action) {
         onComplete.add(action);
     }

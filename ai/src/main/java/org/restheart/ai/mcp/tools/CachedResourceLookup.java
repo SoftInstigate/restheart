@@ -48,7 +48,7 @@ import com.github.benmanes.caffeine.cache.Ticker;
  * with no implementation-specific wiring required.
  *
  * <p>On expiry, {@code onExpire} runs once per evicted entry — {@code McpService} wires this to
- * {@code UndertowStreamableServerTransportProvider.notifyClients("notifications/tools/list_changed",
+ * {@code HttpStreamableServerTransportProvider.notifyClients("notifications/tools/list_changed",
  * ...)}, so already-connected agents are told to refetch. A {@link Scheduler} drives expiry
  * proactively (not just lazily on the next cache access), so the notification still fires within
  * {@code ttl} even with zero traffic in the meantime — otherwise an idle deployment would never

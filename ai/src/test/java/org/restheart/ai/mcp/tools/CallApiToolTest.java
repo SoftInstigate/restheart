@@ -35,8 +35,6 @@ import org.restheart.plugins.mcp.McpResource;
 
 import io.modelcontextprotocol.json.McpJsonMapper;
 import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapperSupplier;
-import io.undertow.util.Headers;
-import io.undertow.util.Methods;
 
 /**
  * The request {@code call_api} runs in-process is the request {@code how_to_call} would have
@@ -59,14 +57,14 @@ public class CallApiToolTest {
         var descriptor = DescriptorRenderer.render(resource, "update", args, null);
         var request = CallApiTool.InProcessRequest.of(descriptor, MAPPER);
 
-        assertEquals(Methods.PATCH, request.method());
+        assertEquals("PATCH", request.method());
         assertEquals("/db/todos/42?wm=upsert", request.target());
         // the URL's authority, port included: on a multi-tenant node it selects the tenant
-        assertEquals("c0ffee.example.com:8443", request.headers().getFirst(Headers.HOST));
-        assertEquals("application/json", request.headers().getFirst(Headers.CONTENT_TYPE));
+        assertEquals("c0ffee.example.com:8443", request.headers().first("Host"));
+        assertEquals("application/json", request.headers().first("Content-Type"));
         assertEquals("{\"done\":true}", new String(request.body(), StandardCharsets.UTF_8));
         // the descriptor's credential placeholder never travels: identity is attached, not sent
-        assertNull(request.headers().getFirst(Headers.AUTHORIZATION));
+        assertNull(request.headers().first("Authorization"));
     }
 
     @Test
@@ -78,10 +76,10 @@ public class CallApiToolTest {
 
         var request = CallApiTool.InProcessRequest.of(DescriptorRenderer.render(resource, "size", Map.of(), null), MAPPER);
 
-        assertEquals(Methods.GET, request.method());
+        assertEquals("GET", request.method());
         assertEquals("/db/todos/_size", request.target());
         assertNull(request.body());
-        assertNull(request.headers().getFirst(Headers.CONTENT_TYPE));
+        assertNull(request.headers().first("Content-Type"));
     }
 
     @Test

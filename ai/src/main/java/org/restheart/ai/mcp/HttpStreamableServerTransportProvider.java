@@ -42,6 +42,7 @@ import org.restheart.cache.Cache;
 import org.restheart.cache.CacheFactory;
 import org.restheart.exchange.ByteArrayRequest;
 import org.restheart.exchange.ByteArrayResponse;
+import org.restheart.http.HttpExchange;
 import org.restheart.utils.HttpStatus;
 import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
@@ -56,16 +57,13 @@ import io.modelcontextprotocol.spec.McpStreamableServerSession;
 import io.modelcontextprotocol.spec.McpStreamableServerTransport;
 import io.modelcontextprotocol.spec.McpStreamableServerTransportProvider;
 import io.modelcontextprotocol.spec.ProtocolVersions;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 import reactor.core.publisher.Mono;
 
 /**
- * Undertow-native implementation of {@link McpStreamableServerTransportProvider}
+ * Implementation of {@link McpStreamableServerTransportProvider}
  * for the MCP Streamable HTTP transport (2025-03-26 spec).
  *
- * <p>Ported from Sophia's {@code com.softinstigate.sophia.mcp.UndertowStreamableServerTransportProvider}
+ * <p>Ported from Sophia's {@code com.softinstigate.sophia.mcp.HttpStreamableServerTransportProvider}
  * (already running in production there) — it has no dependency on anything Sophia-specific,
  * only on {@code org.restheart.exchange.ByteArrayRequest/Response} and the MCP SDK itself.
  *
@@ -82,14 +80,14 @@ import reactor.core.publisher.Mono;
  * <p>SSE is implemented with a {@link LinkedBlockingQueue} bridge: the worker thread
  * (blocking mode, default for RESTHeart services) blocks on the queue and flushes events
  * to the exchange output stream; the MCP SDK pushes events from its own thread via
- * {@link UndertowStreamableSessionTransport#sendMessage}.
+ * {@link HttpStreamableSessionTransport#sendMessage}.
  *
  * <p>This class has no dependency on Servlet or Spring; it integrates with RESTHeart
  * via {@link ByteArrayResponse#setCustomSender(Runnable)}.
  */
-public class UndertowStreamableServerTransportProvider implements McpStreamableServerTransportProvider {
+public class HttpStreamableServerTransportProvider implements McpStreamableServerTransportProvider {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(UndertowStreamableServerTransportProvider.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(HttpStreamableServerTransportProvider.class);
 
     static final String TEXT_EVENT_STREAM = "text/event-stream; charset=utf-8";
     static final String APPLICATION_JSON = "application/json";
@@ -179,7 +177,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         this.streamKeepAliveMs = millis;
     }
 
-    public UndertowStreamableServerTransportProvider(McpJsonMapper jsonMapper) {
+    public HttpStreamableServerTransportProvider(McpJsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
     }
 
@@ -448,8 +446,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
                 String json = jsonMapper.writeValueAsString(
                         new McpSchema.JSONRPCResponse(McpSchema.JSONRPC_VERSION, rpcReq.id(), result, null));
 
-                res.getExchange().getResponseHeaders()
-                        .put(new HttpString(HttpHeaders.MCP_SESSION_ID), init.session().getId());
+                res.headers().set(HttpHeaders.MCP_SESSION_ID, init.session().getId());
                 res.contentType(APPLICATION_JSON);
                 res.content(json.getBytes(StandardCharsets.UTF_8));
                 res.status(HttpStatus.SC_OK);
@@ -494,8 +491,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
                 session = init.session();
                 sessions.put(session.getId(), session);
                 activity.touch(session.getId());
-                res.getExchange().getResponseHeaders()
-                        .put(new HttpString(HttpHeaders.MCP_SESSION_ID), session.getId());
+                res.headers().set(HttpHeaders.MCP_SESSION_ID, session.getId());
                 LOGGER.info("Auto-recovered MCP session: {} → {}", sessionId, session.getId());
             } catch (Exception e) {
                 LOGGER.error("Session auto-recovery failed", e);
@@ -521,7 +517,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         } else if (message instanceof McpSchema.JSONRPCRequest rpcReq) {
             // Tool call → SSE streaming response
             final var activeSession = session;
-            var transport = new UndertowStreamableSessionTransport(sessionId, jsonMapper);
+            var transport = new HttpStreamableSessionTransport(sessionId, jsonMapper);
             res.customSender(() -> {
                 activity.streamOpened(activeSession.getId());
                 try {
@@ -541,10 +537,9 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
      * the call itself runs on a virtual thread of its own.
      */
     private void streamToolCall(McpStreamableServerSession activeSession, McpSchema.JSONRPCRequest rpcReq,
-                                UndertowStreamableSessionTransport transport, ByteArrayResponse res, McpTransportContext ctx, String sessionId) {
-        var exchange = res.getExchange();
+                                HttpStreamableSessionTransport transport, ByteArrayResponse res, McpTransportContext ctx, String sessionId) {
+        var exchange = res.http();
         setSseHeaders(exchange);
-        exchange.startBlocking();
 
         // Run responseStream on a virtual thread; it calls transport.sendMessage() as results arrive
         var responding = ThreadsUtils.virtualThreadsExecutor().submit(() -> {
@@ -611,7 +606,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
 
     private void respondBuffered(McpStreamableServerSession session, McpSchema.JSONRPCRequest rpcReq,
                                  String sessionId, ByteArrayResponse res, McpTransportContext ctx) {
-        var transport = new UndertowStreamableSessionTransport(sessionId, jsonMapper, false);
+        var transport = new HttpStreamableSessionTransport(sessionId, jsonMapper, false);
         var messages = new ArrayList<String>();
 
         var responding = ThreadsUtils.virtualThreadsExecutor().submit(() -> {
@@ -662,12 +657,11 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
         LOGGER.debug("{} produced {} messages; answering with SSE after all", rpcReq.method(), messages.size());
 
         res.customSender(() -> {
-            var exchange = res.getExchange();
+            var exchange = res.http();
             setSseHeaders(exchange);
-            exchange.startBlocking();
-            try (var out = exchange.getOutputStream()) {
+            try (var out = exchange.responseStream()) {
                 for (var m : messages) {
-                    out.write(UndertowStreamableSessionTransport
+                    out.write(HttpStreamableSessionTransport
                             .formatSseEvent(MESSAGE_EVENT_TYPE, m, null).getBytes(StandardCharsets.UTF_8));
                 }
                 out.flush();
@@ -711,13 +705,12 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
             return;
         }
 
-        var transport = new UndertowStreamableSessionTransport(sessionId, jsonMapper);
+        var transport = new HttpStreamableSessionTransport(sessionId, jsonMapper);
         var listeningStream = session.listeningStream(transport);
 
         res.customSender(() -> {
-            var exchange = res.getExchange();
+            var exchange = res.http();
             setSseHeaders(exchange);
-            exchange.startBlocking();
             activity.streamOpened(sessionId);
             try {
                 drainQueueToExchange(transport, exchange, streamKeepAliveMs);
@@ -770,12 +763,12 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
     // Helpers
     // -------------------------------------------------------------------------
 
-    private static void setSseHeaders(HttpServerExchange exchange) {
-        exchange.setStatusCode(200);
-        exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, TEXT_EVENT_STREAM);
-        exchange.getResponseHeaders().put(Headers.CACHE_CONTROL, "no-cache");
-        exchange.getResponseHeaders().put(Headers.CONNECTION, "keep-alive");
-        exchange.getResponseHeaders().put(new HttpString("Access-Control-Allow-Origin"), "*");
+    private static void setSseHeaders(HttpExchange exchange) {
+        exchange.status(200);
+        exchange.responseHeaders().set("Content-Type", TEXT_EVENT_STREAM);
+        exchange.responseHeaders().set("Cache-Control", "no-cache");
+        exchange.responseHeaders().set("Connection", "keep-alive");
+        exchange.responseHeaders().set("Access-Control-Allow-Origin", "*");
     }
 
     /** The SSE comment written on a silent stream, see {@link #streamKeepAlive}. */
@@ -786,10 +779,10 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
      * output stream until the transport signals close (null sentinel). A stream silent for
      * {@code keepAliveMs} gets a comment line, see {@link #streamKeepAlive}.
      */
-    private static void drainQueueToExchange(UndertowStreamableSessionTransport transport,
-                                             HttpServerExchange exchange, long keepAliveMs) {
+    private static void drainQueueToExchange(HttpStreamableSessionTransport transport,
+                                             HttpExchange exchange, long keepAliveMs) {
         try {
-            OutputStream out = exchange.getOutputStream();
+            OutputStream out = exchange.responseStream();
             // the status and headers go out now: a client, or a proxy in front of RESTHeart,
             // otherwise waits for them until the first message, which may never come
             out.flush();
@@ -813,7 +806,7 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
             Thread.currentThread().interrupt();
             transport.close();
         } finally {
-            exchange.endExchange();
+            exchange.end();
         }
     }
 
@@ -823,14 +816,14 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
 
     /**
      * Bridges the MCP SDK's reactive {@link McpStreamableServerTransport} interface
-     * with Undertow's blocking I/O model via a {@link LinkedBlockingQueue}.
+     * with blocking I/O on a virtual thread via a {@link LinkedBlockingQueue}.
      *
      * <p>The SDK calls {@link #sendMessage} from its own thread; the worker thread
      * running the SSE response drains the queue via {@link #take()}.
      */
-    static class UndertowStreamableSessionTransport implements McpStreamableServerTransport {
+    static class HttpStreamableSessionTransport implements McpStreamableServerTransport {
 
-        private static final Logger LOGGER = LoggerFactory.getLogger(UndertowStreamableSessionTransport.class);
+        private static final Logger LOGGER = LoggerFactory.getLogger(HttpStreamableSessionTransport.class);
 
         final String sessionId;
         private final McpJsonMapper jsonMapper;
@@ -845,11 +838,11 @@ public class UndertowStreamableServerTransportProvider implements McpStreamableS
          */
         private final boolean sseFraming;
 
-        UndertowStreamableSessionTransport(String sessionId, McpJsonMapper jsonMapper) {
+        HttpStreamableSessionTransport(String sessionId, McpJsonMapper jsonMapper) {
             this(sessionId, jsonMapper, true);
         }
 
-        UndertowStreamableSessionTransport(String sessionId, McpJsonMapper jsonMapper, boolean sseFraming) {
+        HttpStreamableSessionTransport(String sessionId, McpJsonMapper jsonMapper, boolean sseFraming) {
             this.sessionId = sessionId;
             this.jsonMapper = jsonMapper;
             this.sseFraming = sseFraming;

@@ -556,6 +556,14 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
+     * @param exchange the exchange
+     * @return when the request started, in milliseconds since the epoch, or null if not recorded
+     */
+    public static Long startTime(final org.restheart.http.HttpExchange exchange) {
+        return (Long) exchange.attachments().get(START_TIME_KEY);
+    }
+
+    /**
      * Retrieves the pipeline information for a given exchange.
      * <p>
      * Pipeline information identifies which type of pipeline (service, proxy,

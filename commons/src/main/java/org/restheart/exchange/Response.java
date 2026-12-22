@@ -303,6 +303,15 @@ public abstract class Response<T> extends Exchange<T> {
     }
 
     /**
+     * @param exchange the exchange
+     * @return the MDC context of the request, see {@link #mdcContext()}, or null
+     */
+    @SuppressWarnings("unchecked")
+    public static Map<String, String> mdcContext(final org.restheart.http.HttpExchange exchange) {
+        return (Map<String, String>) exchange.attachments().get(MDC_CONTEXT_KEY);
+    }
+
+    /**
      * Sets the MDC (Mapped Diagnostic Context) for logging purposes.
      * <p>
      * This method stores the logging context in the exchange attachment system

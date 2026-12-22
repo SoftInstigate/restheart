@@ -20,37 +20,33 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import static org.fusesource.jansi.Ansi.ansi;
 import static org.fusesource.jansi.Ansi.Color.GREEN;
 import static org.fusesource.jansi.Ansi.Color.RED;
 import static org.restheart.plugins.security.TokenManager.AUTH_TOKEN_HEADER;
 
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import org.restheart.Bootstrapper;
 import org.restheart.configuration.Configuration;
-import org.restheart.exchange.ByteArrayProxyResponse;
 import org.restheart.exchange.Exchange;
-import org.restheart.exchange.JsonProxyRequest;
+import org.restheart.exchange.PipelineInfo;
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
 import org.restheart.logging.RequestPhaseContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
 import org.restheart.security.SecurityContext;
-import io.undertow.server.ExchangeCompletionListener;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.Cookie;
-import io.undertow.util.HeaderValues;
-import io.undertow.util.Headers;
-import io.undertow.util.LocaleUtils;
 
 /**
  *
@@ -123,16 +119,15 @@ public class RequestLogger extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
+    public void handleRequest(final HttpExchange exchange) throws Exception {
         // Use ScopedValue to set the exchange for the entire request processing pipeline
         RequestPhaseContext.runWithExchange(exchange, () -> {
             // an in-process request is the server calling itself: its outer request is already logged
-            if (requestsLogMode > 0 && LOGGER.isInfoEnabled() && !Exchange.isInProcess(httpExchange)) {
+            if (requestsLogMode > 0 && LOGGER.isInfoEnabled() && !Exchange.isInProcess(exchange)) {
                 // Optimization: only check for exclusion patterns if any are configured
                 if (hasExclusionPatterns) {
                     // Check if the request path should be excluded from logging
-                    final String requestPath = httpExchange.path();
+                    final String requestPath = exchange.path();
                     final String matchedPattern = findMatchingPattern(requestPath);
 
                     if (matchedPattern != null) {
@@ -148,7 +143,7 @@ public class RequestLogger extends PipelinedHandler {
                 }
             }
 
-            next(httpExchange);
+            next(exchange);
         });
     }
 
@@ -190,7 +185,7 @@ public class RequestLogger extends PipelinedHandler {
      * @param matchedPattern
      * the pattern that matched
      */
-    private void handleExcludedRequest(final HttpServerExchange exchange, final String matchedPattern) {
+    private void handleExcludedRequest(final HttpExchange exchange, final String matchedPattern) {
         final long now = System.currentTimeMillis();
 
         // Use putIfAbsent for thread-safe first-time detection
@@ -249,66 +244,59 @@ public class RequestLogger extends PipelinedHandler {
     /**
      * dumpExchange
      *
-     * Log a complete dump of the HttpServerExchange (both Request and Response)
+     * Log a complete dump of the HttpExchange (both Request and Response)
      *
      * @param exchange
-     * the HttpServerExchange
+     * the HttpExchange
      * @param logLevel
      * it can be 0, 1 or 2
      */
-    protected void dumpExchange(final HttpServerExchange exchange, final Integer logLevel) {
+    protected void dumpExchange(final HttpExchange exchange, final Integer logLevel) {
         if (logLevel < 1) {
             return;
         }
-
-        final var request = JsonProxyRequest.of(exchange);
 
         // Pre-allocate StringBuilder with appropriate capacity based on log level
         final StringBuilder sb = new StringBuilder(logLevel == 1
                 ? 256
                 : 2048);
-        final long start = request != null && request.startTime() != null
-                ? request.startTime()
+        final var startTime = Request.startTime(exchange);
+        final long start = startTime != null
+                ? startTime
                 : System.currentTimeMillis();
 
         if (logLevel == 1) {
             logRequestSummary(exchange, sb);
         } else if (logLevel >= 2) {
-            logRequestPipelineInfo(exchange, request, sb);
+            logRequestPipelineInfo(exchange, sb);
 
             final Map<String, Deque<String>> pnames = getQueryParameters(exchange, sb);
             appendQueryParameters(sb, pnames);
 
-            sb.append("          protocol=").append(exchange.getProtocol()).append("\n");
-            sb.append("       queryString=").append(exchange.getQueryString()).append("\n");
-            sb.append("        remoteAddr=").append(exchange.getSourceAddress()).append("\n");
-            sb.append("        remoteHost=").append(exchange.getSourceAddress().getHostName()).append("\n");
-            sb.append("            scheme=").append(exchange.getRequestScheme()).append("\n");
-            sb.append("              host=").append(exchange.getRequestHeaders().getFirst(Headers.HOST)).append("\n");
-            sb.append("        serverPort=").append(exchange.getDestinationAddress().getPort()).append("\n");
+            sb.append("          protocol=").append(exchange.protocol()).append("\n");
+            sb.append("       queryString=").append(exchange.queryString()).append("\n");
+            sb.append("        remoteAddr=").append(exchange.remoteAddress()).append("\n");
+            sb.append("        remoteHost=").append(exchange.remoteAddress().getHostName()).append("\n");
+            sb.append("            scheme=").append(exchange.scheme()).append("\n");
+            sb.append("              host=").append(exchange.requestHeaders().first("Host")).append("\n");
+            sb.append("        serverPort=").append(exchange.localAddress().getPort()).append("\n");
         }
 
         addExchangeCompleteListener(exchange, logLevel, sb, start);
     }
 
-    private Map<String, Deque<String>> getQueryParameters(final HttpServerExchange exchange, final StringBuilder sb) {
-        @SuppressWarnings("removal")
-        final Map<String, Cookie> cookies = exchange.getRequestCookies();
-        if (cookies != null) {
-            cookies.entrySet().stream().map(entry -> entry.getValue())
-                    .forEach(cookie -> sb.append("            cookie=")
-                            .append(cookie.getName()).append("=")
-                            .append(cookie.getValue())
-                            .append("\n"));
-        }
-        for (final HeaderValues header : exchange.getRequestHeaders()) {
-            appendHeaderDetails(sb, header);
-        }
+    private Map<String, Deque<String>> getQueryParameters(final HttpExchange exchange, final StringBuilder sb) {
+        exchange.requestHeaders().all("Cookie").stream()
+                .flatMap(cookies -> Arrays.stream(cookies.split(";")))
+                .map(String::strip)
+                .filter(cookie -> !cookie.isEmpty())
+                .forEach(cookie -> sb.append("            cookie=").append(cookie).append("\n"));
+        exchange.requestHeaders().forEach((name, value) -> appendHeader(sb, name, value, "Authorization"));
         sb.append("            locale=")
-                .append(LocaleUtils.getLocalesFromHeader(exchange.getRequestHeaders().get(Headers.ACCEPT_LANGUAGE)))
+                .append(locales(exchange.requestHeaders().first("Accept-Language")))
                 .append("\n");
-        sb.append("            method=").append(exchange.getRequestMethod()).append("\n");
-        return exchange.getQueryParameters();
+        sb.append("            method=").append(exchange.method()).append("\n");
+        return exchange.queryParameters();
     }
 
     private void appendQueryParameters(final StringBuilder sb, final Map<String, Deque<String>> pnames) {
@@ -328,15 +316,12 @@ public class RequestLogger extends PipelinedHandler {
         }).forEach(_item -> sb.append("\n"));
     }
 
-    private void logRequestPipelineInfo(final HttpServerExchange exchange, final JsonProxyRequest request,
-                                        final StringBuilder sb) {
+    private void logRequestPipelineInfo(final HttpExchange exchange, final StringBuilder sb) {
         sb.append("\n----------------------------REQUEST---------------------------\n");
 
-        sb.append("               URI=").append(exchange.getRequestURI()).append("\n");
+        sb.append("               URI=").append(exchange.uri()).append("\n");
 
-        final var pb = request == null
-                ? null
-                : request.pipelineInfo();
+        final PipelineInfo pb = Request.pipelineInfo(exchange);
 
         if (pb != null) {
             sb.append("          servedBy=").append(pb.getType().name().toLowerCase()).append(" ");
@@ -348,43 +333,27 @@ public class RequestLogger extends PipelinedHandler {
             sb.append("bound to '").append(pb.getUri()).append("'\n");
         }
 
-        sb.append(" characterEncoding=").append(exchange.getRequestHeaders().get(Headers.CONTENT_ENCODING))
+        sb.append(" characterEncoding=").append(values(exchange, "Content-Encoding"))
                 .append("\n");
-        sb.append("     contentLength=").append(exchange.getRequestContentLength()).append("\n");
-        sb.append("       contentType=").append(exchange.getRequestHeaders().get(Headers.CONTENT_TYPE))
+        sb.append("     contentLength=").append(exchange.requestContentLength()).append("\n");
+        sb.append("       contentType=").append(values(exchange, "Content-Type"))
                 .append("\n");
     }
 
-    private void appendHeaderDetails(final StringBuilder sb, final HeaderValues header) {
-        header.stream().forEach(value -> {
-            if (header.getHeaderName() != null
-                    && "Authorization".equalsIgnoreCase(header
-                    .getHeaderName().toString())) {
-                value = "**********";
-            }
+    private void logRequestSummary(final HttpExchange exchange, final StringBuilder sb) {
+        sb.append(exchange.method()).append(" ").append(exchange.url());
 
-            sb.append("            header=")
-                    .append(header.getHeaderName())
-                    .append("=").append(value)
-                    .append("\n");
-        });
-    }
-
-    private void logRequestSummary(final HttpServerExchange exchange, final StringBuilder sb) {
-        sb.append(exchange.getRequestMethod()).append(" ").append(exchange.getRequestURL());
-
-        if (exchange.getQueryString() != null && !exchange.getQueryString().isEmpty()) {
-            sb.append("?").append(exchange.getQueryString());
+        if (exchange.queryString() != null && !exchange.queryString().isEmpty()) {
+            sb.append("?").append(exchange.queryString());
         }
 
-        sb.append(" from ").append(exchange.getSourceAddress());
+        sb.append(" from ").append(exchange.remoteAddress());
     }
 
-    private void addExchangeCompleteListener(final HttpServerExchange exchange, final Integer logLevel,
+    private void addExchangeCompleteListener(final HttpExchange exchange, final Integer logLevel,
                                              final StringBuilder sb,
                                              final long start) {
-        exchange.addExchangeCompleteListener(
-                (final HttpServerExchange exchange1, final ExchangeCompletionListener.NextListener nextListener) -> {
+        exchange.onComplete(() -> {
                     if (logLevel < 1) {
                         return;
                     }
@@ -394,45 +363,36 @@ public class RequestLogger extends PipelinedHandler {
                     // A thread switch in the request handling pipeline loses the MDC context.
                     // TracingInstrumentationHandler adds it to the
                     // exchange as an Attachment
-                    final var mdcCtx = ByteArrayProxyResponse.of(exchange).mdcContext();
+                    final var mdcCtx = Response.mdcContext(exchange);
                     if (mdcCtx != null) {
                         MDC.setContextMap(mdcCtx);
                     }
 
                     // note sc is always null if this handler is chained before
                     // SecurityHandler
-                    final SecurityContext sc = org.restheart.exchange.Exchange.securityContext(exchange1);
+                    final SecurityContext sc = org.restheart.exchange.Exchange.securityContext(exchange);
 
                     if (logLevel == 1) {
-                        logResponseDetails(exchange, sb, start, exchange1, sc);
+                        logResponseDetails(exchange, sb, start, sc);
                     } else if (logLevel >= 2) {
-                        logResponseAuthDetails(sb, exchange1, sc);
+                        logResponseAuthDetails(sb, exchange, sc);
 
-                        @SuppressWarnings("removal")
-                        final Map<String, Cookie> cookies1 = exchange1.getResponseCookies();
-                        if (cookies1 != null) {
-                            appendCookiesToLog(sb, cookies1);
-                        }
-                        for (final HeaderValues header : exchange1.getResponseHeaders()) {
-                            appendHeaderToLog(sb, header);
-                        }
-                        logResponseSummary(exchange, sb, start, exchange1);
+                        exchange.responseHeaders().forEach((name, value) -> appendHeader(sb, name, value, AUTH_TOKEN_HEADER.toString()));
+                        logResponseSummary(exchange, sb, start);
                     }
 
-                    nextListener.proceed();
                     RequestPhaseContext.setPhase(RequestPhaseContext.Phase.STANDALONE);
                     LOGGER.info(sb.toString());
                 });
     }
 
-    private void logResponseSummary(final HttpServerExchange exchange, final StringBuilder sb, final long start,
-                                    final HttpServerExchange exchange1) {
+    private void logResponseSummary(final HttpExchange exchange, final StringBuilder sb, final long start) {
         sb.append("            status=");
 
-        if (exchange.getStatusCode() >= 300) {
-            sb.append(RED_BOLD_FORMAT).append(exchange1.getStatusCode()).append(RESET_FORMAT);
+        if (exchange.status() >= 300) {
+            sb.append(RED_BOLD_FORMAT).append(exchange.status()).append(RESET_FORMAT);
         } else {
-            sb.append(GREEN_BOLD_FORMAT).append(exchange1.getStatusCode()).append(RESET_FORMAT);
+            sb.append(GREEN_BOLD_FORMAT).append(exchange.status()).append(RESET_FORMAT);
         }
 
         sb.append("\n");
@@ -441,30 +401,7 @@ public class RequestLogger extends PipelinedHandler {
         sb.append("==============================================================");
     }
 
-    private void appendHeaderToLog(final StringBuilder sb, final HeaderValues header) {
-        header.stream().forEach(value -> {
-            if (header.getHeaderName() != null
-                    && AUTH_TOKEN_HEADER.toString().equalsIgnoreCase(header
-                    .getHeaderName().toString())) {
-                value = "**********";
-            }
-
-            sb.append("            header=")
-                    .append(header.getHeaderName())
-                    .append("=")
-                    .append(value).append("\n");
-        });
-    }
-
-    private void appendCookiesToLog(final StringBuilder sb, final Map<String, Cookie> cookies1) {
-        cookies1.values().stream()
-                .forEach(cookie -> sb.append("            cookie=").append(cookie.getName())
-                        .append("=")
-                        .append(cookie.getValue()).append("; domain=").append(cookie.getDomain())
-                        .append("; path=").append(cookie.getPath()).append("\n"));
-    }
-
-    private void logResponseAuthDetails(final StringBuilder sb, final HttpServerExchange exchange1,
+    private void logResponseAuthDetails(final StringBuilder sb, final HttpExchange exchange,
                                         final SecurityContext sc) {
         sb.append("--------------------------RESPONSE--------------------------\n");
         if (sc != null) {
@@ -477,26 +414,58 @@ public class RequestLogger extends PipelinedHandler {
             }
         }
 
-        sb.append("     contentLength=").append(exchange1.getResponseContentLength()).append("\n");
+        sb.append("     contentLength=").append(responseContentLength(exchange)).append("\n");
         sb.append("       contentType=")
-                .append(exchange1.getResponseHeaders().getFirst(Headers.CONTENT_TYPE)).append("\n");
+                .append(exchange.responseHeaders().first("Content-Type")).append("\n");
     }
 
-    private void logResponseDetails(final HttpServerExchange exchange, final StringBuilder sb, final long start,
-                                    final HttpServerExchange exchange1, final SecurityContext sc) {
+    private void logResponseDetails(final HttpExchange exchange, final StringBuilder sb, final long start, final SecurityContext sc) {
         sb.append(" =>").append(" status=");
 
-        if (exchange.getStatusCode() >= 300 && exchange.getStatusCode() != 304) {
-            sb.append(RED_BOLD_FORMAT).append(exchange.getStatusCode()).append(RESET_FORMAT);
+        if (exchange.status() >= 300 && exchange.status() != 304) {
+            sb.append(RED_BOLD_FORMAT).append(exchange.status()).append(RESET_FORMAT);
         } else {
-            sb.append(GREEN_BOLD_FORMAT).append(exchange.getStatusCode()).append(RESET_FORMAT);
+            sb.append(GREEN_BOLD_FORMAT).append(exchange.status()).append(RESET_FORMAT);
         }
 
         sb.append(" elapsed=").append(System.currentTimeMillis() - start).append("ms")
-                .append(" contentLength=").append(exchange1.getResponseContentLength());
+                .append(" contentLength=").append(responseContentLength(exchange));
 
         if (sc != null && sc.account() != null) {
             sb.append(" ").append(sc.account().toString());
+        }
+    }
+
+    /** One line per header, the value of {@code secret} masked. */
+    private static void appendHeader(final StringBuilder sb, final String name, final String value, final String secret) {
+        sb.append("            header=").append(name).append("=")
+                .append(secret.equalsIgnoreCase(name) ? "**********" : value)
+                .append("\n");
+    }
+
+    /** The values of a header of the request, or null when it has none. */
+    private static List<String> values(final HttpExchange exchange, final String header) {
+        final var values = exchange.requestHeaders().all(header);
+        return values.isEmpty() ? null : values;
+    }
+
+    /** What the response declares, or -1. */
+    private static String responseContentLength(final HttpExchange exchange) {
+        final var length = exchange.responseHeaders().first("Content-Length");
+        return length == null ? "-1" : length;
+    }
+
+    /** The languages the client accepts, the preferred first; none when the header is missing or malformed. */
+    private static List<Locale> locales(final String acceptLanguage) {
+        if (acceptLanguage == null) {
+            return List.of();
+        }
+        try {
+            return Locale.LanguageRange.parse(acceptLanguage).stream()
+                    .map(range -> Locale.forLanguageTag(range.getRange()))
+                    .toList();
+        } catch (final IllegalArgumentException malformed) {
+            return List.of();
         }
     }
 }

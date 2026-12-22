@@ -281,6 +281,9 @@ public final class UndertowHttpExchange implements HttpExchange {
 
     @Override
     public java.io.OutputStream responseStream() {
+        if (!exchange.isBlocking()) {
+            exchange.startBlocking();
+        }
         return exchange.getOutputStream();
     }
 
@@ -305,6 +308,18 @@ public final class UndertowHttpExchange implements HttpExchange {
             throw new java.io.UncheckedIOException(e);
         } catch (final Exception e) {
             throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
+    public void runBlocking(final BlockingTask task) {
+        if (exchange.isInIoThread()) {
+            exchange.dispatch(org.restheart.utils.ThreadsUtils.virtualThreadsExecutor(), ex -> {
+                ex.startBlocking();
+                task.run();
+            });
+        } else {
+            handle(ex -> task.run());
         }
     }
 

@@ -116,7 +116,6 @@ import org.xnio.Options;
 import org.xnio.Xnio;
 import org.xnio.XnioWorker;
 
-import org.restheart.undertow.UndertowServer;
 import io.undertow.UndertowOptions;
 import io.undertow.connector.ByteBufferPool;
 import io.undertow.protocols.ssl.UndertowXnioSsl;
@@ -151,15 +150,6 @@ public final class Bootstrapper {
 
     private static Configuration configuration;
     private static org.restheart.http.HttpServer SERVER;
-
-    // PROOF OF CONCEPT: dispatches requests to the handler chain over an XNIO pipe, without a socket.
-    // Resolved lazily on the first dispatch, so it can be injected into plugins before the server is up.
-    private static final InProcessDispatcher IN_PROCESS_DISPATCHER = new InProcessDispatcher(
-            () -> ((UndertowServer) SERVER).worker(),
-            () -> ((UndertowServer) SERVER).bufferPool(),
-            () -> ((UndertowServer) SERVER).options(),
-            () -> ((UndertowServer) SERVER).handlers(),
-            InProcessDispatcher.DEFAULT_TIMEOUT);
 
     private static final String EXITING = ", exiting...";
     private static final String RESTHEART = "RESTHeart";
@@ -197,12 +187,10 @@ public final class Bootstrapper {
     }
 
     /**
-     * PROOF OF CONCEPT
-     *
      * @return the dispatcher that runs a request through this server's handler chain in-process
      */
     public static InProcessDispatcher inProcessDispatcher() {
-        return IN_PROCESS_DISPATCHER;
+        return httpServer().inProcessDispatcher();
     }
 
     private static void parseCommandLineParameters(final String[] args) {

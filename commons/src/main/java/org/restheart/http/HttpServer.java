@@ -75,4 +75,12 @@ public interface HttpServer extends ConfigurablePlugin {
     default PipelinedHandler aroundService(final PipelinedHandler service, final PipelinedHandler sender, final Configuration configuration) {
         return service;
     }
+
+    /**
+     * Asked for before the server starts, because plugins are given it when they are created; it is
+     * used after.
+     *
+     * @return what sends a request to this server without a socket, always the same
+     */
+    org.restheart.utils.InProcessDispatcher inProcessDispatcher();
 }

@@ -29,22 +29,20 @@ import org.restheart.plugins.ByteArrayService;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.utils.HttpStatus;
+import org.restheart.http.SimpleHeaders;
 import org.restheart.utils.InProcessDispatcher;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
-import io.undertow.util.HeaderMap;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 /**
  * PROOF OF CONCEPT: re-dispatches a request through this same RESTHeart, in-process.
  *
  * <p>
  * {@code <METHOD> /in-process-poc?path=/ping[&method=GET]} sends {@code method} (default: the
- * incoming method) to {@code path} through the full handler chain, over an XNIO pipe, with the
+ * incoming method) to {@code path} through the full handler chain, with the
  * incoming {@code Host}, {@code Authorization} and {@code Content-Type} headers and the incoming
  * body, and answers with the status, headers and body that came back. For example:
  * </p>
@@ -56,7 +54,7 @@ import io.undertow.util.HttpString;
  */
 @RegisterPlugin(
         name = "inProcessDispatchPoc",
-        description = "PROOF OF CONCEPT: re-dispatches a request through this server in-process, over an XNIO pipe",
+        description = "PROOF OF CONCEPT: re-dispatches a request through this server in-process",
         enabledByDefault = false,
         secure = false,
         defaultURI = "/in-process-poc")
@@ -72,9 +70,9 @@ public class InProcessDispatchPocService implements ByteArrayService {
         }
 
         var path = request.qparam("path", "/ping");
-        var method = HttpString.tryFromString(request.qparam("method", request.method().name()));
+        var method = request.qparam("method", request.method().name());
 
-        var headers = new HeaderMap();
+        var headers = new SimpleHeaders();
         copy(request.headers(), headers, HttpHeaders.HOST);
         copy(request.headers(), headers, HttpHeaders.AUTHORIZATION);
         copy(request.headers(), headers, HttpHeaders.CONTENT_TYPE);
@@ -86,11 +84,9 @@ public class InProcessDispatchPocService implements ByteArrayService {
         var out = new JsonObject();
         out.addProperty("status", dispatched.status());
         out.addProperty("elapsedMicros", elapsedMicros);
-        out.addProperty("openLanes", dispatcher.openLanes());
-        out.addProperty("idleLanes", dispatcher.idleLanes());
 
         var responseHeaders = new JsonObject();
-        dispatched.headers().forEach(h -> responseHeaders.addProperty(h.getHeaderName().toString(), h.getFirst()));
+        dispatched.headers().names().forEach(name -> responseHeaders.addProperty(name, dispatched.headers().first(name)));
         out.add("headers", responseHeaders);
 
         var body = new String(dispatched.body(), StandardCharsets.UTF_8);
@@ -105,10 +101,10 @@ public class InProcessDispatchPocService implements ByteArrayService {
         response.content(out.toString());
     }
 
-    private static void copy(org.restheart.http.Headers from, HeaderMap to, String name) {
+    private static void copy(org.restheart.http.Headers from, org.restheart.http.Headers to, String name) {
         var value = from.first(name);
         if (value != null) {
-            to.put(HttpString.tryFromString(name), value);
+            to.set(name, value);
         }
     }
 }

@@ -38,12 +38,11 @@ import org.restheart.plugins.mcp.McpContext;
 import org.restheart.plugins.mcp.McpResource;
 import org.restheart.plugins.mcp.McpResult;
 import org.restheart.security.BaseAccount;
+import org.restheart.http.Headers;
+import org.restheart.http.SimpleHeaders;
 import org.restheart.utils.InProcessDispatcher;
 
 import io.modelcontextprotocol.json.McpJsonMapper;
-import io.undertow.util.HeaderMap;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 /**
  * Executes one action of one resource, server-side, with the identity of the MCP session, and
@@ -132,25 +131,19 @@ public final class CallApiTool {
 
         var response = dispatcher.dispatch(request.method(), request.target(), request.headers(), request.body(), exchange -> {
             if (principal != null) {
-                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, principal);
+                exchange.attachments().put(InProcessDispatcher.PRINCIPAL, principal);
             }
             if (attachedParams != null && !attachedParams.isEmpty()) {
-                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attachedParams));
+                exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attachedParams));
             }
         });
 
         return new McpResult(response.status(), headersOf(response.headers()), response.body());
     }
 
-    private static Map<String, List<String>> headersOf(HeaderMap headers) {
+    private static Map<String, List<String>> headersOf(Headers headers) {
         var result = new LinkedHashMap<String, List<String>>();
-
-        for (var values : headers) {
-            var list = new ArrayList<String>();
-            values.forEach(list::add);
-            result.put(values.getHeaderName().toString(), list);
-        }
-
+        headers.names().forEach(name -> result.put(name, List.copyOf(headers.all(name))));
         return result;
     }
 
@@ -159,7 +152,7 @@ public final class CallApiTool {
      * request target (path and query, as on the request line), headers with the {@code Host} the
      * descriptor's URL names, and the body serialized as JSON.
      */
-    record InProcessRequest(HttpString method, String target, HeaderMap headers, byte[] body) {
+    record InProcessRequest(String method, String target, Headers headers, byte[] body) {
         static InProcessRequest of(Map<String, Object> descriptor, McpJsonMapper jsonMapper) throws IOException {
             var transport = String.valueOf(descriptor.get("transport"));
 
@@ -178,10 +171,10 @@ public final class CallApiTool {
                 target += "?" + url.getRawQuery();
             }
 
-            var headers = new HeaderMap();
+            var headers = new SimpleHeaders();
             // the URL's authority, port included: on a multi-tenant node it is what selects the tenant
-            headers.put(Headers.HOST, url.getRawAuthority());
-            headers.put(Headers.ACCEPT, "application/json");
+            headers.set("Host", url.getRawAuthority());
+            headers.set("Accept", "application/json");
 
             // Whatever the descriptor states beyond those, except the credential placeholder, which
             // stands for the caller this request already runs as.
@@ -193,7 +186,7 @@ public final class CallApiTool {
                         return;
                     }
 
-                    headers.put(HttpString.tryFromString(header), String.valueOf(value));
+                    headers.set(header, String.valueOf(value));
                 });
             }
 
@@ -201,10 +194,10 @@ public final class CallApiTool {
 
             if (descriptor.get("body") != null) {
                 body = jsonMapper.writeValueAsString(descriptor.get("body")).getBytes(StandardCharsets.UTF_8);
-                headers.put(Headers.CONTENT_TYPE, "application/json");
+                headers.set("Content-Type", "application/json");
             }
 
-            return new InProcessRequest(HttpString.tryFromString(method.toUpperCase()), target, headers, body);
+            return new InProcessRequest(method.toUpperCase(), target, headers, body);
         }
     }
 

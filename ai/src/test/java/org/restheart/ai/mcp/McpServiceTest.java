@@ -37,7 +37,7 @@ import org.restheart.plugins.mcp.McpResource;
 /**
  * Covers the pure, argument-parsing and tool-definition parts of {@link McpService}.
  * The JSON-RPC/session/SSE machinery itself comes from the MCP SDK and
- * {@link UndertowStreamableServerTransportProvider} (already exercised in
+ * {@link HttpStreamableServerTransportProvider} (already exercised in
  * production by Sophia) and is not re-verified here — an end-to-end check needs a
  * running RESTHeart instance and a real MCP client.
  */
