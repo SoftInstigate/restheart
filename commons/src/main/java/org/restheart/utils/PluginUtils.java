@@ -42,7 +42,6 @@ import org.restheart.plugins.Service;
 import org.restheart.plugins.security.Authorizer;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  * Utility class providing helper methods for plugin management and introspection.
@@ -365,7 +364,7 @@ public class PluginUtils {
         // response interceptors...) - cache it on the exchange after the first call. The
         // cached value is an Optional so "not yet computed" (attachment absent) can be told
         // apart from "computed, no service" (proxy requests legitimately have none).
-        var cached = (Optional<PluginRecord<Service<?, ?>>>) (Optional) exchange.getAttachment(HANDLING_SERVICE_KEY);
+        var cached = (Optional<PluginRecord<Service<?, ?>>>) (Optional) ((Optional) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(HANDLING_SERVICE_KEY));
 
         if (cached != null) {
             return cached.orElse(null);
@@ -382,12 +381,12 @@ public class PluginUtils {
             }
         }
 
-        exchange.putAttachment(HANDLING_SERVICE_KEY, Optional.ofNullable(result));
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(HANDLING_SERVICE_KEY, Optional.ofNullable(result));
 
         return result;
     }
 
-    private static final AttachmentKey<Optional> HANDLING_SERVICE_KEY = AttachmentKey.create(Optional.class);
+    private static final String HANDLING_SERVICE_KEY = "restheart.commons.PluginUtils.handling-service-key";
 
     /**
      * Retrieves the intercept points that should be excluded when processing

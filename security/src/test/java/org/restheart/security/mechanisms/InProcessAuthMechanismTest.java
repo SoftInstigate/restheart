@@ -52,7 +52,7 @@ public class InProcessAuthMechanismTest {
         // the principal alone is not enough: without the marker the exchange did not come from
         // the dispatcher, and a principal attached by anything else must count for nothing
         var exchange = new HttpServerExchange();
-        exchange.putAttachment(InProcessDispatcher.PRINCIPAL, agent);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, agent);
         var sc = mock(SecurityContext.class);
 
         assertEquals(Outcome.NOT_ATTEMPTED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
@@ -62,7 +62,7 @@ public class InProcessAuthMechanismTest {
     @Test
     public void anInProcessRequestWithoutAnIdentity_isNotAttempted() {
         var exchange = new HttpServerExchange();
-        exchange.putAttachment(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
         var sc = mock(SecurityContext.class);
 
         assertEquals(Outcome.NOT_ATTEMPTED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
@@ -72,8 +72,8 @@ public class InProcessAuthMechanismTest {
     @Test
     public void anInProcessRequestWithAnIdentity_isSignedInAsThatIdentity() {
         var exchange = new HttpServerExchange();
-        exchange.putAttachment(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
-        exchange.putAttachment(InProcessDispatcher.PRINCIPAL, agent);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, agent);
         var sc = mock(SecurityContext.class);
 
         assertEquals(Outcome.AUTHENTICATED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));

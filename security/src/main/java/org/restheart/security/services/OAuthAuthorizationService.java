@@ -56,8 +56,6 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 /**
  * OAuth 2.1 Authorization Code + PKCE flow endpoint.
@@ -314,7 +312,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         var account = request.account();
 
         if (account == null) {
-            if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
+            if (!request.headers().contains("No-Auth-Challenge")
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set(
                         "WWW-Authenticate",
@@ -482,8 +480,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
     private void handlePost(ByteArrayRequest request, ByteArrayResponse response) {
         if (request.account() == null) {
             // If credentials came from form body (browser login UI), redirect back to login with error
-            var fromForm = request.getExchange()
-                    .getAttachment(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE);
+            var fromForm = ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE));
             var loginUrl = loginUrl(request);
             if (Boolean.TRUE.equals(fromForm) && loginUrl != null && !loginUrl.isBlank()) {
                 var queryString = request.queryString();
@@ -496,7 +493,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                 response.status(HttpStatus.SC_MOVED_TEMPORARILY);
                 return;
             }
-            if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
+            if (!request.headers().contains("No-Auth-Challenge")
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set(
                         "WWW-Authenticate",
@@ -659,8 +656,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
      */
     private void refuse(ByteArrayRequest request, ByteArrayResponse response, String redirectUri,
                         String state, OAuthTokenIssuer.Refusal refusal) {
-        var fromForm = request.getExchange()
-                .getAttachment(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE);
+        var fromForm = ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE));
         var loginUrl = loginUrl(request);
 
         if (Boolean.TRUE.equals(fromForm) && loginUrl != null && !loginUrl.isBlank()) {

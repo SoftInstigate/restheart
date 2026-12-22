@@ -162,7 +162,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             // for root role add a mongo permissions that allows everything
             Set<String> roles = Sets.newHashSet();
             roles.add(this.rootRole);
-            exchange.putAttachment(MATCHING_ACL_PERMISSION, new MongoAclPermission(new BsonObjectId(), "path-prefix('/')", roles, Integer.MAX_VALUE, new BsonDocument("mongo", ALLOW_ALL_MONGO_PERMISSIONS.asBson())));
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MATCHING_ACL_PERMISSION, new MongoAclPermission(new BsonObjectId(), "path-prefix('/')", roles, Integer.MAX_VALUE, new BsonDocument("mongo", ALLOW_ALL_MONGO_PERMISSIONS.asBson())));
             return true;
         }
 
@@ -249,7 +249,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
                 return false;
             }
 
-            exchange.putAttachment(MATCHING_ACL_PERMISSION, effective);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MATCHING_ACL_PERMISSION, effective);
             return true;
         }
     }

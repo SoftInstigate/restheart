@@ -45,7 +45,6 @@ import org.slf4j.LoggerFactory;
 import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.RequestBufferingHandler;
-import io.undertow.util.AttachmentKey;
 
 /**
  * injects in the exchange the request content if the request involves a Service
@@ -60,7 +59,7 @@ import io.undertow.util.AttachmentKey;
 public class RequestContentInjector extends PipelinedHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RequestContentInjector.class);
-    private static final AttachmentKey<Boolean> INJECTED_KEY = AttachmentKey.create(Boolean.class);
+    private static final String INJECTED_KEY = "restheart.core.RequestContentInjector.injected-key";
 
     private final Policy policy;
 
@@ -162,11 +161,11 @@ public class RequestContentInjector extends PipelinedHandler {
     }
 
     private void markInjected(HttpServerExchange exchange) {
-        exchange.putAttachment(INJECTED_KEY, true);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(INJECTED_KEY, true);
     }
 
     private boolean isAlreadyInjected(HttpServerExchange exchange) {
-        return exchange.getAttachment(INJECTED_KEY) != null && exchange.getAttachment(INJECTED_KEY);
+        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(INJECTED_KEY)) != null && ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(INJECTED_KEY));
     }
 
     public enum Policy {

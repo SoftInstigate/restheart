@@ -70,7 +70,7 @@ public class BsonRequestArrayContainsPredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> request) {
-        var _request = Request.of(request.getExchange());
+        var _request = request;
 
         if (_request == null) {
             LOGGER.warn("bson-request-array-contains predicate invkoed on null BsonRequest");

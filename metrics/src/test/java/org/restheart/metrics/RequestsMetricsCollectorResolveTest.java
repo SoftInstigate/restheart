@@ -55,7 +55,7 @@ public class RequestsMetricsCollectorResolveTest {
         exchange.setRequestPath(path);
         exchange.setRelativePath(path);
         if (inProcess) {
-            exchange.putAttachment(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
         }
         return ByteArrayRequest.init(exchange);
     }

@@ -27,7 +27,6 @@ import org.restheart.exchange.Request;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.util.AttachmentKey;
 
 /**
  * Abstract base class representing an Access Control List (ACL) permission with conditions for request authorization.
@@ -80,8 +79,7 @@ public abstract class BaseAclPermission {
      * using this key. Downstream handlers and services can retrieve the matching permission
      * to access its metadata or implement permission-specific logic.</p>
      */
-    public static final AttachmentKey<BaseAclPermission> MATCHING_ACL_PERMISSION = AttachmentKey
-            .create(BaseAclPermission.class);
+    public static final String MATCHING_ACL_PERMISSION = "restheart.commons.BaseAclPermission.matching-acl-permission";
 
     private Predicate<Request<?>> predicate;
     private final Set<String> roles;
@@ -107,7 +105,7 @@ public abstract class BaseAclPermission {
      *         was attached (e.g., if the request was not subject to ACL authorization)
      */
     public static BaseAclPermission of(Request<?> request) {
-        return request.getExchange().getAttachment(MATCHING_ACL_PERMISSION);
+        return ((BaseAclPermission) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(MATCHING_ACL_PERMISSION));
     }
 
     /**

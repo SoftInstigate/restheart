@@ -36,7 +36,6 @@ import org.slf4j.LoggerFactory;
 
 import io.undertow.server.handlers.form.FormData;
 import io.undertow.server.handlers.form.FormParserFactory;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
 
 /**
@@ -56,8 +55,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
     private static final Logger LOGGER = LoggerFactory.getLogger(FormDataToBasicAuthInterceptor.class);
 
     /** Set on the exchange when credentials for {@code POST /authorize} came from the form body. */
-    public static final AttachmentKey<Boolean> FORM_CREDENTIALS_FOR_AUTHORIZE =
-            AttachmentKey.create(Boolean.class);
+    public static final String FORM_CREDENTIALS_FOR_AUTHORIZE = "restheart.security.FormDataToBasicAuthInterceptor.form-credentials-for-authorize";
 
     private static final String TOKEN_ENDPOINT = "/token";
     private static final String TOKEN_COOKIE_ENDPOINT = "/token/cookie";
@@ -111,7 +109,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
 
                 // POST /authorize: extract username+password, inject Basic Auth, mark attachment
                 if (AUTHORIZE_ENDPOINT.equals(path)) {
-                    e.putAttachment(FORM_CREDENTIALS_FOR_AUTHORIZE, Boolean.TRUE);
+                    org.restheart.exchange.UndertowHttpExchange.of(e).attachments().put(FORM_CREDENTIALS_FOR_AUTHORIZE, Boolean.TRUE);
 
                     // A person who signed in with a social provider has a token, not a password:
                     // the callback delivered it to the sign-in page, which puts it in the form

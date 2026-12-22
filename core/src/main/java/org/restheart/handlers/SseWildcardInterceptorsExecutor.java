@@ -43,7 +43,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  * Runs the enabled {@link WildcardInterceptor}s for a given {@link InterceptPoint}
@@ -91,7 +90,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
      * is stored, so a denial raised before auth carries its request context to the invocation
      * that sends it.
      */
-    private static final AttachmentKey<SseHandshakeRequest> SSE_HANDSHAKE_REQUEST_KEY = AttachmentKey.create(SseHandshakeRequest.class);
+    private static final String SSE_HANDSHAKE_REQUEST_KEY = "restheart.core.SseWildcardInterceptorsExecutor.sse-handshake-request-key";
 
     /**
      * Attachment key under which the {@code SseHandshakeResponse} shared by the
@@ -99,7 +98,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
      * is stored, so a denial raised before auth carries its status code and body to the
      * invocation that sends it.
      */
-    private static final AttachmentKey<SseHandshakeResponse> SSE_HANDSHAKE_RESPONSE_KEY = AttachmentKey.create(SseHandshakeResponse.class);
+    private static final String SSE_HANDSHAKE_RESPONSE_KEY = "restheart.core.SseWildcardInterceptorsExecutor.sse-handshake-response-key";
 
     private final InterceptPoint interceptPoint;
 
@@ -140,16 +139,16 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
      */
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        var request = exchange.getAttachment(SSE_HANDSHAKE_REQUEST_KEY);
+        var request = ((SseHandshakeRequest) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(SSE_HANDSHAKE_REQUEST_KEY));
         if (request == null) {
             request = SseHandshakeRequest.of(exchange);
-            exchange.putAttachment(SSE_HANDSHAKE_REQUEST_KEY, request);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(SSE_HANDSHAKE_REQUEST_KEY, request);
         }
 
-        var response = exchange.getAttachment(SSE_HANDSHAKE_RESPONSE_KEY);
+        var response = ((SseHandshakeResponse) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(SSE_HANDSHAKE_RESPONSE_KEY));
         if (response == null) {
             response = SseHandshakeResponse.of(exchange);
-            exchange.putAttachment(SSE_HANDSHAKE_RESPONSE_KEY, response);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(SSE_HANDSHAKE_RESPONSE_KEY, response);
         }
 
         if (this.wildcardInterceptors.isEmpty()) {

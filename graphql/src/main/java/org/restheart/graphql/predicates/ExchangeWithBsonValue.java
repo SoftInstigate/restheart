@@ -29,7 +29,6 @@ import org.restheart.exchange.UninitializedRequest;
 
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.ServerConnection;
-import io.undertow.util.AttachmentKey;
 
 /**
  * Helper class to create a void HttpServerExchange with a BsonValue attachment
@@ -40,7 +39,7 @@ import io.undertow.util.AttachmentKey;
 public class ExchangeWithBsonValue {
     public static HttpServerExchange exchange(BsonValue value) {
         var e = new HttpServerExchange((ServerConnection) null);
-        e.putAttachment(DOC_KEY, value);
+        org.restheart.exchange.UndertowHttpExchange.of(e).attachments().put(DOC_KEY, value);
         return e;
     }
 
@@ -53,7 +52,7 @@ public class ExchangeWithBsonValue {
     }
 
     public static BsonValue value(HttpServerExchange exchange) {
-        return exchange.getAttachment(DOC_KEY);
+        return ((BsonValue) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(DOC_KEY));
     }
 
     /**
@@ -67,16 +66,16 @@ public class ExchangeWithBsonValue {
      * @return The JXPathContext built from the BsonValue attached to the exchange.
      */
     public static JXPathContext jxPathCtx(HttpServerExchange exchange) {
-        var ctx = exchange.getAttachment(JX_PATH_CTX_KEY);
+        var ctx = ((JXPathContext) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(JX_PATH_CTX_KEY));
 
         if (ctx == null) {
             ctx = JXPathContext.newContext(value(exchange));
-            exchange.putAttachment(JX_PATH_CTX_KEY, ctx);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(JX_PATH_CTX_KEY, ctx);
         }
 
         return ctx;
     }
 
-    private static final AttachmentKey<BsonValue> DOC_KEY = AttachmentKey.create(BsonValue.class);
-    private static final AttachmentKey<JXPathContext> JX_PATH_CTX_KEY = AttachmentKey.create(JXPathContext.class);
+    private static final String DOC_KEY = "restheart.graphql.ExchangeWithBsonValue.doc-key";
+    private static final String JX_PATH_CTX_KEY = "restheart.graphql.ExchangeWithBsonValue.jx-path-ctx-key";
 }

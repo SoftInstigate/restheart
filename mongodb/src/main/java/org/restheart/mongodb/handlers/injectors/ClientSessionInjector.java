@@ -33,7 +33,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  *
@@ -79,14 +78,14 @@ public class ClientSessionInjector extends PipelinedHandler {
      * Marks a transaction this server opened, as opposed to one the client owns and drives with
      * {@code ?sid=&txn=}. Only the former is ours to commit.
      */
-    private static final AttachmentKey<Boolean> SERVER_STARTED_TXN = AttachmentKey.create(Boolean.class);
+    private static final String SERVER_STARTED_TXN = "restheart.mongodb.ClientSessionInjector.server-started-txn";
 
     /**
      * @return true if the transaction the request runs in was opened by this server, and is
      * therefore this server's to commit
      */
     public static boolean serverStartedTxn(MongoRequest request) {
-        return Boolean.TRUE.equals(request.getExchange().getAttachment(SERVER_STARTED_TXN));
+        return Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(SERVER_STARTED_TXN)));
     }
 
     private ClientSessionFactory clientSessionFactory = ClientSessionFactory.getInstance();
@@ -169,7 +168,7 @@ public class ClientSessionInjector extends PipelinedHandler {
         }
 
         request.clientSession(cs);
-        request.getExchange().putAttachment(SERVER_STARTED_TXN, Boolean.TRUE);
+        org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().put(SERVER_STARTED_TXN, Boolean.TRUE);
 
         // Safety net for the one path that skips txnCloser: a RESPONSE interceptor that throws
         // stops the executor's loop, so the interceptors after it — txnCloser included — never run.

@@ -423,7 +423,7 @@ public abstract class Exchange<T> {
      * @return true if the request was dispatched in-process, see {@link #isInProcess()}
      */
     public static boolean isInProcess(HttpServerExchange exchange) {
-        return Boolean.TRUE.equals(exchange.getAttachment(org.restheart.utils.InProcessDispatcher.IN_PROCESS));
+        return Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS)));
     }
 
     /**

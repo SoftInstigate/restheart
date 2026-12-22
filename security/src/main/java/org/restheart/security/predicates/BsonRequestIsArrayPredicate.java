@@ -43,7 +43,7 @@ import org.restheart.predicate.PredicateBuilder;
 public class BsonRequestIsArrayPredicate implements Predicate {
     @Override
     public boolean resolve(Request<?> request) {
-        var content = AclBody.whole(Request.of(request.getExchange()));
+        var content = AclBody.whole(request);
         return content != null && content.isArray();
     }
 

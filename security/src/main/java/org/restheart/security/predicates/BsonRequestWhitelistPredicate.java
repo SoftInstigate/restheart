@@ -55,7 +55,7 @@ public class BsonRequestWhitelistPredicate implements Predicate {
 
     @Override
     public boolean resolve(Request<?> request) {
-        var _request = Request.of(request.getExchange());
+        var _request = request;
 
         if (_request == null || !(_request instanceof BsonRequest)) {
             LOGGER.warn("bson-request-whitelist predicate not invoked on BsonRequest but {}, it won't allow the request", _request == null ? _request : _request.getClass().getSimpleName());

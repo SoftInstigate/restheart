@@ -26,7 +26,6 @@ import org.restheart.exchange.BsonRequest;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.Request;
 
-import io.undertow.util.AttachmentKey;
 
 /**
  * The body an ACL predicate reads.
@@ -43,7 +42,7 @@ import io.undertow.util.AttachmentKey;
  */
 public final class AclBody {
     /** The element of an array body a permission is being evaluated on. */
-    private static final AttachmentKey<BsonValue> ELEMENT = AttachmentKey.create(BsonValue.class);
+    private static final String ELEMENT = "restheart.commons.AclBody.element";
 
     private AclBody() {
     }
@@ -72,10 +71,10 @@ public final class AclBody {
         }
 
         var exchange = request.getExchange();
-        var previous = exchange.getAttachment(ELEMENT);
+        var previous = ((BsonValue) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ELEMENT));
         try {
             for (var element : whole(request).asArray()) {
-                exchange.putAttachment(ELEMENT, element);
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ELEMENT, element);
                 if (!check.test(request)) {
                     return false;
                 }
@@ -83,9 +82,9 @@ public final class AclBody {
             return true;
         } finally {
             if (previous == null) {
-                exchange.removeAttachment(ELEMENT);
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().remove(ELEMENT);
             } else {
-                exchange.putAttachment(ELEMENT, previous);
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ELEMENT, previous);
             }
         }
     }
@@ -95,7 +94,7 @@ public final class AclBody {
      *         otherwise {@code null}
      */
     public static BsonValue element(Request<?> request) {
-        return request == null || request.getExchange() == null ? null : request.getExchange().getAttachment(ELEMENT);
+        return request == null || request.getExchange() == null ? null : ((BsonValue) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(ELEMENT));
     }
 
     /**

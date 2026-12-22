@@ -224,7 +224,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
                 return false;
             }
 
-            exchange.putAttachment(MATCHING_ACL_PERMISSION, effective);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MATCHING_ACL_PERMISSION, effective);
             return true;
         }
     }

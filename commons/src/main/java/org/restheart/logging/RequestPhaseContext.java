@@ -21,7 +21,6 @@
 package org.restheart.logging;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  * ScopedValue-based context for tracking the current request processing phase
@@ -33,7 +32,7 @@ import io.undertow.util.AttachmentKey;
 public class RequestPhaseContext {
 
     private static final ScopedValue<HttpServerExchange> CURRENT_EXCHANGE = ScopedValue.newInstance();
-    private static final AttachmentKey<PhaseInfo> PHASE_INFO_KEY = AttachmentKey.create(PhaseInfo.class);
+    private static final String PHASE_INFO_KEY = "restheart.commons.RequestPhaseContext.phase-info-key";
 
     // Fallback for bootstrap logging (when no exchange is bound)
     private static final ThreadLocal<PhaseInfo> BOOTSTRAP_PHASE = ThreadLocal.withInitial(PhaseInfo::new);
@@ -184,7 +183,7 @@ public class RequestPhaseContext {
             // Request-scoped: read from exchange attachment
             var exchange = CURRENT_EXCHANGE.get();
             if (exchange != null) {
-                var info = exchange.getAttachment(PHASE_INFO_KEY);
+                var info = ((PhaseInfo) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(PHASE_INFO_KEY));
                 if (info != null) {
                     return info.phase;
                 }
@@ -209,7 +208,7 @@ public class RequestPhaseContext {
             // Request-scoped: read from exchange attachment
             var exchange = CURRENT_EXCHANGE.get();
             if (exchange != null) {
-                var info = exchange.getAttachment(PHASE_INFO_KEY);
+                var info = ((PhaseInfo) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(PHASE_INFO_KEY));
                 if (info != null) {
                     return info.isLast;
                 }
@@ -235,7 +234,7 @@ public class RequestPhaseContext {
         if (CURRENT_EXCHANGE.isBound()) {
             var exchange = CURRENT_EXCHANGE.get();
             if (exchange != null) {
-                exchange.removeAttachment(PHASE_INFO_KEY);
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().remove(PHASE_INFO_KEY);
             } else {
                 // Fallback to bootstrap if exchange is null
                 BOOTSTRAP_PHASE.remove();
@@ -284,10 +283,10 @@ public class RequestPhaseContext {
      *         so a phase change costs one attachment lookup instead of a lookup, an allocation and a put
      */
     private static PhaseInfo requestPhaseInfo(HttpServerExchange exchange) {
-        var info = exchange.getAttachment(PHASE_INFO_KEY);
+        var info = ((PhaseInfo) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(PHASE_INFO_KEY));
         if (info == null) {
             info = new PhaseInfo();
-            exchange.putAttachment(PHASE_INFO_KEY, info);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(PHASE_INFO_KEY, info);
         }
         return info;
     }

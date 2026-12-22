@@ -132,7 +132,7 @@ public final class CallApiTool {
 
         var response = dispatcher.dispatch(request.method(), request.target(), request.headers(), request.body(), exchange -> {
             if (principal != null) {
-                exchange.putAttachment(InProcessDispatcher.PRINCIPAL, principal);
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, principal);
             }
             if (attachedParams != null && !attachedParams.isEmpty()) {
                 org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attachedParams));

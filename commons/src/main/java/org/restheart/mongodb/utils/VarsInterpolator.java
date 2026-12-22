@@ -33,7 +33,6 @@ import org.restheart.security.AclVarsInterpolator;
 import org.restheart.exchange.Request;
 import org.restheart.utils.BsonUtils;
 
-import io.undertow.util.AttachmentKey;
 
 /**
  * Utility class for interpolating variables within a BsonDocument or BsonArray by using a specific format,
@@ -198,7 +197,7 @@ public class VarsInterpolator {
      *
      * @since 9.15.3
      */
-    public static final AttachmentKey<Set<String>> OPERATOR_QUERY_PARAMETERS = AttachmentKey.create(Set.class);
+    public static final String OPERATOR_QUERY_PARAMETERS = "restheart.commons.VarsInterpolator.operator-query-parameters";
 
     /**
      * @throws IllegalQueryVariableException if {@code name}, or the parameter it reads a field
@@ -209,7 +208,7 @@ public class VarsInterpolator {
             return;
         }
 
-        var params = request.getExchange().getAttachment(OPERATOR_QUERY_PARAMETERS);
+        var params = ((Set<String>) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(OPERATOR_QUERY_PARAMETERS));
 
         if (params == null || params.isEmpty()) {
             return;

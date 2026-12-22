@@ -50,7 +50,6 @@ import io.undertow.server.AbstractServerConnection;
 import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.protocol.http.HttpOpenListener;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
@@ -124,14 +123,14 @@ public class InProcessDispatcher {
      * authentication, authorization, interceptors and services must not look at it.
      * Read it with {@code Exchange.isInProcess(exchange)}.
      */
-    public static final AttachmentKey<Boolean> IN_PROCESS = AttachmentKey.create(Boolean.class);
+    public static final String IN_PROCESS = "restheart.commons.InProcessDispatcher.in-process";
 
     /**
      * The identity an in-process request runs with, attached by {@link #dispatchAs} before the
      * chain runs. Meaningful only together with {@link #IN_PROCESS}: an authentication mechanism
      * must accept it on a marked exchange and ignore it everywhere else.
      */
-    public static final AttachmentKey<Account> PRINCIPAL = AttachmentKey.create(Account.class);
+    public static final String PRINCIPAL = "restheart.commons.InProcessDispatcher.principal";
 
     /**
      * How long a dispatch waits for its response unless configured otherwise. Long on purpose:
@@ -214,7 +213,7 @@ public class InProcessDispatcher {
      * @see #dispatch(HttpString, String, HeaderMap, byte[])
      */
     public Response dispatchAs(Account principal, HttpString method, String target, HeaderMap headers, byte[] body) throws IOException, TimeoutException {
-        return dispatch(method, target, headers, body, principal == null ? null : exchange -> exchange.putAttachment(PRINCIPAL, principal));
+        return dispatch(method, target, headers, body, principal == null ? null : exchange -> org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(PRINCIPAL, principal));
     }
 
     /**
@@ -289,7 +288,7 @@ public class InProcessDispatcher {
                         // a pipe has no peer: give the exchange an address before anything reads it
                         exchange.setSourceAddress(LOOPBACK);
                         exchange.setDestinationAddress(LOOPBACK);
-                        exchange.putAttachment(IN_PROCESS, Boolean.TRUE);
+                        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(IN_PROCESS, Boolean.TRUE);
 
                         // the request in flight on this lane may have something to attach (its principal)
                         var onExchange = pendingOf(exchange);

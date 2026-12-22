@@ -20,7 +20,6 @@
 package org.restheart.handlers;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.QueryParameterUtils;
 import java.net.URLEncoder;
 import java.util.ArrayDeque;
@@ -68,7 +67,7 @@ public class QueryStringRebuilder extends PipelinedHandler {
      * Attachment key for storing the original query string on the exchange.
      * This allows handlers to access the query string as it was before any modifications.
      */
-    static final AttachmentKey<String> ORIGINAL_QUERY_STRING = AttachmentKey.create(String.class);
+    static final String ORIGINAL_QUERY_STRING = "restheart.commons.QueryStringRebuilder.original-query-string";
 
     /**
      * Creates a new instance of QueryStringRebuilder with a specified next handler.
@@ -156,9 +155,8 @@ public class QueryStringRebuilder extends PipelinedHandler {
      * @param exchange the exchange on which to store the original query string
      */
     private void setOriginalQueryString(HttpServerExchange exchange) {
-        if (exchange.getAttachment(ORIGINAL_QUERY_STRING) == null) {
-            exchange.putAttachment(ORIGINAL_QUERY_STRING,
-                    exchange.getQueryString());
+        if (((String) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ORIGINAL_QUERY_STRING)) == null) {
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ORIGINAL_QUERY_STRING, exchange.getQueryString());
         }
     }
 
@@ -176,7 +174,7 @@ public class QueryStringRebuilder extends PipelinedHandler {
      * @return the original query string if available, otherwise the current query string
      */
     public static String getOriginalQueryString(HttpServerExchange exchange) {
-        var oqs = exchange.getAttachment(ORIGINAL_QUERY_STRING);
+        var oqs = ((String) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ORIGINAL_QUERY_STRING));
 
         return oqs == null ? exchange.getQueryString() : oqs;
     }

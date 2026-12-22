@@ -73,7 +73,6 @@ import com.mongodb.client.model.Updates;
 
 import org.restheart.security.Account;
 
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
@@ -181,7 +180,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     private static final Logger LOGGER = LoggerFactory.getLogger(DocumentChunkingInterceptor.class);
 
     /** Marks an in-process exchange as the chunker's own write: set only by {@link #dispatch}, never from the wire. */
-    static final AttachmentKey<Boolean> CHUNKER_WRITE = AttachmentKey.create(Boolean.class);
+    static final String CHUNKER_WRITE = "restheart.ai.DocumentChunkingInterceptor.chunker-write";
 
     // defaults for a rule that sets none; overridden per request via RequestOverrides
     private int defaultChunkSize = 1000;
@@ -220,8 +219,8 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
             ThreadsUtils.virtualThreadsExecutor().execute(this::resumeLoop);
         }
         // the chunker's writes go through whatever the uploader may do on the chunks collection
-        aclRegistry.registerAllow(r -> Boolean.TRUE.equals(r.getExchange().getAttachment(CHUNKER_WRITE))
-                && Boolean.TRUE.equals(r.getExchange().getAttachment(InProcessDispatcher.IN_PROCESS)));
+        aclRegistry.registerAllow(r -> Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(r.getExchange()).attachments().get(CHUNKER_WRITE)))
+                && Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(r.getExchange()).attachments().get(InProcessDispatcher.IN_PROCESS))));
     }
 
     @Override
@@ -681,9 +680,9 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
         var principal = caller.principal();
         var attached = caller.attached();
         return dispatcher.dispatch(method, target, headers, bytes, exchange -> {
-            exchange.putAttachment(CHUNKER_WRITE, Boolean.TRUE);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(CHUNKER_WRITE, Boolean.TRUE);
             if (principal != null) {
-                exchange.putAttachment(InProcessDispatcher.PRINCIPAL, principal);
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, principal);
             }
             if (attached != null && !attached.isEmpty()) {
                 org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attached));

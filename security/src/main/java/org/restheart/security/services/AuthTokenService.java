@@ -233,7 +233,7 @@ public class AuthTokenService implements ByteArrayService {
                 handleRefreshTokenGrant(request, bodyParams, response, isCookieEndpoint);
                 return;
             }
-            if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
+            if (!request.headers().contains("No-Auth-Challenge")
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
@@ -692,7 +692,7 @@ public class AuthTokenService implements ByteArrayService {
      */
     private void handleGet(ByteArrayRequest request, ByteArrayResponse response) {
         if (!request.isAuthenticated()) {
-            if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
+            if (!request.headers().contains("No-Auth-Challenge")
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }
@@ -762,7 +762,7 @@ public class AuthTokenService implements ByteArrayService {
 
     private void handleRedirect(ByteArrayRequest request, ByteArrayResponse response) {
         if (!request.isAuthenticated()) {
-            if (!request.getExchange().getRequestHeaders().contains("No-Auth-Challenge")
+            if (!request.headers().contains("No-Auth-Challenge")
                     && !request.qparams().containsKey("noauthchallenge")) {
                 response.headers().set("WWW-Authenticate", "Basic realm=\"RESTHeart\"");
             }

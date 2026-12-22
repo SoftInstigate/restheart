@@ -48,7 +48,6 @@ import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.Predicate;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
 
@@ -353,7 +352,7 @@ public class Metrics {
      * Attachment for the user an authentication mechanism saw, when it is not the one the
      * {@code Authorization} header shows, see {@link #attemptedUser(HttpServerExchange, String)}.
      */
-    private static final AttachmentKey<String> ATTEMPTED_USER = AttachmentKey.create(String.class);
+    private static final String ATTEMPTED_USER = "restheart.commons.Metrics.attempted-user";
 
     /**
      * Records the user a request tried to authenticate as, for a mechanism whose credentials do
@@ -364,7 +363,7 @@ public class Metrics {
      */
     public static void attemptedUser(HttpServerExchange exchange, String user) {
         if (user != null && !user.isBlank()) {
-            exchange.putAttachment(ATTEMPTED_USER, user);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ATTEMPTED_USER, user);
         }
     }
 
@@ -380,7 +379,7 @@ public class Metrics {
      * @return the user, empty when the request carries no credentials
      */
     public static Optional<String> attemptedUser(HttpServerExchange exchange) {
-        var attached = exchange.getAttachment(ATTEMPTED_USER);
+        var attached = ((String) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ATTEMPTED_USER));
 
         if (attached != null) {
             return Optional.of(attached);
@@ -509,7 +508,7 @@ public class Metrics {
      * This allows handlers and interceptors to attach metric labels that will be
      * included when metrics are collected for the request.
      */
-    private static final AttachmentKey<List<MetricLabel>> CUSTOM_METRIC_LABELS = AttachmentKey.create(List.class);
+    private static final String CUSTOM_METRIC_LABELS = "restheart.commons.Metrics.custom-metric-labels";
 
     /**
      * Attaches multiple metric labels to a request for enhanced metrics collection.
@@ -545,7 +544,7 @@ public class Metrics {
      * @see #getMetricLabels(Request)
      */
     public static void attachMetricLabels(Request<?> request, List<MetricLabel> labels) {
-        request.getExchange().putAttachment(CUSTOM_METRIC_LABELS, labels);
+        org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().put(CUSTOM_METRIC_LABELS, labels);
     }
 
     /**
@@ -573,7 +572,7 @@ public class Metrics {
     public static void attachMetricLabel(Request<?> request, MetricLabel label) {
         var labels = new ArrayList<MetricLabel>();
         labels.add(label);
-        request.getExchange().putAttachment(CUSTOM_METRIC_LABELS, labels);
+        org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().put(CUSTOM_METRIC_LABELS, labels);
     }
 
     /**
@@ -600,7 +599,7 @@ public class Metrics {
      * @see #attachMetricLabel(Request, MetricLabel)
      */
     public static List<MetricLabel> getMetricLabels(Request<?> request) {
-        return request.getExchange().getAttachment(CUSTOM_METRIC_LABELS);
+        return ((List<MetricLabel>) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(CUSTOM_METRIC_LABELS));
     }
 
     // ========== Custom Metrics ==========

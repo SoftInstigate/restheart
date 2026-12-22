@@ -370,7 +370,7 @@ public class MongoRequestPropsInjector {
         }
 
         if (!operatorParams.isEmpty()) {
-            exchange.putAttachment(VarsInterpolator.OPERATOR_QUERY_PARAMETERS, operatorParams);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(VarsInterpolator.OPERATOR_QUERY_PARAMETERS, operatorParams);
         }
 
         // get and check the doc id type parameter
