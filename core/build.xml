@@ -44,7 +44,7 @@
         <!-- a JavaScript plugin that is there when RESTHeart starts, see js-plugins-at-startup.feature.
              Copied here and not in copy-plugins.xml, whose output is packaged in the distribution -->
         <copy todir="./target/plugins/test-js-plugins-startup" overwrite="true">
-            <fileset dir="../polyglot/src/test/resources/test-js-plugins-startup" />
+            <fileset dir="../test-plugins/src/main/js/test-js-plugins-startup" />
         </copy>
         <echo level="info">***** Starting RESTHeart server</echo>
         <echo level="info">NOTE: in order to execute the integration test suite you need:</echo>
