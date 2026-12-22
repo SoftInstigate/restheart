@@ -66,7 +66,7 @@ public class StringRequest extends ServiceRequest<String> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    private StringRequest(HttpServerExchange exchange) {
+    private StringRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -89,7 +89,7 @@ public class StringRequest extends ServiceRequest<String> {
      * @return a new StringRequest instance
      */
     public static StringRequest init(HttpServerExchange exchange) {
-        return new StringRequest(exchange);
+        return new StringRequest(UndertowHttpExchange.of(exchange));
     }
 
     /**

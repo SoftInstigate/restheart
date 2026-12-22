@@ -75,7 +75,7 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected ProxyResponse(HttpServerExchange exchange) {
+    protected ProxyResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 

@@ -70,7 +70,7 @@ public abstract class ProxyRequest<T> extends Request<T> implements BufferedExch
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    public ProxyRequest(HttpServerExchange exchange) {
+    public ProxyRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 

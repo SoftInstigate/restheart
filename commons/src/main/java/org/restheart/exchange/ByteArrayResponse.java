@@ -61,7 +61,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected ByteArrayResponse(HttpServerExchange exchange) {
+    protected ByteArrayResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -84,7 +84,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      * @return a new ByteArrayResponse instance
      */
     public static ByteArrayResponse init(HttpServerExchange exchange) {
-        return new ByteArrayResponse(exchange);
+        return new ByteArrayResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

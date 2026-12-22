@@ -50,7 +50,7 @@ import io.undertow.server.HttpServerExchange;
  */
 public class SseHandshakeRequest extends ServiceRequest<Object> {
 
-    private SseHandshakeRequest(HttpServerExchange exchange) {
+    private SseHandshakeRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange, true);
     }
 
@@ -70,7 +70,7 @@ public class SseHandshakeRequest extends ServiceRequest<Object> {
      * @return a new {@code SseHandshakeRequest} instance
      */
     public static SseHandshakeRequest of(HttpServerExchange exchange) {
-        return new SseHandshakeRequest(exchange);
+        return new SseHandshakeRequest(UndertowHttpExchange.of(exchange));
     }
 
     /**

@@ -127,9 +127,10 @@ public abstract class Exchange<T> {
      *
      * @param exchange the Undertow HttpServerExchange to wrap
      */
-    public Exchange(HttpServerExchange exchange) {
-        this.wrapped = exchange;
-        this.http = exchange == null ? null : UndertowHttpExchange.of(exchange);
+    public Exchange(org.restheart.http.HttpExchange exchange) {
+        this.http = exchange;
+        // the Undertow exchange, for the code not yet ported (#864); null on another server
+        this.wrapped = exchange instanceof UndertowHttpExchange u ? u.undertowExchange() : null;
     }
 
     /**
@@ -166,7 +167,7 @@ public abstract class Exchange<T> {
      * @return true if the exchange is in an error state, false otherwise
      */
     public static boolean isInError(HttpServerExchange exchange) {
-        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY)) != null && ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY));
+        return ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY)) != null && ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY));
     }
 
     /**
@@ -232,7 +233,7 @@ public abstract class Exchange<T> {
      * @param exchange the HttpServerExchange to mark as errored
      */
     public static void setInError(HttpServerExchange exchange) {
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(IN_ERROR_KEY, true);
+        UndertowHttpExchange.of(exchange).attachments().put(IN_ERROR_KEY, true);
     }
 
     /**
@@ -247,8 +248,8 @@ public abstract class Exchange<T> {
      * @return true if response interceptors have been executed, false otherwise
      */
     public static boolean responseInterceptorsExecuted(HttpServerExchange exchange) {
-        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED)) != null
-                && ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED));
+        return ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED)) != null
+                && ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED));
     }
 
     /**
@@ -262,7 +263,7 @@ public abstract class Exchange<T> {
      * @param exchange the HttpServerExchange to mark as having executed response interceptors
      */
     public static void setResponseInterceptorsExecuted(HttpServerExchange exchange) {
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
+        UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
     }
 
     /**
@@ -446,7 +447,7 @@ public abstract class Exchange<T> {
      * @return true if the request was dispatched in-process, see {@link #isInProcess()}
      */
     public static boolean isInProcess(HttpServerExchange exchange) {
-        return Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS)));
+        return Boolean.TRUE.equals(((Boolean) UndertowHttpExchange.of(exchange).attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS)));
     }
 
     /**

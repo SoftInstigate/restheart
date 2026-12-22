@@ -63,7 +63,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected BsonRequest(HttpServerExchange exchange) {
+    protected BsonRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -86,7 +86,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @return a new BsonRequest instance
      */
     public static BsonRequest init(HttpServerExchange exchange) {
-        return new BsonRequest(exchange);
+        return new BsonRequest(UndertowHttpExchange.of(exchange));
     }
 
     /**

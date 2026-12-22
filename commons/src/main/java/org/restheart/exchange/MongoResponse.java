@@ -108,7 +108,7 @@ public class MongoResponse extends BsonResponse {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected MongoResponse(HttpServerExchange exchange) {
+    protected MongoResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -131,7 +131,7 @@ public class MongoResponse extends BsonResponse {
      * @return a new MongoResponse instance
      */
     public static MongoResponse init(HttpServerExchange exchange) {
-        return new MongoResponse(exchange);
+        return new MongoResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

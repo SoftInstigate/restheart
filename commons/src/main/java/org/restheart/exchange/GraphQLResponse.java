@@ -63,7 +63,7 @@ public class GraphQLResponse extends MongoResponse {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected GraphQLResponse(HttpServerExchange exchange) {
+    protected GraphQLResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
         // set response content type as application/graphql-response+json
         contentType(GRAPHQL_RESPONSE_CONTENT_TYPE);
@@ -89,7 +89,7 @@ public class GraphQLResponse extends MongoResponse {
      * @return a new GraphQLResponse instance
      */
     public static GraphQLResponse init(HttpServerExchange exchange) {
-        return new GraphQLResponse(exchange);
+        return new GraphQLResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

@@ -73,7 +73,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    private UninitializedResponse(HttpServerExchange exchange) {
+    private UninitializedResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange, true);
     }
 
@@ -98,7 +98,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @return a new UninitializedResponse instance
      */
     public static UninitializedResponse of(HttpServerExchange exchange) {
-        return new UninitializedResponse(exchange);
+        return new UninitializedResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

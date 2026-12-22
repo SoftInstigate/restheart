@@ -63,7 +63,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected ByteArrayRequest(HttpServerExchange exchange) {
+    protected ByteArrayRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -86,7 +86,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * @return a new ByteArrayRequest instance
      */
     public static ByteArrayRequest init(HttpServerExchange exchange) {
-        return new ByteArrayRequest(exchange);
+        return new ByteArrayRequest(UndertowHttpExchange.of(exchange));
     }
 
     /**

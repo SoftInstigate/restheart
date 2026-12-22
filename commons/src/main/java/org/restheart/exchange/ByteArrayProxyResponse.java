@@ -70,7 +70,7 @@ public class ByteArrayProxyResponse extends ProxyResponse<byte[]> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected ByteArrayProxyResponse(HttpServerExchange exchange) {
+    protected ByteArrayProxyResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -94,7 +94,7 @@ public class ByteArrayProxyResponse extends ProxyResponse<byte[]> {
      * @return a new ByteArrayProxyResponse instance
      */
     public static ByteArrayProxyResponse of(HttpServerExchange exchange) {
-        return new ByteArrayProxyResponse(exchange);
+        return new ByteArrayProxyResponse(UndertowHttpExchange.of(exchange));
     }
 
     /** Type token for reflection and serialization support. */

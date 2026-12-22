@@ -84,7 +84,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected BsonFromCsvRequest(HttpServerExchange exchange) {
+    protected BsonFromCsvRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -108,7 +108,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @return a new BsonFromCsvRequest instance, potentially in error state if content type is invalid
      */
     public static BsonFromCsvRequest init(HttpServerExchange exchange) {
-        var ret = new BsonFromCsvRequest(exchange);
+        var ret = new BsonFromCsvRequest(UndertowHttpExchange.of(exchange));
 
         if (!checkContentType(exchange)) {
             LOGGER.warn("error initializing request, " + "Contenty-Type is not {}", CVS_CONTENT_TYPE);
@@ -165,7 +165,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      */
     @Override
     public BsonArray parseContent(final RequestBody body) throws IOException, BadRequestException {
-        final var params = new CsvRequestParams(wrapped);
+        final var params = new CsvRequestParams(http);
         final var csv = body.isPresent() ? body.text() : null;
 
         return parseCsv(params, csv);
@@ -321,9 +321,9 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
          * @param exchange the HTTP server exchange containing query parameters
          * @throws IllegalArgumentException if the 'id' parameter cannot be parsed as an integer
          */
-        CsvRequestParams(HttpServerExchange exchange) {
-            Deque<String> _sep = exchange.getQueryParameters().get(SEPARATOR_QPARAM_NAME);
-            Deque<String> _id = exchange.getQueryParameters().get(ID_IDX_QPARAM_NAME);
+        CsvRequestParams(org.restheart.http.HttpExchange exchange) {
+            Deque<String> _sep = exchange.queryParameters().get(SEPARATOR_QPARAM_NAME);
+            Deque<String> _id = exchange.queryParameters().get(ID_IDX_QPARAM_NAME);
 
             sep = _sep != null ? !_sep.isEmpty() ? _sep.getFirst() : "" : ",";
             String _idIdx = _id != null ? !_id.isEmpty() ? _id.getFirst() : "-1" : "-1";

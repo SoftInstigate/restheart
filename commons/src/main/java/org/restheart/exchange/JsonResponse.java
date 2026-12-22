@@ -67,7 +67,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected JsonResponse(HttpServerExchange exchange) {
+    protected JsonResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
         contentTypeAsJson();
     }
@@ -92,7 +92,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      * @return a new JsonResponse instance
      */
     public static JsonResponse init(HttpServerExchange exchange) {
-        return new JsonResponse(exchange);
+        return new JsonResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

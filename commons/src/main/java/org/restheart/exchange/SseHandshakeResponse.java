@@ -54,7 +54,7 @@ import io.undertow.server.HttpServerExchange;
  */
 public class SseHandshakeResponse extends ServiceResponse<Object> {
 
-    private SseHandshakeResponse(HttpServerExchange exchange) {
+    private SseHandshakeResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange, true);
     }
 
@@ -74,7 +74,7 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
      * @return a new {@code SseHandshakeResponse} instance
      */
     public static SseHandshakeResponse of(HttpServerExchange exchange) {
-        return new SseHandshakeResponse(exchange);
+        return new SseHandshakeResponse(UndertowHttpExchange.of(exchange));
     }
 
     @Override

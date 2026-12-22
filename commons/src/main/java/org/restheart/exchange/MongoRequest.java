@@ -232,7 +232,7 @@ public class MongoRequest extends BsonRequest {
     /** Resolver instance for lazy calculation of context. Set by setter. */
     private MongoMountResolver resolver;
 
-    protected MongoRequest(HttpServerExchange exchange, String whereUri, String whatUri) {
+    protected MongoRequest(org.restheart.http.HttpExchange exchange, String whereUri, String whatUri) {
         super(exchange);
 
         this.whereUri = removeTrailingSlashes(whereUri == null
@@ -244,8 +244,8 @@ public class MongoRequest extends BsonRequest {
                 : whatUri.startsWith("/") || "*".equals(whatUri) ? whatUri
                 : "/" + whatUri);
 
-        if (exchange.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH) != null) {
-            this.pathTemplateMatch = exchange.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
+        if (UndertowHttpExchange.undertow(exchange).getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH) != null) {
+            this.pathTemplateMatch = UndertowHttpExchange.undertow(exchange).getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
 
             // add the host variables
             var params = this.pathTemplateMatch.getParameters();
@@ -260,7 +260,7 @@ public class MongoRequest extends BsonRequest {
             this.pathTemplateMatch = null;
         }
 
-        this.mongoResourceUri = mongoUriFromRequestPath(exchange.getRequestPath());
+        this.mongoResourceUri = mongoUriFromRequestPath(exchange.path());
 
         // "/db/collection/document" --> { "", "mappedDbName", "collection", "document"
         // }
@@ -273,14 +273,14 @@ public class MongoRequest extends BsonRequest {
 
         this.etag = etagHvs == null || etagHvs.getFirst() == null ? null : etagHvs.getFirst();
 
-        this.forceEtagCheck = exchange.getQueryParameters().get(ETAG_CHECK_QPARAM_KEY) != null;
+        this.forceEtagCheck = exchange.queryParameters().get(ETAG_CHECK_QPARAM_KEY) != null;
 
-        this.cache = exchange.getQueryParameters().get(CACHE_QPARAM_KEY) != null;
+        this.cache = exchange.queryParameters().get(CACHE_QPARAM_KEY) != null;
 
-        this.noProps = exchange.getQueryParameters().get(NO_PROPS_KEY) != null;
+        this.noProps = exchange.queryParameters().get(NO_PROPS_KEY) != null;
 
-        var _jsonMode = exchange.getQueryParameters().containsKey(JSON_MODE_QPARAM_KEY)
-                ? exchange.getQueryParameters().get(JSON_MODE_QPARAM_KEY).getFirst().toUpperCase()
+        var _jsonMode = exchange.queryParameters().containsKey(JSON_MODE_QPARAM_KEY)
+                ? exchange.queryParameters().get(JSON_MODE_QPARAM_KEY).getFirst().toUpperCase()
                 : null;
 
         if (_jsonMode != null) {
@@ -297,13 +297,13 @@ public class MongoRequest extends BsonRequest {
             this.jsonMode = null;
         }
 
-        this.noCache = exchange.getQueryParameters().get(NO_CACHE_QPARAM_KEY) != null;
+        this.noCache = exchange.queryParameters().get(NO_CACHE_QPARAM_KEY) != null;
 
         // writeMode
-        var _writeMode = exchange.getQueryParameters().containsKey(WRITE_MODE_QPARAM_KEY)
-                ? exchange.getQueryParameters().get(WRITE_MODE_QPARAM_KEY).getFirst().toUpperCase()
-                : exchange.getQueryParameters().containsKey(WRITE_MODE_SHORT_QPARAM_KEY)
-                ? exchange.getQueryParameters().get(WRITE_MODE_SHORT_QPARAM_KEY).getFirst().toUpperCase()
+        var _writeMode = exchange.queryParameters().containsKey(WRITE_MODE_QPARAM_KEY)
+                ? exchange.queryParameters().get(WRITE_MODE_QPARAM_KEY).getFirst().toUpperCase()
+                : exchange.queryParameters().containsKey(WRITE_MODE_SHORT_QPARAM_KEY)
+                ? exchange.queryParameters().get(WRITE_MODE_SHORT_QPARAM_KEY).getFirst().toUpperCase()
                 : defaultWriteMode();
 
         WRITE_MODE mode;
@@ -320,9 +320,9 @@ public class MongoRequest extends BsonRequest {
         var _rsOps = new RSOps();
 
         // readConcern
-        if (exchange.getQueryParameters().containsKey(READ_CONCERN_QPARAM_KEY)) {
+        if (exchange.queryParameters().containsKey(READ_CONCERN_QPARAM_KEY)) {
             try {
-                _rsOps = _rsOps.withReadConcern(exchange.getQueryParameters().get(READ_CONCERN_QPARAM_KEY).getFirst());
+                _rsOps = _rsOps.withReadConcern(exchange.queryParameters().get(READ_CONCERN_QPARAM_KEY).getFirst());
                 anyRsSet = true;
             } catch (IllegalArgumentException iae) {
                 // nothing to do
@@ -330,10 +330,10 @@ public class MongoRequest extends BsonRequest {
         }
 
         // readPreference
-        if (exchange.getQueryParameters().containsKey(READ_PREFERENCE_QPARAM_KEY)) {
+        if (exchange.queryParameters().containsKey(READ_PREFERENCE_QPARAM_KEY)) {
             try {
                 _rsOps = _rsOps
-                        .withReadPreference(exchange.getQueryParameters().get(READ_PREFERENCE_QPARAM_KEY).getFirst());
+                        .withReadPreference(exchange.queryParameters().get(READ_PREFERENCE_QPARAM_KEY).getFirst());
                 anyRsSet = true;
             } catch (IllegalArgumentException iae) {
                 // nothing to do
@@ -341,8 +341,8 @@ public class MongoRequest extends BsonRequest {
         }
 
         // writeConcern
-        if (exchange.getQueryParameters().containsKey(WRITE_CONCERN_QPARAM_KEY)) {
-            _rsOps = _rsOps.withWriteConcern(exchange.getQueryParameters().get(WRITE_CONCERN_QPARAM_KEY).getFirst());
+        if (exchange.queryParameters().containsKey(WRITE_CONCERN_QPARAM_KEY)) {
+            _rsOps = _rsOps.withWriteConcern(exchange.queryParameters().get(WRITE_CONCERN_QPARAM_KEY).getFirst());
             anyRsSet = true;
         }
 
@@ -395,7 +395,7 @@ public class MongoRequest extends BsonRequest {
      * @return the MongoRequest
      */
     public static MongoRequest init(HttpServerExchange exchange, String whereUri, String whatUri) {
-        return new MongoRequest(exchange, whereUri, whatUri);
+        return new MongoRequest(UndertowHttpExchange.of(exchange), whereUri, whatUri);
     }
 
     /**

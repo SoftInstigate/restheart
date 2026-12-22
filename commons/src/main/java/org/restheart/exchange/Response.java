@@ -72,7 +72,7 @@ public abstract class Response<T> extends Exchange<T> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected Response(HttpServerExchange exchange) {
+    protected Response(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 

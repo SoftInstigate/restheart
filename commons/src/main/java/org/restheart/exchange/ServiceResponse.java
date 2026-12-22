@@ -81,7 +81,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @param exchange the HTTP server exchange to wrap and attach to
      * @throws IllegalStateException if another ServiceResponse is already attached to the exchange
      */
-    protected ServiceResponse(HttpServerExchange exchange) {
+    protected ServiceResponse(org.restheart.http.HttpExchange exchange) {
         this(exchange, false);
     }
 
@@ -102,19 +102,19 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @param dontAttach true if the response should not be attached to the exchange, false otherwise
      * @throws IllegalStateException if dontAttach is false and another ServiceResponse is already attached
      */
-    protected ServiceResponse(HttpServerExchange exchange, boolean dontAttach) {
+    protected ServiceResponse(org.restheart.http.HttpExchange exchange, boolean dontAttach) {
         super(exchange);
 
         if (!dontAttach) {
-            if (((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY)) != null) {
+            if (((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY)) != null) {
                 throw new IllegalStateException("Error instantiating response object "
                         + getClass().getSimpleName()
                         + ", "
-                        + ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY)).getClass().getSimpleName()
+                        + ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY)).getClass().getSimpleName()
                         + " already bound to the exchange");
             }
 
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_KEY, this);
+            exchange.attachments().put(RESPONSE_KEY, this);
         }
     }
 
@@ -140,7 +140,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @throws IllegalStateException if no ServiceResponse has been attached to the exchange
      */
     public static ServiceResponse<?> of(HttpServerExchange exchange) {
-        var ret = ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
+        var ret = ((ServiceResponse<?>) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");
@@ -175,7 +175,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
     }
 
     public static <R extends ServiceResponse<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        var ret = ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
+        var ret = ((ServiceResponse<?>) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");

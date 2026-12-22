@@ -55,7 +55,7 @@ public final class BufferedContent {
      * @param content the whole request body
      */
     public static void set(HttpServerExchange exchange, byte[] content) {
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(KEY, content);
+        UndertowHttpExchange.of(exchange).attachments().put(KEY, content);
     }
 
     /**
@@ -63,7 +63,7 @@ public final class BufferedContent {
      * @return the request body read in advance, or null if it was not
      */
     public static byte[] get(HttpServerExchange exchange) {
-        return ((byte[]) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(KEY));
+        return ((byte[]) UndertowHttpExchange.of(exchange).attachments().get(KEY));
     }
 
     /**

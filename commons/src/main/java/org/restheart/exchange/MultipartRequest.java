@@ -77,7 +77,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
 
     private final long memoryThreshold;
 
-    protected MultipartRequest(HttpServerExchange exchange, long memoryThreshold) {
+    protected MultipartRequest(org.restheart.http.HttpExchange exchange, long memoryThreshold) {
         super(exchange);
         this.memoryThreshold = memoryThreshold;
     }
@@ -95,7 +95,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return a new MultipartRequest keeping parts up to {@link #DEFAULT_MEMORY_THRESHOLD} in memory
      */
     public static MultipartRequest init(HttpServerExchange exchange) {
-        return new MultipartRequest(exchange, DEFAULT_MEMORY_THRESHOLD);
+        return new MultipartRequest(UndertowHttpExchange.of(exchange), DEFAULT_MEMORY_THRESHOLD);
     }
 
     /**
@@ -112,7 +112,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return a new MultipartRequest
      */
     public static MultipartRequest init(HttpServerExchange exchange, long memoryThreshold) {
-        return new MultipartRequest(exchange, memoryThreshold);
+        return new MultipartRequest(UndertowHttpExchange.of(exchange), memoryThreshold);
     }
 
     /**

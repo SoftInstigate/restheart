@@ -74,7 +74,7 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected JsonProxyResponse(HttpServerExchange exchange) {
+    protected JsonProxyResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -98,7 +98,7 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
      * @return a new JsonProxyResponse instance
      */
     public static JsonProxyResponse of(HttpServerExchange exchange) {
-        return new JsonProxyResponse(exchange);
+        return new JsonProxyResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

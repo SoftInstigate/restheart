@@ -60,7 +60,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected BsonResponse(HttpServerExchange exchange) {
+    protected BsonResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
         contentTypeAsJson();
     }
@@ -84,7 +84,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * @return a new BsonResponse instance
      */
     public static BsonResponse init(HttpServerExchange exchange) {
-        return new BsonResponse(exchange);
+        return new BsonResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

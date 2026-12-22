@@ -86,11 +86,11 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @param exchange the HttpServerExchange to wrap
      */
-    protected Request(final HttpServerExchange exchange) {
+    protected Request(final org.restheart.http.HttpExchange exchange) {
         super(exchange);
         // init attached params
-        if (((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ATTACHED_PARAMS_KEY)) == null) {
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ATTACHED_PARAMS_KEY, new HashMap<>());
+        if (((Map<String, Object>) exchange.attachments().get(ATTACHED_PARAMS_KEY)) == null) {
+            exchange.attachments().put(ATTACHED_PARAMS_KEY, new HashMap<>());
         }
     }
 
@@ -566,7 +566,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the PipelineInfo, or null if not set
      */
     public static PipelineInfo pipelineInfo(final HttpServerExchange exchange) {
-        return ((PipelineInfo) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(PIPELINE_INFO_KEY));
+        return ((PipelineInfo) UndertowHttpExchange.of(exchange).attachments().get(PIPELINE_INFO_KEY));
     }
 
     /**
@@ -576,7 +576,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param pipelineInfo the pipeline information to set
      */
     public static void pipelineInfo(final HttpServerExchange exchange, final PipelineInfo pipelineInfo) {
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
+        UndertowHttpExchange.of(exchange).attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
     /**

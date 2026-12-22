@@ -65,7 +65,7 @@ public class StringResponse extends ServiceResponse<String> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    private StringResponse(HttpServerExchange exchange) {
+    private StringResponse(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -88,7 +88,7 @@ public class StringResponse extends ServiceResponse<String> {
      * @return a new StringResponse instance
      */
     public static StringResponse init(HttpServerExchange exchange) {
-        return new StringResponse(exchange);
+        return new StringResponse(UndertowHttpExchange.of(exchange));
     }
 
     /**

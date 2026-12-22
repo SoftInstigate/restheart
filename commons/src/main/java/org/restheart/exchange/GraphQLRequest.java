@@ -100,7 +100,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @param exchange the HTTP server exchange to wrap
      * @param appUri the URI of the GraphQL application endpoint
      */
-    private GraphQLRequest(HttpServerExchange exchange, String appUri) {
+    private GraphQLRequest(org.restheart.http.HttpExchange exchange, String appUri) {
         super(exchange);
         this.appUri = appUri;
     }
@@ -135,7 +135,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
             throw new BadRequestException("Method not allowed", 405);
         }
 
-        return new GraphQLRequest(exchange, appUri);
+        return new GraphQLRequest(UndertowHttpExchange.of(exchange), appUri);
     }
 
     /**

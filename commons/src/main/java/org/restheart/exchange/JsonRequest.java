@@ -71,7 +71,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    protected JsonRequest(HttpServerExchange exchange) {
+    protected JsonRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange);
     }
 
@@ -94,7 +94,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @return a new JsonRequest instance
      */
     public static JsonRequest init(HttpServerExchange exchange) {
-        return new JsonRequest(exchange);
+        return new JsonRequest(UndertowHttpExchange.of(exchange));
     }
 
     /**

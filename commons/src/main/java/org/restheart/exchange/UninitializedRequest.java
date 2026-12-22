@@ -76,7 +76,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      *
      * @param exchange the HTTP server exchange to wrap
      */
-    private UninitializedRequest(HttpServerExchange exchange) {
+    private UninitializedRequest(org.restheart.http.HttpExchange exchange) {
         super(exchange, true);
     }
 
@@ -101,7 +101,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @return a new UninitializedRequest instance
      */
     public static UninitializedRequest of(HttpServerExchange exchange) {
-        return new UninitializedRequest(exchange);
+        return new UninitializedRequest(UndertowHttpExchange.of(exchange));
     }
 
     /**

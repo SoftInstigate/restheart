@@ -86,7 +86,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @param exchange the HTTP server exchange to wrap and attach to
      * @throws IllegalStateException if another ServiceRequest is already attached to the exchange
      */
-    protected ServiceRequest(HttpServerExchange exchange) {
+    protected ServiceRequest(org.restheart.http.HttpExchange exchange) {
         this(exchange, false);
     }
 
@@ -107,20 +107,20 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @param dontAttach true if the request should not be attached to the exchange, false otherwise
      * @throws IllegalStateException if dontAttach is false and another ServiceRequest is already attached
      */
-    ServiceRequest(HttpServerExchange exchange, boolean dontAttach) {
+    ServiceRequest(org.restheart.http.HttpExchange exchange, boolean dontAttach) {
         super(exchange);
         contentInjected(false);
 
         if (!dontAttach) {
-            if (((ServiceRequest<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY)) != null) {
+            if (((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY)) != null) {
                 throw new IllegalStateException("Error instantiating request object "
                         + getClass().getSimpleName()
                         + ", "
-                        + ((ServiceRequest<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY)).getClass().getSimpleName()
+                        + ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY)).getClass().getSimpleName()
                         + " already bound to the exchange");
             }
 
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(REQUEST_KEY, this);
+            exchange.attachments().put(REQUEST_KEY, this);
         }
     }
 
@@ -146,7 +146,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @throws IllegalStateException if no ServiceRequest has been attached to the exchange
      */
     public static ServiceRequest<?> of(HttpServerExchange exchange) {
-        var ret = ((ServiceRequest<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
+        var ret = ((ServiceRequest<?>) UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Request not initialized");
@@ -181,7 +181,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
     }
 
     public static <R extends ServiceRequest<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        var ret = ((ServiceRequest<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
+        var ret = ((ServiceRequest<?>) UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Request not initialized");
