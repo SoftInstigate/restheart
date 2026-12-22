@@ -15,9 +15,19 @@ Background:
       return {
         object: 'subscription', customer: customer, status: status, created: created,
         cancel_at_period_end: false, trial_end: trialEnd || null,
-        items: { object: 'list', data: [ {
+        // nothing here reads these: Stripe always sends them, and in a native image each nested
+        // object needs its class in the reachability metadata
+        automatic_tax: { enabled: true, disabled_reason: null, liability: { type: 'self' } },
+        billing_mode: { type: 'classic' }, cancellation_details: { comment: null, feedback: null, reason: null },
+        invoice_settings: { account_tax_ids: null, issuer: { type: 'self' } },
+        payment_settings: { payment_method_options: null, payment_method_types: null, save_default_payment_method: 'off' },
+        trial_settings: { end_behavior: { missing_payment_method: 'create_invoice' } },
+        items: { object: 'list', has_more: false, total_count: 1, url: '/v1/subscription_items', data: [ {
           id: 'si_' + customer, object: 'subscription_item', quantity: quantity,
-          current_period_end: 1702592400, price: { id: price, object: 'price' }
+          current_period_end: 1702592400,
+          plan: { id: price, object: 'plan', active: true, amount: 1000, currency: 'eur', interval: 'month', interval_count: 1 },
+          price: { id: price, object: 'price', active: true, currency: 'eur', type: 'recurring', unit_amount: 1000,
+            recurring: { interval: 'month', interval_count: 1, usage_type: 'licensed' } }
         } ] }
       };
     }
@@ -28,6 +38,8 @@ Background:
     function(customer, subscription, amountPaid) {
       return {
         id: 'in_' + subscription, object: 'invoice', customer: customer, amount_paid: amountPaid, status: 'paid',
+        automatic_tax: { enabled: true, liability: { type: 'self' }, status: 'complete' }, issuer: { type: 'self' },
+        status_transitions: { finalized_at: 1700000000, marked_uncollectible_at: null, paid_at: 1700000000, voided_at: null },
         parent: { type: 'subscription_details', subscription_details: { subscription: subscription } }
       };
     }
