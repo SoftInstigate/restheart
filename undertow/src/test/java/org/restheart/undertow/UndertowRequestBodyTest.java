@@ -28,11 +28,20 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublishers;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
+import org.restheart.http.BodyTooLargeException;
 
+import io.undertow.Undertow;
 import io.undertow.server.HttpServerExchange;
+import io.undertow.server.handlers.BlockingHandler;
 
 /**
  * A body read before the pipeline reaches parseContent(RequestBody) with no copy, and the request
@@ -48,7 +57,7 @@ class UndertowRequestBodyTest {
     @Test
     void aBufferedBodyIsNotCopied() throws Exception {
         var body = "{\"a\": \"città\"}".getBytes(StandardCharsets.UTF_8);
-        var rb = new UndertowRequestBody(withBody(body));
+        var rb = UndertowHttpExchange.of(withBody(body)).requestBody();
 
         assertTrue(rb.isPresent());
         assertEquals(body.length, rb.length());
@@ -60,7 +69,7 @@ class UndertowRequestBodyTest {
 
     @Test
     void noBodyIsEmpty() throws Exception {
-        var rb = new UndertowRequestBody(new HttpServerExchange(null));
+        var rb = UndertowHttpExchange.of(new HttpServerExchange(null)).requestBody();
 
         assertFalse(rb.isPresent());
         assertEquals(0, rb.bytes().length);
@@ -79,5 +88,43 @@ class UndertowRequestBodyTest {
 
         assertNull(StringRequest.init(UndertowHttpExchange.of(new HttpServerExchange(null))).content(), "no body, no content");
         assertEquals(0, ByteArrayRequest.init(UndertowHttpExchange.of(new HttpServerExchange(null))).content().length);
+    }
+
+    /**
+     * The limit of a single request, on a real connection. A chunked body, whose length is not known
+     * in advance, gets an answer too: the limit of the server closes the connection instead.
+     */
+    @Test
+    void theLimitOfARequestIsAnsweredOnTheWire() throws Exception {
+        var server = Undertow.builder().addHttpListener(0, "localhost").setHandler(new BlockingHandler(ex -> {
+            var body = UndertowHttpExchange.of(ex).requestBody();
+            body.maxSize(100_000);
+            try {
+                ex.getResponseSender().send(body.bytes().length + " " + body.bytesRead());
+            } catch (BodyTooLargeException e) {
+                ex.setStatusCode(413);
+                ex.getResponseSender().send(e.getMessage());
+            }
+        })).build();
+        server.start();
+
+        try (var client = HttpClient.newHttpClient()) {
+            var uri = URI.create("http://localhost:" + ((InetSocketAddress) server.getListenerInfo().getFirst().getAddress()).getPort());
+
+            for (var chunked : new boolean[] {false, true}) {
+                for (var size : new int[] {100_000, 100_001, 300_000}) {
+                    var bytes = BodyPublishers.ofByteArray(new byte[size]);
+                    var request = HttpRequest.newBuilder(uri).POST(chunked ? BodyPublishers.fromPublisher(bytes) : bytes).build();
+                    var response = client.send(request, BodyHandlers.ofString());
+
+                    assertEquals(size > 100_000 ? 413 : 200, response.statusCode(), "chunked " + chunked + ", " + size + " bytes");
+                    if (size <= 100_000) {
+                        assertEquals(size + " " + size, response.body());
+                    }
+                }
+            }
+        } finally {
+            server.stop();
+        }
     }
 }

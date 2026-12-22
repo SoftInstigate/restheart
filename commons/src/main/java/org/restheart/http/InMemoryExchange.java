@@ -122,13 +122,13 @@ public final class InMemoryExchange implements HttpExchange {
         final var replaced = org.restheart.exchange.BufferedContent.get(this);
         final var body = replaced == null ? requestBody : replaced;
 
-        return new RequestBody() {
+        return new MeteredRequestBody(this, new RequestBodySource() {
             @Override public boolean isPresent() { return body.length > 0; }
             @Override public long length() { return body.length; }
             @Override public MemorySegment content() { return MemorySegment.ofArray(body); }
             @Override public byte[] bytes() { return body; }
             @Override public InputStream stream() { return new ByteArrayInputStream(body); }
-        };
+        });
     }
 
     @Override public int status() { return status; }

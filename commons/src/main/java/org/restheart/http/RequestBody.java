@@ -20,9 +20,6 @@
 package org.restheart.http;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.lang.foreign.MemorySegment;
-import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -32,41 +29,21 @@ import java.nio.charset.StandardCharsets;
  * does for the bodies read before the pipeline, no copy is made. {@link #stream()} reads a body that
  * is too large to hold, as it arrives. A body is read once, by one of the two.</p>
  */
-public interface RequestBody {
+public interface RequestBody extends RequestBodySource {
     /**
-     * @return true if the request has a body: a Content-Length above 0, or a chunked transfer
-     *         encoding, whose length is not known in advance
+     * Limits the size of this body, below the limit the server applies to every request. Reading a
+     * larger body fails with a {@link BodyTooLargeException}, which RESTHeart answers with 413: at
+     * once if the request declares its length, otherwise when the limit is passed.
+     *
+     * @param bytes the limit, in bytes; it has effect on what is read from now on
      */
-    boolean isPresent();
+    void maxSize(long bytes);
 
     /**
-     * @return the length declared by the request, or -1 if it is not known in advance
+     * @return how many bytes of the body have been read until now; all of them, for a body the
+     *         server read before the pipeline
      */
-    long length();
-
-    /**
-     * @return the whole body, empty if the request has none
-     * @throws IOException if it cannot be read, or it is larger than the server allows
-     */
-    MemorySegment content() throws IOException;
-
-    /**
-     * @return the body as it arrives, for bodies too large to hold
-     * @throws IOException if it cannot be read
-     */
-    InputStream stream() throws IOException;
-
-    /**
-     * @return the whole body as an array; when the server holds it in an array of the same size, that array
-     * @throws IOException if it cannot be read
-     */
-    default byte[] bytes() throws IOException {
-        final var content = content();
-        if (content.heapBase().orElse(null) instanceof byte[] array && array.length == content.byteSize()) {
-            return array;
-        }
-        return content.toArray(ValueLayout.JAVA_BYTE);
-    }
+    long bytesRead();
 
     /**
      * @return the whole body decoded as UTF-8, empty if the request has none

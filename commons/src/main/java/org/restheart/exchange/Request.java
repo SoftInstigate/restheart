@@ -295,6 +295,26 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
+     * Limits the size of the body of this request, below the limit the server applies to all of
+     * them. A larger body is answered with 413 when the content is read. To be called before that,
+     * for instance by an interceptor at {@code REQUEST_BEFORE_EXCHANGE_INIT} or
+     * {@code REQUEST_BEFORE_AUTH}.
+     *
+     * @param bytes the limit, in bytes
+     */
+    public void maxBodySize(final long bytes) {
+        http.requestBody().maxSize(bytes);
+    }
+
+    /**
+     * @return how many bytes of the body have been read until now, also when the request does not
+     *         declare its length
+     */
+    public long bodyBytesRead() {
+        return http.requestBody().bytesRead();
+    }
+
+    /**
      * Returns a mutable map of query parameters from the request URL.
      * <p>
      * Each parameter name maps to a Deque of values, allowing for multiple

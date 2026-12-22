@@ -96,9 +96,12 @@ public interface HttpServer extends ConfigurablePlugin {
      * @param configuration the configuration of RESTHeart
      * @return the handler
      * @throws java.security.GeneralSecurityException if TLS towards the backend cannot be set up
+     * @throws UnsupportedOperationException if this server has no proxy: RESTHeart stops at startup and says so
      */
-    PipelinedHandler proxy(org.restheart.configuration.ProxiedResource resource, java.util.List<java.net.URI> targets, PipelinedHandler onResponse,
-                           boolean needsContent, PipelinedHandler sender, Configuration configuration) throws java.security.GeneralSecurityException;
+    default PipelinedHandler proxy(org.restheart.configuration.ProxiedResource resource, java.util.List<java.net.URI> targets, PipelinedHandler onResponse,
+                           boolean needsContent, PipelinedHandler sender, Configuration configuration) throws java.security.GeneralSecurityException {
+        throw new UnsupportedOperationException("this HTTP server has no reverse proxy");
+    }
 
     /**
      * Serves the files of a directory, without listing it.
@@ -106,8 +109,11 @@ public interface HttpServer extends ConfigurablePlugin {
      * @param directory the directory
      * @param welcomeFile the file served for the directory itself
      * @return the handler, called on a thread that can block
+     * @throws UnsupportedOperationException if this server does not serve files: RESTHeart stops at startup and says so
      */
-    PipelinedHandler staticResources(java.nio.file.Path directory, String welcomeFile);
+    default PipelinedHandler staticResources(final java.nio.file.Path directory, final String welcomeFile) {
+        throw new UnsupportedOperationException("this HTTP server does not serve static files");
+    }
 
     /**
      * Asked for before the server starts, because plugins are given it when they are created; it is

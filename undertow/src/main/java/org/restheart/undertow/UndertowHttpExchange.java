@@ -26,6 +26,7 @@ import java.util.Map;
 
 import org.restheart.http.Headers;
 import org.restheart.http.HttpExchange;
+import org.restheart.http.MeteredRequestBody;
 import org.restheart.http.RequestBody;
 
 import io.undertow.server.HttpServerExchange;
@@ -216,7 +217,7 @@ public final class UndertowHttpExchange implements HttpExchange {
 
     @Override
     public RequestBody requestBody() {
-        return new UndertowRequestBody(exchange);
+        return new MeteredRequestBody(this, new UndertowRequestBody(exchange));
     }
 
     @Override

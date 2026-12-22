@@ -25,7 +25,7 @@ import java.io.InputStream;
 import java.lang.foreign.MemorySegment;
 
 import org.restheart.http.BodyTooLargeException;
-import org.restheart.http.RequestBody;
+import org.restheart.http.RequestBodySource;
 import org.restheart.exchange.BufferedContent;
 import org.restheart.exchange.Exchange;
 import io.undertow.util.Headers;
@@ -35,10 +35,10 @@ import io.undertow.server.HttpServerExchange;
 import io.undertow.server.RequestTooBigException;
 
 /**
- * The {@link RequestBody} of a request received by Undertow. A body read before the pipeline, see
+ * The body of a request received by Undertow. A body read before the pipeline, see
  * {@link BufferedContent}, is returned with no copy; any other body is read from the request.
  */
-final class UndertowRequestBody implements RequestBody {
+final class UndertowRequestBody implements RequestBodySource {
     private final HttpServerExchange exchange;
 
     UndertowRequestBody(final HttpServerExchange exchange) {

@@ -33,7 +33,8 @@ import java.lang.foreign.MemorySegment;
 
 import org.restheart.http.BodyTooLargeException;
 import org.restheart.http.InMemoryExchange;
-import org.restheart.http.RequestBody;
+import org.restheart.http.MeteredRequestBody;
+import org.restheart.http.RequestBodySource;
 import org.junit.jupiter.api.Test;
 
 
@@ -61,7 +62,7 @@ public class RequestTest {
     /** The body is read once: asked again, the content is refused for the same reason, not because the body is now empty. */
     @Test
     public void aRefusedBodyIsRefusedForTheSameReasonTheSecondTime() {
-        var tooLarge = new RequestBody() {
+        var tooLarge = new RequestBodySource() {
             private boolean read;
 
             @Override public boolean isPresent() { return true; }
@@ -78,7 +79,7 @@ public class RequestTest {
             }
         };
         var exchange = spy(new InMemoryExchange("POST", "/", null));
-        when(exchange.requestBody()).thenReturn(tooLarge);
+        when(exchange.requestBody()).thenReturn(new MeteredRequestBody(exchange, tooLarge));
         Request.pipelineInfo(exchange, new PipelineInfo(PipelineInfo.PIPELINE_TYPE.SERVICE, "/", "test"));
         JsonResponse.init(exchange);
         var req = JsonRequest.init(exchange);

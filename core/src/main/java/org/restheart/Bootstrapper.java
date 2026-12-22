@@ -884,6 +884,9 @@ public final class Bootstrapper {
             } catch (final GeneralSecurityException ex) {
                 logErrorAndExit("error configuring ssl", ex, false, -13);
                 return;
+            } catch (final UnsupportedOperationException ex) {
+                logErrorAndExit("Cannot proxy " + proxy.location() + ": " + ex.getMessage(), null, false, -1);
+                return;
             }
 
             final var rhProxy = pipe(
@@ -994,6 +997,8 @@ public final class Bootstrapper {
                             sr.what());
                 }
 
+            } catch (final UnsupportedOperationException ex) {
+                logErrorAndExit("Cannot serve " + sr.what() + " at " + sr.where() + ": " + ex.getMessage(), null, false, -1);
             } catch (final Throwable t) {
                 BootstrapLogger.errorItem(LOGGER, "✗ Cannot bind static resource {}", sr, t);
             }
