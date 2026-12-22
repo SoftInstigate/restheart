@@ -77,10 +77,10 @@ import org.restheart.security.PasswordCredential;
  *     }
  *     
  *     &#64;Override
- *     public void injectTokenHeaders(HttpServerExchange exchange, PasswordCredential token) {
- *         exchange.getResponseHeaders()
- *             .put(AUTH_TOKEN_HEADER, new String(token.getPassword()))
- *             .put(AUTH_TOKEN_VALID_HEADER, getExpirationTime(token));
+ *     public void injectTokenHeaders(Request&lt;?&gt; request, Response&lt;?&gt; response, PasswordCredential token) {
+ *         response.headers()
+ *             .set(AUTH_TOKEN_HEADER, new String(token.getPassword()))
+ *             .set(AUTH_TOKEN_VALID_HEADER, getExpirationTime(token));
  *     }
  * }
  * </pre>

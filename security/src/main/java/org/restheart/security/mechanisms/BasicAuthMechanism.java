@@ -121,10 +121,11 @@ public class BasicAuthMechanism implements AuthMechanism {
     private static final String COLON = ":";
 
     /**
-     * @param exchange
-     * @param securityContext
-     * @return
-     * @see io.undertow.server.HttpHandler#handleRequest(io.undertow.server.HttpServerExchange)
+     * Reads the Basic credentials of the Authorization header and verifies them with the authenticator.
+     *
+     * @param request the request
+     * @param securityContext where the authenticated account is recorded
+     * @return the outcome
      */
     @Override
     public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
