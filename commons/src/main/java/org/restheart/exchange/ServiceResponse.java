@@ -63,7 +63,7 @@ import io.undertow.util.AttachmentKey;
  */
 public abstract class ServiceResponse<T> extends Response<T> {
     /** Attachment key for storing the service response instance in the HTTP exchange. */
-    private static final AttachmentKey<ServiceResponse<?>> RESPONSE_KEY = AttachmentKey.create(ServiceResponse.class);
+    private static final String RESPONSE_KEY = "restheart.service-response";
 
     /** The content of the response. */
     protected T content;
@@ -107,15 +107,15 @@ public abstract class ServiceResponse<T> extends Response<T> {
         super(exchange);
 
         if (!dontAttach) {
-            if (exchange.getAttachment(RESPONSE_KEY) != null) {
+            if (((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY)) != null) {
                 throw new IllegalStateException("Error instantiating response object "
                         + getClass().getSimpleName()
                         + ", "
-                        + exchange.getAttachment(RESPONSE_KEY).getClass().getSimpleName()
+                        + ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY)).getClass().getSimpleName()
                         + " already bound to the exchange");
             }
 
-            exchange.putAttachment(RESPONSE_KEY, this);
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_KEY, this);
         }
     }
 
@@ -133,7 +133,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @throws IllegalStateException if no ServiceResponse has been attached to the exchange
      */
     public static ServiceResponse<?> of(HttpServerExchange exchange) {
-        var ret = exchange.getAttachment(RESPONSE_KEY);
+        var ret = ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");
@@ -158,7 +158,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      */
     @SuppressWarnings("unchecked")
     public static <R extends ServiceResponse<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        var ret = exchange.getAttachment(RESPONSE_KEY);
+        var ret = ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");

@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb.utils;
 
+import java.util.Map;
 import static org.restheart.exchange.ExchangeKeys.FALSE_KEY_ID;
 import static org.restheart.exchange.ExchangeKeys.MAX_KEY_ID;
 import static org.restheart.exchange.ExchangeKeys.MIN_KEY_ID;
@@ -176,7 +177,7 @@ public class MongoURLUtils extends URLUtils {
      * @return the request URL as a client outside the proxy would write it, without the query
      */
     public static String remappedRequestURL(final String instanceBaseUrl, final HttpServerExchange exchange) {
-        var attached = exchange.getAttachment(Request.ATTACHED_PARAMS_KEY);
+        var attached = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(Request.ATTACHED_PARAMS_KEY));
 
         var ibu = attached != null && attached.get(INSTANCE_BASE_URL_OVERRIDE) instanceof String override && !override.isBlank()
                 ? override

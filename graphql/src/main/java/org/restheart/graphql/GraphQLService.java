@@ -545,7 +545,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
     private GraphQLApp gqlApp(HttpServerExchange e) throws GraphQLAppDefNotFoundException, GraphQLIllegalAppDefinitionException {
         var appURI = appURI(e);
 
-        Map<String, Object> attachedParams = e.getAttachment(Request.ATTACHED_PARAMS_KEY);
+        Map<String, Object> attachedParams = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(e).attachments().get(Request.ATTACHED_PARAMS_KEY));
         var overrideGQLAppsDb = (String) attachedParams.get("override-gql-apps-db");
 
         return overrideGQLAppsDb == null

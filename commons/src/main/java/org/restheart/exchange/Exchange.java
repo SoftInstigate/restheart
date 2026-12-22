@@ -85,10 +85,10 @@ public abstract class Exchange<T> {
     public static final String MULTIPART = "multipart/form-data";
 
     /** Attachment key for tracking error state in the HTTP exchange. */
-    protected static final AttachmentKey<Boolean> IN_ERROR_KEY = AttachmentKey.create(Boolean.class);
+    protected static final String IN_ERROR_KEY = "restheart.in-error";
 
     /** Attachment key for tracking whether response interceptors have been executed. */
-    private static final AttachmentKey<Boolean> RESPONSE_INTERCEPTOR_EXECUTED = AttachmentKey.create(Boolean.class);
+    private static final String RESPONSE_INTERCEPTOR_EXECUTED = "restheart.response-interceptors-executed";
 
     /** Maximum content size allowed for request/response bodies (16 MB). */
     public static final int MAX_CONTENT_SIZE = 16 * 1024 * 1024; // 16Mbyte
@@ -154,7 +154,7 @@ public abstract class Exchange<T> {
      * @return true if the exchange is in an error state, false otherwise
      */
     public static boolean isInError(HttpServerExchange exchange) {
-        return exchange.getAttachment(IN_ERROR_KEY) != null && exchange.getAttachment(IN_ERROR_KEY);
+        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY)) != null && ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY));
     }
 
     /**
@@ -205,7 +205,7 @@ public abstract class Exchange<T> {
      * @param exchange the HttpServerExchange to mark as errored
      */
     public static void setInError(HttpServerExchange exchange) {
-        exchange.putAttachment(IN_ERROR_KEY, true);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(IN_ERROR_KEY, true);
     }
 
     /**
@@ -220,8 +220,8 @@ public abstract class Exchange<T> {
      * @return true if response interceptors have been executed, false otherwise
      */
     public static boolean responseInterceptorsExecuted(HttpServerExchange exchange) {
-        return exchange.getAttachment(RESPONSE_INTERCEPTOR_EXECUTED) != null
-                && exchange.getAttachment(RESPONSE_INTERCEPTOR_EXECUTED);
+        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED)) != null
+                && ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED));
     }
 
     /**
@@ -235,7 +235,7 @@ public abstract class Exchange<T> {
      * @param exchange the HttpServerExchange to mark as having executed response interceptors
      */
     public static void setResponseInterceptorsExecuted(HttpServerExchange exchange) {
-        exchange.putAttachment(RESPONSE_INTERCEPTOR_EXECUTED, true);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
     }
 
     /**
@@ -335,8 +335,8 @@ public abstract class Exchange<T> {
      * @return true if the exchange is in an error state, false otherwise
      */
     public boolean isInError() {
-        return getWrappedExchange().getAttachment(IN_ERROR_KEY) != null
-                && (boolean) getWrappedExchange().getAttachment(IN_ERROR_KEY);
+        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(IN_ERROR_KEY)) != null
+                && (boolean) ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(IN_ERROR_KEY));
     }
 
     /**
@@ -350,7 +350,7 @@ public abstract class Exchange<T> {
      * @param inError true to mark the exchange as errored, false to clear error state
      */
     public void inError(boolean inError) {
-        getWrappedExchange().putAttachment(IN_ERROR_KEY, inError);
+        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(IN_ERROR_KEY, inError);
     }
 
     /**

@@ -70,16 +70,16 @@ public abstract class Request<T> extends Exchange<T> {
     public static final String UNDERSCORE = "_";
 
     /** Attachment key for storing request-specific parameters. */
-    public static final AttachmentKey<Map<String, Object>> ATTACHED_PARAMS_KEY = AttachmentKey.create(Map.class);
+    public static final String ATTACHED_PARAMS_KEY = "restheart.attached-params";
 
     /** Attachment key for storing pipeline information. */
-    public static final AttachmentKey<PipelineInfo> PIPELINE_INFO_KEY = AttachmentKey.create(PipelineInfo.class);
+    public static final String PIPELINE_INFO_KEY = "restheart.pipeline-info";
 
     /** Attachment key for storing request start time. */
-    private static final AttachmentKey<Long> START_TIME_KEY = AttachmentKey.create(Long.class);
+    private static final String START_TIME_KEY = "restheart.start-time";
 
     /** Attachment key for storing X-Forwarded headers. */
-    private static final AttachmentKey<Map<String, List<String>>> XFORWARDED_HEADERS = AttachmentKey.create(Map.class);
+    private static final String XFORWARDED_HEADERS = "restheart.x-forwarded-headers";
 
     /**
      * Constructs a Request wrapping the provided HttpServerExchange.
@@ -92,8 +92,8 @@ public abstract class Request<T> extends Exchange<T> {
     protected Request(final HttpServerExchange exchange) {
         super(exchange);
         // init attached params
-        if (exchange.getAttachment(ATTACHED_PARAMS_KEY) == null) {
-            exchange.putAttachment(ATTACHED_PARAMS_KEY, new HashMap<>());
+        if (((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ATTACHED_PARAMS_KEY)) == null) {
+            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ATTACHED_PARAMS_KEY, new HashMap<>());
         }
     }
 
@@ -491,7 +491,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the request start time in milliseconds since epoch, or null if not set
      */
     public Long startTime() {
-        return getWrappedExchange().getAttachment(START_TIME_KEY);
+        return ((Long) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(START_TIME_KEY));
     }
 
     /**
@@ -500,7 +500,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param requestStartTime the request start time in milliseconds since epoch
      */
     public void startTime(final Long requestStartTime) {
-        getWrappedExchange().putAttachment(START_TIME_KEY, requestStartTime);
+        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(START_TIME_KEY, requestStartTime);
     }
 
     /**
@@ -540,16 +540,16 @@ public abstract class Request<T> extends Exchange<T> {
      * @param value the header value to add
      */
     public void addXForwardedHeader(final String key, final String value) {
-        if (wrapped.getAttachment(XFORWARDED_HEADERS) == null) {
-            wrapped.putAttachment(XFORWARDED_HEADERS, new LinkedHashMap<>());
+        if (((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().get(XFORWARDED_HEADERS)) == null) {
+            org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().put(XFORWARDED_HEADERS, new LinkedHashMap<>());
 
         }
 
-        var values = wrapped.getAttachment(XFORWARDED_HEADERS).get(key);
+        var values = ((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().get(XFORWARDED_HEADERS)).get(key);
 
         if (values == null) {
             values = new ArrayList<>();
-            wrapped.getAttachment(XFORWARDED_HEADERS).put(key, values);
+            ((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().get(XFORWARDED_HEADERS)).put(key, values);
         }
 
         values.add(value);
@@ -561,7 +561,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a map of X-Forwarded header keys to their values, or null if none exist
      */
     public Map<String, List<String>> xForwardedHeaders() {
-        return getWrappedExchange().getAttachment(XFORWARDED_HEADERS);
+        return ((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(XFORWARDED_HEADERS));
     }
 
     /**
@@ -575,7 +575,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the PipelineInfo, or null if not set
      */
     public static PipelineInfo pipelineInfo(final HttpServerExchange exchange) {
-        return exchange.getAttachment(PIPELINE_INFO_KEY);
+        return ((PipelineInfo) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(PIPELINE_INFO_KEY));
     }
 
     /**
@@ -585,7 +585,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param pipelineInfo the pipeline information to set
      */
     public static void pipelineInfo(final HttpServerExchange exchange, final PipelineInfo pipelineInfo) {
-        exchange.putAttachment(PIPELINE_INFO_KEY, pipelineInfo);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
     /**
@@ -598,7 +598,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the PipelineInfo, or null if not set
      */
     public PipelineInfo pipelineInfo() {
-        return getWrappedExchange().getAttachment(PIPELINE_INFO_KEY);
+        return ((PipelineInfo) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(PIPELINE_INFO_KEY));
     }
 
     /**
@@ -607,7 +607,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param pipelineInfo the pipeline information to set
      */
     public void pipelineInfo(final PipelineInfo pipelineInfo) {
-        getWrappedExchange().putAttachment(PIPELINE_INFO_KEY, pipelineInfo);
+        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
     /**
@@ -700,7 +700,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a non-null map containing the attached parameters.
      */
     public Map<String, Object> attachedParams() {
-        return getWrappedExchange().getAttachment(ATTACHED_PARAMS_KEY);
+        return ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(ATTACHED_PARAMS_KEY));
     }
 
     /**
@@ -716,7 +716,7 @@ public abstract class Request<T> extends Exchange<T> {
     @SuppressWarnings("unchecked")
     public <V> V attachedParam(final String key) {
         Objects.requireNonNull(key, "Key must not be null");
-        final var val = getWrappedExchange().getAttachment(ATTACHED_PARAMS_KEY).get(key);
+        final var val = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(ATTACHED_PARAMS_KEY)).get(key);
 
         return val == null
                 ? null
@@ -735,7 +735,7 @@ public abstract class Request<T> extends Exchange<T> {
     public void attachParam(final String key, final Object value) {
         Objects.requireNonNull(key, "Key must not be null");
 
-        final var attachedParams = getWrappedExchange().getAttachment(ATTACHED_PARAMS_KEY);
+        final var attachedParams = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(ATTACHED_PARAMS_KEY));
 
         // Ensure the map is initialized if not already present
         if (attachedParams == null) {

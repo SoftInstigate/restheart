@@ -60,7 +60,7 @@ import io.undertow.util.AttachmentKey;
  */
 public class UninitializedResponse extends ServiceResponse<Object> {
     /** Attachment key for storing custom response initializer functions in the HTTP exchange. */
-    static final AttachmentKey<Consumer<HttpServerExchange>> CUSTOM_RESPONSE_INITIALIZER_KEY = AttachmentKey.create(Consumer.class);
+    static final String CUSTOM_RESPONSE_INITIALIZER_KEY = "restheart.custom-response-initializer";
 
     /**
      * Constructs a new UninitializedResponse wrapping the given HTTP exchange.
@@ -169,7 +169,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @param customResponseInitializer the custom initializer function to use for response initialization
      */
     public void setCustomResponseInitializer(Consumer<HttpServerExchange> customResponseInitializer) {
-        this.wrapped.putAttachment(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
+        org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().put(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
     }
 
     /**
@@ -183,6 +183,6 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @return the custom initializer function, or null if no custom initializer has been set
      */
     public Consumer<HttpServerExchange> customResponseInitializer() {
-        return this.wrapped.getAttachment(CUSTOM_RESPONSE_INITIALIZER_KEY);
+        return ((Consumer<HttpServerExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_RESPONSE_INITIALIZER_KEY));
     }
 }

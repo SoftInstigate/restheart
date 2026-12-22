@@ -115,8 +115,7 @@ public class OAuthResourceChallengeMechanismTest {
     public void theTenantAttachedByTheDeploymentNamesTheMetadata() throws Exception {
         // on a shared node the proxy's headers can say http://node; the deployment knows the tenant
         var exchange = request("/mcp", "Host", "node.internal");
-        exchange.putAttachment(Request.ATTACHED_PARAMS_KEY,
-                new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
 
         mechanism(true, true, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), null);
 

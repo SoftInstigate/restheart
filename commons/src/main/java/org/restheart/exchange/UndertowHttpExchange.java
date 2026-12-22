@@ -1,0 +1,205 @@
+/*-
+ * ========================LICENSE_START=================================
+ * restheart-commons
+ * %%
+ * Copyright (C) 2019 - 2026 SoftInstigate
+ * %%
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * =========================LICENSE_END==================================
+ */
+package org.restheart.exchange;
+
+import java.net.InetSocketAddress;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.Map;
+
+import org.restheart.http.Headers;
+import org.restheart.http.HttpExchange;
+import org.restheart.http.RequestBody;
+
+import io.undertow.server.HttpServerExchange;
+import io.undertow.util.AttachmentKey;
+
+/**
+ * The {@link HttpExchange} of a request received by Undertow: a view over its
+ * {@link HttpServerExchange}, with no copy of the request.
+ *
+ * <p>One instance exists for each request, kept as an attachment of the Undertow exchange, so
+ * that every {@link Request} and {@link Response} of the request shares it and its
+ * attachments.</p>
+ */
+public final class UndertowHttpExchange implements HttpExchange {
+    private static final AttachmentKey<UndertowHttpExchange> KEY = AttachmentKey.create(UndertowHttpExchange.class);
+
+    private final HttpServerExchange exchange;
+    private final Map<String, Object> attachments = new HashMap<>(8);
+    private Headers requestHeaders;
+    private Headers responseHeaders;
+
+    private UndertowHttpExchange(final HttpServerExchange exchange) {
+        this.exchange = exchange;
+    }
+
+    /**
+     * @param exchange the Undertow exchange of the request
+     * @return its HttpExchange, created the first time
+     */
+    public static UndertowHttpExchange of(final HttpServerExchange exchange) {
+        var ret = exchange.getAttachment(KEY);
+        if (ret == null) {
+            ret = new UndertowHttpExchange(exchange);
+            exchange.putAttachment(KEY, ret);
+        }
+        return ret;
+    }
+
+    /** @return the Undertow exchange, for the code not yet ported (#864) */
+    public HttpServerExchange undertowExchange() {
+        return exchange;
+    }
+
+    @Override
+    public String method() {
+        return exchange.getRequestMethod().toString();
+    }
+
+    @Override
+    public String path() {
+        return exchange.getRequestPath();
+    }
+
+    @Override
+    public String queryString() {
+        return exchange.getQueryString();
+    }
+
+    @Override
+    public Map<String, Deque<String>> queryParameters() {
+        return exchange.getQueryParameters();
+    }
+
+    @Override
+    public String uri() {
+        return exchange.getRequestURI();
+    }
+
+    @Override
+    public String url() {
+        return exchange.getRequestURL();
+    }
+
+    @Override
+    public String scheme() {
+        return exchange.getRequestScheme();
+    }
+
+    @Override
+    public String protocol() {
+        return exchange.getProtocol().toString();
+    }
+
+    @Override
+    public String hostName() {
+        return exchange.getHostName();
+    }
+
+    @Override
+    public String hostAndPort() {
+        return exchange.getHostAndPort();
+    }
+
+    @Override
+    public boolean isSecure() {
+        return exchange.isSecure();
+    }
+
+    @Override
+    public boolean isConnectionSecure() {
+        final var connection = exchange.getConnection();
+        final var session = connection.getSslSession();
+        final var info = connection.getSslSessionInfo();
+        return (session != null && session.isValid())
+                || (info != null && info.getSSLSession() != null && info.getSSLSession().isValid());
+    }
+
+    @Override
+    public InetSocketAddress remoteAddress() {
+        return exchange.getSourceAddress();
+    }
+
+    @Override
+    public InetSocketAddress peerAddress() {
+        return (InetSocketAddress) exchange.getConnection().getPeerAddress();
+    }
+
+    @Override
+    public InetSocketAddress localAddress() {
+        return (InetSocketAddress) exchange.getConnection().getLocalAddress();
+    }
+
+    @Override
+    public Headers requestHeaders() {
+        if (requestHeaders == null) {
+            final var map = exchange.getRequestHeaders();
+            // an exchange without headers, as a test double may be
+            if (map == null) {
+                return null;
+            }
+            requestHeaders = new UndertowHeaders(map);
+        }
+        return requestHeaders;
+    }
+
+    @Override
+    public long requestContentLength() {
+        return exchange.getRequestContentLength();
+    }
+
+    @Override
+    public RequestBody requestBody() {
+        return new UndertowRequestBody(exchange);
+    }
+
+    @Override
+    public int status() {
+        return exchange.getStatusCode();
+    }
+
+    @Override
+    public void status(final int status) {
+        exchange.setStatusCode(status);
+    }
+
+    @Override
+    public Headers responseHeaders() {
+        if (responseHeaders == null) {
+            final var map = exchange.getResponseHeaders();
+            if (map == null) {
+                return null;
+            }
+            responseHeaders = new UndertowHeaders(map);
+        }
+        return responseHeaders;
+    }
+
+    @Override
+    public boolean isResponseStarted() {
+        return exchange.isResponseStarted();
+    }
+
+    @Override
+    public Map<String, Object> attachments() {
+        return attachments;
+    }
+}

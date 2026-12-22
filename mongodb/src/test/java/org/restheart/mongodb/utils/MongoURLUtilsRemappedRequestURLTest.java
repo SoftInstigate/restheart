@@ -74,8 +74,7 @@ public class MongoURLUtilsRemappedRequestURLTest {
     public void theInstanceBaseUrlAttachedForTheTenantWinsOverTheConfiguredOne() {
         // a shared node: the proxy's headers name the node, the deployment knows the tenant
         var exchange = post("Host", "node.internal");
-        exchange.putAttachment(Request.ATTACHED_PARAMS_KEY,
-                new HashMap<>(Map.of(MongoServiceConfigurationKeys.INSTANCE_BASE_URL_OVERRIDE, "https://t1.example.com/")));
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoServiceConfigurationKeys.INSTANCE_BASE_URL_OVERRIDE, "https://t1.example.com/")));
 
         assertEquals("https://t1.example.com/coll", MongoURLUtils.remappedRequestURL("https://configured.example.com/api", exchange));
     }
@@ -84,8 +83,7 @@ public class MongoURLUtilsRemappedRequestURLTest {
     public void theMcpBaseUrlIsNotTheMongoServices() {
         // the MCP server's own override names the tenant for MCP; the Location follows the mongo one
         var exchange = post("Host", "localhost:8080");
-        exchange.putAttachment(Request.ATTACHED_PARAMS_KEY,
-                new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
 
         assertEquals("http://localhost:8080/db/coll", MongoURLUtils.remappedRequestURL(null, exchange));
     }

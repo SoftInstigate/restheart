@@ -270,7 +270,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     /** Who uploaded, and where: what the chunker's own requests carry, captured while the exchange is there. */
     record Caller(String host, Account principal, Map<String, Object> attached, String base) {
         static Caller of(MongoRequest request) {
-            Map<String, Object> attached = request.getExchange().getAttachment(Request.ATTACHED_PARAMS_KEY);
+            Map<String, Object> attached = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(Request.ATTACHED_PARAMS_KEY));
             return new Caller(request.getExchange().getRequestHeaders().getFirst(Headers.HOST), request.account(),
                     attached == null ? Map.of() : java.util.Collections.unmodifiableMap(new HashMap<>(attached)), baseOf(request));
         }
@@ -686,7 +686,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
                 exchange.putAttachment(InProcessDispatcher.PRINCIPAL, principal);
             }
             if (attached != null && !attached.isEmpty()) {
-                exchange.putAttachment(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attached));
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attached));
             }
         });
     }

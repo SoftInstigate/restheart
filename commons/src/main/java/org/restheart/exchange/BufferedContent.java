@@ -44,7 +44,7 @@ import io.undertow.util.Headers;
  * @since 9.15.0
  */
 public final class BufferedContent {
-    private static final AttachmentKey<byte[]> KEY = AttachmentKey.create(byte[].class);
+    private static final String KEY = "restheart.buffered-content";
 
     private BufferedContent() {
     }
@@ -56,7 +56,7 @@ public final class BufferedContent {
      * @param content the whole request body
      */
     public static void set(HttpServerExchange exchange, byte[] content) {
-        exchange.putAttachment(KEY, content);
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(KEY, content);
     }
 
     /**
@@ -64,7 +64,7 @@ public final class BufferedContent {
      * @return the request body read in advance, or null if it was not
      */
     public static byte[] get(HttpServerExchange exchange) {
-        return exchange.getAttachment(KEY);
+        return ((byte[]) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(KEY));
     }
 
     /**

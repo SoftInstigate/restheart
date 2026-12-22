@@ -1,0 +1,114 @@
+/*-
+ * ========================LICENSE_START=================================
+ * restheart-commons
+ * %%
+ * Copyright (C) 2019 - 2026 SoftInstigate
+ * %%
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ * =========================LICENSE_END==================================
+ */
+package org.restheart.http;
+
+import java.net.InetSocketAddress;
+import java.util.Deque;
+import java.util.Map;
+
+/**
+ * One HTTP request and its response, as a server hands them to RESTHeart.
+ *
+ * <p>It is the contract between RESTHeart and an HTTP server: a server implements it, and only
+ * the framework uses it. Plugins see {@link org.restheart.exchange.Request} and
+ * {@link org.restheart.exchange.Response}, built on it.</p>
+ *
+ * <p>The request state that RESTHeart keeps between the handlers of the pipeline lives in
+ * {@link #attachments()}, a map with string keys.</p>
+ */
+public interface HttpExchange {
+    // the request
+
+    /** @return the method, such as {@code GET} */
+    String method();
+
+    /** @return the path of the request, decoded, without the query string */
+    String path();
+
+    /** @return the query string, not decoded, without the {@code ?}; empty if there is none */
+    String queryString();
+
+    /** @return the query parameters, decoded; the map can be changed */
+    Map<String, Deque<String>> queryParameters();
+
+    /** @return the request URI as received: path and query string, not decoded */
+    String uri();
+
+    /** @return the URL of the request, without the query string */
+    String url();
+
+    /** @return {@code http} or {@code https} */
+    String scheme();
+
+    /** @return the protocol, such as {@code HTTP/1.1} */
+    String protocol();
+
+    /** @return the host name the request was sent to */
+    String hostName();
+
+    /** @return the host and port the request was sent to */
+    String hostAndPort();
+
+    /** @return true if the request came over TLS, or was marked as secure by a proxy handler */
+    boolean isSecure();
+
+    /** @return true if the connection itself has a valid TLS session */
+    boolean isConnectionSecure();
+
+    /**
+     * @return the address of the client; behind a proxy, the address the forwarding headers give
+     *         when RESTHeart is configured to trust them
+     */
+    InetSocketAddress remoteAddress();
+
+    /** @return the address of the other end of the connection: the client, or the last proxy */
+    InetSocketAddress peerAddress();
+
+    /** @return the local address of the connection */
+    InetSocketAddress localAddress();
+
+    /** @return the headers of the request */
+    Headers requestHeaders();
+
+    /** @return the length declared by the request, or -1 if it is not known in advance */
+    long requestContentLength();
+
+    /** @return the body of the request */
+    RequestBody requestBody();
+
+    // the response
+
+    /** @return the status code of the response */
+    int status();
+
+    /** @param status the status code of the response */
+    void status(int status);
+
+    /** @return the headers of the response */
+    Headers responseHeaders();
+
+    /** @return true once the status and the headers of the response have been sent */
+    boolean isResponseStarted();
+
+    // the state of the request in RESTHeart
+
+    /** @return the state RESTHeart keeps for this request, by name; never null */
+    Map<String, Object> attachments();
+}

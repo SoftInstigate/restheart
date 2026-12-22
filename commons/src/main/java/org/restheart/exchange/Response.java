@@ -60,10 +60,10 @@ public abstract class Response<T> extends Exchange<T> {
     private org.restheart.http.Headers headers;
 
     /** Attachment key for storing the HTTP status code in the exchange. */
-    private static final AttachmentKey<Integer> STATUS_CODE = AttachmentKey.create(Integer.class);
+    private static final String STATUS_CODE = "restheart.status-code";
 
     /** Attachment key for storing the MDC logging context in the exchange. */
-    private static final AttachmentKey<Map<String, String>> MDC_CONTEXT_KEY = AttachmentKey.create(Map.class);
+    private static final String MDC_CONTEXT_KEY = "restheart.mdc-context";
 
     /**
      * Constructs a new Response wrapping the given HTTP exchange.
@@ -216,10 +216,10 @@ public abstract class Response<T> extends Exchange<T> {
     public int status() {
         var wrappedExchange = getWrappedExchange();
 
-        if (wrappedExchange == null || wrappedExchange.getAttachment(STATUS_CODE) == null) {
+        if (wrappedExchange == null || ((Integer) org.restheart.exchange.UndertowHttpExchange.of(wrappedExchange).attachments().get(STATUS_CODE)) == null) {
             return -1;
         } else {
-            return wrappedExchange.getAttachment(STATUS_CODE);
+            return ((Integer) org.restheart.exchange.UndertowHttpExchange.of(wrappedExchange).attachments().get(STATUS_CODE));
         }
     }
 
@@ -234,7 +234,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param responseStatusCode the HTTP status code to set
      */
     public void status(int responseStatusCode) {
-        getWrappedExchange().putAttachment(STATUS_CODE, responseStatusCode);
+        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(STATUS_CODE, responseStatusCode);
     }
 
     /**
@@ -306,7 +306,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the MDC context map, or null if no context has been set
      */
     public Map<String, String> mdcContext() {
-        return getWrappedExchange().getAttachment(MDC_CONTEXT_KEY);
+        return ((Map<String, String>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(MDC_CONTEXT_KEY));
     }
 
     /**
@@ -321,7 +321,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param mdcCtx the MDC context map to store
      */
     public void mdcContext(Map<String, String> mdcCtx) {
-        getWrappedExchange().putAttachment(MDC_CONTEXT_KEY, mdcCtx);
+        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(MDC_CONTEXT_KEY, mdcCtx);
     }
 
     /**

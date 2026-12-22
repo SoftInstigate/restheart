@@ -166,8 +166,7 @@ public class URLUtilsTest {
     public void publicBaseUrl_theAttachedOverrideWinsOverEverything() {
         // the tenant's own name, attached by a multi-tenant deployment before authentication
         var exchange = calledWith("http", "Host", "node.internal", "X-Forwarded-Proto", "http");
-        exchange.putAttachment(Request.ATTACHED_PARAMS_KEY,
-                new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
+        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
 
         assertEquals("https://t1.example.com", URLUtils.publicBaseUrl("https://configured.example.com", exchange));
     }

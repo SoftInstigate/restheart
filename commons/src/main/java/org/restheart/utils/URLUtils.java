@@ -19,6 +19,7 @@
  */
 package org.restheart.utils;
 
+import java.util.Map;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -113,7 +114,7 @@ public class URLUtils {
      * @param exchange the request being served
      */
     public static String publicBaseUrl(String configured, HttpServerExchange exchange) {
-        var attached = exchange.getAttachment(Request.ATTACHED_PARAMS_KEY);
+        var attached = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(Request.ATTACHED_PARAMS_KEY));
 
         if (attached != null && attached.get(PUBLIC_BASE_URL_OVERRIDE) instanceof String override && !override.isBlank()) {
             return override;

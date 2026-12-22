@@ -135,7 +135,7 @@ public final class CallApiTool {
                 exchange.putAttachment(InProcessDispatcher.PRINCIPAL, principal);
             }
             if (attachedParams != null && !attachedParams.isEmpty()) {
-                exchange.putAttachment(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attachedParams));
+                org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attachedParams));
             }
         });
 
