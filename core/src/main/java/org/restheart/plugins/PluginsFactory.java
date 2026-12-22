@@ -196,6 +196,19 @@ public class PluginsFactory {
      * 
      * @return a set of PluginRecord instances containing all enabled initializers
      */
+    private Set<PluginRecord<org.restheart.http.HttpServer>> httpServersCache = null;
+
+    /**
+     * @return the configured and enabled HTTP servers
+     */
+    Set<PluginRecord<org.restheart.http.HttpServer>> httpServers() {
+        if (httpServersCache == null) {
+            httpServersCache = createPlugins(PluginsScanner.httpServers(), "HttpServer", Bootstrapper.getConfiguration());
+        }
+
+        return httpServersCache;
+    }
+
     Set<PluginRecord<Initializer>> initializers() {
         if (initializersCache == null) {
             var validPlugins = PluginsScanner.initializers().stream().filter(p -> ProvidersChecker.checkDependencies(LOGGER, validProviders, p)).collect(Collectors.toList());

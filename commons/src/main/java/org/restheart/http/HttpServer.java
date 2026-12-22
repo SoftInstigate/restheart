@@ -19,20 +19,26 @@
  */
 package org.restheart.http;
 
+import org.restheart.configuration.Configuration;
 import org.restheart.handlers.PipelinedHandler;
+import org.restheart.plugins.ConfigurablePlugin;
 
 /**
  * An HTTP server that runs RESTHeart: it listens, and hands every request to the pipeline of
  * RESTHeart as an {@link HttpExchange}.
+ *
+ * <p>A server is a plugin, registered with {@code @RegisterPlugin}. Exactly one must be enabled:
+ * with none or with more than one, RESTHeart stops at startup and says which ones it found.</p>
  */
-public interface HttpServer {
+public interface HttpServer extends ConfigurablePlugin {
     /**
      * Starts listening.
      *
      * @param root the root handler of the pipeline of RESTHeart
+     * @param configuration the configuration of RESTHeart: listeners, TLS, buffers, threads
      * @throws Exception if the server cannot start
      */
-    void start(PipelinedHandler root) throws Exception;
+    void start(PipelinedHandler root, Configuration configuration) throws Exception;
 
     /**
      * Stops accepting requests and waits for those in progress.

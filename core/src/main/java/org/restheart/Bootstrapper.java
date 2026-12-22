@@ -150,15 +150,15 @@ public final class Bootstrapper {
     private static boolean standaloneConfiguration = false;
 
     private static Configuration configuration;
-    private static UndertowServer SERVER;
+    private static org.restheart.http.HttpServer SERVER;
 
     // PROOF OF CONCEPT: dispatches requests to the handler chain over an XNIO pipe, without a socket.
     // Resolved lazily on the first dispatch, so it can be injected into plugins before the server is up.
     private static final InProcessDispatcher IN_PROCESS_DISPATCHER = new InProcessDispatcher(
-            () -> SERVER.worker(),
-            () -> SERVER.bufferPool(),
-            () -> SERVER.options(),
-            () -> SERVER.handlers(),
+            () -> ((UndertowServer) SERVER).worker(),
+            () -> ((UndertowServer) SERVER).bufferPool(),
+            () -> ((UndertowServer) SERVER).options(),
+            () -> ((UndertowServer) SERVER).handlers(),
             InProcessDispatcher.DEFAULT_TIMEOUT);
 
     private static final String EXITING = ", exiting...";
@@ -665,8 +665,24 @@ public final class Bootstrapper {
 
         final var root = getPipeline(authMechanisms, authorizers, tokenManager);
 
-        SERVER = new UndertowServer(configuration, (message, cause) -> logErrorAndExit(message, cause, false, -1));
-        SERVER.start(root);
+        final var servers = PluginsRegistryImpl.getInstance().httpServers().stream()
+                .filter(PluginRecord::isEnabled)
+                .toList();
+
+        if (servers.size() != 1) {
+            logErrorAndExit("Exactly one HTTP server must be enabled, found "
+                    + servers.stream().map(PluginRecord::name).toList(), null, false, -1);
+        }
+
+        BootstrapLogger.standalone(LOGGER, "HTTP server: {}", servers.get(0).name());
+
+        try {
+            SERVER = servers.get(0).instance();
+            SERVER.start(root, configuration);
+        } catch (Exception e) {
+            // as before the server was a plugin: the message, and its cause when there is one
+            logErrorAndExit(e.getMessage(), e.getCause(), false, -1);
+        }
     }
 
 

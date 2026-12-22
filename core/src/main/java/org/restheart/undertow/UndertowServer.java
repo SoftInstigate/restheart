@@ -127,7 +127,7 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
-import java.util.function.BiConsumer;
+import org.restheart.plugins.RegisterPlugin;
 import org.restheart.handlers.PipelinedHandler;
 import org.restheart.http.HttpServer;
 
@@ -138,28 +138,23 @@ import org.restheart.http.HttpServer;
  *
  * <p>Moved out of the Bootstrapper as the first step of the server as a plugin (#868).</p>
  */
+@RegisterPlugin(name = "undertowServer",
+        description = "the HTTP server of RESTHeart on Undertow",
+        enabledByDefault = true)
 public final class UndertowServer implements HttpServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(UndertowServer.class);
 
-    private final Configuration configuration;
-    private final BiConsumer<String, Throwable> fatal;
+    private Configuration configuration;
     private GracefulShutdownHandler handlers;
     private Undertow undertow;
     private XnioWorker worker;
     private ByteBufferPool bufferPool;
     private OptionMap options = OptionMap.EMPTY;
 
-    /**
-     * @param configuration the configuration of RESTHeart
-     * @param fatal called with a message and its cause when the server cannot start
-     */
-    public UndertowServer(final Configuration configuration, final BiConsumer<String, Throwable> fatal) {
-        this.configuration = configuration;
-        this.fatal = fatal;
-    }
 
     @Override
-    public void start(final PipelinedHandler root) {
+    public void start(final PipelinedHandler root, final Configuration configuration) {
+        this.configuration = configuration;
         final var builder = Undertow.builder();
 
         // set the byte buffer pool
@@ -349,8 +344,7 @@ public final class UndertowServer implements HttpServer {
                     kmf.init(ks, httpsListener.certificatePwd().toCharArray());
                 }
             } else {
-                fatal.accept(
-                        "Cannot enable the HTTPS listener: the keystore is not configured. Generate a keystore and set the configuration options keystore-path, keystore-password and certificate-password. More information at https://restheart.org/docs/security/tls/", null);
+                throw new IllegalStateException("Cannot enable the HTTPS listener: the keystore is not configured. Generate a keystore and set the configuration options keystore-path, keystore-password and certificate-password. More information at https://restheart.org/docs/security/tls/");
             }
 
             tmf.init(ks);
@@ -360,17 +354,12 @@ public final class UndertowServer implements HttpServer {
             return sslContext;
         } catch (KeyManagementException | NoSuchAlgorithmException | KeyStoreException | CertificateException
                 | UnrecoverableKeyException ex) {
-            fatal.accept(
-                    "Couldn't start RESTHeart, error with specified keystore. Check the keystore-path, keystore-password and certificate-password options. Exiting..", ex);
+            throw new IllegalStateException("Couldn't start RESTHeart, error with specified keystore. Check the keystore-path, keystore-password and certificate-password options. Exiting..", ex);
         } catch (final FileNotFoundException ex) {
-            fatal.accept(
-                    "Couldn't start RESTHeart, keystore file not found. Check the keystore-path, keystore-password and certificate-password options. Exiting..", ex);
+            throw new IllegalStateException("Couldn't start RESTHeart, keystore file not found. Check the keystore-path, keystore-password and certificate-password options. Exiting..", ex);
         } catch (final IOException ex) {
-            fatal.accept(
-                    "Couldn't start RESTHeart, error reading the keystore file. Check the keystore-path, keystore-password and certificate-password options. Exiting..", ex);
+            throw new IllegalStateException("Couldn't start RESTHeart, error reading the keystore file. Check the keystore-path, keystore-password and certificate-password options. Exiting..", ex);
         }
-
-        return null;
     }
 
     private static GracefulShutdownHandler basePipeline(final PipelinedHandler root) {

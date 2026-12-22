@@ -103,8 +103,11 @@ public class PluginsScanner {
     /** The fully qualified class name of the Provider interface. */
     private static final String PROVIDER_CLASS_NAME = Provider.class.getName();
 
+    private static final String HTTP_SERVER_CLASS_NAME = org.restheart.http.HttpServer.class.getName();
+
     /** List of discovered initializer plugin descriptors. */
     private static final ArrayList<PluginDescriptor> INITIALIZERS = new ArrayList<>();
+    private static final ArrayList<PluginDescriptor> HTTP_SERVERS = new ArrayList<>();
     /** List of discovered authentication mechanism plugin descriptors. */
     private static final ArrayList<PluginDescriptor> AUTH_MECHANISMS = new ArrayList<>();
     /** List of discovered authorizer plugin descriptors. */
@@ -138,6 +141,7 @@ public class PluginsScanner {
 
             try (var scanResult = classGraph.scan(Runtime.getRuntime().availableProcessors())) {
                 INITIALIZERS.addAll(collectPlugins(scanResult, INITIALIZER_CLASS_NAME));
+                HTTP_SERVERS.addAll(collectPlugins(scanResult, HTTP_SERVER_CLASS_NAME));
                 AUTH_MECHANISMS.addAll(collectPlugins(scanResult, AUTHMECHANISM_CLASS_NAME));
                 AUTHORIZERS.addAll(collectPlugins(scanResult, AUTHORIZER_CLASS_NAME));
                 TOKEN_MANAGERS.addAll(collectPlugins(scanResult, TOKEN_MANAGER_CLASS_NAME));
@@ -189,6 +193,7 @@ public class PluginsScanner {
 
         try (var scanResult = classGraph.scan(Runtime.getRuntime().availableProcessors())) {
             INITIALIZERS.addAll(collectPlugins(scanResult, INITIALIZER_CLASS_NAME));
+                HTTP_SERVERS.addAll(collectPlugins(scanResult, HTTP_SERVER_CLASS_NAME));
             AUTH_MECHANISMS.addAll(collectPlugins(scanResult, AUTHMECHANISM_CLASS_NAME));
             AUTHORIZERS.addAll(collectPlugins(scanResult, AUTHORIZER_CLASS_NAME));
             TOKEN_MANAGERS.addAll(collectPlugins(scanResult, TOKEN_MANAGER_CLASS_NAME));
@@ -212,6 +217,7 @@ public class PluginsScanner {
     public static List<String> allPluginsClassNames() {
         final var ret = new ArrayList<String>();
         INITIALIZERS.stream().map(PluginDescriptor::clazz).forEachOrdered(ret::add);
+        HTTP_SERVERS.stream().map(PluginDescriptor::clazz).forEachOrdered(ret::add);
         AUTH_MECHANISMS.stream().map(PluginDescriptor::clazz).forEachOrdered(ret::add);
         AUTHORIZERS.stream().map(PluginDescriptor::clazz).forEachOrdered(ret::add);
         TOKEN_MANAGERS.stream().map(PluginDescriptor::clazz).forEachOrdered(ret::add);
@@ -238,6 +244,10 @@ public class PluginsScanner {
      * 
      * @return an unmodifiable list of initializer plugin descriptors
      */
+    static List<PluginDescriptor> httpServers() {
+        return HTTP_SERVERS;
+    }
+
     static List<PluginDescriptor> initializers() {
         return INITIALIZERS;
     }

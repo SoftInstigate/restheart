@@ -320,6 +320,11 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the initializers
      */
     @Override
+    public Set<PluginRecord<org.restheart.http.HttpServer>> httpServers() {
+        return Collections.unmodifiableSet(PluginsFactory.getInstance().httpServers());
+    }
+
+    @Override
     public Set<PluginRecord<Initializer>> initializers() {
         if (this.initializers == null) {
             this.initializers = new LinkedHashSet<>();

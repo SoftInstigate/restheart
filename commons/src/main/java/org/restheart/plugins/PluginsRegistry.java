@@ -132,6 +132,11 @@ public interface PluginsRegistry {
     public Set<PluginRecord<Initializer>> initializers();
 
     /**
+     * @return the HTTP servers, of which RESTHeart runs the one enabled
+     */
+    public Set<PluginRecord<org.restheart.http.HttpServer>> httpServers();
+
+    /**
      * Retrieves all registered providers.
      * 
      * Providers supply instances of various objects and services that can be
