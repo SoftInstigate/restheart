@@ -20,6 +20,7 @@
  */
 package org.restheart.handlers.injectors;
 
+import org.restheart.exchange.Response;
 import io.undertow.server.HttpServerExchange;
 import org.restheart.exchange.Request;
 import org.restheart.handlers.PipelinedHandler;
@@ -115,7 +116,7 @@ public class TokenInjector extends PipelinedHandler {
                 LOGGER.debug("Token generation: {}ms", tokenGenDuration);
 
                 var headerInjectionStartTime = System.currentTimeMillis();
-                tokenManager.injectTokenHeaders(exchange, token);
+                tokenManager.injectTokenHeaders(Request.of(exchange), Response.of(exchange), token);
                 var headerInjectionDuration = System.currentTimeMillis() - headerInjectionStartTime;
 
                 RequestPhaseContext.setPhase(Phase.INFO);

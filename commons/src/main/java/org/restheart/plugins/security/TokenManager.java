@@ -19,12 +19,11 @@
  */
 package org.restheart.plugins.security;
 
+import org.restheart.exchange.Response;
 import org.restheart.exchange.Request;
 
 import org.restheart.security.Account;
 import org.restheart.security.PasswordCredential;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * Interface for implementing RESTHeart token managers that handle authentication tokens.
@@ -106,16 +105,16 @@ import io.undertow.util.HttpString;
  */
 public interface TokenManager extends Authenticator {
     /** HTTP header name for transmitting authentication tokens to clients */
-    public static final HttpString AUTH_TOKEN_HEADER = HttpString.tryFromString("Auth-Token");
+    public static final String AUTH_TOKEN_HEADER = "Auth-Token";
 
     /** HTTP header name for communicating token expiration time to clients */
-    public static final HttpString AUTH_TOKEN_VALID_HEADER = HttpString.tryFromString("Auth-Token-Valid-Until");
+    public static final String AUTH_TOKEN_VALID_HEADER = "Auth-Token-Valid-Until";
 
     /** HTTP header name for indicating where clients should send tokens for validation */
-    public static final HttpString AUTH_TOKEN_LOCATION_HEADER = HttpString.tryFromString("Auth-Token-Location");
+    public static final String AUTH_TOKEN_LOCATION_HEADER = "Auth-Token-Location";
 
     /** HTTP header name for exposing token-related headers in CORS scenarios */
-    public static final HttpString ACCESS_CONTROL_EXPOSE_HEADERS = HttpString.tryFromString("Access-Control-Expose-Headers");
+    public static final String ACCESS_CONTROL_EXPOSE_HEADERS = "Access-Control-Expose-Headers";
 
     /**
      * Retrieves or generates a valid authentication token for the specified user account.
@@ -309,8 +308,9 @@ public interface TokenManager extends Authenticator {
      * </pre>
      * </p>
      *
-     * @param exchange the HTTP server exchange to add headers to
+     * @param request the request
+     * @param response the response, where the headers go
      * @param token the authentication token to include in the response headers
      */
-    public void injectTokenHeaders(final HttpServerExchange exchange, final PasswordCredential token);
+    public void injectTokenHeaders(final Request<?> request, final Response<?> response, final PasswordCredential token);
 }

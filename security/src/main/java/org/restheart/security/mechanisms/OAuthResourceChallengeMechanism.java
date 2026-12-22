@@ -32,7 +32,6 @@ import org.restheart.security.services.OAuthProtectedResourceMetadataService;
 import org.restheart.utils.PluginUtils;
 
 import org.restheart.security.SecurityContext;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Tells an MCP client that is refused where to go to get in:
@@ -99,7 +98,7 @@ public class OAuthResourceChallengeMechanism implements AuthMechanism {
     public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
         var t = target();
 
-        if (t.isEmpty() || !t.get().covers(request.path()) || silenced(request.getExchange())) {
+        if (t.isEmpty() || !t.get().covers(request.path()) || silenced(request)) {
             // no opinion: same answer as the mechanisms that send no challenge of their own
             return new Challenge(true, 200);
         }
@@ -115,9 +114,9 @@ public class OAuthResourceChallengeMechanism implements AuthMechanism {
      * {@link BasicAuthMechanism} honours. The same request, the same answer, whichever mechanism
      * would have spoken.
      */
-    private static boolean silenced(final HttpServerExchange exchange) {
-        return exchange.getRequestHeaders().contains(BasicAuthMechanism.SILENT_HEADER_KEY)
-                || exchange.getQueryParameters().containsKey(BasicAuthMechanism.SILENT_QUERY_PARAM_KEY);
+    private static boolean silenced(final Request<?> request) {
+        return request.headers().contains(BasicAuthMechanism.SILENT_HEADER_KEY)
+                || request.qparams().containsKey(BasicAuthMechanism.SILENT_QUERY_PARAM_KEY);
     }
 
     private Optional<Target> target() {

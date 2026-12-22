@@ -20,6 +20,8 @@
  */
 package org.restheart.security.tokens;
 
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
 import java.math.BigInteger;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -31,7 +33,6 @@ import org.bson.BsonDocument;
 import org.restheart.cache.Cache;
 import org.restheart.cache.CacheFactory;
 import org.restheart.configuration.ConfigurationException;
-import org.restheart.exchange.JsonProxyRequest;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
@@ -48,7 +49,6 @@ import com.google.common.collect.Sets;
 import org.restheart.security.Account;
 import org.restheart.security.Credential;
 import org.restheart.security.PasswordCredential;
-import io.undertow.server.HttpServerExchange;
 
 @RegisterPlugin(name = "rndTokenManager",
         description = "generates random auth tokens",
@@ -163,19 +163,18 @@ public class RndTokenManager implements TokenManager {
     }
 
     @Override
-    public void injectTokenHeaders(HttpServerExchange exchange, PasswordCredential token) {
-        exchange.getResponseHeaders().add(AUTH_TOKEN_HEADER, new String(token.getPassword()));
+    public void injectTokenHeaders(final Request<?> request, final Response<?> response, final PasswordCredential token) {
+        response.headers().add(AUTH_TOKEN_HEADER, new String(token.getPassword()));
 
-        exchange.getResponseHeaders().add(AUTH_TOKEN_VALID_HEADER, Instant.now().plus(ttl, ChronoUnit.MINUTES).toString());
+        response.headers().add(AUTH_TOKEN_VALID_HEADER, Instant.now().plus(ttl, ChronoUnit.MINUTES).toString());
 
-        var request = JsonProxyRequest.of(exchange);
 
         if (request.account() != null
                 && request.account().getPrincipal() != null
                 && request.account().getPrincipal().getName() != null) {
             var cid = request.account().getPrincipal().getName();
 
-            exchange.getResponseHeaders().add(AUTH_TOKEN_LOCATION_HEADER, URLUtils.removeTrailingSlashes(srvURI).concat("/").concat(cid));
+            response.headers().add(AUTH_TOKEN_LOCATION_HEADER, URLUtils.removeTrailingSlashes(srvURI).concat("/").concat(cid));
         }
     }
 

@@ -149,8 +149,8 @@
  *     }
  *     
  *     &#64;Override
- *     public void injectTokenHeaders(HttpServerExchange exchange, PasswordCredential token) {
- *         exchange.getResponseHeaders().put(AUTH_TOKEN_HEADER, new String(token.getPassword()));
+ *     public void injectTokenHeaders(Request<?> request, Response<?> response, PasswordCredential token) {
+ *         response.headers().set(AUTH_TOKEN_HEADER, new String(token.getPassword()));
  *     }
  * }
  * </pre>

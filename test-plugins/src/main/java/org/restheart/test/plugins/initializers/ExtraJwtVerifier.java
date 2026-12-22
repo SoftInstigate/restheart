@@ -20,10 +20,10 @@
  */
 package org.restheart.test.plugins.initializers;
 
+import org.restheart.exchange.Request;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 
-import io.undertow.server.HttpServerExchange;
 import org.restheart.configuration.ConfigurationException;
 import org.restheart.plugins.ConsumingPlugin;
 import org.restheart.plugins.Initializer;
@@ -53,7 +53,7 @@ public class ExtraJwtVerifier implements Initializer {
     @Override
     @SuppressWarnings("unchecked")
     public void init() {
-        ConsumingPlugin<Pair<HttpServerExchange, DecodedJWT>> am;
+        ConsumingPlugin<Pair<Request<?>, DecodedJWT>> am;
 
         try {
             var pr = registry
@@ -63,7 +63,7 @@ public class ExtraJwtVerifier implements Initializer {
                     .findFirst();
 
             if (pr.isPresent()) {
-                am = (ConsumingPlugin<Pair<HttpServerExchange, DecodedJWT>>) pr.get().getInstance();
+                am = (ConsumingPlugin<Pair<Request<?>, DecodedJWT>>) pr.get().getInstance();
             } else {
                 LOGGER.debug("Skipping, jwtAuthenticationMechanism is disabled");
                 return;

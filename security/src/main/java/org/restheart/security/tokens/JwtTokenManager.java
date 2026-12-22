@@ -31,6 +31,7 @@
  */
 package org.restheart.security.tokens;
 
+import org.restheart.exchange.Response;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -73,7 +74,6 @@ import com.google.common.collect.Sets;
 import org.restheart.security.Account;
 import org.restheart.security.Credential;
 import org.restheart.security.PasswordCredential;
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -795,11 +795,10 @@ public class JwtTokenManager implements TokenManager {
     }
 
     @Override
-    public void injectTokenHeaders(final HttpServerExchange exchange, final PasswordCredential token) {
+    public void injectTokenHeaders(final Request<?> request, final Response<?> response, final PasswordCredential token) {
         if (!enabled)
             return;
 
-        final var request = Request.of(exchange);
 
         if (request.account() != null
                 && request.account().getPrincipal() != null
@@ -809,36 +808,36 @@ public class JwtTokenManager implements TokenManager {
             final var claims = DefaultJwtIssuer.claimsOverride(request);
             final var ca = new ComparableAccount(account, claims, issuer().variableClaims(request, claims));
 
-            exchange.getResponseHeaders().add(AUTH_TOKEN_LOCATION_HEADER,
+            response.headers().add(AUTH_TOKEN_LOCATION_HEADER,
                     URLUtils.removeTrailingSlashes(srvURI));
 
             // Check for renew parameter
             // - On /token or /token/cookie: use ?renew=true (new OAuth 2.0 style)
             // - On other endpoints: use ?renew-auth-token (legacy, requires allowLegacy config)
-            var requestPath = exchange.getRequestPath();
+            var requestPath = request.path();
             var isTokenEndpoint = "/token".equals(requestPath) || "/token/cookie".equals(requestPath);
-            var shouldRenew = (isTokenEndpoint && exchange.getQueryParameters().containsKey("renew"))
-                    || exchange.getQueryParameters().containsKey("renew-auth-token");
+            var shouldRenew = (isTokenEndpoint && request.qparams().containsKey("renew"))
+                    || request.qparams().containsKey("renew-auth-token");
 
             if (shouldRenew) {
                 final var renewedAccount = accountForRenew(request, account);
                 final var newToken = renewToken(account, renewedAccount, claims, request);
 
                 this.jwtCache.put(ca, newToken);
-                exchange.getResponseHeaders().add(AUTH_TOKEN_HEADER, String.valueOf(newToken.raw()));
-                exchange.getResponseHeaders().add(AUTH_TOKEN_VALID_HEADER, newToken.getDateAsString());
+                response.headers().add(AUTH_TOKEN_HEADER, String.valueOf(newToken.raw()));
+                response.headers().add(AUTH_TOKEN_VALID_HEADER, newToken.getDateAsString());
             } else if (this.jwtCache.get(ca) != null) {
                 final var cachedToken = this.jwtCache.get(ca).get();
-                exchange.getResponseHeaders().add(AUTH_TOKEN_HEADER, String.valueOf(cachedToken.raw()));
-                exchange.getResponseHeaders().add(AUTH_TOKEN_VALID_HEADER, cachedToken.getDateAsString());
+                response.headers().add(AUTH_TOKEN_HEADER, String.valueOf(cachedToken.raw()));
+                response.headers().add(AUTH_TOKEN_VALID_HEADER, cachedToken.getDateAsString());
             } else {
                 // Token was just generated but not yet in cache - use the one from the token parameter
                 if (token != null) {
-                    exchange.getResponseHeaders().add(AUTH_TOKEN_HEADER, String.valueOf(token.getPassword()));
+                    response.headers().add(AUTH_TOKEN_HEADER, String.valueOf(token.getPassword()));
                     // Get the cached token to get the expiry date
                     final var cachedToken = this.jwtCache.get(ca);
                     if (cachedToken != null && cachedToken.isPresent()) {
-                        exchange.getResponseHeaders().add(AUTH_TOKEN_VALID_HEADER, cachedToken.get().getDateAsString());
+                        response.headers().add(AUTH_TOKEN_VALID_HEADER, cachedToken.get().getDateAsString());
                     }
                 }
             }

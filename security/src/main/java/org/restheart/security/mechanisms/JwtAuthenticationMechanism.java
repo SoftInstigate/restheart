@@ -58,7 +58,6 @@ import com.auth0.jwt.interfaces.Verification;
 import com.google.common.net.HttpHeaders;
 
 import org.restheart.security.SecurityContext;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * factory for JWT AuthenticationMechanism
@@ -66,13 +65,13 @@ import io.undertow.server.HttpServerExchange;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
 @RegisterPlugin(name = "jwtAuthenticationMechanism", description = "handle JSON Web Token authentication", enabledByDefault = false)
-public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugin<Pair<HttpServerExchange, DecodedJWT>> {
+public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugin<Pair<Request<?>, DecodedJWT>> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(JwtAuthenticationMechanism.class);
 
     public static final String JWT_AUTH_HEADER_PREFIX = "Bearer ";
     private JWTVerifier jwtVerifier;
-    private Consumer<Pair<HttpServerExchange, DecodedJWT>> extraJwtVerifier = null;
+    private Consumer<Pair<Request<?>, DecodedJWT>> extraJwtVerifier = null;
 
     private boolean base64Encoded;
 
@@ -124,7 +123,7 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
     @Override
     public Outcome authenticate(final Request<?> request, final SecurityContext sc) {
         try {
-            var token = getToken(request.getExchange());
+            var token = getToken(request);
 
             if (token != null) {
                 if (base64Encoded) {
@@ -167,7 +166,7 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
                 }
 
                 if (this.extraJwtVerifier != null) {
-                    this.extraJwtVerifier.accept(Pair.of(request.getExchange(), verifiedJwt));
+                    this.extraJwtVerifier.accept(Pair.of(request, verifiedJwt));
                 }
 
                 // Extract JWT payload and check for authDb claim
@@ -209,15 +208,14 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
      * @param extraJwtVerifier
      */
     @Override
-    public void addConsumer(final Consumer<Pair<HttpServerExchange, DecodedJWT>> extraJwtVerifier) {
+    public void addConsumer(final Consumer<Pair<Request<?>, DecodedJWT>> extraJwtVerifier) {
         this.extraJwtVerifier = extraJwtVerifier;
     }
 
-    private String getToken(final HttpServerExchange hse) {
-        final var _authHeader = hse.getRequestHeaders().get(HttpHeaders.AUTHORIZATION);
+    private String getToken(final Request<?> request) {
+        final var authHeader = request.headers().first(HttpHeaders.AUTHORIZATION);
 
-        if (_authHeader != null && !_authHeader.isEmpty()) {
-            final String authHeader = _authHeader.getFirst();
+        if (authHeader != null) {
 
             if (authHeader.startsWith(JWT_AUTH_HEADER_PREFIX)) {
                 return authHeader.substring(7);
