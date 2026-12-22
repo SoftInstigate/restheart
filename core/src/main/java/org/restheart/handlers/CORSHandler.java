@@ -22,8 +22,6 @@ package org.restheart.handlers;
 
 import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.util.HttpString;
-import io.undertow.server.HttpServerExchange;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_CREDENTIAL;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_ORIGIN;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_EXPOSE_HEADERS;
@@ -41,10 +39,6 @@ import org.restheart.utils.PluginUtils;
  *
  */
 public class CORSHandler extends PipelinedHandler {
-    public static void injectAccessControlAllowHeaders(HttpServerExchange exchange) {
-        injectAccessControlAllowHeaders(org.restheart.exchange.UndertowHttpExchange.of(exchange));
-    }
-
     /**
      * @param exchange the exchange of the request
      */

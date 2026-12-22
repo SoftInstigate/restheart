@@ -48,7 +48,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Executes response interceptors
@@ -85,7 +84,6 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
     @Override
     @SuppressWarnings("rawtypes")
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         Request request;
         Response response;
 
@@ -101,20 +99,20 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
 
         if (!Exchange.responseInterceptorsExecuted(httpExchange)) {
             Exchange.setResponseInterceptorsExecuted(httpExchange);
-            executeAsyncResponseInterceptor(exchange, handlingService, request, response);
-            executeResponseInterceptor(exchange, handlingService, request, response);
+            executeAsyncResponseInterceptor(httpExchange, handlingService, request, response);
+            executeResponseInterceptor(httpExchange, handlingService, request, response);
         }
 
         next(httpExchange);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private void executeResponseInterceptor(HttpServerExchange exchange, Service handlingService, Request request, Response response) {
+    private void executeResponseInterceptor(final HttpExchange exchange, Service handlingService, Request request, Response response) {
 
         Exchange.setResponseInterceptorsExecuted(exchange);
 
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
+        var requestPath = exchange.path();
+        var requestMethod = exchange.method();
         var statusCode = response.status();
 
         List<Interceptor<?, ?>> inteceptors;
@@ -198,10 +196,10 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private void executeAsyncResponseInterceptor(HttpServerExchange exchange, Service handlingService, Request request, Response response) {
+    private void executeAsyncResponseInterceptor(final HttpExchange exchange, Service handlingService, Request request, Response response) {
 
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
+        var requestPath = exchange.path();
+        var requestMethod = exchange.method();
         var statusCode = response.status();
 
         List<Interceptor<?, ?>> inteceptors;
