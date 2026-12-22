@@ -233,6 +233,30 @@ public final class UndertowServer implements HttpServer {
         }
     }
 
+    @Override
+    public java.util.List<PipelinedHandler> serviceEntry(final boolean blocking, final Configuration configuration) {
+        final var coreModule = configuration.coreModule();
+        final var ret = new java.util.ArrayList<PipelinedHandler>();
+        if (blocking) {
+            // small bodies with a Content-Length are read on the IO thread, without blocking, before
+            // the dispatch, so the virtual thread never waits for the client (#800)
+            var buffer = org.restheart.handlers.RequestContentBuffer.forBlockingService(coreModule.blockingContentPrebufferLimit());
+            if (buffer != null) {
+                ret.add(buffer);
+            }
+            ret.add(new org.restheart.handlers.WorkingThreadsPoolDispatcher());
+        } else {
+            // non-blocking services run on the IO thread: the body is read for them without blocking (#799)
+            ret.add(org.restheart.handlers.RequestContentBuffer.forNonBlockingService(coreModule.nonBlockingContentLimit()));
+        }
+        return ret;
+    }
+
+    @Override
+    public PipelinedHandler aroundService(final PipelinedHandler service, final PipelinedHandler sender, final Configuration configuration) {
+        return org.restheart.handlers.PipelinedWrappingHandler.wrap(new org.restheart.handlers.ConfigurableEncodingHandler(PipelinedHandler.undertow(service), configuration, sender));
+    }
+
     /** @return the XNIO worker, for the in-process dispatcher */
     public XnioWorker worker() {
         return undertow.getWorker();

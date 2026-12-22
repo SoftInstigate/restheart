@@ -582,15 +582,13 @@ public class PluginsRegistryImpl implements PluginsRegistry {
         // constant for this pipeline: the handlers get it here instead of matching the path on every request
         final var pipelineInfo = new PipelineInfo(SERVICE, uri, mp, srv.name());
 
-        var _srv = pipe(
-                // blocking services: small bodies with a Content-Length are read on the IO thread,
-                // without blocking, before the dispatch, so the virtual thread never waits for the client (#800)
-                blockingSrv ? RequestContentBuffer.forBlockingService(coreModule.blockingContentPrebufferLimit()) : null,
-                // if service is blocking (i.e. @RegisterPlugin(blocking=true))
-                // add WorkingThreadsPoolDispatcher to the pipe
-                blockingSrv ? new WorkingThreadsPoolDispatcher() : null,
-                // non-blocking services run on the IO thread: the body is read for them without blocking (#799)
-                blockingSrv ? null : RequestContentBuffer.forNonBlockingService(coreModule.nonBlockingContentLimit()),
+        // what the server needs before the handlers of RESTHeart: reading the body, the thread (#868)
+        final var server = Bootstrapper.httpServer();
+        final var entry = server.serviceEntry(blockingSrv, Bootstrapper.getConfiguration());
+
+        var _srv = pipe(entry.size() > 0 ? entry.get(0) : null,
+                entry.size() > 1 ? entry.get(1) : null,
+                entry.size() > 2 ? entry.get(2) : null,
                 new ErrorHandler(),
                 new PipelineInfoInjector(pipelineInfo),
                 new TracingInstrumentationHandler(),
@@ -603,7 +601,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
                 securityHandler,
                 new RequestInterceptorsExecutor(REQUEST_AFTER_AUTH),
                 new QueryStringRebuilder(),
-                PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(PipelinedHandler.undertow(PipelinedWrappingHandler.wrap(srv.instance())))),
+                server.aroundService(PipelinedWrappingHandler.wrap(srv.instance()), new ResponseSender(null), Bootstrapper.getConfiguration()),
                 new ResponseInterceptorsExecutor(),
                 new ResponseSender().forService(srv)
         );

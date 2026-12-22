@@ -29,7 +29,6 @@ import io.undertow.server.handlers.encoding.GzipEncodingProvider;
 import io.undertow.util.Headers;
 import java.util.Arrays;
 
-import org.restheart.Bootstrapper;
 import org.restheart.exchange.ByteArrayProxyResponse;
 import org.restheart.exchange.Exchange;
 import org.restheart.utils.HttpStatus;
@@ -40,7 +39,7 @@ import org.restheart.utils.HttpStatus;
  */
 public class ConfigurableEncodingHandler extends EncodingHandler {
 
-    private final ResponseSender sender = new ResponseSender(null);
+    private final PipelinedHandler sender;
 
     private boolean forceCompression = false;
 
@@ -57,13 +56,14 @@ public class ConfigurableEncodingHandler extends EncodingHandler {
      *
      * @param next
      */
-    public ConfigurableEncodingHandler(HttpHandler next) {
+    public ConfigurableEncodingHandler(HttpHandler next, final org.restheart.configuration.Configuration configuration, final PipelinedHandler sender) {
+        this.sender = sender;
         super(next, new ContentEncodingRepository()
                 .addEncodingHandler("gzip", new GzipEncodingProvider(), 60)
                 .addEncodingHandler("deflate", new DeflateEncodingProvider(), 50));
 
-        this.forceCompression = Bootstrapper.getConfiguration().coreModule().forceGzipEncoding();
-        this.compression = Bootstrapper.getConfiguration().coreModule().responseCompression();
+        this.forceCompression = configuration.coreModule().forceGzipEncoding();
+        this.compression = configuration.coreModule().responseCompression();
     }
 
     @Override

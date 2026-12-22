@@ -168,6 +168,14 @@ public final class Bootstrapper {
      *
      * @return the global configuration
      */
+    public static org.restheart.http.HttpServer httpServer() {
+        return SERVER;
+    }
+
+    /**
+     *
+     * @return the global configuration
+     */
     public static Configuration getConfiguration() {
         return configuration;
     }
@@ -663,9 +671,7 @@ public final class Bootstrapper {
                     .reset().toString());
         }
 
-        // the errors of the pipeline are handled by RESTHeart, whatever the server
-        final var root = new ErrorHandler(getPipeline(authMechanisms, authorizers, tokenManager));
-
+        // the server is chosen before the pipeline is built: the pipeline of a service asks it what it needs
         final var servers = PluginsRegistryImpl.getInstance().httpServers().stream()
                 .filter(PluginRecord::isEnabled)
                 .toList();
@@ -677,8 +683,12 @@ public final class Bootstrapper {
 
         BootstrapLogger.standalone(LOGGER, "HTTP server: {}", servers.get(0).name());
 
+        SERVER = servers.get(0).instance();
+
+        // the errors of the pipeline are handled by RESTHeart, whatever the server
+        final var root = new ErrorHandler(getPipeline(authMechanisms, authorizers, tokenManager));
+
         try {
-            SERVER = servers.get(0).instance();
             SERVER.start(root, configuration);
         } catch (Exception e) {
             // as before the server was a plugin: the message, and its cause when there is one
@@ -935,7 +945,7 @@ public final class Bootstrapper {
                     new RequestInterceptorsExecutor(REQUEST_AFTER_AUTH),
                     new QueryStringRebuilder(),
                     new ConduitInjector(),
-                    PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(proxyHandler))); // Must be after
+                    PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(proxyHandler, configuration, new ResponseSender(null)))); // Must be after
             // ConduitInjector
 
             PluginsRegistryImpl.getInstance().plugPipeline(proxy.location(), rhProxy,

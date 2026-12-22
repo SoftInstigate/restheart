@@ -50,4 +50,29 @@ public interface HttpServer extends ConfigurablePlugin {
 
     /** Stops the server and releases its resources. */
     void stop();
+
+    /**
+     * The handlers the server puts at the start of the pipeline of a service, before those of
+     * RESTHeart: for instance, reading the body without blocking and moving a blocking service to
+     * a virtual thread, on a server whose connections are served by IO threads.
+     *
+     * @param blocking true if the service may block
+     * @param configuration the configuration of RESTHeart
+     * @return the handlers, in order; none by default
+     */
+    default java.util.List<PipelinedHandler> serviceEntry(final boolean blocking, final Configuration configuration) {
+        return java.util.List.of();
+    }
+
+    /**
+     * Wraps the call to a service, for instance to compress its response.
+     *
+     * @param service the handler that calls the service
+     * @param sender sends the response RESTHeart prepared, for a request the wrapper refuses
+     * @param configuration the configuration of RESTHeart
+     * @return the wrapped handler; the same handler by default
+     */
+    default PipelinedHandler aroundService(final PipelinedHandler service, final PipelinedHandler sender, final Configuration configuration) {
+        return service;
+    }
 }
