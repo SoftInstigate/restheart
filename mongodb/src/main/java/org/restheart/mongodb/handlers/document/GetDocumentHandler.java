@@ -74,7 +74,6 @@ public class GetDocumentHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -205,7 +204,7 @@ public class GetDocumentHandler extends PipelinedHandler {
 
         // in case the request contains the IF_NONE_MATCH header with the current etag value,
         // just return 304 NOT_MODIFIED code
-        if (RequestHelper.checkReadEtag(exchange, (BsonObjectId) etag)) {
+        if (RequestHelper.checkReadEtag(httpExchange, (BsonObjectId) etag)) {
             response.status(HttpStatus.SC_NOT_MODIFIED);
             next(httpExchange);
             return;
@@ -216,7 +215,7 @@ public class GetDocumentHandler extends PipelinedHandler {
         response.contentTypeAsJson();
         response.status(HttpStatus.SC_OK);
 
-        ResponseHelper.injectEtagHeader(exchange, etag);
+        ResponseHelper.injectEtagHeader(httpExchange, etag);
 
         next(httpExchange);
     }

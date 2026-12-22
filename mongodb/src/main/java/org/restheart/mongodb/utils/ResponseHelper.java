@@ -32,8 +32,7 @@ import com.mongodb.MongoCommandException;
 import com.mongodb.MongoException;
 import com.mongodb.MongoWriteException;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
+import org.restheart.http.HttpExchange;
 
 /**
  *
@@ -46,8 +45,8 @@ public class ResponseHelper {
      * @param exchange
      * @param etag
      */
-    protected static void setETagHeader(final HttpServerExchange exchange, final String etag) {
-        exchange.getResponseHeaders().put(Headers.ETAG, etag);
+    protected static void setETagHeader(final HttpExchange exchange, final String etag) {
+        exchange.responseHeaders().set("ETag", etag);
     }
 
     /**
@@ -55,7 +54,7 @@ public class ResponseHelper {
      * @param exchange
      * @param properties
      */
-    public static void injectEtagHeader(HttpServerExchange exchange, BsonDocument properties) {
+    public static void injectEtagHeader(HttpExchange exchange, BsonDocument properties) {
         if (properties == null) {
             return;
         }
@@ -78,7 +77,7 @@ public class ResponseHelper {
      * @param exchange
      * @param properties
      */
-    public static void injectEtagHeader(HttpServerExchange exchange, Document properties) {
+    public static void injectEtagHeader(HttpExchange exchange, Document properties) {
         if (properties == null) {
             return;
         }
@@ -101,7 +100,7 @@ public class ResponseHelper {
      * @param exchange
      * @param etag
      */
-    public static void injectEtagHeader(HttpServerExchange exchange, Object etag) {
+    public static void injectEtagHeader(HttpExchange exchange, Object etag) {
 
         if (etag == null) {
             return;

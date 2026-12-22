@@ -73,7 +73,6 @@ public class FileMetadataHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -84,7 +83,7 @@ public class FileMetadataHandler extends PipelinedHandler {
 
         var _content = request.content();
 
-        if (RequestHelper.isNotAcceptableContent(_content, exchange)) {
+        if (RequestHelper.isNotAcceptableContent(_content, httpExchange)) {
             next(httpExchange);
             return;
         }
@@ -158,7 +157,7 @@ public class FileMetadataHandler extends PipelinedHandler {
                 request.etag(),
                 request.isETagCheckRequired());
 
-        if (RequestHelper.isResponseInConflict(result, exchange)) {
+        if (RequestHelper.isResponseInConflict(result, httpExchange)) {
             next(httpExchange);
             return;
         }

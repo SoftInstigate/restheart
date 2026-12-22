@@ -152,7 +152,7 @@ public class GetCollectionHandler extends PipelinedHandler {
             response.contentTypeAsJson();
             response.status(HttpStatus.SC_OK);
 
-            ResponseHelper.injectEtagHeader(exchange, request.collectionProps());
+            ResponseHelper.injectEtagHeader(httpExchange, request.collectionProps());
 
             // call the ResponseTransformerMetadataHandler if piped in
             next(httpExchange);

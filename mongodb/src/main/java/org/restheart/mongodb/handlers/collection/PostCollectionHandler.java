@@ -125,7 +125,7 @@ public class PostCollectionHandler extends PipelinedHandler {
 
         // inject the etag
         if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(exchange, result.getEtag());
+            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {

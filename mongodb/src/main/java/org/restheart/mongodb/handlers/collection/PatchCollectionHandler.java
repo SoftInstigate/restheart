@@ -64,7 +64,6 @@ public class PatchCollectionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -119,7 +118,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
                 request.etag(),
                 request.isETagCheckRequired());
 
-        if (RequestHelper.isResponseInConflict(result, exchange)) {
+        if (RequestHelper.isResponseInConflict(result, httpExchange)) {
             next(httpExchange);
             return;
         }

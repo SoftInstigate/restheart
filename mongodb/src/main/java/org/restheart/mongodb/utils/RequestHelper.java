@@ -27,9 +27,7 @@ import org.restheart.exchange.MongoResponse;
 import org.restheart.mongodb.db.OperationResult;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HeaderValues;
-import io.undertow.util.Headers;
+import org.restheart.http.HttpExchange;
 
 /**
  *
@@ -46,14 +44,14 @@ public class RequestHelper {
      * @param etag
      * @return
      */
-    public static boolean checkReadEtag(HttpServerExchange exchange, BsonObjectId etag) {
+    public static boolean checkReadEtag(HttpExchange exchange, BsonObjectId etag) {
         if (etag == null) {
             return false;
         }
 
-        HeaderValues vs = exchange.getRequestHeaders().get(Headers.IF_NONE_MATCH);
+        var vs = exchange.requestHeaders().first("If-None-Match");
 
-        return vs == null || vs.getFirst() == null ? false : vs.getFirst().equals(etag.getValue().toString());
+        return vs == null ? false : vs.equals(etag.getValue().toString());
     }
 
     /**
@@ -63,10 +61,10 @@ public class RequestHelper {
      *         present. If the header contains an invalid ObjectId string value
      *         returns a new ObjectId (the check will fail for sure)
      */
-    public static ObjectId getWriteEtag(HttpServerExchange exchange) {
-        HeaderValues vs = exchange.getRequestHeaders().get(Headers.IF_MATCH);
+    public static ObjectId getWriteEtag(HttpExchange exchange) {
+        var vs = exchange.requestHeaders().first("If-Match");
 
-        return vs == null || vs.getFirst() == null ? null : getEtagAsObjectId(vs.getFirst());
+        return vs == null ? null : getEtagAsObjectId(vs);
     }
 
     /**
@@ -95,7 +93,7 @@ public class RequestHelper {
      *         next() and return
      * @throws Exception
      */
-    public static boolean isNotAcceptableContent(BsonValue content, HttpServerExchange exchange) throws Exception {
+    public static boolean isNotAcceptableContent(BsonValue content, HttpExchange exchange) throws Exception {
         // cannot proceed with no data
         if (content == null) {
             MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
@@ -122,7 +120,7 @@ public class RequestHelper {
      *         next() and return
      * @throws Exception
      */
-    public static boolean isNotAcceptableContentForPatch(BsonValue content, HttpServerExchange exchange) throws Exception {
+    public static boolean isNotAcceptableContentForPatch(BsonValue content, HttpExchange exchange) throws Exception {
         // cannot proceed with no data
         if (content == null) {
             MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "no data provided");
@@ -157,7 +155,7 @@ public class RequestHelper {
      *         next() and return
      * @throws Exception
      */
-    public static boolean isResponseInConflict(OperationResult result, HttpServerExchange exchange) throws Exception {
+    public static boolean isResponseInConflict(OperationResult result, HttpExchange exchange) throws Exception {
         MongoResponse.of(exchange).dbOperationResult(result);
         // inject the etag
         if (result.getEtag() != null) {
@@ -165,7 +163,7 @@ public class RequestHelper {
         }
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
             MongoResponse.of(exchange).error(HttpStatus.SC_CONFLICT,
-                    "The ETag must be provided using the '" + Headers.IF_MATCH + "' header");
+                    "The ETag must be provided using the 'If-Match' header");
             return true;
         }
         // handle the case of duplicate key error

@@ -139,7 +139,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
 
                 // in case the request contains the IF_NONE_MATCH header with the current etag value,
                 // just return 304 NOT_MODIFIED code
-                if (RequestHelper.checkReadEtag(exchange, __etag)) {
+                if (RequestHelper.checkReadEtag(org.restheart.exchange.UndertowHttpExchange.of(exchange), __etag)) {
                     exchange.setStatusCode(HttpStatus.SC_NOT_MODIFIED);
                     exchange.endExchange();
                     return true;
@@ -182,7 +182,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
 
         response.headers().set("Content-Transfer-Encoding", CONTENT_TRANSFER_ENCODING_BINARY);
 
-        ResponseHelper.injectEtagHeader(exchange, file.getMetadata());
+        ResponseHelper.injectEtagHeader(org.restheart.exchange.UndertowHttpExchange.of(exchange), file.getMetadata());
 
         response.status(HttpStatus.SC_OK);
 

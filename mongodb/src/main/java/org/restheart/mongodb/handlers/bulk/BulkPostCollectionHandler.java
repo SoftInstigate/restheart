@@ -103,7 +103,7 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
 
         // inject the etag
         if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(exchange, result.getEtag());
+            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
         }
 
         response.status(result.getHttpCode());

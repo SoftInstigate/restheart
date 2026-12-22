@@ -65,7 +65,6 @@ public class PutCollectionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -107,7 +106,7 @@ public class PutCollectionHandler extends PipelinedHandler {
 
         // inject the etag
         if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(exchange, result.getEtag());
+            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {

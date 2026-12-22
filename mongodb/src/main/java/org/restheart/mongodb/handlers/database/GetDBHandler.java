@@ -61,7 +61,6 @@ public class GetDBHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -91,7 +90,7 @@ public class GetDBHandler extends PipelinedHandler {
         response.contentTypeAsJson();
         response.status(HttpStatus.SC_OK);
 
-        ResponseHelper.injectEtagHeader(exchange, request.dbProps());
+        ResponseHelper.injectEtagHeader(httpExchange, request.dbProps());
 
         next(httpExchange);
     }
