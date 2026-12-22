@@ -27,7 +27,7 @@
  * to finish. With RESTHeart, whose handlers run on virtual threads, it took between 29% and 38% of the CPU
  * under load. Reordering raised throughput by 20% to 50% on JSON and BSON services (restheart #879).
  *
- * This class shadows Undertow's one: restheart.jar comes before lib/undertow-core-*.jar on the class path.
+ * This class shadows Undertow's one: restheart-undertow comes before undertow-core on the class path: core/pom.xml declares it first.
  * HttpReadListenerShadowTest fails when the Undertow version changes, as a reminder to align this copy.
  */
 package io.undertow.server.protocol.http;

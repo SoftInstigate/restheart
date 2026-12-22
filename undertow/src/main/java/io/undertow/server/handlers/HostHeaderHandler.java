@@ -20,7 +20,7 @@
  * licensed under the Apache License 2.0 as stated above. The only change removes the IPv4 regex match,
  * which gave the same outcome as the reg-name check after it (RESTHeart #801).
  *
- * This class shadows Undertow's one: restheart.jar comes before lib/undertow-core-*.jar on the class path.
+ * This class shadows Undertow's one: restheart-undertow comes before undertow-core on the class path: core/pom.xml declares it first.
  * Undertow's HttpReadListener wraps every request with it. HostHeaderHandlerShadowTest fails when the
  * Undertow version changes, as a reminder to align this copy or to remove it once Undertow drops the regex
  * (proposed upstream).

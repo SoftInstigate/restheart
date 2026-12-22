@@ -51,14 +51,15 @@
   </licenses>
 
   <dependencies>
-    <dependency>
-      <groupId>org.restheart</groupId>
-      <artifactId>restheart-commons</artifactId>
-    </dependency>
-    <!-- the default HTTP server (#868) -->
+    <!-- the default HTTP server (#868). First on purpose: its copies of Undertow classes
+         (HostHeaderHandler, HttpReadListener) must come before undertow-core on the class path -->
     <dependency>
       <groupId>org.restheart</groupId>
       <artifactId>restheart-undertow</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.restheart</groupId>
+      <artifactId>restheart-commons</artifactId>
     </dependency>
     <dependency>
       <groupId>io.github.classgraph</groupId>

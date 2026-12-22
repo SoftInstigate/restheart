@@ -78,6 +78,10 @@
           <includes>
             <includes>**/*.java</includes>
           </includes>
+          <excludes>
+            <!-- modified copies of Undertow classes keep their Apache 2.0 header -->
+            <exclude>io/undertow/**</exclude>
+          </excludes>
         </configuration>
         <executions>
           <execution>
