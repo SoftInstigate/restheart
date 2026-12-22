@@ -55,6 +55,11 @@
       <groupId>org.restheart</groupId>
       <artifactId>restheart-commons</artifactId>
     </dependency>
+    <!-- the default HTTP server (#868) -->
+    <dependency>
+      <groupId>org.restheart</groupId>
+      <artifactId>restheart-undertow</artifactId>
+    </dependency>
     <dependency>
       <groupId>io.github.classgraph</groupId>
       <artifactId>classgraph</artifactId>

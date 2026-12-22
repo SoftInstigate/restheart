@@ -20,93 +20,28 @@
  */
 package org.restheart.undertow;
 
-import static io.undertow.Handlers.resource;
-import static org.fusesource.jansi.Ansi.ansi;
-import static org.fusesource.jansi.Ansi.Color.GREEN;
-import static org.fusesource.jansi.Ansi.Color.RED;
-import static org.restheart.exchange.PipelineInfo.PIPELINE_TYPE.PROXY;
-import static org.restheart.exchange.PipelineInfo.PIPELINE_TYPE.STATIC_RESOURCE;
-import static org.restheart.handlers.PipelinedHandler.pipe;
-import static org.restheart.handlers.injectors.RequestContentInjector.Policy.ON_REQUIRES_CONTENT_AFTER_AUTH;
-import static org.restheart.handlers.injectors.RequestContentInjector.Policy.ON_REQUIRES_CONTENT_BEFORE_AUTH;
-import static org.restheart.plugins.InitPoint.AFTER_STARTUP;
-import static org.restheart.plugins.InitPoint.BEFORE_STARTUP;
-import static org.restheart.plugins.InterceptPoint.REQUEST_AFTER_AUTH;
-import static org.restheart.plugins.InterceptPoint.REQUEST_BEFORE_AUTH;
-import static org.restheart.utils.BootstrapperUtils.checkPidFile;
-import static org.restheart.utils.BootstrapperUtils.initLogging;
-import static org.restheart.utils.BootstrapperUtils.logLoggingConfiguration;
-import static org.restheart.utils.BootstrapperUtils.logStartMessages;
-import static org.restheart.utils.BootstrapperUtils.pidFile;
-import static org.restheart.utils.BootstrapperUtils.setJsonpathDefaults;
-import static org.restheart.utils.PluginUtils.defaultURI;
-import static org.restheart.utils.PluginUtils.initPoint;
-import static org.restheart.utils.PluginUtils.uriMatchPolicy;
-import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.security.GeneralSecurityException;
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
-import org.fusesource.jansi.Ansi;
-import org.fusesource.jansi.AnsiConsole;
 import org.restheart.buffers.ThreadAwareByteBufferPool;
 import org.restheart.configuration.Configuration;
-import org.restheart.configuration.ConfigurationException;
-import org.restheart.configuration.ProxiedResource;
 import org.restheart.configuration.Utils;
 import org.restheart.exchange.Exchange;
 import org.restheart.exchange.ExchangeKeys;
-import org.restheart.exchange.PipelineInfo;
-import org.restheart.handlers.*;
-import org.restheart.handlers.injectors.AuthHeadersRemover;
-import org.restheart.handlers.injectors.ConduitInjector;
-import org.restheart.handlers.injectors.PipelineInfoInjector;
-import org.restheart.handlers.injectors.RequestContentInjector;
-import org.restheart.handlers.injectors.XForwardedHeadersInjector;
-import org.restheart.plugins.Plugin;
-import org.restheart.plugins.PluginRecord;
-import org.restheart.plugins.PluginsClassloader;
-import org.restheart.plugins.PluginsRegistryImpl;
 import org.restheart.plugins.RegisterPlugin;
-import org.restheart.plugins.security.AuthMechanism;
-import org.restheart.plugins.security.Authorizer;
-import org.restheart.plugins.security.Authorizer.TYPE;
-import org.restheart.plugins.security.TokenManager;
-import org.restheart.security.handlers.SecurityHandler;
 import org.restheart.utils.BootstrapLogger;
-import org.restheart.utils.FileUtils;
-import org.restheart.utils.LoggingInitializer;
-import org.restheart.utils.OSChecker;
-import org.restheart.utils.PluginUtils;
-import org.restheart.utils.RESTHeartDaemon;
-import org.restheart.utils.ResourcesExtractor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.restheart.utils.InProcessDispatcher;
 import org.restheart.utils.ThreadsUtils;
 import org.xnio.OptionMap;
 import org.xnio.Options;
@@ -115,19 +50,10 @@ import org.xnio.XnioWorker;
 import io.undertow.Undertow;
 import io.undertow.UndertowOptions;
 import io.undertow.connector.ByteBufferPool;
-import io.undertow.protocols.ssl.UndertowXnioSsl;
 import io.undertow.server.handlers.AllowedMethodsHandler;
 import io.undertow.server.handlers.GracefulShutdownHandler;
 import io.undertow.server.handlers.HttpContinueAcceptingHandler;
-import io.undertow.server.handlers.proxy.LoadBalancingProxyClient;
-import io.undertow.server.handlers.proxy.ProxyHandler;
-import io.undertow.server.handlers.resource.FileResourceManager;
 import io.undertow.util.HttpString;
-import picocli.CommandLine;
-import picocli.CommandLine.Command;
-import picocli.CommandLine.Option;
-import picocli.CommandLine.Parameters;
-import org.restheart.plugins.RegisterPlugin;
 import org.restheart.handlers.PipelinedHandler;
 import org.restheart.http.HttpServer;
 
@@ -365,8 +291,8 @@ public final class UndertowServer implements HttpServer {
     private static GracefulShutdownHandler basePipeline(final PipelinedHandler root) {
         return new GracefulShutdownHandler(
                 new AllowedMethodsHandler(
-                        PipelinedHandler.undertow(new ErrorHandler(PipelinedWrappingHandler.wrap(new HttpContinueAcceptingHandler(PipelinedHandler.undertow(
-                                root))))),
+                        // RESTHeart's ErrorHandler is around the root already: the server only adds Undertow's handlers
+                        new HttpContinueAcceptingHandler(PipelinedHandler.undertow(root)),
                         // allowed methods
                         HttpString.tryFromString(ExchangeKeys.METHOD.GET.name()),
                         HttpString.tryFromString(ExchangeKeys.METHOD.HEAD.name()),

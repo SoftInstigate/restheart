@@ -663,7 +663,8 @@ public final class Bootstrapper {
                     .reset().toString());
         }
 
-        final var root = getPipeline(authMechanisms, authorizers, tokenManager);
+        // the errors of the pipeline are handled by RESTHeart, whatever the server
+        final var root = new ErrorHandler(getPipeline(authMechanisms, authorizers, tokenManager));
 
         final var servers = PluginsRegistryImpl.getInstance().httpServers().stream()
                 .filter(PluginRecord::isEnabled)
