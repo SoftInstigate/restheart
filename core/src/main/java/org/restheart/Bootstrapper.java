@@ -168,7 +168,23 @@ public final class Bootstrapper {
      *
      * @return the global configuration
      */
-    public static org.restheart.http.HttpServer httpServer() {
+    public static synchronized org.restheart.http.HttpServer httpServer() {
+        // chosen the first time it is asked for: the initializers, such as the deployer of the
+        // JavaScript plugins, plug services before the core system starts
+        if (SERVER == null) {
+            final var servers = PluginsRegistryImpl.getInstance().httpServers().stream()
+                    .filter(PluginRecord::isEnabled)
+                    .toList();
+
+            if (servers.size() != 1) {
+                logErrorAndExit("Exactly one HTTP server must be enabled, found "
+                        + servers.stream().map(PluginRecord::name).toList(), null, false, -1);
+            }
+
+            BootstrapLogger.standalone(LOGGER, "HTTP server: {}", servers.get(0).name());
+            SERVER = servers.get(0).instance();
+        }
+
         return SERVER;
     }
 
@@ -672,18 +688,7 @@ public final class Bootstrapper {
         }
 
         // the server is chosen before the pipeline is built: the pipeline of a service asks it what it needs
-        final var servers = PluginsRegistryImpl.getInstance().httpServers().stream()
-                .filter(PluginRecord::isEnabled)
-                .toList();
-
-        if (servers.size() != 1) {
-            logErrorAndExit("Exactly one HTTP server must be enabled, found "
-                    + servers.stream().map(PluginRecord::name).toList(), null, false, -1);
-        }
-
-        BootstrapLogger.standalone(LOGGER, "HTTP server: {}", servers.get(0).name());
-
-        SERVER = servers.get(0).instance();
+        httpServer();
 
         // the errors of the pipeline are handled by RESTHeart, whatever the server
         final var root = new ErrorHandler(getPipeline(authMechanisms, authorizers, tokenManager));
