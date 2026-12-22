@@ -87,7 +87,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * <p>
      * This method reads the raw JSON content from the request body and converts
      * it into a BsonValue using RESTHeart's BsonUtils parser. The raw content
-     * is also stored internally for access via {@link #getRawBody()}.
+     * is also stored internally for access via {@link #rawBody()}.
      * </p>
      * <p>
      * The parsing process supports all valid JSON structures including:
@@ -107,7 +107,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
     public BsonValue parseContent(final RequestBody body) throws IOException, BadRequestException {
         try {
             rawBody = body.isPresent() ? body.text() : null;
-            setRawBody(rawBody);
+            rawBody(rawBody);
             return BsonUtils.parse(rawBody);
         } catch (JsonParseException jpe) {
             throw new BadRequestException(jpe.getMessage(), jpe);
@@ -126,11 +126,11 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @return the raw JSON content as a string, or null if content hasn't been parsed yet
      */
     @Override
-    public final String getRawBody() {
+    public final String rawBody() {
         return rawBody;
     }
 
-    void setRawBody(String rawBody) {
+    void rawBody(String rawBody) {
         this.rawBody = rawBody;
     }
 }

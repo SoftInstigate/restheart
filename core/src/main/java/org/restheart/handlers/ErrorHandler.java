@@ -78,9 +78,9 @@ public class ErrorHandler extends PipelinedHandler {
             if (pi != null) {
                 var errMsg = "Error handling the request. "
                         + "An external dependency appears to be missing for plugin type '"
-                        + pi.getType().name().toLowerCase()
+                        + pi.type().name().toLowerCase()
                         + "' with the name '"
-                        + pi.getName()
+                        + pi.name()
                         + "'.Please copy the missing dependency JAR file to the plugins directory to ensure it's included in the classpath.";
 
                 LOGGER.error(errMsg, ncdfe);
@@ -95,15 +95,15 @@ public class ErrorHandler extends PipelinedHandler {
             var pi = Request.of(httpExchange).pipelineInfo();
 
             if (pi != null) {
-                var version = Version.getInstance().getVersionNumber()
+                var version = Version.getInstance().versionNumber()
                         .map(v -> "v" + v)
                         .orElse("of correct version");
 
                 var errMsg = "Linkage error occurred while handling the request. "
                         + "Ensure that '"
-                        + pi.getType().name().toLowerCase()
+                        + pi.type().name().toLowerCase()
                         + "' with the name '"
-                        + pi.getName()
+                        + pi.name()
                         + "' was compiled using the correct version of restheart-commons: "
                         + version;
 

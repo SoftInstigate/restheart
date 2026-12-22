@@ -336,13 +336,13 @@ public class MongoRealmAuthenticator implements Authenticator {
         if (ref == null
                 || ref.principal() == null
                 || ref.principal().getName() == null
-                || ref.getCredentials() == null
-                || ref.getCredentials().getPassword() == null
-                || credential == null || credential.getPassword() == null) {
+                || ref.credentials() == null
+                || ref.credentials().password() == null
+                || credential == null || credential.password() == null) {
             return false;
         }
 
-        return checkPassword(usersDb, ref.principal().getName(), this.bcryptHashedPassword, credential.getPassword(), ref.getCredentials().getPassword());
+        return checkPassword(usersDb, ref.principal().getName(), this.bcryptHashedPassword, credential.password(), ref.credentials().password());
     }
 
 

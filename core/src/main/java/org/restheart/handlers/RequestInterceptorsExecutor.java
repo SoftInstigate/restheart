@@ -90,7 +90,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
 
         var handlingService = (Service<ServiceRequest<?>, ServiceResponse<?>>) PluginUtils.handlingService(pluginsRegistry, httpExchange);
 
-        RequestPhaseContext.setPhase(Phase.PHASE_START);
+        RequestPhaseContext.phase(Phase.PHASE_START);
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("{} INTERCEPTORS for {} {}", interceptPoint, httpExchange.method(), httpExchange.path());
         }
@@ -112,9 +112,9 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
             // other invocation of this executor on the same exchange (REQUEST_BEFORE_AUTH's
             // response is the very same request/response pair REQUEST_AFTER_AUTH reads above)
             // must still reach the terminal check below: an empty list here must never bypass it.
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("No interceptors found");
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("{} COMPLETED in 0ms", interceptPoint);
             RequestPhaseContext.reset();
         } else {
@@ -124,7 +124,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
             // REQUEST_AFTER_AUTH, are there for whoever decides on them, like the schema and the
             // constraints checkers. Resolving every interceptor up front and only then handling
             // them, as until 9.9.2, hid that state from resolve().
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("Found {} interceptors", interceptors.size());
 
             // executionStartTime is only ever read by the debug log after the loop, so it's
@@ -143,7 +143,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
                 } catch (Exception ex) {
                     LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", interceptor.getClass().getSimpleName(), httpExchange.path(), interceptPoint, ex);
 
-                    Exchange.setInError(httpExchange);
+                    Exchange.markInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error resolving interceptor " + interceptor.getClass().getSimpleName(), ex));
                     return;
                 }
@@ -155,28 +155,28 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
                 var interceptorStartTime = System.nanoTime();
 
                 try {
-                    RequestPhaseContext.setPhase(Phase.ITEM);
+                    RequestPhaseContext.phase(Phase.ITEM);
                     if (LOGGER.isDebugEnabled()) {
                         LOGGER.debug("{} (priority: {})", PluginUtils.name(interceptor), PluginUtils.priority(interceptor));
                     }
 
                     interceptor.handle(request, response);
 
-                    RequestPhaseContext.setPhase(Phase.SUBITEM);
+                    RequestPhaseContext.phase(Phase.SUBITEM);
                     if (LOGGER.isDebugEnabled()) {
                         LOGGER.debug("✓ {}ms", (System.nanoTime() - interceptorStartTime) / 1_000_000);
                     }
                 } catch (Exception ex) {
                     var interceptorDurationMs = (System.nanoTime() - interceptorStartTime) / 1_000_000;
-                    RequestPhaseContext.setPhase(Phase.SUBITEM);
+                    RequestPhaseContext.phase(Phase.SUBITEM);
                     LOGGER.error("✗ FAILED after {}ms: {}", interceptorDurationMs, ex.getMessage());
 
-                    Exchange.setInError(httpExchange);
+                    Exchange.markInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + interceptor.getClass().getSimpleName(), ex));
                 }
             }
 
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("{} COMPLETED in {}ms", interceptPoint, (System.nanoTime() - executionStartTime) / 1_000_000);
             }

@@ -83,12 +83,12 @@ class MongoAclAuthorizerTest {
         for (var roles : List.of(List.of("admin"), List.of("admin", "user"), List.of("user", "admin"))) {
             var request = request(roles);
             assertTrue(authorizer.isAllowed(request));
-            assertSame(admin, BaseAclPermission.getRaw(request), "Wrong Mongo permission for " + roles);
+            assertSame(admin, BaseAclPermission.raw(request), "Wrong Mongo permission for " + roles);
         }
 
         var userRequest = request(List.of("user"));
         assertTrue(authorizer.isAllowed(userRequest));
-        assertSame(user, BaseAclPermission.getRaw(userRequest));
+        assertSame(user, BaseAclPermission.raw(userRequest));
     }
 
     private static Request<?> request(List<String> roles) {

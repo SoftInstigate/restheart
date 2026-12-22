@@ -115,7 +115,7 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
      * @throws IOException if there is an error generating the JSON content
      */
     @Override
-    protected JsonElement getErrorContent(int code,
+    protected JsonElement errorContent(int code,
                                           String httpStatusText,
                                           String message,
                                           Throwable t,

@@ -23,7 +23,7 @@ class MongoPermissionsAllowFilterTest {
         var mp = fromJson("""
                 {"mongo": {"allowBulkPatch": true}}""");
 
-        assertNull(mp.getAllowFilter());
+        assertNull(mp.allowFilter());
         assertFalse(mp.isAllowFilter(false));
         assertTrue(mp.isAllowFilter(true));
         assertFalse(mp.asBson().containsKey("allowFilter"));
@@ -31,8 +31,8 @@ class MongoPermissionsAllowFilterTest {
 
     @Test
     void withoutMongoBlockTakesTheDefault() {
-        assertNull(fromJson("{}").getAllowFilter());
-        assertNull(new MongoPermissions().getAllowFilter());
+        assertNull(fromJson("{}").allowFilter());
+        assertNull(new MongoPermissions().allowFilter());
     }
 
     @Test
@@ -50,7 +50,7 @@ class MongoPermissionsAllowFilterTest {
     @Test
     void fromAMapOfTheConfiguration() throws Exception {
         var mp = MongoPermissions.from(Map.<String, Object>of("mongo", Map.<String, Object>of("allowFilter", true)));
-        assertEquals(Boolean.TRUE, mp.getAllowFilter());
+        assertEquals(Boolean.TRUE, mp.allowFilter());
     }
 
     @Test

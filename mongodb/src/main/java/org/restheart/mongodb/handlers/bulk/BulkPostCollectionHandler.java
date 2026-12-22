@@ -99,11 +99,11 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
         response.dbOperationResult(result);
 
         // inject the etag
-        if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
+        if (result.etag() != null) {
+            ResponseHelper.injectEtagHeader(httpExchange, result.etag());
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         var bprf = new BulkResultRepresentationFactory();
 

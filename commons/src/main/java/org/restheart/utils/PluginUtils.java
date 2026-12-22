@@ -369,8 +369,8 @@ public class PluginUtils {
         PluginRecord<Service<?, ?>> result = null;
         var pi = Request.pipelineInfo(exchange);
 
-        if (pi != null && pi.getType() == SERVICE) {
-            var srvName = pi.getName();
+        if (pi != null && pi.type() == SERVICE) {
+            var srvName = pi.name();
 
             if (srvName != null) {
                 result = registry.service(srvName);

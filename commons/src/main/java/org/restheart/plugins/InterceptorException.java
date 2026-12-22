@@ -215,7 +215,7 @@ public class InterceptorException extends RuntimeException {
      *
      * @return the HTTP status code to be used in the error response
      */
-    public int getStatusCode() {
+    public int statusCode() {
         return statusCode;
     }
 }

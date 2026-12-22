@@ -123,7 +123,7 @@ public class ByteArrayProxyResponse extends ProxyResponse<byte[]> {
      * @throws IOException if there is an error generating the JSON content
      */
     @Override
-    protected byte[] getErrorContent(int code, String httpStatusText, String message, Throwable t, boolean includeStackTrace) throws IOException {
+    protected byte[] errorContent(int code, String httpStatusText, String message, Throwable t, boolean includeStackTrace) throws IOException {
         var resp = new JsonObject();
         resp.add("http status code", new JsonPrimitive(code));
 

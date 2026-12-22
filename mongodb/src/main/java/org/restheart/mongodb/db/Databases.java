@@ -360,7 +360,7 @@ public class Databases {
                 Optional.empty(),
                 Optional.empty(),
                 dcontent);
-        return new OperationResult(ret.getHttpCode() > 0 ? ret.getHttpCode() : updating ? HttpStatus.SC_OK : HttpStatus.SC_CREATED, newEtag);
+        return new OperationResult(ret.httpCode() > 0 ? ret.httpCode() : updating ? HttpStatus.SC_OK : HttpStatus.SC_CREATED, newEtag);
     }
 
     /**

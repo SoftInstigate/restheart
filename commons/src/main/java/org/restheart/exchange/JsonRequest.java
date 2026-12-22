@@ -95,7 +95,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * <p>
      * This method reads the raw JSON content from the request body and converts
      * it into a JsonElement using Gson's JsonParser. The raw content is also
-     * stored internally for access via {@link #getRawBody()}.
+     * stored internally for access via {@link #rawBody()}.
      * </p>
      * <p>
      * The parsing process:
@@ -142,7 +142,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @return the raw JSON content as a string, or null if content hasn't been parsed yet
      */
     @Override
-    public String getRawBody() {
+    public String rawBody() {
         return rawBody;
     }
 }

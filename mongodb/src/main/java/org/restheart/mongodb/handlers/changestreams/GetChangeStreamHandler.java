@@ -315,7 +315,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
      */
     static void checkSegregation(MongoRequest request, ChangeStreamOperation operation, NotifyWhenEvaluator evaluator) {
         var permissions = MongoPermissions.of(request);
-        var readFilter = permissions == null ? null : permissions.getReadFilter();
+        var readFilter = permissions == null ? null : permissions.readFilter();
 
         if (readFilter == null || readFilter.isEmpty() || operation.declaresNoSegregation()) {
             return;

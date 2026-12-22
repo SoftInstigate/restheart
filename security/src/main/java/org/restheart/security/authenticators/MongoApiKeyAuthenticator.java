@@ -276,7 +276,7 @@ public class MongoApiKeyAuthenticator implements Authenticator {
             return null;
         }
 
-        final var hash = sha256(apiKey.getKey());
+        final var hash = sha256(apiKey.key());
 
         if (hash == null) {
             return null;

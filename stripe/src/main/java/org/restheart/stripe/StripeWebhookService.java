@@ -147,7 +147,7 @@ public class StripeWebhookService implements ByteArrayService {
             return;
         }
 
-        var rawBody = req.getContentString();
+        var rawBody = req.contentString();
         var sigHeader = req.header(STRIPE_SIGNATURE_HEADER);
         var webhookSecret = RequestOverrides.webhookSecret(req, conf);
 

@@ -98,7 +98,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             // Save the MDC context (including traceId and custom headers) for async operations
             ByteArrayProxyResponse.of(httpExchange).mdcContext(MDC.getCopyOfContextMap());
 
-            if (!httpExchange.isResponseComplete() && getNext() != null) {
+            if (!httpExchange.isResponseComplete() && nextHandler() != null) {
                 next(httpExchange);
             }
 

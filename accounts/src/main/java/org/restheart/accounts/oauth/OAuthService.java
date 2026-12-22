@@ -120,8 +120,8 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
 
     @Override
     public void registerProvider(OAuthProvider provider) {
-        providers.put(provider.getProviderName(), provider);
-        LOGGER.info("OAuth provider registered: {}", provider.getProviderName());
+        providers.put(provider.providerName(), provider);
+        LOGGER.info("OAuth provider registered: {}", provider.providerName());
     }
 
     // ── Authorization URL ─────────────────────────────────────────────────────
@@ -161,7 +161,7 @@ public class OAuthService implements Provider<OAuthService>, OAuthProviderRegist
 
         storeStateToken(state, providerName, teamDb, pendingInviteToken, consentsAccepted, returnTo, locale);
 
-        var url = provider.getAuthorizationUrl(cfg.clientId(), cfg.clientSecret(),
+        var url = provider.authorizationUrl(cfg.clientId(), cfg.clientSecret(),
                 config.callbackUrl(providerName, apiBaseUrl), cfg.scope(), state);
         return new AuthResult(url, state);
     }

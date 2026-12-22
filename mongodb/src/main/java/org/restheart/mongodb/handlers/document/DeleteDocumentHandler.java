@@ -86,11 +86,11 @@ public class DeleteDocumentHandler extends PipelinedHandler {
         response.dbOperationResult(result);
 
         // inject the etag
-        if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
+        if (result.etag() != null) {
+            ResponseHelper.injectEtagHeader(httpExchange, result.etag());
         }
 
-        if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
+        if (result.httpCode() == HttpStatus.SC_CONFLICT) {
             response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the 'If-Match' header");
             next(httpExchange);
             return;
@@ -98,14 +98,14 @@ public class DeleteDocumentHandler extends PipelinedHandler {
 
         // a write mode that does not create answers 404 for a missing document; say which one, as a
         // GET does, rather than an empty body an agent reads as nothing at all
-        if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
+        if (result.httpCode() == HttpStatus.SC_NOT_FOUND) {
             response.error(HttpStatus.SC_NOT_FOUND,
                     "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
             next(httpExchange);
             return;
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         next(httpExchange);
     }

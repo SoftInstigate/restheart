@@ -232,7 +232,7 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
         var startTime = System.currentTimeMillis();
 
         if (debug) {
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("SERVICE: {} ({})", serviceName, serviceClass);
         }
 
@@ -242,7 +242,7 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
             var serviceResponse = service.response().apply(httpExchange);
 
             if (debug) {
-                RequestPhaseContext.setPhase(Phase.INFO);
+                RequestPhaseContext.phase(Phase.INFO);
                 LOGGER.debug("Request/Response: {} → {}",
                         serviceRequest.getClass().getSimpleName(), serviceResponse.getClass().getSimpleName());
             }
@@ -250,14 +250,14 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
             service.handle(serviceRequest, serviceResponse);
 
             if (debug) {
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.debug("✓ SERVICE COMPLETED - Status: {} ({}ms)", serviceResponse.status(), System.currentTimeMillis() - startTime);
             }
             RequestPhaseContext.reset();
 
         } catch (Exception ex) {
             var duration = System.currentTimeMillis() - startTime;
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.error("Service execution failed: {} for {} {} after {}ms, error: {}",
                     serviceName, httpExchange.method(), httpExchange.path(), duration, ex.getMessage());
             RequestPhaseContext.reset();

@@ -56,12 +56,12 @@ class FileAclAuthorizerTest {
         for (var roles : List.of(List.of(ADMIN), List.of(ADMIN, USER), List.of(USER, ADMIN))) {
             var request = request(roles);
             assertTrue(authorizer.isAllowed(request));
-            assertSame(admin, BaseAclPermission.getRaw(request), "Wrong permission for " + roles);
+            assertSame(admin, BaseAclPermission.raw(request), "Wrong permission for " + roles);
         }
 
         var userRequest = request(List.of(USER));
         assertTrue(authorizer.isAllowed(userRequest));
-        assertSame(user, BaseAclPermission.getRaw(userRequest));
+        assertSame(user, BaseAclPermission.raw(userRequest));
     }
 
     private static Map<String, Object> permission(String role, int priority, Map<String, Object> mongo) {

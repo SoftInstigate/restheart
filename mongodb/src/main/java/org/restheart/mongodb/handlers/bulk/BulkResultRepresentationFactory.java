@@ -77,7 +77,7 @@ public class BulkResultRepresentationFactory {
     }
 
     private void addBulkResult(final BulkOperationResult result, final String requestPath, final BsonDocument rep) {
-        BulkWriteResult wr = result.getBulkResult();
+        BulkWriteResult wr = result.bulkResult();
 
         if (wr.wasAcknowledged()) {
             if (wr.getUpserts() != null || wr.getInserts() != null) {

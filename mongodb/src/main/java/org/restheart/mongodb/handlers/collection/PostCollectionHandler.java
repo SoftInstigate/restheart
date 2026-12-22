@@ -121,36 +121,36 @@ public class PostCollectionHandler extends PipelinedHandler {
         response.dbOperationResult(result);
 
         // inject the etag
-        if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
+        if (result.etag() != null) {
+            ResponseHelper.injectEtagHeader(httpExchange, result.etag());
         }
 
-        if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
+        if (result.httpCode() == HttpStatus.SC_CONFLICT) {
             response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the 'If-Match' header.");
             next(httpExchange);
             return;
         }
 
         // handle the case of duplicate key error
-        if (result.getHttpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
+        if (result.httpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
             response.error(HttpStatus.SC_EXPECTATION_FAILED, ResponseHelper.getMessageFromErrorCode(11000));
             next(httpExchange);
             return;
         }
 
         // handle the case of error result with exception
-        if (result.getCause() != null) {
-            response.error(result.getHttpCode(), result.getCause().getMessage());
+        if (result.cause() != null) {
+            response.error(result.httpCode(), result.cause().getMessage());
             next(httpExchange);
             return;
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         // insert the Location handler for new documents
         // note, next handlers might change the status code
-        if (result.getHttpCode() == HttpStatus.SC_CREATED) {
-            response.headers().add("Location", RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(httpExchange), result.getNewId()));
+        if (result.httpCode() == HttpStatus.SC_CREATED) {
+            response.headers().add("Location", RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(httpExchange), result.newId()));
         }
 
         next(httpExchange);

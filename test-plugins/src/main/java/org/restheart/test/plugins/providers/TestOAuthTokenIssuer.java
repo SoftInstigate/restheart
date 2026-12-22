@@ -131,7 +131,7 @@ public class TestOAuthTokenIssuer implements Provider<OAuthTokenIssuer> {
                 var narrowed = new BaseAccount(account.principal().getName(), Set.of(role));
                 var credential = tokenManager.instance().get(narrowed, request);
 
-                return new IssuedToken(new String(credential.getPassword()), "Bearer", null, null);
+                return new IssuedToken(new String(credential.password()), "Bearer", null, null);
             }
 
             return IssuedToken.bearer("test-token:" + role + ":" + days, days * 86_400L);

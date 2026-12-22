@@ -67,7 +67,7 @@ public class Version {
      *
      * @return an Optional containing the version of RESTHeart, or empty if it is not packaged
      */
-    public Optional<String> getVersionNumber() {
+    public Optional<String> versionNumber() {
         return Optional.ofNullable(versionNumber);
     }
 
@@ -78,7 +78,7 @@ public class Version {
      * @return the build time defined in the MANIFEST.MF file, or now if it is
      * not packaged
      */
-    public Instant getBuildTime() {
+    public Instant buildTime() {
         return buildTime;
     }
 

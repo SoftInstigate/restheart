@@ -86,7 +86,7 @@ public abstract class InProcessDispatcher {
      * @param timeout a positive duration
      * @throws IllegalArgumentException if {@code timeout} is null, zero or negative
      */
-    public final void setTimeout(final Duration timeout) {
+    public final void timeout(final Duration timeout) {
         if (timeout == null || timeout.isZero() || timeout.isNegative()) {
             throw new IllegalArgumentException("the in-process dispatch timeout must be positive, got " + timeout);
         }

@@ -131,7 +131,7 @@ public class PwdCredentialAccount extends BaseAccount {
      * 
      * @return The PasswordCredential containing the account's password, never null
      */
-    public PasswordCredential getCredentials() {
+    public PasswordCredential credentials() {
         return credential;
     }
 }

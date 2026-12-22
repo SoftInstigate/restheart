@@ -62,7 +62,7 @@ final class ContentStreamSinkConduit extends AbstractStreamSinkConduit<StreamSin
             onResponse.handleRequest(exchange);
         } catch (Exception e) {
             LOGGER.error("Error executing interceptors", e);
-            Exchange.setInError(exchange);
+            Exchange.markInError(exchange);
             throw new RuntimeException(e);
         }
     }

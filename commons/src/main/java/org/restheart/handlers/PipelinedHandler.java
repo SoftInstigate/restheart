@@ -70,7 +70,7 @@ public abstract class PipelinedHandler {
      * <p>This constructor creates a terminal handler that doesn't forward
      * requests to any subsequent handler. Use this when creating the last
      * handler in a pipeline or when the next handler will be set later
-     * using {@link #setNext(PipelinedHandler)}.</p>
+     * using {@link #nextHandler(PipelinedHandler)}.</p>
      */
     public PipelinedHandler() {
         this(null);
@@ -132,7 +132,7 @@ public abstract class PipelinedHandler {
      * 
      * @return the next handler in the chain, or null if this is the last handler
      */
-    protected PipelinedHandler getNext() {
+    protected PipelinedHandler nextHandler() {
         return next;
     }
 
@@ -149,7 +149,7 @@ public abstract class PipelinedHandler {
      *
      * @param next the handler to set as the next in the chain, or null to make this the last handler
      */
-    protected void setNext(PipelinedHandler next) {
+    protected void nextHandler(PipelinedHandler next) {
         this.next = next;
     }
 
@@ -215,7 +215,7 @@ public abstract class PipelinedHandler {
                 .toArray(PipelinedHandler[]::new);
 
         for (var idx = 0;idx < handlers.length - 1;idx++) {
-            handlers[idx].setNext(handlers[idx + 1]);
+            handlers[idx].nextHandler(handlers[idx + 1]);
         }
 
         return handlers[0];

@@ -164,8 +164,8 @@ public class Documents {
                     newContentPipeline);
         }
 
-        var oldDocument = writeResult.getOldData();
-        var newDocument = writeResult.getNewData();
+        var oldDocument = writeResult.oldData();
+        var newDocument = writeResult.newData();
 
         if (oldDocument != null && checkEtag) {
             // check the old etag (if not match then restore the old document version)
@@ -179,11 +179,11 @@ public class Documents {
                     HttpStatus.SC_OK,
                     false);
         } else {
-            var httpCode = writeResult.getHttpCode() > 0 ? writeResult.getHttpCode() : oldDocument == null ? HttpStatus.SC_CREATED : HttpStatus.SC_OK;
+            var httpCode = writeResult.httpCode() > 0 ? writeResult.httpCode() : oldDocument == null ? HttpStatus.SC_CREATED : HttpStatus.SC_OK;
 
             // invalidate the cache entris of this collection
             GetCollectionCache.getInstance().invalidateAll(dbName, collName);
-            return new OperationResult(httpCode, newEtag, oldDocument, newDocument, writeResult.getCause());
+            return new OperationResult(httpCode, newEtag, oldDocument, newDocument, writeResult.cause());
         }
     }
 

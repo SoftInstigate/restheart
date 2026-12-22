@@ -43,9 +43,9 @@ import com.mongodb.bulk.BulkWriteResult;
  * BulkOperationResult result = new BulkOperationResult(200, etag, mongoResult);
  * 
  * // Access bulk operation details
- * int insertedCount = result.getBulkResult().getInsertedCount();
- * int modifiedCount = result.getBulkResult().getModifiedCount();
- * int deletedCount = result.getBulkResult().getDeletedCount();
+ * int insertedCount = result.bulkResult().getInsertedCount();
+ * int modifiedCount = result.bulkResult().getModifiedCount();
+ * int deletedCount = result.bulkResult().getDeletedCount();
  * }</pre>
  * 
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
@@ -99,7 +99,7 @@ public class BulkOperationResult extends OperationResult {
      *
      * @return the ids of the patched documents, or {@code null} when they were not collected
      */
-    public List<BsonValue> getPatchedIds() {
+    public List<BsonValue> patchedIds() {
         return patchedIds;
     }
 
@@ -118,7 +118,7 @@ public class BulkOperationResult extends OperationResult {
      * 
      * @return the MongoDB {@link BulkWriteResult} containing details of the bulk operation
      */
-    public BulkWriteResult getBulkResult() {
+    public BulkWriteResult bulkResult() {
         return bulkResult;
     }
 }

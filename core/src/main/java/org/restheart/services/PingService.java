@@ -49,8 +49,8 @@ import org.restheart.utils.HttpStatus;
         secure = false,
         blocking = false)
 public class PingService implements ByteArrayService, McpAware {
-    private static final String VERSION = Version.getInstance().getVersionNumber().orElse("unknown");
-    private static final String BUILD_TIME = Version.getInstance().getBuildTime().toString();
+    private static final String VERSION = Version.getInstance().versionNumber().orElse("unknown");
+    private static final String BUILD_TIME = Version.getInstance().buildTime().toString();
 
     private String msg = null;
     private boolean isExtendedResponseEnabled = true;

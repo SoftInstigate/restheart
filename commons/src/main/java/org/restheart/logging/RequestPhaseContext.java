@@ -50,7 +50,7 @@ public class RequestPhaseContext {
      * @param value false to make every method of this class a no-op for requests
      * @since 9.15.0
      */
-    public static void setEnabled(boolean value) {
+    public static void enabled(boolean value) {
         enabled = value;
     }
 
@@ -124,7 +124,7 @@ public class RequestPhaseContext {
      * 
      * @param phase the phase to set
      */
-    public static void setPhase(Phase phase) {
+    public static void phase(Phase phase) {
         if (!enabled) {
             return;
         }
@@ -151,7 +151,7 @@ public class RequestPhaseContext {
      * 
      * @param isLast true if this is the last item
      */
-    public static void setLast(boolean isLast) {
+    public static void last(boolean isLast) {
         if (!enabled) {
             return;
         }
@@ -178,7 +178,7 @@ public class RequestPhaseContext {
      * 
      * @return the current phase
      */
-    public static Phase getPhase() {
+    public static Phase phase() {
         if (CURRENT_EXCHANGE.isBound()) {
             // Request-scoped: read from exchange attachment
             var exchange = CURRENT_EXCHANGE.get();

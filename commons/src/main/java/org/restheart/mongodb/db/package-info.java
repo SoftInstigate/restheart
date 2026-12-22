@@ -84,9 +84,9 @@
  * );
  * 
  * // Access bulk statistics
- * int inserted = result.getBulkResult().getInsertedCount();
- * int modified = result.getBulkResult().getModifiedCount();
- * int deleted = result.getBulkResult().getDeletedCount();
+ * int inserted = result.bulkResult().getInsertedCount();
+ * int modified = result.bulkResult().getModifiedCount();
+ * int deleted = result.bulkResult().getDeletedCount();
  * }</pre>
  * 
  * <h3>Error Handling</h3>

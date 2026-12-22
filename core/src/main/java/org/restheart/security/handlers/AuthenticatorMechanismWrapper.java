@@ -77,7 +77,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
         var requestMethod = request.methodName();
         var authenticateStartTime = System.currentTimeMillis();
 
-        RequestPhaseContext.setPhase(Phase.ITEM);
+        RequestPhaseContext.phase(Phase.ITEM);
         LOGGER.debug("AUTH: {} ({})", mechanismName, mechanismClass);
 
         try {
@@ -87,16 +87,16 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
 
             switch (outcome) {
                 case NOT_AUTHENTICATED:
-                    RequestPhaseContext.setPhase(Phase.SUBITEM);
+                    RequestPhaseContext.phase(Phase.SUBITEM);
                     LOGGER.debug("NOT_AUTHENTICATED → NOT_ATTEMPTED ({}ms)", authenticateDuration);
                     return Outcome.NOT_ATTEMPTED;
                 case AUTHENTICATED:
-                    RequestPhaseContext.setPhase(Phase.SUBITEM);
+                    RequestPhaseContext.phase(Phase.SUBITEM);
                     LOGGER.debug("✓ AUTHENTICATED as '{}' ({}ms)",
                             account.principal().getName(), authenticateDuration);
                     return outcome;
                 case NOT_ATTEMPTED:
-                    RequestPhaseContext.setPhase(Phase.SUBITEM);
+                    RequestPhaseContext.phase(Phase.SUBITEM);
                     LOGGER.debug("NOT_ATTEMPTED ({}ms)", authenticateDuration);
                     return outcome;
                 default:
@@ -104,7 +104,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
             }
         } catch (Exception ex) {
             var authenticateDuration = System.currentTimeMillis() - authenticateStartTime;
-            RequestPhaseContext.setPhase(Phase.SUBITEM);
+            RequestPhaseContext.phase(Phase.SUBITEM);
             LOGGER.error("Error in authentication mechanism {} ({}) for {} {} after {}ms",
                     mechanismName, mechanismClass, requestMethod, requestPath, authenticateDuration, ex);
             throw ex;

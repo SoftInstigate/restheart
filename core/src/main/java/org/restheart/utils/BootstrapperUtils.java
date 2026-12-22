@@ -116,7 +116,7 @@ public class BootstrapperUtils {
     public static void initLogging(Configuration configuration, final RESTHeartDaemon d, boolean isForked) {
         LoggingInitializer.setLogLevel(configuration.logging().packages(), configuration.logging().logLevel());
         // the request phases are read only to format log lines: with the log off, do not track them
-        org.restheart.logging.RequestPhaseContext.setEnabled(!ch.qos.logback.classic.Level.OFF.equals(configuration.logging().logLevel()));
+        org.restheart.logging.RequestPhaseContext.enabled(!ch.qos.logback.classic.Level.OFF.equals(configuration.logging().logLevel()));
         LoggingInitializer.applyFullStackTraceAndNoColors(configuration.logging().fullStacktrace(), configuration.logging().noColors());
         if (d != null && d.isDaemonized()) {
             LoggingInitializer.stopConsoleLogging();
@@ -154,14 +154,14 @@ public class BootstrapperUtils {
         }
 
         if (configuration.logging().logToFile()) {
-            BootstrapLogger.standalone(LOGGER, "Logging to file {} with level {}", configuration.logging().logFilePath(), configuration.getLogLevel());
+            BootstrapLogger.standalone(LOGGER, "Logging to file {} with level {}", configuration.logging().logFilePath(), configuration.logLevel());
         }
 
         if (!fork) {
             if (!configuration.logging().logToConsole()) {
                 BootstrapLogger.standalone(LOGGER, "Stop logging to console ");
             } else {
-                BootstrapLogger.standalone(LOGGER, "Logging to console with level {}", configuration.getLogLevel());
+                BootstrapLogger.standalone(LOGGER, "Logging to console with level {}", configuration.logLevel());
             }
         }
     }

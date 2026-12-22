@@ -50,7 +50,7 @@ public class AllowMgmtRequests extends BaseAllowInitializer implements Initializ
     // apply the transformation if the permission does not allow mgmt requests
     private Predicate<BaseAclPermission> resolve = p -> {
         try {
-            return !MongoPermissions.from(p.getRaw()).isAllowManagementRequests();
+            return !MongoPermissions.from(p.raw()).isAllowManagementRequests();
         } catch (IllegalArgumentException e) {
             return false;
         }

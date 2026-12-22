@@ -87,7 +87,7 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
         contentTypeAsJson();
         inError(true);
         try {
-            writeContent(getErrorContent(code, HttpStatus.getStatusText(code), message, t, false));
+            writeContent(errorContent(code, HttpStatus.getStatusText(code), message, t, false));
         } catch (IOException ioe) {
             throw new RuntimeException(ioe);
         }
@@ -102,7 +102,7 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      * @return the content of an error response
      * @throws IOException if it cannot be made
      */
-    protected abstract T getErrorContent(int code,
+    protected abstract T errorContent(int code,
                                          String httpStatusText,
                                          String message,
                                          Throwable t,

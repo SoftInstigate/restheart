@@ -92,8 +92,8 @@ class MqttTopicAclIT extends MqttITBase {
 
         assertEquals(403, resp.statusCode(), "a filter outside the granted ACL must be refused with 403");
 
-        // SseHandshakeResponse.setInError follows the same JSON error shape as JsonResponse:
-        // {"msg": "...", "exception": "..."}. MqttTopicAuthorizer.handle calls setInError with
+        // SseHandshakeResponse.error follows the same JSON error shape as JsonResponse:
+        // {"msg": "...", "exception": "..."}. MqttTopicAuthorizer.handle calls error() with
         // "Not authorized for topic: " + topicFilter as the message, so that text is the "msg"
         // property's value, not the raw response body.
         assertTrue(resp.body().contains("\"msg\""),

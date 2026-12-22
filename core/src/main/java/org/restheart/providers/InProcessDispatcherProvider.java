@@ -55,7 +55,7 @@ public class InProcessDispatcherProvider implements Provider<InProcessDispatcher
             throw new ConfigurationException("in-process-dispatcher: timeout-seconds must be positive, got " + seconds);
         }
 
-        Bootstrapper.inProcessDispatcher().setTimeout(Duration.ofSeconds(seconds));
+        Bootstrapper.inProcessDispatcher().timeout(Duration.ofSeconds(seconds));
     }
 
     @Override

@@ -530,9 +530,9 @@ public class MongoResponse extends BsonResponse {
 
         var coll = mdb.getCollection(request.collectionName(), BsonDocument.class);
 
-        var oldData = dbOperationResult().getOldData();
+        var oldData = dbOperationResult().oldData();
 
-        var newEtag = dbOperationResult().getEtag();
+        var newEtag = dbOperationResult().etag();
 
         if (oldData != null) {
             // document was updated, restore old one
@@ -564,7 +564,7 @@ public class MongoResponse extends BsonResponse {
 
         } else {
             // document was created, delete it
-            var newId = dbOperationResult().getNewData().get("_id");
+            var newId = dbOperationResult().newData().get("_id");
 
             coll.deleteOne(and(eq("_id", newId), eq("_etag", newEtag)));
 

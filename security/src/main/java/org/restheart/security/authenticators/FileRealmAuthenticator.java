@@ -147,8 +147,8 @@ public class FileRealmAuthenticator extends FileConfigurablePlugin implements Au
     }
 
     private boolean verifyPasswordCredential(final Account account, final Credential credential) {
-        final char[] password = ((PasswordCredential) credential).getPassword();
-        final char[] expectedPassword = accounts.get(account.principal().getName()).getCredentials().getPassword();
+        final char[] password = ((PasswordCredential) credential).password();
+        final char[] expectedPassword = accounts.get(account.principal().getName()).credentials().password();
 
         return Arrays.equals(password, expectedPassword);
     }

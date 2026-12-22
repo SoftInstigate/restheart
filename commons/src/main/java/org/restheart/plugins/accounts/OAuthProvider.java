@@ -25,10 +25,10 @@ import org.bson.BsonDocument;
  *     }
  *
  *     @Override
- *     public String getProviderName() { return "myprovider"; }
+ *     public String providerName() { return "myprovider"; }
  *
  *     @Override
- *     public String getAuthorizationUrl(String clientId, String clientSecret,
+ *     public String authorizationUrl(String clientId, String clientSecret,
  *                                       String callbackUrl, String scope, String state) {
  *         // build and return the provider's authorization URL
  *     }
@@ -50,7 +50,7 @@ public interface OAuthProvider {
      *
      * @return the lower-case provider name matching the key in {@code oauthConfig.providers}
      */
-    String getProviderName();
+    String providerName();
 
     /**
      * Builds and returns the authorization URL to redirect the user to.
@@ -62,7 +62,7 @@ public interface OAuthProvider {
      * @param state        CSRF state token that must be included verbatim in the URL
      * @return the full authorization URL
      */
-    String getAuthorizationUrl(String clientId, String clientSecret,
+    String authorizationUrl(String clientId, String clientSecret,
                                String callbackUrl, String scope, String state);
 
     /**

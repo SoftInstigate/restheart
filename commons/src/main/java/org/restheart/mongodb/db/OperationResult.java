@@ -223,7 +223,7 @@ public class OperationResult {
      * 
      * @return the HTTP status code
      */
-    public int getHttpCode() {
+    public int httpCode() {
         return httpCode;
     }
 
@@ -237,7 +237,7 @@ public class OperationResult {
      * 
      * @return the ETag value, or null if not applicable to this operation
      */
-    public Object getEtag() {
+    public Object etag() {
         return etag;
     }
 
@@ -251,7 +251,7 @@ public class OperationResult {
      * 
      * @return the document after the operation, or null if not applicable or operation failed
      */
-    public BsonDocument getNewData() {
+    public BsonDocument newData() {
         return newData;
     }
 
@@ -266,7 +266,7 @@ public class OperationResult {
      * @return the document before the operation, or null if not applicable
      *         (e.g., for insert operations or when the document didn't exist)
      */
-    public BsonDocument getOldData() {
+    public BsonDocument oldData() {
         return oldData;
     }
 
@@ -280,7 +280,7 @@ public class OperationResult {
      * 
      * @return the document ID, or null if not applicable or no ID was generated
      */
-    public BsonValue getNewId() {
+    public BsonValue newId() {
         return newId;
     }
 
@@ -294,7 +294,7 @@ public class OperationResult {
      * @return the exception that occurred during the operation, or null if the
      *         operation completed successfully or without throwing an exception
      */
-    public Throwable getCause() {
+    public Throwable cause() {
         return cause;
     }
 }

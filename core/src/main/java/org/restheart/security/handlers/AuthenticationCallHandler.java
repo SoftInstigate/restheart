@@ -71,11 +71,11 @@ public class AuthenticationCallHandler extends PipelinedHandler {
             //   might authorize the request even if authentication failed
 
             if (sc.isAuthenticated()) {
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.debug("AUTHENTICATION COMPLETED - User: {}", sc.account().principal().getName());
                 RequestPhaseContext.reset();
             } else {
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.debug("AUTHENTICATION COMPLETED - Anonymous");
                 RequestPhaseContext.reset();
             }
@@ -84,7 +84,7 @@ public class AuthenticationCallHandler extends PipelinedHandler {
                 next(httpExchange);
             }
         } else {
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("AUTHENTICATION FAILED");
             RequestPhaseContext.reset();
 

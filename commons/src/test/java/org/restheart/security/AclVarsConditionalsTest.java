@@ -126,7 +126,7 @@ public class AclVarsConditionalsTest {
     public void aSortIsReadWithThePermission() {
         var permission = BsonDocument.parse("{\"mongo\": {\"sort\": {\"name\": 1}}}");
 
-        assertEquals(BsonDocument.parse("{\"name\": 1}"), MongoPermissions.from(permission).getSort());
+        assertEquals(BsonDocument.parse("{\"name\": 1}"), MongoPermissions.from(permission).sort());
 
         var notAnObject = BsonDocument.parse("{\"mongo\": {\"sort\": \"name\"}}");
         assertThrows(ConfigurationException.class, () -> MongoPermissions.from(notAnObject));

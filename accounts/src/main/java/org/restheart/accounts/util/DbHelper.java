@@ -661,7 +661,7 @@ public class DbHelper {
             jsonSchemas.validate(doc, schemaStoreDb, schemaId);
         } catch (SchemaValidationException e) {
             throw new BadRequestException(
-                    "User document violates schema: " + String.join(", ", e.getViolations()));
+                    "User document violates schema: " + String.join(", ", e.violations()));
         } catch (JsonSchemaNotFoundException e) {
             LOGGER.error("{}/{} declares schema {}/{}, which is not in the schema store",
                     db, META_COLLNAME + "." + usersCollection, schemaStoreDb, schemaId);

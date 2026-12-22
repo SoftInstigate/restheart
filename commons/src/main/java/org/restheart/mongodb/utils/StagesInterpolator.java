@@ -384,21 +384,21 @@ public class StagesInterpolator {
         if (mongoPermissions != null) {
             avars.put("@mongoPermissions", mongoPermissions.asBson());
 
-            avars.put("@mongoPermissions.projectResponse", mongoPermissions.getProjectResponse() == null
+            avars.put("@mongoPermissions.projectResponse", mongoPermissions.projectResponse() == null
                     ? BsonNull.VALUE
-                    : mongoPermissions.getProjectResponse());
+                    : mongoPermissions.projectResponse());
 
-            avars.put("@mongoPermissions.mergeRequest", mongoPermissions.getMergeRequest() == null
+            avars.put("@mongoPermissions.mergeRequest", mongoPermissions.mergeRequest() == null
                     ? BsonNull.VALUE
-                    : AclVarsInterpolator.interpolateBson(request, mongoPermissions.getMergeRequest()));
+                    : AclVarsInterpolator.interpolateBson(request, mongoPermissions.mergeRequest()));
 
-            avars.put("@mongoPermissions.readFilter", mongoPermissions.getReadFilter() == null
+            avars.put("@mongoPermissions.readFilter", mongoPermissions.readFilter() == null
                     ? BsonNull.VALUE
-                    : AclVarsInterpolator.interpolateFilter(request, mongoPermissions.getReadFilter()));
+                    : AclVarsInterpolator.interpolateFilter(request, mongoPermissions.readFilter()));
 
-            avars.put("@mongoPermissions.writeFilter", mongoPermissions.getWriteFilter() == null
+            avars.put("@mongoPermissions.writeFilter", mongoPermissions.writeFilter() == null
                     ? BsonNull.VALUE
-                    : AclVarsInterpolator.interpolateFilter(request, mongoPermissions.getWriteFilter()));
+                    : AclVarsInterpolator.interpolateFilter(request, mongoPermissions.writeFilter()));
         } else {
             avars.put("@mongoPermissions", new MongoPermissions().asBson());
             avars.put("@mongoPermissions.projectResponse", BsonNull.VALUE);

@@ -94,8 +94,8 @@ public class RndTokenManager implements TokenManager {
 
     private boolean verifyToken(final PwdCredentialAccount account, final Credential credential) {
         if (credential instanceof PasswordCredential passwordCredential) {
-            char[] token = passwordCredential.getPassword();
-            char[] expectedToken = account.getCredentials().getPassword();
+            char[] token = passwordCredential.password();
+            char[] expectedToken = account.credentials().password();
 
             return Arrays.equals(token, expectedToken);
         } else {
@@ -112,13 +112,13 @@ public class RndTokenManager implements TokenManager {
         var cachedAccount = CACHE.get(account.principal().getName());
 
         if (cachedAccount != null && cachedAccount.isPresent()) {
-            return cachedAccount.get().getCredentials();
+            return cachedAccount.get().credentials();
         } else {
             var newCachedTokenAccount = cloneWithToken(account, nextToken());
 
             CACHE.put(account.principal().getName(), newCachedTokenAccount);
 
-            return newCachedTokenAccount.getCredentials();
+            return newCachedTokenAccount.credentials();
         }
     }
 
@@ -156,7 +156,7 @@ public class RndTokenManager implements TokenManager {
         if (_authTokenAccount != null && _authTokenAccount.isPresent()) {
             var authTokenAccount = _authTokenAccount.get();
 
-            var updatedAuthTokenAccount = cloneWithToken(account, authTokenAccount.getCredentials().getPassword());
+            var updatedAuthTokenAccount = cloneWithToken(account, authTokenAccount.credentials().password());
 
             CACHE.put(id, updatedAuthTokenAccount);
         }
@@ -164,7 +164,7 @@ public class RndTokenManager implements TokenManager {
 
     @Override
     public void injectTokenHeaders(final Request<?> request, final Response<?> response, final PasswordCredential token) {
-        response.headers().add(AUTH_TOKEN_HEADER, new String(token.getPassword()));
+        response.headers().add(AUTH_TOKEN_HEADER, new String(token.password()));
 
         response.headers().add(AUTH_TOKEN_VALID_HEADER, Instant.now().plus(ttl, ChronoUnit.MINUTES).toString());
 

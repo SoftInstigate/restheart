@@ -288,7 +288,7 @@ public class MongoRequestContentInjector {
         final var body = exchange.requestBody();
         rawBody = body.isPresent() ? body.text() : null;
 
-        MongoRequest.of(exchange).setRawBody(rawBody);
+        MongoRequest.of(exchange).rawBody(rawBody);
 
         // parse the json content
         if (rawBody != null && !rawBody.isEmpty()) { // check content type

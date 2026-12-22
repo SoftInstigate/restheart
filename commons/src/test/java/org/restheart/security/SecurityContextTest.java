@@ -127,7 +127,7 @@ class SecurityContextTest {
     @Test
     void requiredWithNoChallengeSentIsForbidden() {
         var c = context(mechanism("a", AuthMechanism.Outcome.NOT_ATTEMPTED, AuthMechanism.Challenge.NOT_SENT, null));
-        c.sc().setAuthenticationRequired();
+        c.sc().requireAuthentication();
 
         assertFalse(c.sc().authenticate());
         assertEquals(403, c.response().code);
@@ -137,7 +137,7 @@ class SecurityContextTest {
     void anOkChallengeGivesWayToTheNextStatus() {
         var c = context(mechanism("a", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_200, null),
                 mechanism("b", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_401, null));
-        c.sc().setAuthenticationRequired();
+        c.sc().requireAuthentication();
 
         assertFalse(c.sc().authenticate());
         assertEquals(401, c.response().code);
@@ -146,7 +146,7 @@ class SecurityContextTest {
     @Test
     void onlyOkChallengesLeaveOk() {
         var c = context(mechanism("a", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_200, null));
-        c.sc().setAuthenticationRequired();
+        c.sc().requireAuthentication();
 
         assertFalse(c.sc().authenticate());
         assertEquals(200, c.response().code);
@@ -156,7 +156,7 @@ class SecurityContextTest {
     void theFirstNonOkStatusWins() {
         var c = context(mechanism("a", AuthMechanism.Outcome.NOT_ATTEMPTED, new AuthMechanism.Challenge(true, 401), null),
                 mechanism("b", AuthMechanism.Outcome.NOT_ATTEMPTED, new AuthMechanism.Challenge(true, 407), null));
-        c.sc().setAuthenticationRequired();
+        c.sc().requireAuthentication();
 
         assertFalse(c.sc().authenticate());
         assertEquals(401, c.response().code);

@@ -158,16 +158,16 @@ public class RequestHelper {
     public static boolean isResponseInConflict(OperationResult result, HttpExchange exchange) throws Exception {
         MongoResponse.of(exchange).dbOperationResult(result);
         // inject the etag
-        if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(exchange, result.getEtag());
+        if (result.etag() != null) {
+            ResponseHelper.injectEtagHeader(exchange, result.etag());
         }
-        if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
+        if (result.httpCode() == HttpStatus.SC_CONFLICT) {
             MongoResponse.of(exchange).error(HttpStatus.SC_CONFLICT,
                     "The ETag must be provided using the 'If-Match' header");
             return true;
         }
         // handle the case of duplicate key error
-        if (result.getHttpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
+        if (result.httpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
             MongoResponse.of(exchange).error(HttpStatus.SC_EXPECTATION_FAILED,
                     ResponseHelper.getMessageFromErrorCode(11000));
             return true;

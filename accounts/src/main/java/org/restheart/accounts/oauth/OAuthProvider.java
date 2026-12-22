@@ -15,7 +15,7 @@ import org.bson.BsonDocument;
 public interface OAuthProvider {
 
     /** Returns the provider name, e.g. {@code "google"}. */
-    String getProviderName();
+    String providerName();
 
     /**
      * Builds the ScribeJava {@code OAuth20Service} for this provider.

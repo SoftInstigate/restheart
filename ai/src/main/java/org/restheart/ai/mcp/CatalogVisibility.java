@@ -382,7 +382,7 @@ final class CatalogVisibility {
      */
     private static Set<String> mergedFieldsOf(BaseAclPermission permission) {
         try {
-            var merge = MongoPermissions.from(permission).getMergeRequest();
+            var merge = MongoPermissions.from(permission).mergeRequest();
             return merge == null ? Set.of() : merge.keySet();
         } catch (Exception e) {
             return Set.of();
@@ -399,7 +399,7 @@ final class CatalogVisibility {
     private static List<String> filterInputsOf(BaseAclPermission permission, String method) {
         try {
             var permissions = MongoPermissions.from(permission);
-            var filter = "GET".equals(method) ? permissions.getReadFilter() : permissions.getWriteFilter();
+            var filter = "GET".equals(method) ? permissions.readFilter() : permissions.writeFilter();
             return filter == null ? List.of() : callInputsOf(filter.toJson());
         } catch (Exception e) {
             return List.of();

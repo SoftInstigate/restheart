@@ -38,15 +38,15 @@ public class ObsoleteChangeStreamRemover implements MongoInterceptor {
         } else if ((request.isPut() || request.isPatch()) && request.isCollection()) {
             // here we need to check if the collection stream definitions got updated
             var oldStreams = response.dbOperationResult() != null
-                    ? response.dbOperationResult().getOldData() != null
-                    ? response.dbOperationResult().getOldData().containsKey("streams")
-                    ? response.dbOperationResult().getOldData().get("streams")
+                    ? response.dbOperationResult().oldData() != null
+                    ? response.dbOperationResult().oldData().containsKey("streams")
+                    ? response.dbOperationResult().oldData().get("streams")
                     : null : null : null;
 
             var newStreams = response.dbOperationResult() != null
-                    ? response.dbOperationResult().getNewData() != null
-                    ? response.dbOperationResult().getNewData().containsKey("streams")
-                    ? response.dbOperationResult().getNewData().get("streams")
+                    ? response.dbOperationResult().newData() != null
+                    ? response.dbOperationResult().newData().containsKey("streams")
+                    ? response.dbOperationResult().newData().get("streams")
                     : null : null : null;
 
             if ((oldStreams == null && newStreams != null)

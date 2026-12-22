@@ -101,7 +101,7 @@ public class TokenInjector extends PipelinedHandler {
             var tokenManagerName = PluginUtils.name(tokenManager);
             var tokenManagerClass = tokenManager.getClass().getSimpleName();
 
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("TOKEN INJECTION: {} ({}) for user '{}'",
                     tokenManagerName, tokenManagerClass, userPrincipal);
 
@@ -112,24 +112,24 @@ public class TokenInjector extends PipelinedHandler {
                 var token = tokenManager.get(authenticatedAccount, Request.of(httpExchange));
                 var tokenGenDuration = System.currentTimeMillis() - tokenGenStartTime;
 
-                RequestPhaseContext.setPhase(Phase.INFO);
+                RequestPhaseContext.phase(Phase.INFO);
                 LOGGER.debug("Token generation: {}ms", tokenGenDuration);
 
                 var headerInjectionStartTime = System.currentTimeMillis();
                 tokenManager.injectTokenHeaders(Request.of(httpExchange), Response.of(httpExchange), token);
                 var headerInjectionDuration = System.currentTimeMillis() - headerInjectionStartTime;
 
-                RequestPhaseContext.setPhase(Phase.INFO);
+                RequestPhaseContext.phase(Phase.INFO);
                 LOGGER.debug("Header injection: {}ms", headerInjectionDuration);
 
                 var totalTokenDuration = System.currentTimeMillis() - tokenStartTime;
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.debug("TOKEN INJECTION COMPLETED in {}ms", totalTokenDuration);
                 RequestPhaseContext.reset();
 
             } catch (Exception ex) {
                 var totalTokenDuration = System.currentTimeMillis() - tokenStartTime;
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.error("✗ TOKEN INJECTION FAILED after {}ms", totalTokenDuration, ex);
                 RequestPhaseContext.reset();
                 throw ex;

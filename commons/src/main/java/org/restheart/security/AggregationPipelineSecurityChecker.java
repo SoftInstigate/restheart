@@ -441,14 +441,14 @@ public class AggregationPipelineSecurityChecker {
     /**
      * Returns the configured stage blacklist.
      */
-    public Set<String> getStageBlacklist() {
+    public Set<String> stageBlacklist() {
         return Set.copyOf(stageBlacklist);
     }
 
     /**
      * Returns the configured operator blacklist.
      */
-    public Set<String> getOperatorBlacklist() {
+    public Set<String> operatorBlacklist() {
         return Set.copyOf(operatorBlacklist);
     }
 }

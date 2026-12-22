@@ -144,7 +144,7 @@ final class ConnectionOptions {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static OptionMap of(Configuration configuration) {
-        Map<String, Object> options = configuration.getConnectionOptions();
+        Map<String, Object> options = configuration.connectionOptions();
         var builder = OptionMap.builder();
 
         UNDERTOW_OPTIONS.stream().forEach(option -> {

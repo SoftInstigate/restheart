@@ -57,7 +57,7 @@ public class SchemaValidationException extends Exception {
     /**
      * @return the list of individual violation messages
      */
-    public List<String> getViolations() {
+    public List<String> violations() {
         return violations;
     }
 }

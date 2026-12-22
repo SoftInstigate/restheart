@@ -53,15 +53,15 @@ public class SnooperHook implements MongoInterceptor {
         if (response.dbOperationResult() != null) {
             BsonValue newId = response
                     .dbOperationResult()
-                    .getNewId();
+                    .newId();
 
             BsonDocument newData = response
                     .dbOperationResult()
-                    .getNewData();
+                    .newData();
 
             BsonDocument oldData = response
                     .dbOperationResult()
-                    .getOldData();
+                    .oldData();
 
             LOGGER.info("**** New id ****\n{}",
                     newId == null ? null : newId);

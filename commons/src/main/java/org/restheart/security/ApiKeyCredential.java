@@ -61,7 +61,7 @@ public class ApiKeyCredential implements Credential {
     /**
      * @return the key, prefix included. Not a copy — treat as read-only.
      */
-    public char[] getKey() {
+    public char[] key() {
         return this.key;
     }
 

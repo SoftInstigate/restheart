@@ -55,7 +55,7 @@ import java.util.Map;
  *   <li>Inject {@code oauthService} via {@code @Inject("oauthService")}.</li>
  *   <li>Call {@code oauthService.registerProvider(this)} in {@code @OnInit}.</li>
  * </ol>
- * The provider name returned by {@link OAuthProvider#getProviderName()} must match
+ * The provider name returned by {@link OAuthProvider#providerName()} must match
  * the key used in the {@code providers} map.
  *
  * @see OAuthProvider

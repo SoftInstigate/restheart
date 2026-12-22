@@ -72,9 +72,9 @@ public class RequestFilters implements MongoInterceptor {
         var mongoPermissions = MongoPermissions.of(request);
 
         // the permission's order, when the client sends none of its own
-        if (request.isGet() && request.isCollection() && mongoPermissions.getSort() != null && request.sortBy() == null) {
+        if (request.isGet() && request.isCollection() && mongoPermissions.sort() != null && request.sortBy() == null) {
             try {
-                var sort = resolveSort(request, mongoPermissions.getSort());
+                var sort = resolveSort(request, mongoPermissions.sort());
                 if (sort != null) {
                     request.sortBy(new ArrayDeque<>(List.of(sort.toJson())));
                 }
@@ -85,16 +85,16 @@ public class RequestFilters implements MongoInterceptor {
         }
 
         try {
-            if (request.isGet() && mongoPermissions.getReadFilter() != null) {
-                LOGGER.debug("read filter: {}", mongoPermissions.getReadFilter());
-                addFilter(request, mongoPermissions.getReadFilter());
+            if (request.isGet() && mongoPermissions.readFilter() != null) {
+                LOGGER.debug("read filter: {}", mongoPermissions.readFilter());
+                addFilter(request, mongoPermissions.readFilter());
             } else if ((request.isPatch()
                     || request.isPut()
                     || request.isPost()
                     || request.isDelete())
-                    && mongoPermissions.getWriteFilter() != null) {
-                LOGGER.debug("write filter to add: {}", mongoPermissions.getWriteFilter());
-                addFilter(request, mongoPermissions.getWriteFilter());
+                    && mongoPermissions.writeFilter() != null) {
+                LOGGER.debug("write filter to add: {}", mongoPermissions.writeFilter());
+                addFilter(request, mongoPermissions.writeFilter());
             } else {
                 LOGGER.trace("predicate specifies no filter");
             }

@@ -174,7 +174,7 @@ public class JsonSchemaBeforeWriteChecker implements MongoInterceptor {
                     "Request content violates schema "
                             + BsonUtils.getIdAsString(schemaId, true)
                             + ": "
-                            + String.join(", ", sve.getViolations()));
+                            + String.join(", ", sve.violations()));
         }
     }
 

@@ -97,7 +97,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         }
 
         if (!Exchange.responseInterceptorsExecuted(httpExchange)) {
-            Exchange.setResponseInterceptorsExecuted(httpExchange);
+            Exchange.markResponseInterceptorsExecuted(httpExchange);
             executeAsyncResponseInterceptor(httpExchange, handlingService, request, response);
             executeResponseInterceptor(httpExchange, handlingService, request, response);
         }
@@ -108,7 +108,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void executeResponseInterceptor(final HttpExchange exchange, Service handlingService, Request request, Response response) {
 
-        Exchange.setResponseInterceptorsExecuted(exchange);
+        Exchange.markResponseInterceptorsExecuted(exchange);
 
         var requestPath = exchange.path();
         var requestMethod = exchange.method();
@@ -145,19 +145,19 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         }
 
         if (applicableInterceptors.isEmpty()) {
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("RESPONSE INTERCEPTORS");
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("No applicable interceptors");
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("RESPONSE COMPLETED in 0ms");
             RequestPhaseContext.reset();
             return;
         }
 
-        RequestPhaseContext.setPhase(Phase.PHASE_START);
+        RequestPhaseContext.phase(Phase.PHASE_START);
         LOGGER.debug("RESPONSE INTERCEPTORS");
-        RequestPhaseContext.setPhase(Phase.INFO);
+        RequestPhaseContext.phase(Phase.INFO);
         LOGGER.debug("Found {} applicable interceptors", applicableInterceptors.size());
 
         var executionStartTime = LOGGER.isDebugEnabled() ? System.nanoTime() : 0L;
@@ -165,7 +165,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         for (var ri : applicableInterceptors) {
             var interceptorStartTime = System.nanoTime();
 
-            RequestPhaseContext.setPhase(Phase.ITEM);
+            RequestPhaseContext.phase(Phase.ITEM);
             if (LOGGER.isDebugEnabled()) {
                 LOGGER.debug("{} (priority: {})", PluginUtils.name(ri), PluginUtils.priority(ri));
             }
@@ -173,21 +173,21 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
             try {
                 ri.handle(request, response);
 
-                RequestPhaseContext.setPhase(Phase.SUBITEM);
+                RequestPhaseContext.phase(Phase.SUBITEM);
                 if (LOGGER.isDebugEnabled()) {
                     LOGGER.debug("✓ {}ms", (System.nanoTime() - interceptorStartTime) / 1_000_000);
                 }
             } catch (Exception ex) {
                 var interceptorDurationMs = (System.nanoTime() - interceptorStartTime) / 1_000_000;
-                RequestPhaseContext.setPhase(Phase.SUBITEM);
+                RequestPhaseContext.phase(Phase.SUBITEM);
                 LOGGER.error("✗ FAILED after {}ms: {}", interceptorDurationMs, ex.getMessage());
 
-                Exchange.setInError(exchange);
+                Exchange.markInError(exchange);
                 LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + ri.getClass().getSimpleName(), ex));
             }
         }
 
-        RequestPhaseContext.setPhase(Phase.PHASE_END);
+        RequestPhaseContext.phase(Phase.PHASE_END);
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("RESPONSE COMPLETED in {}ms", (System.nanoTime() - executionStartTime) / 1_000_000);
         }
@@ -232,13 +232,13 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         }
 
         if (!applicableAsyncInterceptors.isEmpty()) {
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("RESPONSE_ASYNC INTERCEPTORS");
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("Found {} applicable async interceptors", applicableAsyncInterceptors.size());
         }
 
-        Exchange.setResponseInterceptorsExecuted(exchange);
+        Exchange.markResponseInterceptorsExecuted(exchange);
 
         applicableAsyncInterceptors.forEach(ri -> {
             // Retrieve MDC context from the exchange attachment (set by TracingInstrumentationHandler)
@@ -255,7 +255,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
                     RequestPhaseContext.callWithCurrentExchange(() -> {
                         var interceptorStartTime = System.nanoTime();
 
-                        RequestPhaseContext.setPhase(Phase.ITEM);
+                        RequestPhaseContext.phase(Phase.ITEM);
                         if (LOGGER.isDebugEnabled()) {
                             LOGGER.debug("ASYNC {} (priority: {}, thread: {})",
                                     PluginUtils.name(ri), PluginUtils.priority(ri), Thread.currentThread().getName());
@@ -264,16 +264,16 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
                         try {
                             ri.handle(request, response);
 
-                            RequestPhaseContext.setPhase(Phase.SUBITEM);
+                            RequestPhaseContext.phase(Phase.SUBITEM);
                             if (LOGGER.isDebugEnabled()) {
                                 LOGGER.debug("✓ {}ms (async)", (System.nanoTime() - interceptorStartTime) / 1_000_000);
                             }
                         } catch (Exception ex) {
                             var interceptorDurationMs = (System.nanoTime() - interceptorStartTime) / 1_000_000;
-                            RequestPhaseContext.setPhase(Phase.SUBITEM);
+                            RequestPhaseContext.phase(Phase.SUBITEM);
                             LOGGER.error("✗ ASYNC FAILED after {}ms: {}", interceptorDurationMs, ex.getMessage());
 
-                            Exchange.setInError(exchange);
+                            Exchange.markInError(exchange);
                             LambdaUtils.throwsSneakyException(new InterceptorException("Error executing async interceptor " + ri.getClass().getSimpleName(), ex));
                         }
                         RequestPhaseContext.reset();
@@ -286,7 +286,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         });
 
         if (!applicableAsyncInterceptors.isEmpty()) {
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("RESPONSE_ASYNC dispatched to {} virtual threads", applicableAsyncInterceptors.size());
             RequestPhaseContext.reset();
         }

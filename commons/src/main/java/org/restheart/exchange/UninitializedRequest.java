@@ -91,7 +91,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * <p>
      * This method is intentionally disabled for UninitializedRequest to maintain
      * the uninitialized state contract. Content can only be retrieved in raw format
-     * using {@link #getRawContent()} to prevent premature parsing and initialization.
+     * using {@link #rawContent()} to prevent premature parsing and initialization.
      * </p>
      *
      * @return this method never returns normally
@@ -107,7 +107,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * <p>
      * This method is intentionally disabled for UninitializedRequest to maintain
      * the uninitialized state contract. Content can only be set in raw format
-     * using {@link #setRawContent(byte[])} to prevent premature parsing and initialization.
+     * using {@link #rawContent(byte[])} to prevent premature parsing and initialization.
      * </p>
      *
      * @param content the content that would be set (ignored)
@@ -135,7 +135,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @return the request body as raw bytes, or an empty array if no content
      * @throws IllegalStateException if there is an error reading the raw request content
      */
-    public byte[] getRawContent() {
+    public byte[] rawContent() {
         try {
             return http.requestBody().bytes();
         } catch (IOException e) {
@@ -162,7 +162,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @param data the raw bytes to set as the new request body content
      * @throws IOException if there is an error writing the content to the request
      */
-    public void setRawContent(byte[] data) throws IOException {
+    public void rawContent(byte[] data) throws IOException {
         BufferedContent.set(http, data);
     }
 
@@ -186,7 +186,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      *
      * @param customRequestInitializer the custom initializer function to use for request initialization
      */
-    public void setCustomRequestInitializer(Consumer<HttpExchange> customRequestInitializer) {
+    public void customRequestInitializer(Consumer<HttpExchange> customRequestInitializer) {
         http.attachments().put(CUSTOM_REQUEST_INITIALIZER_KEY, customRequestInitializer);
     }
 
@@ -194,7 +194,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * Returns the custom request initializer if one has been set.
      * <p>
      * This method retrieves the custom Consumer that was previously set via
-     * {@link #setCustomRequestInitializer(Consumer)} and will be used to initialize
+     * {@link #customRequestInitializer(Consumer)} and will be used to initialize
      * the request in place of the service's default initialization logic.
      * </p>
      *

@@ -103,17 +103,17 @@ public class PutCollectionHandler extends PipelinedHandler {
         MetadataCachesSingleton.getInstance().invalidateCollection(request.dbName(), request.collectionName());
 
         // inject the etag
-        if (result.getEtag() != null) {
-            ResponseHelper.injectEtagHeader(httpExchange, result.getEtag());
+        if (result.etag() != null) {
+            ResponseHelper.injectEtagHeader(httpExchange, result.etag());
         }
 
-        if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
+        if (result.httpCode() == HttpStatus.SC_CONFLICT) {
             response.error(HttpStatus.SC_CONFLICT, "The collection's ETag must be provided using the 'If-Match' header.");
             next(httpExchange);
             return;
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         next(httpExchange);
     }

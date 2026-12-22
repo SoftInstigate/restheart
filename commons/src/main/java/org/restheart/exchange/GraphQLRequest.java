@@ -202,7 +202,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      *
      * @return the GraphQL query string, or null if not present or invalid
      */
-    public String getQuery() {
+    public String query() {
         var _content = this.content();
         if (_content != null
                 && _content.isJsonObject()
@@ -225,7 +225,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      *
      * @return the operation name string, or null if not present or invalid
      */
-    public String getOperationName() {
+    public String operationName() {
         var _content = this.content();
         if (_content != null
                 && _content.isJsonObject()
@@ -258,7 +258,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      *
      * @return the variables as a JsonObject, or null if not present or invalid
      */
-    public JsonObject getVariables() {
+    public JsonObject variables() {
         var _content = this.content();
         if (_content != null
                 && _content.isJsonObject()
@@ -280,7 +280,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      *
      * @return the GraphQL application URI
      */
-    public String getGraphQLAppURI() {
+    public String appUri() {
         return this.appUri;
     }
 

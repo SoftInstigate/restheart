@@ -523,7 +523,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
 
     @Override
     public void plugPipeline(String path, PipelinedHandler handler, PipelineInfo info) {
-        if (info.getUriMatchPolicy() == MATCH_POLICY.PREFIX) {
+        if (info.uriMatchPolicy() == MATCH_POLICY.PREFIX) {
             ROOT_ROUTER.addPrefixPath(path, handler);
             PIPELINE_INFOS.addPrefixPath(path, info);
         } else {
@@ -702,8 +702,8 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     public void unplug(String uri, MATCH_POLICY mp) {
         var pi = pipelineInfo(uri);
 
-        this.services.removeIf(s -> s.name().equals(pi.getName()));
-        this.servicesByName.remove(pi.getName());
+        this.services.removeIf(s -> s.name().equals(pi.name()));
+        this.servicesByName.remove(pi.name());
 
         if (mp == MATCH_POLICY.PREFIX) {
             ROOT_ROUTER.removePrefixPath(uri);

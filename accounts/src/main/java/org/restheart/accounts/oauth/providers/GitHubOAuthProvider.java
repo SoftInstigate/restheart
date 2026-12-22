@@ -73,12 +73,12 @@ public class GitHubOAuthProvider implements OAuthProvider, Initializer {
     }
 
     @Override
-    public String getProviderName() {
+    public String providerName() {
         return PROVIDER_NAME;
     }
 
     @Override
-    public String getAuthorizationUrl(String clientId, String clientSecret,
+    public String authorizationUrl(String clientId, String clientSecret,
                                       String callbackUrl, String scope, String state) {
         return buildService(clientId, clientSecret, callbackUrl, scope).getAuthorizationUrl(state);
     }

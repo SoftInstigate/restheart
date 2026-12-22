@@ -299,7 +299,7 @@ abstract public class FileConfigurablePlugin implements ConfigurablePlugin {
             throw new IllegalArgumentException("missing required arguments conf-file");
         }
 
-        Path restheartConfFilePath = Configuration.getPath();
+        Path restheartConfFilePath = Configuration.path();
 
         String confFilePath = (String) _confFilePath;
         if (!confFilePath.startsWith("/")) {

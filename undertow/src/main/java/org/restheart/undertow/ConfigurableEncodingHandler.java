@@ -83,7 +83,7 @@ public class ConfigurableEncodingHandler extends EncodingHandler {
                 }
             }
 
-            Exchange.setInError(UndertowHttpExchange.of(exchange));
+            Exchange.markInError(UndertowHttpExchange.of(exchange));
             ByteArrayProxyResponse.of(UndertowHttpExchange.of(exchange)).error(HttpStatus.SC_BAD_REQUEST, "Accept-Encoding header must include gzip or deflate");
 
             sender.handleRequest(UndertowHttpExchange.of(exchange));

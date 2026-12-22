@@ -70,6 +70,6 @@ interface RawBodyAccessor<T> {
      *
      * @return the request's raw body content as type T, or null if no raw body is available
      */
-    T getRawBody();
+    T rawBody();
 
 }

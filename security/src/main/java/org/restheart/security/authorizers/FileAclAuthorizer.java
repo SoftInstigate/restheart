@@ -77,7 +77,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
      * comes first in the configuration (#767).
      */
     private final Comparator<FileAclPermission> precedence = Comparator
-            .comparingInt(FileAclPermission::getPriority).reversed()
+            .comparingInt(FileAclPermission::priority).reversed()
             .thenComparingInt(p -> positions.getOrDefault(p, Integer.MAX_VALUE));
 
     @Inject("registry")
@@ -175,7 +175,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
 
                             LOGGER.debug("role {}, permission (roles={},predicate={}), resolve {} {}",
                                     role,
-                                    permission.getRoles(),
+                                    permission.roles(),
                                     permission.getRequestPredicate(),
                                     resolved,
                                     marker);
@@ -206,20 +206,20 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
             machedPermissions.sort(precedence);
             var effective = machedPermissions.get(0);
             LOGGER.debug("effective permission (roles={},predicate={},priority={})",
-                    effective.getRoles(),
+                    effective.roles(),
                     effective.getRequestPredicate(),
-                    effective.getPriority());
+                    effective.priority());
 
             // a permission whose mongo block is not valid allows nothing, as in mongoAclAuthorizer:
             // the request is denied, rather than served by a weaker permission or failing later
             // in an interceptor
             try {
-                MongoPermissions.from(effective.getRaw());
+                MongoPermissions.from(effective.raw());
             } catch (IllegalArgumentException e) {
                 LOGGER.warn("Permission (roles={},predicate={},priority={}) is not valid and allows nothing: {}",
-                        effective.getRoles(),
+                        effective.roles(),
                         effective.getRequestPredicate(),
-                        effective.getPriority(),
+                        effective.priority(),
                         e.getMessage());
                 return false;
             }
@@ -285,7 +285,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
         LinkedHashSet<FileAclPermission> ret = Sets.newLinkedHashSet();
 
         StreamSupport.stream(this.permissions.spliterator(), true)
-                .filter(p -> p.getRoles() != null && p.getRoles().contains(role))
+                .filter(p -> p.roles() != null && p.roles().contains(role))
                 .sorted(precedence)
                 .forEachOrdered(p -> ret.add(p));
 

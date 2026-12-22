@@ -101,7 +101,7 @@ public class BaseAclPermissionTransformer {
      * <ul>
      *   <li>Check permission metadata: {@code p -> p.getRaw() instanceof Map && ...}</li>
      *   <li>Check permission roles: {@code p -> p.getRoles().contains("special")}</li>
-     *   <li>Check permission priority: {@code p -> p.getPriority() < 100}</li>
+     *   <li>Check permission priority: {@code p -> p.priority() < 100}</li>
      * </ul>
      * 
      * <h3>Additional Predicate</h3>
@@ -150,7 +150,7 @@ public class BaseAclPermissionTransformer {
      */
     public void transform(BaseAclPermission permission) {
         if (resolve.test(permission)) {
-            permission.setPredicate(permission.gePredicate().and(top(additionalPredicate, permission)));
+            permission.predicate(permission.gePredicate().and(top(additionalPredicate, permission)));
         }
     }
 

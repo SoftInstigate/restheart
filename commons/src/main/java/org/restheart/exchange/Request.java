@@ -109,7 +109,7 @@ public abstract class Request<T> extends Exchange<T> {
     public static Request of(final org.restheart.http.HttpExchange exchange) {
         final var pi = pipelineInfo(exchange);
 
-        if (pi.getType() == PipelineInfo.PIPELINE_TYPE.SERVICE) {
+        if (pi.type() == PipelineInfo.PIPELINE_TYPE.SERVICE) {
             return ServiceRequest.of(exchange);
         } else {
             return ByteArrayProxyRequest.of(exchange);
@@ -455,7 +455,7 @@ public abstract class Request<T> extends Exchange<T> {
      *
      * @param length the content length in bytes
      */
-    protected void setContentLength(final int length) {
+    protected void contentLength(final int length) {
         headers().set(HttpHeaders.CONTENT_LENGTH, length);
     }
 

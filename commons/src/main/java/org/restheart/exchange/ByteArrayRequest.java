@@ -131,7 +131,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      *
      * @return the binary content interpreted as a UTF-8 string, or null if no content is available
      */
-    public String getContentString() {
+    public String contentString() {
         return new String(content(), StandardCharsets.UTF_8);
     }
 }

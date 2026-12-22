@@ -66,7 +66,7 @@ public class ApiKeyAuthMechanismTest {
 
         @Override
         public Account verify(final Credential credential) {
-            this.seen = new String(((ApiKeyCredential) credential).getKey());
+            this.seen = new String(((ApiKeyCredential) credential).key());
             return GOOD_KEY.equals(this.seen) ? this.account : null;
         }
 

@@ -102,23 +102,23 @@ public class SecurityHandler extends PipelinedHandler {
         }
 
         void linkChain(PipelinedHandler next) {
-            authorizersHandler.setNext(next);
-            tokenInjector.setNext(authorizersHandler);
-            callHandler.setNext(tokenInjector);
-            constraintHandler.setNext(callHandler);
-            authMechanismsHandler.setNext(constraintHandler);
+            authorizersHandler.nextHandler(next);
+            tokenInjector.nextHandler(authorizersHandler);
+            callHandler.nextHandler(tokenInjector);
+            constraintHandler.nextHandler(callHandler);
+            authMechanismsHandler.nextHandler(constraintHandler);
         }
     }
 
-    // Wrapper classes that expose setNext() publicly
+    // Wrapper classes that expose nextHandler() publicly
     private static class ReusableAuthenticatorMechanismsHandler extends AuthenticatorMechanismsHandler {
         ReusableAuthenticatorMechanismsHandler(Set<PluginRecord<AuthMechanism>> mechanisms) {
             super(mechanisms);
         }
 
         @Override
-        public void setNext(PipelinedHandler next) {
-            super.setNext(next);
+        public void nextHandler(PipelinedHandler next) {
+            super.nextHandler(next);
         }
     }
 
@@ -128,8 +128,8 @@ public class SecurityHandler extends PipelinedHandler {
         }
 
         @Override
-        public void setNext(PipelinedHandler next) {
-            super.setNext(next);
+        public void nextHandler(PipelinedHandler next) {
+            super.nextHandler(next);
         }
     }
 
@@ -139,8 +139,8 @@ public class SecurityHandler extends PipelinedHandler {
         }
 
         @Override
-        public void setNext(PipelinedHandler next) {
-            super.setNext(next);
+        public void nextHandler(PipelinedHandler next) {
+            super.nextHandler(next);
         }
     }
 
@@ -150,8 +150,8 @@ public class SecurityHandler extends PipelinedHandler {
         }
 
         @Override
-        public void setNext(PipelinedHandler next) {
-            super.setNext(next);
+        public void nextHandler(PipelinedHandler next) {
+            super.nextHandler(next);
         }
     }
 
@@ -161,8 +161,8 @@ public class SecurityHandler extends PipelinedHandler {
         }
 
         @Override
-        public void setNext(PipelinedHandler next) {
-            super.setNext(next);
+        public void nextHandler(PipelinedHandler next) {
+            super.nextHandler(next);
         }
     }
 
@@ -199,8 +199,8 @@ public class SecurityHandler extends PipelinedHandler {
     }
 
     @Override
-    protected void setNext(PipelinedHandler next) {
-        super.setNext(buildSecurityHandlersChain(next, mechanisms, authorizers, tokenManager, service));
+    protected void nextHandler(PipelinedHandler next) {
+        super.nextHandler(buildSecurityHandlersChain(next, mechanisms, authorizers, tokenManager, service));
     }
 
     /**
@@ -265,11 +265,11 @@ public class SecurityHandler extends PipelinedHandler {
             var authMechanismsHandler = new ReusableAuthenticatorMechanismsHandler(mechanisms);
 
             // Link the chain
-            authorizersHandler.setNext(next);
-            tokenInjector.setNext(authorizersHandler);
-            callHandler.setNext(tokenInjector);
-            constraintHandler.setNext(callHandler);
-            authMechanismsHandler.setNext(constraintHandler);
+            authorizersHandler.nextHandler(next);
+            tokenInjector.nextHandler(authorizersHandler);
+            callHandler.nextHandler(tokenInjector);
+            constraintHandler.nextHandler(callHandler);
+            authMechanismsHandler.nextHandler(constraintHandler);
 
             return new SecurityInitialHandler(authMechanismsHandler);
 

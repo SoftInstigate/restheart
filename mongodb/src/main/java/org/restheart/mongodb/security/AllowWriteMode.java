@@ -53,7 +53,7 @@ public class AllowWriteMode extends BaseAllowInitializer implements Initializer 
     // apply the transformation if the permission does not allow write mode
     private Predicate<BaseAclPermission> resolve = p -> {
         try {
-            return !MongoPermissions.from(p.getRaw()).isAllowWriteMode();
+            return !MongoPermissions.from(p.raw()).isAllowWriteMode();
         } catch (IllegalArgumentException e) {
             return false;
         }

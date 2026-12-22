@@ -48,7 +48,7 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
 
     public AuthenticatorMechanismsHandler(final PipelinedHandler next, final Set<PluginRecord<AuthMechanism>> authenticatorMechanisms) {
         this(authenticatorMechanisms);
-        super.setNext(next);
+        super.nextHandler(next);
     }
 
     public AuthenticatorMechanismsHandler(final Set<PluginRecord<AuthMechanism>> authenticatorMechanisms) {
@@ -79,15 +79,15 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
 
         if (sc != null) {
             if (wrappedAuthenticatorMechanisms.isEmpty()) {
-                RequestPhaseContext.setPhase(Phase.PHASE_START);
+                RequestPhaseContext.phase(Phase.PHASE_START);
                 LOGGER.debug("AUTHENTICATION");
-                RequestPhaseContext.setPhase(Phase.INFO);
+                RequestPhaseContext.phase(Phase.INFO);
                 LOGGER.debug("No mechanisms configured");
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.debug("AUTHENTICATION COMPLETED");
                 RequestPhaseContext.reset();
             } else {
-                RequestPhaseContext.setPhase(Phase.PHASE_START);
+                RequestPhaseContext.phase(Phase.PHASE_START);
                 LOGGER.debug("AUTHENTICATION");
 
                 wrappedAuthenticatorMechanisms.stream().forEachOrdered(wrappedMechanism -> {

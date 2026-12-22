@@ -270,11 +270,11 @@ public class UndertowInProcessDispatcherTest {
         assertEquals(Duration.ofMinutes(10), InProcessDispatcher.DEFAULT_TIMEOUT);
 
         var dispatcher = dispatcher(ECHO);
-        dispatcher.setTimeout(Duration.ofSeconds(90));
+        dispatcher.timeout(Duration.ofSeconds(90));
         assertEquals(Duration.ofSeconds(90), dispatcher.timeout());
 
-        assertThrows(IllegalArgumentException.class, () -> dispatcher.setTimeout(Duration.ZERO));
-        assertThrows(IllegalArgumentException.class, () -> dispatcher.setTimeout(Duration.ofSeconds(-1)));
-        assertThrows(IllegalArgumentException.class, () -> dispatcher.setTimeout(null));
+        assertThrows(IllegalArgumentException.class, () -> dispatcher.timeout(Duration.ZERO));
+        assertThrows(IllegalArgumentException.class, () -> dispatcher.timeout(Duration.ofSeconds(-1)));
+        assertThrows(IllegalArgumentException.class, () -> dispatcher.timeout(null));
     }
 }

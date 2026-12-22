@@ -161,7 +161,7 @@ public abstract class BaseAclPermission {
      *                  the existing predicate with additional conditions
      * @see BaseAclPermissionTransformer
      */
-    void setPredicate(Predicate<Request<?>> predicate) {
+    void predicate(Predicate<Request<?>> predicate) {
         this.predicate = predicate;
     }
 
@@ -174,7 +174,7 @@ public abstract class BaseAclPermission {
      * 
      * @return The set of authorized roles, never null but may be empty
      */
-    public Set<String> getRoles() {
+    public Set<String> roles() {
         return roles;
     }
 
@@ -194,7 +194,7 @@ public abstract class BaseAclPermission {
      * 
      * @return The priority value, where lower numbers = higher priority
      */
-    public int getPriority() {
+    public int priority() {
         return priority;
     }
 
@@ -221,14 +221,14 @@ public abstract class BaseAclPermission {
      * 
      * @return The raw permission data, may be null
      */
-    public Object getRaw() {
+    public Object raw() {
         return this.raw;
     }
 
     /**
      * Retrieves the raw permission data from the permission that authorized the given request.
      * 
-     * <p>This is a convenience method that combines {@link #of(Request)} and {@link #getRaw()}
+     * <p>This is a convenience method that combines {@link #of(Request)} and {@link #raw()}
      * to directly access the raw data of the permission that authorized a request. Useful
      * for handlers that need to access permission metadata without storing a reference to
      * the permission object.</p>
@@ -237,10 +237,10 @@ public abstract class BaseAclPermission {
      * @return The raw data from the authorizing permission, or null if no permission
      *         is attached to the request
      */
-    public static Object getRaw(Request<?> request) {
+    public static Object raw(Request<?> request) {
         var permission = BaseAclPermission.of(request);
         if (permission != null) {
-            return permission.getRaw();
+            return permission.raw();
         } else {
             return null;
         }

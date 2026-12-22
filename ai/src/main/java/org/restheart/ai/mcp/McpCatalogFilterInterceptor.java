@@ -98,7 +98,7 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
         // ByteArrayInterceptors are offered every ByteArrayService's response; only /mcp's is ours.
         var pipeline = Request.pipelineInfo(request.http());
 
-        return pipeline != null && MCP_SERVICE.equals(pipeline.getName());
+        return pipeline != null && MCP_SERVICE.equals(pipeline.name());
     }
 
     @Override

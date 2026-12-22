@@ -233,7 +233,7 @@ public class JwtTokenManager implements TokenManager {
 
         LOGGER.debug("Starting JWT token verification for user '{}'", id);
 
-        final char[] rawToken = ((PasswordCredential) credential).getPassword();
+        final char[] rawToken = ((PasswordCredential) credential).password();
 
         // Check if the credential has JWT structure (3 parts separated by dots)
         final var tokenString = String.valueOf(rawToken);
@@ -374,7 +374,7 @@ public class JwtTokenManager implements TokenManager {
             return new PwdCredentialAccount(
                     account.principal().getName(),
                     newToken.raw(),
-                    Sets.newTreeSet(renewedAccount.roles())).getCredentials();
+                    Sets.newTreeSet(renewedAccount.roles())).credentials();
         } catch (Exception ex) {
             LOGGER.error("Error renewing JWT token for user '{}'", account.principal().getName(), ex);
             return null;
@@ -386,14 +386,14 @@ public class JwtTokenManager implements TokenManager {
         var tokenStartTime = System.currentTimeMillis();
 
         if (!enabled) {
-            RequestPhaseContext.setPhase(Phase.ITEM);
+            RequestPhaseContext.phase(Phase.ITEM);
             LOGGER.debug("JwtTokenManager is disabled - Cannot generate token");
             RequestPhaseContext.reset();
             return null;
         }
 
         if (account == null || account.principal() == null || account.principal().getName() == null) {
-            RequestPhaseContext.setPhase(Phase.ITEM);
+            RequestPhaseContext.phase(Phase.ITEM);
             LOGGER.debug("Invalid account provided to JwtTokenManager - Cannot generate token");
             RequestPhaseContext.reset();
             return null;
@@ -421,7 +421,7 @@ public class JwtTokenManager implements TokenManager {
             var totalDuration = System.currentTimeMillis() - tokenStartTime;
             LOGGER.debug("JWT token generated for user '{}' - Cache lookup: {}ms, Total: {}ms", userName, cacheDuration, totalDuration);
 
-            return newTokenAccount.getCredentials();
+            return newTokenAccount.credentials();
         } catch (Exception ex) {
             var totalDuration = System.currentTimeMillis() - tokenStartTime;
             LOGGER.error("Error generating JWT token for user '{}' after {}ms", userName, totalDuration, ex);
@@ -833,7 +833,7 @@ public class JwtTokenManager implements TokenManager {
             } else {
                 // Token was just generated but not yet in cache - use the one from the token parameter
                 if (token != null) {
-                    response.headers().add(AUTH_TOKEN_HEADER, String.valueOf(token.getPassword()));
+                    response.headers().add(AUTH_TOKEN_HEADER, String.valueOf(token.password()));
                     // Get the cached token to get the expiry date
                     final var cachedToken = this.jwtCache.get(ca);
                     if (cachedToken != null && cachedToken.isPresent()) {

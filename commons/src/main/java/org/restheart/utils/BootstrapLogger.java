@@ -54,7 +54,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void startPhase(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.PHASE_START);
+        RequestPhaseContext.phase(Phase.PHASE_START);
         logger.info(message, args);
     }
 
@@ -66,7 +66,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void endPhase(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.PHASE_END);
+        RequestPhaseContext.phase(Phase.PHASE_END);
         logger.info(message, args);
         RequestPhaseContext.reset();
     }
@@ -79,7 +79,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void item(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.ITEM);
+        RequestPhaseContext.phase(Phase.ITEM);
         logger.info(message, args);
     }
 
@@ -91,7 +91,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void lastItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.ITEM_LAST);
+        RequestPhaseContext.phase(Phase.ITEM_LAST);
         logger.info(message, args);
     }
 
@@ -103,7 +103,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void subItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.SUBITEM);
+        RequestPhaseContext.phase(Phase.SUBITEM);
         logger.info(message, args);
     }
 
@@ -115,8 +115,8 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void lastSubItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.SUBITEM);
-        RequestPhaseContext.setLast(true);
+        RequestPhaseContext.phase(Phase.SUBITEM);
+        RequestPhaseContext.last(true);
         logger.info(message, args);
     }
 
@@ -128,7 +128,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void info(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.INFO);
+        RequestPhaseContext.phase(Phase.INFO);
         logger.info(message, args);
     }
 
@@ -140,7 +140,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void debugItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.ITEM);
+        RequestPhaseContext.phase(Phase.ITEM);
         logger.debug(message, args);
     }
 
@@ -152,7 +152,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void debugSubItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.SUBITEM);
+        RequestPhaseContext.phase(Phase.SUBITEM);
         logger.debug(message, args);
     }
 
@@ -164,7 +164,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void debugInfo(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.INFO);
+        RequestPhaseContext.phase(Phase.INFO);
         logger.debug(message, args);
     }
 
@@ -176,7 +176,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void errorItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.ITEM);
+        RequestPhaseContext.phase(Phase.ITEM);
         logger.error(message, args);
     }
 
@@ -188,7 +188,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void errorSubItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.SUBITEM);
+        RequestPhaseContext.phase(Phase.SUBITEM);
         logger.error(message, args);
     }
 
@@ -200,7 +200,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void warnItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.ITEM);
+        RequestPhaseContext.phase(Phase.ITEM);
         logger.warn(message, args);
     }
 
@@ -212,7 +212,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void warnSubItem(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.SUBITEM);
+        RequestPhaseContext.phase(Phase.SUBITEM);
         logger.warn(message, args);
     }
 
@@ -224,7 +224,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void standalone(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.STANDALONE);
+        RequestPhaseContext.phase(Phase.STANDALONE);
         logger.info(message, args);
     }
 
@@ -236,7 +236,7 @@ public class BootstrapLogger {
      * @param args message arguments
      */
     public static void standaloneWarn(Logger logger, String message, Object... args) {
-        RequestPhaseContext.setPhase(Phase.STANDALONE);
+        RequestPhaseContext.phase(Phase.STANDALONE);
         logger.warn(message, args);
     }
 }

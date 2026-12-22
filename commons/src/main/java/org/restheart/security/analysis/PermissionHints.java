@@ -93,7 +93,7 @@ public final class PermissionHints {
     }
 
     private static BsonDocument mcp(BaseAclPermission permission) {
-        if (permission == null || !(permission.getRaw() instanceof BsonDocument raw)) {
+        if (permission == null || !(permission.raw() instanceof BsonDocument raw)) {
             return null;
         }
 

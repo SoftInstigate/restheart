@@ -200,7 +200,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
 
         var dataLoaderRegistry = setDataloaderRegistry(graphQLApp.objectsMappings());
 
-        if (req.getQuery() == null) {
+        if (req.query() == null) {
             // no query -> 400
             // GraphQL over HTTP specs https://github.com/graphql/graphql-over-http/blob/main/spec/GraphQLOverHTTP.md
             // If the GraphQL response does not contain the {data} entry then
@@ -212,7 +212,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
         } else {
             try {
                 // check query syntax
-                var doc = GQL_PARSER.parseDocument(req.getQuery());
+                var doc = GQL_PARSER.parseDocument(req.query());
 
                 var queryNames = queryNames(doc);
                 // add metric label
@@ -245,7 +245,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
         }
 
         var inputBuilder = ExecutionInput.newExecutionInput()
-                .query(req.getQuery())
+                .query(req.query())
                 .localContext(localContext.get())
                 // The request itself, not a BSON copy of parts of it: it is what the @-variable
                 // resolvers need to answer who is asking (restheart#727). localContext cannot carry
@@ -254,10 +254,10 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
                 .graphQLContext(ctx -> ctx.put(FieldMapping.REQUEST_CONTEXT_KEY, req))
                 .dataLoaderRegistry(dataLoaderRegistry);
 
-        inputBuilder.operationName(req.getOperationName());
+        inputBuilder.operationName(req.operationName());
 
         if (req.hasVariables()) {
-            inputBuilder.variables((new Gson()).fromJson(req.getVariables(), Map.class));
+            inputBuilder.variables((new Gson()).fromJson(req.variables(), Map.class));
         }
 
         var chainedInstrumentations = new ArrayList<Instrumentation>();

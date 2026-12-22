@@ -324,13 +324,13 @@ public class RequestLogger extends PipelinedHandler {
         final PipelineInfo pb = Request.pipelineInfo(exchange);
 
         if (pb != null) {
-            sb.append("          servedBy=").append(pb.getType().name().toLowerCase()).append(" ");
+            sb.append("          servedBy=").append(pb.type().name().toLowerCase()).append(" ");
 
-            if (pb.getName() != null) {
-                sb.append("'").append(pb.getName()).append("' ");
+            if (pb.name() != null) {
+                sb.append("'").append(pb.name()).append("' ");
             }
 
-            sb.append("bound to '").append(pb.getUri()).append("'\n");
+            sb.append("bound to '").append(pb.uri()).append("'\n");
         }
 
         sb.append(" characterEncoding=").append(values(exchange, "Content-Encoding"))
@@ -381,7 +381,7 @@ public class RequestLogger extends PipelinedHandler {
                         logResponseSummary(exchange, sb, start);
                     }
 
-                    RequestPhaseContext.setPhase(RequestPhaseContext.Phase.STANDALONE);
+                    RequestPhaseContext.phase(RequestPhaseContext.Phase.STANDALONE);
                     LOGGER.info(sb.toString());
                 });
     }

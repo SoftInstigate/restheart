@@ -81,7 +81,7 @@ public enum InterceptPoint {
      * </p>
      * <p>
      * Interceptors can provide custom initializers using {@code PluginUtils.attachCustomRequestInitializer()}
-     * or modify raw request content using {@code Request.setRawContent()}.
+     * or modify raw request content using {@code UninitializedRequest.rawContent(bytes)}.
      * </p>
      */
     REQUEST_BEFORE_EXCHANGE_INIT,

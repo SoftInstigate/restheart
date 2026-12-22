@@ -206,6 +206,6 @@ public class ConstraintsChecker implements MongoInterceptor {
                 && request.clientSession() != null
                 && request.clientSession().hasActiveTransaction()
                 && response.dbOperationResult() != null
-                && response.dbOperationResult().getHttpCode() < 300;
+                && response.dbOperationResult().httpCode() < 300;
     }
 }

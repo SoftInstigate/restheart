@@ -161,7 +161,7 @@ public class FileMetadataHandler extends PipelinedHandler {
             return;
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         next(httpExchange);
     }

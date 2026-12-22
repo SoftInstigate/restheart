@@ -43,7 +43,7 @@ public class ProjectResponse implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        response.content(project(response.content(), MongoPermissions.of(request).getProjectResponse()));
+        response.content(project(response.content(), MongoPermissions.of(request).projectResponse()));
     }
 
     /**
@@ -137,8 +137,8 @@ public class ProjectResponse implements MongoInterceptor {
         var mongoPermission = MongoPermissions.of(request);
 
         if (mongoPermission != null) {
-            return mongoPermission.getProjectResponse() != null
-                    && !mongoPermission.getProjectResponse().isEmpty();
+            return mongoPermission.projectResponse() != null
+                    && !mongoPermission.projectResponse().isEmpty();
         } else {
             return false;
         }

@@ -47,10 +47,10 @@ public class ProtobufToBson implements WildcardInterceptor {
         // request is instanceof UninitializedRequest
         var uninitializedRequest = (UninitializedRequest) request;
 
-        uninitializedRequest.setCustomRequestInitializer(e -> {
+        uninitializedRequest.customRequestInitializer(e -> {
             try {
                 // parse the ContactPostRequest
-                var protobufReq = ContactPostRequest.parseFrom(uninitializedRequest.getRawContent());
+                var protobufReq = ContactPostRequest.parseFrom(uninitializedRequest.rawContent());
 
                 // with MongoServiceAttachments.attachBsonContent()
                 // MongoRequest.init() skips the parsing of the request content

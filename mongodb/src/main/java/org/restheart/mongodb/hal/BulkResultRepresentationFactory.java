@@ -90,7 +90,7 @@ class BulkResultRepresentationFactory extends AbstractRepresentationFactory {
             final String requestPath) {
         Resource nrep = new Resource();
 
-        BulkWriteResult wr = result.getBulkResult();
+        BulkWriteResult wr = result.bulkResult();
 
         if (wr.wasAcknowledged()) {
             if (wr.getUpserts() != null || wr.getInserts() != null) {

@@ -90,7 +90,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
 
         // Set custom request initializer to parse form data
         // This is needed even if auth header exists, to properly consume the form data body
-        uninitReq.setCustomRequestInitializer(e -> {
+        uninitReq.customRequestInitializer(e -> {
             try {
                 // the body is consumed here: the form is left to AuthTokenService
                 var formData = UrlEncodedForm.parse(e.requestBody().bytes(), contentType);

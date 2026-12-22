@@ -47,7 +47,7 @@ public class MergeRequest implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var toMerge = MongoPermissions.of(request).getMergeRequest();
+        var toMerge = MongoPermissions.of(request).mergeRequest();
 
         // the mergeRequest stamps the caller's identity (e.g. owner: @user._id): when the account
         // does not have that property, merging would write null and the document would belong
@@ -167,7 +167,7 @@ public class MergeRequest implements MongoInterceptor {
         var mongoPermission = MongoPermissions.of(request);
 
         if (mongoPermission != null) {
-            return mongoPermission.getMergeRequest() != null;
+            return mongoPermission.mergeRequest() != null;
         } else {
             return false;
         }

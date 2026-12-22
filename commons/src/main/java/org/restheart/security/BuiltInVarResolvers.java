@@ -348,21 +348,21 @@ final class BuiltInVarResolvers {
     private static BsonDocument asApplied(Request<?> request, MongoPermissions permissions) {
         var doc = permissions.asBson();
 
-        doc.put("readFilter", permissions.getReadFilter() == null
+        doc.put("readFilter", permissions.readFilter() == null
                 ? BsonNull.VALUE
-                : AclVarsInterpolator.interpolateFilter(request, permissions.getReadFilter()));
+                : AclVarsInterpolator.interpolateFilter(request, permissions.readFilter()));
 
-        doc.put("writeFilter", permissions.getWriteFilter() == null
+        doc.put("writeFilter", permissions.writeFilter() == null
                 ? BsonNull.VALUE
-                : AclVarsInterpolator.interpolateFilter(request, permissions.getWriteFilter()));
+                : AclVarsInterpolator.interpolateFilter(request, permissions.writeFilter()));
 
-        doc.put("mergeRequest", permissions.getMergeRequest() == null
+        doc.put("mergeRequest", permissions.mergeRequest() == null
                 ? BsonNull.VALUE
-                : AclVarsInterpolator.interpolateBson(request, permissions.getMergeRequest()));
+                : AclVarsInterpolator.interpolateBson(request, permissions.mergeRequest()));
 
-        doc.put("projectResponse", permissions.getProjectResponse() == null
+        doc.put("projectResponse", permissions.projectResponse() == null
                 ? BsonNull.VALUE
-                : permissions.getProjectResponse());
+                : permissions.projectResponse());
 
         return doc;
     }

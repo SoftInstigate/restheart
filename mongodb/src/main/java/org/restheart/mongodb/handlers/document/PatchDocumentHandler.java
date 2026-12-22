@@ -108,22 +108,22 @@ public class PatchDocumentHandler extends PipelinedHandler {
         }
 
         // handle the case of error result with exception
-        if (result.getCause() != null) {
-            response.error(result.getHttpCode(), result.getCause().getMessage());
+        if (result.cause() != null) {
+            response.error(result.httpCode(), result.cause().getMessage());
             next(httpExchange);
             return;
         }
 
         // a write mode that does not create answers 404 for a missing document; say which one, as a
         // GET does, rather than an empty body an agent reads as nothing at all
-        if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
+        if (result.httpCode() == HttpStatus.SC_NOT_FOUND) {
             response.error(HttpStatus.SC_NOT_FOUND,
                     "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
             next(httpExchange);
             return;
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         next(httpExchange);
     }

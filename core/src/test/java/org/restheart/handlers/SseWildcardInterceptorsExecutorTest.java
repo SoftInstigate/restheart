@@ -223,7 +223,7 @@ public class SseWildcardInterceptorsExecutorTest {
     @Test
     public void beforeAuthWildcardInterceptorDenialIsSentAtOnce() throws Exception {
         var calls = new ArrayList<String>();
-        // this interceptor calls setInError at REQUEST_BEFORE_AUTH: the denial is sent there,
+        // this interceptor calls error() at REQUEST_BEFORE_AUTH: the denial is sent there,
         // mirroring RequestInterceptorsExecutor, and the security handler never runs
         var beforeAuth = new BeforeAuthWildcardInterceptor(calls, 403);
 

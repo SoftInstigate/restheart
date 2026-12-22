@@ -63,7 +63,7 @@ import org.slf4j.LoggerFactory;
  * <p>Interceptors are invoked with {@code SseHandshakeRequest}/{@code SseHandshakeResponse},
  * a minimal concrete {@code ServiceRequest}/{@code ServiceResponse} pair that exposes path,
  * headers, query parameters and the authenticated account, and (on the response side) a
- * working {@code setInError}.
+ * working {@code error}.
  *
  * <p>The SSE pipeline runs this executor twice for the same exchange: once at
  * {@code REQUEST_BEFORE_AUTH}, once at {@code REQUEST_AFTER_AUTH}. A denial raised via
@@ -158,12 +158,12 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
             // an empty list here must never bypass it.
             LOGGER.debug("{} SSE WILDCARD INTERCEPTORS: none registered", interceptPoint);
         } else {
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("{} SSE WILDCARD INTERCEPTORS for {} {}", interceptPoint, httpExchange.method(), httpExchange.path());
 
             // resolved right before handled, in priority order, as RequestInterceptorsExecutor does:
             // resolve() sees what the interceptors before it attached to the request
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("Found {} SSE wildcard interceptors", this.wildcardInterceptors.size());
 
             for (var ri : this.wildcardInterceptors) {
@@ -173,7 +173,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
                 } catch (Exception ex) {
                     LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), httpExchange.path(), interceptPoint, ex);
 
-                    Exchange.setInError(httpExchange);
+                    Exchange.markInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error resolving interceptor " + ri.getClass().getSimpleName(), ex));
                     return;
                 }
@@ -183,22 +183,22 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
                 }
 
                 try {
-                    RequestPhaseContext.setPhase(Phase.ITEM);
+                    RequestPhaseContext.phase(Phase.ITEM);
                     if (LOGGER.isDebugEnabled()) {
                         LOGGER.debug("{} (priority: {})", PluginUtils.name(ri), PluginUtils.priority(ri));
                     }
 
                     ri.handle(request, response);
                 } catch (Exception ex) {
-                    RequestPhaseContext.setPhase(Phase.SUBITEM);
+                    RequestPhaseContext.phase(Phase.SUBITEM);
                     LOGGER.error("✗ FAILED: {}", ex.getMessage());
 
-                    Exchange.setInError(httpExchange);
+                    Exchange.markInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + ri.getClass().getSimpleName(), ex));
                 }
             }
 
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("{} SSE WILDCARD INTERCEPTORS COMPLETED", interceptPoint);
             RequestPhaseContext.reset();
         }

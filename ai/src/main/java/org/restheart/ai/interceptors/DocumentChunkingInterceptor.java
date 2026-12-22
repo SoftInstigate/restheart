@@ -787,7 +787,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
             return request.documentId();
         }
         var opResult = response.dbOperationResult();
-        return opResult != null ? opResult.getNewId() : null;
+        return opResult != null ? opResult.newId() : null;
     }
 
     /**

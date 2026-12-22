@@ -81,7 +81,7 @@ import org.restheart.utils.BsonUtils;
  * }
  *
  * // Apply read filter
- * var filter = permissions.getReadFilter();
+ * var filter = permissions.readFilter();
  * collection.find(filter);
  * }</pre>
  *
@@ -180,10 +180,10 @@ public class MongoPermissions {
      *             if the permission data is malformed
      * @throws IllegalArgumentException
      *             if the permission data type is not supported
-     * @see BaseAclPermission#getRaw(Request)
+     * @see BaseAclPermission#raw(Request)
      */
     public static MongoPermissions of(Request<?> request) throws ConfigurationException, IllegalArgumentException {
-        return from(BaseAclPermission.getRaw(request));
+        return from(BaseAclPermission.raw(request));
     }
 
     MongoPermissions(BsonDocument readFilter, BsonDocument writeFilter, boolean allowManagementRequests,
@@ -245,7 +245,7 @@ public class MongoPermissions {
      * @see #from(Object)
      */
     public static MongoPermissions from(BaseAclPermission p) throws ConfigurationException, IllegalArgumentException {
-        return from(p.getRaw());
+        return from(p.raw());
     }
 
     /**
@@ -832,7 +832,7 @@ public class MongoPermissions {
      * @return the sort clause, or null if the permission does not set one
      * @since 9.16.0
      */
-    public BsonDocument getSort() {
+    public BsonDocument sort() {
         return this.sort;
     }
 
@@ -851,7 +851,7 @@ public class MongoPermissions {
         }
     }
 
-    public BsonDocument getReadFilter() {
+    public BsonDocument readFilter() {
         return readFilter == null || readFilter.isNull()
                 ? null
                 : BsonUtils.unescapeKeys(readFilter).asDocument();
@@ -868,7 +868,7 @@ public class MongoPermissions {
      *
      * @return The write filter as a BsonDocument, or null if no write filter is defined
      */
-    public BsonDocument getWriteFilter() {
+    public BsonDocument writeFilter() {
         return writeFilter == null || writeFilter.isNull()
                 ? writeFilter
                 : BsonUtils.unescapeKeys(writeFilter).asDocument();
@@ -889,7 +889,7 @@ public class MongoPermissions {
      *
      * @return The merge document as a BsonDocument, or null if no merging is configured
      */
-    public BsonDocument getMergeRequest() {
+    public BsonDocument mergeRequest() {
         return mergeRequest;
     }
 
@@ -907,7 +907,7 @@ public class MongoPermissions {
      *
      * @return The projection as a BsonDocument, or null if no projection is configured
      */
-    public BsonDocument getProjectResponse() {
+    public BsonDocument projectResponse() {
         return projectResponse;
     }
 
@@ -1015,14 +1015,14 @@ public class MongoPermissions {
      *         {@code default-allow-filter} of the mongo configuration applies
      * @since 9.16.0
      */
-    public Boolean getAllowFilter() {
+    public Boolean allowFilter() {
         return this.allowFilter;
     }
 
     /**
      * @param whenNotSet the value when the permission does not set {@code allowFilter}
      * @return whether a read may carry the {@code filter}, {@code sort} and {@code sort_by} query
-     *         parameters, see {@link #getAllowFilter()}
+     *         parameters, see {@link #allowFilter()}
      * @since 9.16.0
      */
     public boolean isAllowFilter(boolean whenNotSet) {

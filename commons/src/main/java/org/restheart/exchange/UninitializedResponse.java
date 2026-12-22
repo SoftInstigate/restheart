@@ -159,7 +159,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      *
      * @param customResponseInitializer the custom initializer function to use for response initialization
      */
-    public void setCustomResponseInitializer(Consumer<HttpExchange> customResponseInitializer) {
+    public void customResponseInitializer(Consumer<HttpExchange> customResponseInitializer) {
         http.attachments().put(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
     }
 
@@ -167,7 +167,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * Returns the custom response initializer if one has been set.
      * <p>
      * This method retrieves the custom Consumer that was previously set via
-     * {@link #setCustomResponseInitializer(Consumer)} and will be used to initialize
+     * {@link #customResponseInitializer(Consumer)} and will be used to initialize
      * the response in place of the service's default initialization logic.
      * </p>
      *

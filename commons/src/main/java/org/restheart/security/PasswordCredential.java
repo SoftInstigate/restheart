@@ -32,7 +32,7 @@ public final class PasswordCredential implements Credential {
     /**
      * @return the password; the array is the credential's own
      */
-    public char[] getPassword() {
+    public char[] password() {
         return password;
     }
 }

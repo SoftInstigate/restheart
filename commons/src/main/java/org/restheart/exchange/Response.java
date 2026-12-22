@@ -96,7 +96,7 @@ public abstract class Response<T> extends Exchange<T> {
     public static Response of(final org.restheart.http.HttpExchange exchange) {
         var pi = Request.pipelineInfo(exchange);
 
-        if (pi.getType() == PipelineInfo.PIPELINE_TYPE.SERVICE) {
+        if (pi.type() == PipelineInfo.PIPELINE_TYPE.SERVICE) {
             return ServiceResponse.of(exchange);
         } else {
             return ByteArrayProxyResponse.of(exchange);

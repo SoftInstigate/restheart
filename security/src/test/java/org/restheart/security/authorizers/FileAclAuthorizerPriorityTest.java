@@ -59,12 +59,12 @@ class FileAclAuthorizerPriorityTest {
         // the general rule first in the file, as a user would write it, and the exception after it
         var request = request(List.of(USER));
         assertTrue(authorizer(List.of(general, specific)).isAllowed(request));
-        assertSame(specific, BaseAclPermission.getRaw(request), "priority 200 must beat priority 100");
+        assertSame(specific, BaseAclPermission.raw(request), "priority 200 must beat priority 100");
 
         // the same ACL with the entries swapped: the position in the file must not matter
         request = request(List.of(USER));
         assertTrue(authorizer(List.of(specific, general)).isAllowed(request));
-        assertSame(specific, BaseAclPermission.getRaw(request), "priority 200 must beat priority 100");
+        assertSame(specific, BaseAclPermission.raw(request), "priority 200 must beat priority 100");
     }
 
     @Test
@@ -74,9 +74,9 @@ class FileAclAuthorizerPriorityTest {
 
         var request = request(List.of(USER));
         assertTrue(authorizer(List.of(withoutPriority, lowest)).isAllowed(request));
-        assertSame(lowest, BaseAclPermission.getRaw(request), "priority 0 must beat a missing priority");
+        assertSame(lowest, BaseAclPermission.raw(request), "priority 0 must beat a missing priority");
 
-        assertEquals(Integer.MIN_VALUE, FileAclPermission.build(withoutPriority).getPriority());
+        assertEquals(Integer.MIN_VALUE, FileAclPermission.build(withoutPriority).priority());
     }
 
     @Test
@@ -86,7 +86,7 @@ class FileAclAuthorizerPriorityTest {
 
         var request = request(List.of(USER));
         assertTrue(authorizer(List.of(first, second)).isAllowed(request));
-        assertSame(first, BaseAclPermission.getRaw(request), "at a tie the first in the configuration wins (#767)");
+        assertSame(first, BaseAclPermission.raw(request), "at a tie the first in the configuration wins (#767)");
     }
 
     @Test
@@ -98,7 +98,7 @@ class FileAclAuthorizerPriorityTest {
         for (var roles : List.of(List.of("author", "editor"), List.of("editor", "author"))) {
             var request = request(roles);
             assertTrue(authorizer.isAllowed(request));
-            assertSame(editors, BaseAclPermission.getRaw(request), "the order of the roles must not decide a tie: " + roles);
+            assertSame(editors, BaseAclPermission.raw(request), "the order of the roles must not decide a tie: " + roles);
         }
     }
 
@@ -111,13 +111,13 @@ class FileAclAuthorizerPriorityTest {
         // denied, and not served by the weaker permission that would allow the request
         var request = request(List.of(USER));
         assertFalse(authorizer(List.of(notValid, weaker)).isAllowed(request));
-        assertNull(BaseAclPermission.getRaw(request), "no permission must be attached to a denied request");
+        assertNull(BaseAclPermission.raw(request), "no permission must be attached to a denied request");
 
         // below a valid permission it plays no part
         notValid.put("priority", 50);
         request = request(List.of(USER));
         assertTrue(authorizer(List.of(notValid, weaker)).isAllowed(request));
-        assertSame(weaker, BaseAclPermission.getRaw(request));
+        assertSame(weaker, BaseAclPermission.raw(request));
     }
 
     @Test
@@ -126,7 +126,7 @@ class FileAclAuthorizerPriorityTest {
                 {"_id": "p", "roles": ["user"], "predicate": "path-prefix('/')"}
                 """);
 
-        assertEquals(Integer.MIN_VALUE, MongoAclPermission.build(doc).getPriority());
+        assertEquals(Integer.MIN_VALUE, MongoAclPermission.build(doc).priority());
     }
 
     private static Map<String, Object> permission(Integer priority) {

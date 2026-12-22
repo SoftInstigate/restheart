@@ -60,7 +60,7 @@ public class TestOAuthProvider implements OAuthProvider, Initializer {
     }
 
     @Override
-    public String getProviderName() {
+    public String providerName() {
         return PROVIDER_NAME;
     }
 
@@ -74,7 +74,7 @@ public class TestOAuthProvider implements OAuthProvider, Initializer {
      * <p>Example: {@code http://localhost/test-oauth/authorize?state=XXXX&client_id=test-client&scope=email}
      */
     @Override
-    public String getAuthorizationUrl(String clientId, String clientSecret,
+    public String authorizationUrl(String clientId, String clientSecret,
                                       String callbackUrl, String scope, String state) {
         return "http://localhost/test-oauth/authorize?state=" + state
                 + "&client_id=" + clientId + "&scope=" + scope;

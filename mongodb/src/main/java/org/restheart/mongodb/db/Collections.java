@@ -553,7 +553,7 @@ class Collections {
                         Optional.empty(),
                         dcontent);
 
-                yield new OperationResult(ret.getHttpCode() > 0 ? ret.getHttpCode() : HttpStatus.SC_OK, newEtag);
+                yield new OperationResult(ret.httpCode() > 0 ? ret.httpCode() : HttpStatus.SC_OK, newEtag);
             }
 
             case PUT -> {
@@ -566,7 +566,7 @@ class Collections {
                         Optional.empty(),
                         Optional.empty(),
                         dcontent);
-                yield new OperationResult(ret.getHttpCode() > 0 ? ret.getHttpCode() : updating ? HttpStatus.SC_OK : HttpStatus.SC_CREATED, newEtag, ret.getOldData(), ret.getNewData());
+                yield new OperationResult(ret.httpCode() > 0 ? ret.httpCode() : updating ? HttpStatus.SC_OK : HttpStatus.SC_CREATED, newEtag, ret.oldData(), ret.newData());
             }
 
             default -> throw new UnsupportedOperationException("unsupported method: " + method);

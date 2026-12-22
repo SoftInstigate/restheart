@@ -306,7 +306,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
     public boolean isHandledBy(String serviceName) {
         return serviceName == null
                 ? false
-                : serviceName.equals(pipelineInfo().getName());
+                : serviceName.equals(pipelineInfo().name());
     }
 
     /**

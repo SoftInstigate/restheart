@@ -238,12 +238,12 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             var effective = permissions.get(0);
             LOGGER.debug("effective permission id {}, priority {}",
                     BsonUtils.toJson(effective.getId()),
-                    effective.getPriority());
+                    effective.priority());
 
             // a permission whose mongo block is not valid allows nothing: the request is denied,
             // rather than served by a weaker permission or failing later in an interceptor
             try {
-                MongoPermissions.from(effective.getRaw());
+                MongoPermissions.from(effective.raw());
             } catch (IllegalArgumentException e) {
                 LOGGER.warn("Permission {} is not valid and allows nothing: {}", BsonUtils.toJson(effective.getId()), e.getMessage());
                 return false;
@@ -381,7 +381,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
      * then the greatest {@code _id}, compared as MongoDB orders values of different BSON types.
      */
     static final Comparator<MongoAclPermission> PRECEDENCE = Comparator
-            .comparingInt(MongoAclPermission::getPriority).reversed()
+            .comparingInt(MongoAclPermission::priority).reversed()
             .thenComparing(MongoAclPermission::getId, Comparator.nullsLast(((Comparator<BsonValue>) MongoAclAuthorizer::compareIds).reversed()));
 
     /**

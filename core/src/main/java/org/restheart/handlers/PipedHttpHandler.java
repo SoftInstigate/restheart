@@ -47,7 +47,7 @@ public abstract class PipedHttpHandler extends PipelinedHandler {
      * set the next PipedHttpHandler
      * @param next
      */
-    protected void setNext(PipedHttpHandler next) {
-        super.setNext(next);
+    protected void nextHandler(PipedHttpHandler next) {
+        super.nextHandler(next);
     }
 }

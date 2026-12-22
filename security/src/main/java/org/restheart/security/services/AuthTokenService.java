@@ -369,7 +369,7 @@ public class AuthTokenService implements ByteArrayService {
             return;
         }
 
-        var tokenString = new String(credential.getPassword());
+        var tokenString = new String(credential.password());
         var expiresIn = expiresInFromJwt(tokenString);
 
         var resp = new JsonObject();
@@ -573,7 +573,7 @@ public class AuthTokenService implements ByteArrayService {
             return;
         }
 
-        var tokenString = new String(credential.getPassword());
+        var tokenString = new String(credential.password());
         var expiresIn = expiresInFromJwt(tokenString);
 
         var resp = new JsonObject();

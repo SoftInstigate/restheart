@@ -97,7 +97,7 @@ public class AuthorizersHandler extends PipelinedHandler {
         final var authorizationStartTime = debug ? System.currentTimeMillis() : 0L;
 
         if (debug) {
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("AUTHORIZATION for {} {} - User: {}", httpExchange.method(), httpExchange.path(), principal(request));
         }
 
@@ -105,12 +105,12 @@ public class AuthorizersHandler extends PipelinedHandler {
         var authorizationDuration = debug ? System.currentTimeMillis() - authorizationStartTime : 0L;
 
         if (isAllowedResult) {
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("✓ ACCESS GRANTED ({}ms)", authorizationDuration);
             RequestPhaseContext.reset();
             next(httpExchange);
         } else {
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("✗ ACCESS DENIED → 403 Forbidden ({}ms)", authorizationDuration);
             RequestPhaseContext.reset();
 
@@ -170,7 +170,7 @@ public class AuthorizersHandler extends PipelinedHandler {
                 final var allowed = vetoer.authorizer.isAllowed(request);
 
                 if (debug) {
-                    RequestPhaseContext.setPhase(Phase.ITEM);
+                    RequestPhaseContext.phase(Phase.ITEM);
                     LOGGER.debug("VETOER {}: {} ({}ms)", vetoer.name, allowed ? "✓" : "✗", System.currentTimeMillis() - startTime);
                 }
 
@@ -196,7 +196,7 @@ public class AuthorizersHandler extends PipelinedHandler {
                 final var allowed = allower.authorizer.isAllowed(request);
 
                 if (debug) {
-                    RequestPhaseContext.setPhase(Phase.ITEM);
+                    RequestPhaseContext.phase(Phase.ITEM);
                     LOGGER.debug("ALLOWER {}: {} ({}ms)", allower.name, allowed ? "✓" : "✗", System.currentTimeMillis() - startTime);
                 }
 

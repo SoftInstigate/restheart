@@ -46,13 +46,13 @@ public class WriteResultInterceptor implements MongoInterceptor {
             response.content(resp);
         }
 
-        resp.append("oldData", response.dbOperationResult().getOldData() == null
+        resp.append("oldData", response.dbOperationResult().oldData() == null
                 ? new BsonNull()
-                : response.dbOperationResult().getOldData());
+                : response.dbOperationResult().oldData());
 
-        resp.append("newData", response.dbOperationResult().getNewData() == null
+        resp.append("newData", response.dbOperationResult().newData() == null
                 ? new BsonNull()
-                : response.dbOperationResult().getNewData());
+                : response.dbOperationResult().newData());
     }
 
     @Override

@@ -122,7 +122,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
             return;
         }
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         MetadataCachesSingleton.getInstance().invalidateCollection(request.dbName(), request.collectionName());
 

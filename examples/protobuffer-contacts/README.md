@@ -112,7 +112,7 @@ In order to allow the `MongoService` to be used with the Protocol Buffer format,
 
 This can be achieved with a `WildcardInterceptor` with `interceptPoint=REQUEST_BEFORE_EXCHANGE_INIT`.
 
-The `handle(request, response)` method receives an object of class `UninitializedRequest` as request argument, and `UninitializedResponse` as response argument. `UninitializedRequest.getRawContent()` and `UninitializedRequest.setRawContent()` allows to get and overwrite the request raw body.
+The `handle(request, response)` method receives an object of class `UninitializedRequest` as request argument, and `UninitializedResponse` as response argument. `UninitializedRequest.rawContent()` and `UninitializedRequest.setRawContent()` allows to get and overwrite the request raw body.
 
 The Interceptor sets a custom request initializer (that will be executed in place of the default request initializer defined by the MongoService) to translate the protobuf payload to BSON using the great [kotlin-protobuf-bson-codec library](https://github.com/gaplotech/kotlin-protobuf-bson-codec).
 
@@ -120,12 +120,12 @@ The Interceptor sets a custom request initializer (that will be executed in plac
 ```java
 var uninitializedRequest = (UninitializedRequest) request;
 
-        uninitializedRequest.setCustomRequestInitializer(e -> {
+        uninitializedRequest.customRequestInitializer(e -> {
             var req = (UninitializedRequest) request;
 
             try {
                 // parse the protocol buffer request
-                var helloReq = ContactPostRequest.parseFrom(req.getRawContent());
+                var helloReq = ContactPostRequest.parseFrom(req.rawContent());
 
                 // MongoRequest.init() will skip the parsing of the request content
                 // and use the Bson attached to the exchange
@@ -150,7 +150,7 @@ After the request has been handled by the `MongoService` it can be easily transf
 
 ```java
 public void handle(MongoRequest request, MongoResponse response) {
-    var id = BsonUtils.toJson(response.dbOperationResult().getNewId(), JsonMode.RELAXED);
+    var id = BsonUtils.toJson(response.dbOperationResult().newId(), JsonMode.RELAXED);
     // transform the json to a protobuf
     var builder = ContactPostReply.newBuilder().setId(id);
 

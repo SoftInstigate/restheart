@@ -177,7 +177,7 @@ public final class Bootstrapper {
             }
 
             if (cmd.isVersionHelpRequested()) {
-                final var version = Version.getInstance().getVersionNumber()
+                final var version = Version.getInstance().versionNumber()
                         .orElse("unknown (not packaged)");
 
                 System.out.println(RESTHEART
@@ -185,7 +185,7 @@ public final class Bootstrapper {
                         .concat(version)
                         .concat(" Build-Time ")
                         .concat(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z").withZone(ZoneId.of("UTC"))
-                                .format(Version.getInstance().getBuildTime())));
+                                .format(Version.getInstance().buildTime())));
 
                 System.exit(0);
             }
@@ -391,7 +391,7 @@ public final class Bootstrapper {
             // this occurs executing plugin code compiled
             // with wrong version of restheart-commons
 
-            final var version = Version.getInstance().getVersionNumber()
+            final var version = Version.getInstance().versionNumber()
                     .map(v -> "v" + v)
                     .orElse("of correct version");
 
@@ -446,7 +446,7 @@ public final class Bootstrapper {
                 final var duration = System.currentTimeMillis() - initializerStartTime;
                 // this might occur executing plugin code compiled
                 // with wrong version of restheart-commons
-                final var version = Version.getInstance().getVersionNumber()
+                final var version = Version.getInstance().versionNumber()
                         .map(v -> "v" + v)
                         .orElse("of correct version");
 
@@ -521,7 +521,7 @@ public final class Bootstrapper {
                     final var duration = System.currentTimeMillis() - initializerStartTime;
                     // this might occur executing plugin code compiled
                     // with wrong version of restheart-commons
-                    final var version = Version.getInstance().getVersionNumber()
+                    final var version = Version.getInstance().versionNumber()
                             .map(v -> "v" + v)
                             .orElse("of correct version");
 
@@ -845,7 +845,7 @@ public final class Bootstrapper {
      */
     private static void plugProxies(final Configuration conf, final Set<PluginRecord<AuthMechanism>> authMechanisms,
                                     final Set<PluginRecord<Authorizer>> authorizers, final PluginRecord<TokenManager> tokenManager) {
-        final var proxies = conf.getProxies();
+        final var proxies = conf.proxies();
 
         if (proxies == null || proxies.isEmpty()) {
             BootstrapLogger.startPhase(LOGGER, "PROXY BINDING");
@@ -921,7 +921,7 @@ public final class Bootstrapper {
      * @param conf
      */
     private static void plugStaticResourcesHandlers(final Configuration conf) {
-        final var staticResources = conf.getStaticResources();
+        final var staticResources = conf.staticResources();
 
         if (staticResources == null || staticResources.isEmpty()) {
             BootstrapLogger.startPhase(LOGGER, "STATIC RESOURCE BINDING");

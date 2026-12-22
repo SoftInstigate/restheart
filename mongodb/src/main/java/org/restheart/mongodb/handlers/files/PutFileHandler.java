@@ -121,7 +121,7 @@ public class PutFileHandler extends PipelinedHandler {
 
         response.dbOperationResult(result);
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         next(httpExchange);
     }

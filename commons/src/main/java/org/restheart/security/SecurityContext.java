@@ -75,7 +75,7 @@ public final class SecurityContext {
         mechanisms.add(mechanism);
     }
 
-    public void setAuthenticationRequired() {
+    public void requireAuthentication() {
         authenticationRequired = true;
     }
 
@@ -164,7 +164,7 @@ public final class SecurityContext {
                     return State.AUTHENTICATED;
                 }
                 case NOT_AUTHENTICATED -> {
-                    setAuthenticationRequired();
+                    requireAuthentication();
                     return State.ATTEMPTED;
                 }
                 case NOT_ATTEMPTED -> {

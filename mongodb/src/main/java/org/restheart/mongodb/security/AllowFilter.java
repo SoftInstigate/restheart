@@ -76,7 +76,7 @@ public class AllowFilter extends BaseAllowInitializer implements Initializer {
     // set allowFilter, the default comes from the mongo configuration, read with the request
     private final Predicate<BaseAclPermission> resolve = p -> {
         try {
-            return !Boolean.TRUE.equals(MongoPermissions.from(p).getAllowFilter());
+            return !Boolean.TRUE.equals(MongoPermissions.from(p).allowFilter());
         } catch (IllegalArgumentException e) {
             // a malformed mongo block, e.g. "allowFilter": "no": no check is added, as in
             // AllowBulkRequests. The permission keeps matching on its predicate and the authorizer,

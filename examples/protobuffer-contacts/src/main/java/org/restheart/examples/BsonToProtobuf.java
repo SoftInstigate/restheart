@@ -39,7 +39,7 @@ public class BsonToProtobuf implements MongoInterceptor {
     @Override
     public void handle(MongoRequest request, MongoResponse response) {
         // get the created document id
-        var id = BsonUtils.toJson(response.dbOperationResult().getNewId(), JsonMode.RELAXED);
+        var id = BsonUtils.toJson(response.dbOperationResult().newId(), JsonMode.RELAXED);
 
         // build the ContactPostReply
         var builder = ContactPostReply.newBuilder().setId(id);
@@ -56,6 +56,6 @@ public class BsonToProtobuf implements MongoInterceptor {
         return request.isPost()
             && "/proto".equals(request.path())
             && response.dbOperationResult() != null
-            && response.dbOperationResult().getNewId() != null;
+            && response.dbOperationResult().newId() != null;
     }
 }

@@ -139,10 +139,10 @@ public class PipelineInfo {
 
     @Override
     public String toString() {
-        return "PipelineInfo(type: " + getType()
-                + ", uri: " + getUri()
-                + ", matchPolicy: " + getUriMatchPolicy()
-                + ", name: " + getName() + ")";
+        return "PipelineInfo(type: " + type()
+                + ", uri: " + uri()
+                + ", matchPolicy: " + uriMatchPolicy()
+                + ", name: " + name() + ")";
     }
 
     /**
@@ -154,7 +154,7 @@ public class PipelineInfo {
      *
      * @return the pipeline type (SERVICE, PROXY, or STATIC_RESOURCE)
      */
-    public PIPELINE_TYPE getType() {
+    public PIPELINE_TYPE type() {
         return type;
     }
 
@@ -168,7 +168,7 @@ public class PipelineInfo {
      *
      * @return the normalized URI pattern for this pipeline
      */
-    public String getUri() {
+    public String uri() {
         return uri;
     }
 
@@ -186,7 +186,7 @@ public class PipelineInfo {
      *
      * @return the URI matching policy for this pipeline
      */
-    public MATCH_POLICY getUriMatchPolicy() {
+    public MATCH_POLICY uriMatchPolicy() {
         return matchPolicy;
     }
 
@@ -200,7 +200,7 @@ public class PipelineInfo {
      *
      * @return the name identifier for this pipeline, or null if not specified
      */
-    public String getName() {
+    public String name() {
         return name;
     }
 }

@@ -85,7 +85,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
         } else {
             var pi = pluginsRegistry.pipelineInfo(httpExchange.path());
             srv = pluginsRegistry.services().stream()
-                    .filter(s -> s.name().equals(pi.getName()))
+                    .filter(s -> s.name().equals(pi.name()))
                     .findAny();
         }
 
@@ -93,7 +93,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
             var serviceName = srv.get().name();
             var serviceClass = srv.get().instance().getClass().getSimpleName();
 
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("SERVICE EXCHANGE INIT: {} ({})", serviceName, serviceClass);
             try {
                 var requestInitStartTime = debug ? System.currentTimeMillis() : 0L;
@@ -112,7 +112,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 }
 
                 var requestInitDuration = debug ? System.currentTimeMillis() - requestInitStartTime : 0L;
-                RequestPhaseContext.setPhase(Phase.SUBITEM);
+                RequestPhaseContext.phase(Phase.SUBITEM);
                 LOGGER.debug("✓ {}ms", requestInitDuration);
 
                 var responseInitStartTime = debug ? System.currentTimeMillis() : 0L;
@@ -131,17 +131,17 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 }
 
                 var responseInitDuration = debug ? System.currentTimeMillis() - responseInitStartTime : 0L;
-                RequestPhaseContext.setPhase(Phase.SUBITEM);
+                RequestPhaseContext.phase(Phase.SUBITEM);
                 LOGGER.debug("✓ {}ms", responseInitDuration);
 
                 var totalInitDuration = debug ? System.currentTimeMillis() - initStartTime : 0L;
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.debug("SERVICE EXCHANGE INIT COMPLETED in {}ms", totalInitDuration);
             } catch (BadRequestException bre) {
                 var initDuration = System.currentTimeMillis() - initStartTime;
-                RequestPhaseContext.setPhase(Phase.ITEM_LAST);
+                RequestPhaseContext.phase(Phase.ITEM_LAST);
                 LOGGER.error("✗ BAD REQUEST after {}ms: {}", initDuration, bre.getMessage());
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.error("SERVICE EXCHANGE INIT FAILED");
 
                 httpExchange.status(bre.status());
@@ -153,9 +153,9 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 return;
             } catch (Throwable t) {
                 var initDuration = System.currentTimeMillis() - initStartTime;
-                RequestPhaseContext.setPhase(Phase.ITEM_LAST);
+                RequestPhaseContext.phase(Phase.ITEM_LAST);
                 LOGGER.error("✗ FAILED after {}ms: {}", initDuration, t.getMessage());
-                RequestPhaseContext.setPhase(Phase.PHASE_END);
+                RequestPhaseContext.phase(Phase.PHASE_END);
                 LOGGER.error("SERVICE EXCHANGE INIT FAILED");
 
                 httpExchange.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);

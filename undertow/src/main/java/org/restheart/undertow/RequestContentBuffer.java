@@ -211,10 +211,10 @@ public class RequestContentBuffer extends PipelinedHandler {
 
             if (state == State.COMPLETE) {
                 attach();
-                Connectors.executeRootHandler(UndertowHandlers.undertow(getNext()), exchange);
+                Connectors.executeRootHandler(UndertowHandlers.undertow(nextHandler()), exchange);
             } else if (state == State.OVERFLOW) {
                 putBack();
-                Connectors.executeRootHandler(UndertowHandlers.undertow(getNext()), exchange);
+                Connectors.executeRootHandler(UndertowHandlers.undertow(nextHandler()), exchange);
             }
         }
 

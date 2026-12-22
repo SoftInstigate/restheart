@@ -97,9 +97,9 @@ public class PostBucketHandler extends PipelinedHandler {
 
         // insert the Location handler
         response.headers().add("Location",
-                RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(httpExchange), result.getNewId()));
+                RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(httpExchange), result.newId()));
 
-        response.status(result.getHttpCode());
+        response.status(result.httpCode());
 
         next(httpExchange);
     }

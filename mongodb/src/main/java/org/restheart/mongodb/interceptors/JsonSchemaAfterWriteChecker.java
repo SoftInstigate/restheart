@@ -100,13 +100,13 @@ public class JsonSchemaAfterWriteChecker extends JsonSchemaBeforeWriteChecker {
                 : request.isWriteDocument())
                 && request.collectionProps().containsKey("jsonSchema")
                 && request.collectionProps().get("jsonSchema").isDocument()
-                && (response.dbOperationResult() != null && response.dbOperationResult().getHttpCode() < 300);
+                && (response.dbOperationResult() != null && response.dbOperationResult().httpCode() < 300);
     }
 
     /** The ids a bulk patch touched, or null when the write did not collect them. */
     private static List<BsonValue> patchedIds(MongoResponse response) {
         return response.dbOperationResult() instanceof BulkOperationResult bulk
-                ? bulk.getPatchedIds()
+                ? bulk.patchedIds()
                 : null;
     }
 
@@ -126,9 +126,9 @@ public class JsonSchemaAfterWriteChecker extends JsonSchemaBeforeWriteChecker {
             return patchedDocuments(request, patchedIds(response));
         }
 
-        var content = response.dbOperationResult().getNewData() == null
+        var content = response.dbOperationResult().newData() == null
                 ? new BsonDocument()
-                : response.dbOperationResult().getNewData();
+                : response.dbOperationResult().newData();
 
         return List.of(content);
     }

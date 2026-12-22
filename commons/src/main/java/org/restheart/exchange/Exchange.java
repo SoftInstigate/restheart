@@ -138,7 +138,7 @@ public abstract class Exchange<T> {
     /**
      * @param exchange the exchange of the request, marked as in error
      */
-    public static void setInError(final org.restheart.http.HttpExchange exchange) {
+    public static void markInError(final org.restheart.http.HttpExchange exchange) {
         exchange.attachments().put(IN_ERROR_KEY, true);
     }
 
@@ -153,7 +153,7 @@ public abstract class Exchange<T> {
     /**
      * @param exchange the exchange of the request, whose response interceptors have run
      */
-    public static void setResponseInterceptorsExecuted(final org.restheart.http.HttpExchange exchange) {
+    public static void markResponseInterceptorsExecuted(final org.restheart.http.HttpExchange exchange) {
         exchange.attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
     }
 

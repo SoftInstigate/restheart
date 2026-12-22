@@ -60,7 +60,7 @@ public class LogPrefixConverter extends ClassicConverter {
 
     @Override
     public String convert(ILoggingEvent event) {
-        var phase = RequestPhaseContext.getPhase();
+        var phase = RequestPhaseContext.phase();
         var isLast = RequestPhaseContext.isLast();
 
         // If this is a non-DEBUG log within a grouped context, check if the group would be visible

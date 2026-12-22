@@ -96,11 +96,11 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         var requestMethod = httpExchange.method();
 
         if (this.wildCardInterceptors.isEmpty()) {
-            RequestPhaseContext.setPhase(Phase.PHASE_START);
+            RequestPhaseContext.phase(Phase.PHASE_START);
             LOGGER.debug("BEFORE_EXCHANGE_INIT INTERCEPTORS");
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("No interceptors registered");
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("BEFORE_EXCHANGE_INIT COMPLETED in 0ms");
             RequestPhaseContext.reset();
             next(httpExchange);
@@ -123,9 +123,9 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
             }
         }
 
-        RequestPhaseContext.setPhase(Phase.PHASE_START);
+        RequestPhaseContext.phase(Phase.PHASE_START);
         LOGGER.debug("BEFORE_EXCHANGE_INIT INTERCEPTORS");
-        RequestPhaseContext.setPhase(Phase.INFO);
+        RequestPhaseContext.phase(Phase.INFO);
         LOGGER.debug("Found {} wildcard interceptors", interceptors.size());
 
         List<WildcardInterceptor> applicableInterceptors = null;
@@ -140,7 +140,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
             } catch (Exception ex) {
                 LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), httpExchange.path(), REQUEST_BEFORE_EXCHANGE_INIT, ex);
 
-                Exchange.setInError(httpExchange);
+                Exchange.markInError(httpExchange);
                 LambdaUtils.throwsSneakyException(new InterceptorException("Error resolving interceptor " + ri.getClass().getSimpleName(), ex));
             }
         }
@@ -149,9 +149,9 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         }
 
         if (applicableInterceptors.isEmpty()) {
-            RequestPhaseContext.setPhase(Phase.INFO);
+            RequestPhaseContext.phase(Phase.INFO);
             LOGGER.debug("No applicable interceptors");
-            RequestPhaseContext.setPhase(Phase.PHASE_END);
+            RequestPhaseContext.phase(Phase.PHASE_END);
             LOGGER.debug("BEFORE_EXCHANGE_INIT COMPLETED in 0ms");
             RequestPhaseContext.reset();
             next(httpExchange);
@@ -163,7 +163,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         for (var ri : applicableInterceptors) {
             var interceptorStartTime = System.nanoTime();
 
-            RequestPhaseContext.setPhase(Phase.ITEM);
+            RequestPhaseContext.phase(Phase.ITEM);
             if (LOGGER.isDebugEnabled()) {
                 var isRequired = PluginUtils.requiredinterceptor(ri) ? " (required)" : "";
                 LOGGER.debug("{} (priority: {}){}", PluginUtils.name(ri), PluginUtils.priority(ri), isRequired);
@@ -172,21 +172,21 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
             try {
                 ri.handle(request, response);
 
-                RequestPhaseContext.setPhase(Phase.SUBITEM);
+                RequestPhaseContext.phase(Phase.SUBITEM);
                 if (LOGGER.isDebugEnabled()) {
                     LOGGER.debug("✓ {}ms", (System.nanoTime() - interceptorStartTime) / 1_000_000);
                 }
             } catch (Exception ex) {
                 var interceptorDurationMs = (System.nanoTime() - interceptorStartTime) / 1_000_000;
-                RequestPhaseContext.setPhase(Phase.SUBITEM);
+                RequestPhaseContext.phase(Phase.SUBITEM);
                 LOGGER.error("✗ FAILED after {}ms: {}", interceptorDurationMs, ex.getMessage());
 
-                Exchange.setInError(httpExchange);
+                Exchange.markInError(httpExchange);
                 LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + ri.getClass().getSimpleName(), ex));
             }
         }
 
-        RequestPhaseContext.setPhase(Phase.PHASE_END);
+        RequestPhaseContext.phase(Phase.PHASE_END);
         if (LOGGER.isDebugEnabled()) {
             LOGGER.debug("BEFORE_EXCHANGE_INIT COMPLETED in {}ms", (System.nanoTime() - executionStartTime) / 1_000_000);
         }
