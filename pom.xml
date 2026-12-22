@@ -745,6 +745,9 @@
                         <publishingServerId>central</publishingServerId>
                         <autoPublish>true</autoPublish>
                         <waitUntil>published</waitUntil>
+                        <!-- MD5 and SHA1 only, the ones Maven Central requires: four files for each artifact
+                             in place of six, to stay within the monthly limit on files (Sonatype ticket 131361) -->
+                        <checksums>required</checksums>
                     </configuration>
                 </plugin>
                 <plugin>
