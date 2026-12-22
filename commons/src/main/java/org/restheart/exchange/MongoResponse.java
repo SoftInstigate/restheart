@@ -19,6 +19,9 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
+import org.restheart.http.Utf8Writer;
 import com.mongodb.client.MongoClient;
 import com.mongodb.MongoCommandException;
 import com.mongodb.client.ClientSession;
@@ -171,6 +174,24 @@ public class MongoResponse extends BsonResponse {
             }
         } else {
             return null;
+        }
+    }
+
+    @Override
+    public void sendContent(final ResponseBody out) throws IOException {
+        var request = Request.of(wrapped);
+        BsonValue tosend;
+
+        if (!request.isGet() && (content == null || content.isDocument())) {
+            tosend = addWarnings(content == null ? null : content.asDocument());
+        } else {
+            tosend = content;
+        }
+
+        if (tosend != null) {
+            try (var writer = new Utf8Writer(out)) {
+                BsonUtils.toJson(tosend, request instanceof MongoRequest mr ? mr.getJsonMode() : null, writer);
+            }
         }
     }
 

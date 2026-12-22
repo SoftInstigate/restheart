@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
 import io.undertow.server.HttpServerExchange;
 
@@ -114,6 +116,14 @@ public class StringResponse extends ServiceResponse<String> {
             return content;
         } else {
             return null;
+        }
+    }
+
+    @Override
+    public void sendContent(final ResponseBody out) throws IOException {
+        if (content != null) {
+            // String.getBytes is vectorized by the JDK: one encoding, then one copy into the body
+            out.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
     }
 

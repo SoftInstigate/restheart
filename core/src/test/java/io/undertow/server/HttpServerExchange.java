@@ -190,26 +190,38 @@ public class HttpServerExchange extends AbstractAttachable {
     }
 
     /**
-     * Minimal {@link Sender} fake that only records String content sent via
-     * {@code send(String)}/{@code send(String, Charset)}; every other method is a no-op.
+     * Minimal {@link Sender} fake that records the content sent, as text: the String passed to
+     * {@code send(String)} or the UTF-8 of the buffers passed to {@code send(ByteBuffer[])}, which is
+     * how ResponseSender sends a body since 9.23.0. Every other method is a no-op.
      */
     private static class RecordingSender implements Sender {
         private String sentContent;
 
         @Override
         public void send(ByteBuffer buffer, IoCallback callback) {
+            send(buffer);
         }
 
         @Override
         public void send(ByteBuffer[] buffer, IoCallback callback) {
+            send(buffer);
         }
 
         @Override
         public void send(ByteBuffer buffer) {
+            send(new ByteBuffer[] {buffer});
         }
 
         @Override
         public void send(ByteBuffer[] buffer) {
+            var out = new java.io.ByteArrayOutputStream();
+            for (var b : buffer) {
+                var copy = b.duplicate();
+                var bytes = new byte[copy.remaining()];
+                copy.get(bytes);
+                out.writeBytes(bytes);
+            }
+            this.sentContent = out.toString(java.nio.charset.StandardCharsets.UTF_8);
         }
 
         @Override

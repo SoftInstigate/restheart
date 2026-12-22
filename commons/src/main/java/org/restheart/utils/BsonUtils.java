@@ -20,6 +20,7 @@
 
 package org.restheart.utils;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -814,6 +815,104 @@ public class BsonUtils {
      */
     public static String toJson(final BsonValue bson) {
         return toJson(bson, null);
+    }
+
+    /**
+     * Writes the JSON of a BSON value to a Writer, with the same text {@link #toJson(BsonValue, JsonMode)}
+     * returns. Documents and arrays are written as they are encoded, with no String in between.
+     *
+     * @param bson the value, nothing is written if null
+     * @param mode the JSON mode, null for the default of RESTHeart
+     * @param out where the JSON goes
+     * @throws IOException if the writer fails
+     */
+    public static void toJson(final BsonValue bson, final JsonMode mode, final java.io.Writer out) throws IOException {
+        if (bson == null) {
+            return;
+        }
+        final var settings = jsonWriterSettings(mode);
+        final var context = org.bson.codecs.EncoderContext.builder().build();
+        try {
+            if (bson.isDocument()) {
+                new org.bson.codecs.BsonDocumentCodec().encode(new org.bson.json.JsonWriter(out, settings), bson.asDocument(), context);
+            } else if (bson.isArray()) {
+                // encoded as {"w" : [...]}, as toJson does, without the 6 leading and the last character
+                final var trimmed = new TrimmingWriter(out, 6);
+                new org.bson.codecs.BsonDocumentCodec().encode(new org.bson.json.JsonWriter(trimmed, settings), new BsonDocument("w", bson.asArray()), context);
+                trimmed.finish();
+            } else {
+                out.write(toJson(bson, mode));
+            }
+        } catch (org.bson.BSONException be) {
+            if (be.getCause() instanceof IOException ioe) {
+                throw ioe;
+            }
+            throw be;
+        }
+    }
+
+    /** Skips the first characters written to it and holds back the last one, which is dropped. */
+    private static final class TrimmingWriter extends java.io.Writer {
+        private final java.io.Writer out;
+        private int toSkip;
+        private int held = -1;
+
+        TrimmingWriter(final java.io.Writer out, final int toSkip) {
+            this.out = out;
+            this.toSkip = toSkip;
+        }
+
+        @Override
+        public void write(final int c) throws IOException {
+            if (toSkip > 0) {
+                toSkip--;
+                return;
+            }
+            if (held >= 0) {
+                out.write(held);
+            }
+            held = c;
+        }
+
+        @Override
+        public void write(final char[] cbuf, final int off, final int len) throws IOException {
+            for (int i = off; i < off + len; i++) {
+                write(cbuf[i]);
+            }
+        }
+
+        @Override
+        public void write(final String str, final int off, final int len) throws IOException {
+            for (int i = off; i < off + len; i++) {
+                write(str.charAt(i));
+            }
+        }
+
+        @Override
+        public void flush() {
+        }
+
+        @Override
+        public void close() {
+        }
+
+        /** Drops the character held back. */
+        void finish() {
+            held = -1;
+        }
+    }
+
+    private static JsonWriterSettings jsonWriterSettings(final JsonMode mode) {
+        return mode != null
+                ? JsonWriterSettings.builder()
+                .outputMode(mode)
+                .indent(false)
+                .build()
+                : JsonWriterSettings.builder()
+                .indent(false)
+                .dateTimeConverter(
+                        (final Long t, final StrictJsonWriter writer) -> writer.writeRaw("{\"$date\": " + t + " }"))
+                .build();
     }
 
     /**

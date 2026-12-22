@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
 import io.undertow.server.HttpServerExchange;
 import java.nio.charset.StandardCharsets;
@@ -114,6 +116,13 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
             return new String(content, StandardCharsets.UTF_8);
         } else {
             return null;
+        }
+    }
+
+    @Override
+    public void sendContent(final ResponseBody out) throws IOException {
+        if (content != null) {
+            out.write(content);
         }
     }
 

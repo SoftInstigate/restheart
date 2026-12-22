@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
 
@@ -221,6 +223,24 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @return the content as a string ready for HTTP transmission, or null if no content is available
      */
     public abstract String readContent();
+
+    /**
+     * Writes the content of the response into the body that the server sends.
+     *
+     * <p>The response types of RESTHeart write their content straight into the memory of the body,
+     * with no String in between. This default writes the UTF-8 of {@link #readContent()}, so a
+     * response type of a plugin that implements only {@code readContent} works as before.</p>
+     *
+     * @param out the body of the response
+     * @throws IOException if the body cannot be written
+     * @since 9.23.0
+     */
+    public void sendContent(final ResponseBody out) throws IOException {
+        final var text = readContent();
+        if (text != null) {
+            out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
 
     /**
      * Sets a custom sender for specialized response delivery.

@@ -19,6 +19,9 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
+import org.restheart.http.Utf8Writer;
 import org.restheart.utils.GsonUtils.ObjectBuilder;
 import org.restheart.utils.GsonUtils.ArrayBuilder;
 import com.google.gson.JsonElement;
@@ -116,6 +119,19 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
             return content.toString();
         } else {
             return null;
+        }
+    }
+
+    @Override
+    public void sendContent(final ResponseBody out) throws IOException {
+        if (content != null) {
+            // as JsonElement.toString() does, written straight into the body
+            try (var writer = new Utf8Writer(out)) {
+                var json = new com.google.gson.stream.JsonWriter(writer);
+                json.setStrictness(com.google.gson.Strictness.LENIENT);
+                com.google.gson.internal.Streams.write(content, json);
+                json.flush();
+            }
         }
     }
 
