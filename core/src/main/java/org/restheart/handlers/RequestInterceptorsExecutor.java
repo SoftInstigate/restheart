@@ -90,7 +90,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
         Request<?> request;
         Response<?> response;
 
-        var handlingService = (Service<ServiceRequest<?>, ServiceResponse<?>>) PluginUtils.handlingService(pluginsRegistry, exchange);
+        var handlingService = (Service<ServiceRequest<?>, ServiceResponse<?>>) PluginUtils.handlingService(pluginsRegistry, httpExchange);
 
         RequestPhaseContext.setPhase(Phase.PHASE_START);
         if (LOGGER.isDebugEnabled()) {

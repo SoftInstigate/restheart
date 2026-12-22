@@ -56,8 +56,7 @@ public class AuthHeadersRemover extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        exchange.getRequestHeaders().remove("Authorization");
+        httpExchange.requestHeaders().remove("Authorization");
 
         next(httpExchange);
     }

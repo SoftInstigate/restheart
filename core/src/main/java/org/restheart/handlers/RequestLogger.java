@@ -128,7 +128,7 @@ public class RequestLogger extends PipelinedHandler {
         // Use ScopedValue to set the exchange for the entire request processing pipeline
         RequestPhaseContext.runWithExchange(exchange, () -> {
             // an in-process request is the server calling itself: its outer request is already logged
-            if (requestsLogMode > 0 && LOGGER.isInfoEnabled() && !Exchange.isInProcess(exchange)) {
+            if (requestsLogMode > 0 && LOGGER.isInfoEnabled() && !Exchange.isInProcess(httpExchange)) {
                 // Optimization: only check for exclusion patterns if any are configured
                 if (hasExclusionPatterns) {
                     // Check if the request path should be excluded from logging

@@ -93,7 +93,6 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var requestPath = httpExchange.path();
         var requestMethod = httpExchange.method();
 
@@ -114,7 +113,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         var request = UninitializedRequest.of(httpExchange);
         var response = UninitializedResponse.of(httpExchange);
 
-        var handlingPlugin = PluginUtils.handlingService(pluginsRegistry, exchange);
+        var handlingPlugin = PluginUtils.handlingService(pluginsRegistry, httpExchange);
 
         if (handlingPlugin != null) {
             // if the request is handled by a service set to not execute interceptors

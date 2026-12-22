@@ -90,7 +90,6 @@ public class GetAggregationHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 

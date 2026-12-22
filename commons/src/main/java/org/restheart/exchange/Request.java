@@ -566,7 +566,23 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the PipelineInfo, or null if not set
      */
     public static PipelineInfo pipelineInfo(final HttpServerExchange exchange) {
-        return ((PipelineInfo) UndertowHttpExchange.of(exchange).attachments().get(PIPELINE_INFO_KEY));
+        return pipelineInfo(UndertowHttpExchange.of(exchange));
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the PipelineInfo, or null if not set
+     */
+    public static PipelineInfo pipelineInfo(final org.restheart.http.HttpExchange exchange) {
+        return (PipelineInfo) exchange.attachments().get(PIPELINE_INFO_KEY);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @param pipelineInfo the pipeline information to set
+     */
+    public static void pipelineInfo(final org.restheart.http.HttpExchange exchange, final PipelineInfo pipelineInfo) {
+        exchange.attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
     /**
@@ -576,7 +592,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param pipelineInfo the pipeline information to set
      */
     public static void pipelineInfo(final HttpServerExchange exchange, final PipelineInfo pipelineInfo) {
-        UndertowHttpExchange.of(exchange).attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
+        pipelineInfo(UndertowHttpExchange.of(exchange), pipelineInfo);
     }
 
     /**

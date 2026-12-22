@@ -180,6 +180,14 @@ public abstract class Exchange<T> {
      * @param exchange the exchange of the request
      * @return the security context of the request, or null before the security handlers ran
      */
+    public static void securityContext(final org.restheart.http.HttpExchange exchange, final SecurityContext securityContext) {
+        securityContext(UndertowHttpExchange.undertow(exchange), securityContext);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the security context of the request, or null before the security handlers ran
+     */
     public static SecurityContext securityContext(final org.restheart.http.HttpExchange exchange) {
         return securityContext(UndertowHttpExchange.undertow(exchange));
     }
@@ -447,7 +455,15 @@ public abstract class Exchange<T> {
      * @return true if the request was dispatched in-process, see {@link #isInProcess()}
      */
     public static boolean isInProcess(HttpServerExchange exchange) {
-        return Boolean.TRUE.equals(((Boolean) UndertowHttpExchange.of(exchange).attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS)));
+        return isInProcess(UndertowHttpExchange.of(exchange));
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return true if the request was dispatched by RESTHeart to itself
+     */
+    public static boolean isInProcess(final org.restheart.http.HttpExchange exchange) {
+        return Boolean.TRUE.equals(exchange.attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS));
     }
 
     /**

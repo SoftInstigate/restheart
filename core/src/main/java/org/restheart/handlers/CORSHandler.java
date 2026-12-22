@@ -42,6 +42,13 @@ import org.restheart.utils.PluginUtils;
  */
 public class CORSHandler extends PipelinedHandler {
     public static void injectAccessControlAllowHeaders(HttpServerExchange exchange) {
+        injectAccessControlAllowHeaders(org.restheart.exchange.UndertowHttpExchange.of(exchange));
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     */
+    public static void injectAccessControlAllowHeaders(final org.restheart.http.HttpExchange exchange) {
         // A request RESTHeart dispatched to itself has no browser and no Origin: these headers
         // exist for a user agent that will never see them. Same condition RequestLogger and
         // requestsMetricsCollector use to tell an in-process request from a real one.
@@ -63,18 +70,18 @@ public class CORSHandler extends PipelinedHandler {
             return;
         }
 
-        var responseHeaders = exchange.getResponseHeaders();
+        var responseHeaders = exchange.responseHeaders();
 
         if (!responseHeaders.contains(ACCESS_CONTROL_ALLOW_ORIGIN)) {
-            responseHeaders.add(HttpString.tryFromString(ACCESS_CONTROL_ALLOW_ORIGIN), handlingService.accessControlAllowOrigin(request));
+            responseHeaders.add(ACCESS_CONTROL_ALLOW_ORIGIN, handlingService.accessControlAllowOrigin(request));
         }
 
         if (!responseHeaders.contains(ACCESS_CONTROL_ALLOW_CREDENTIAL)) {
-            responseHeaders.add(HttpString.tryFromString(ACCESS_CONTROL_ALLOW_CREDENTIAL), handlingService.accessControlAllowCredentials(request));
+            responseHeaders.add(ACCESS_CONTROL_ALLOW_CREDENTIAL, handlingService.accessControlAllowCredentials(request));
         }
 
         if (!responseHeaders.contains(ACCESS_CONTROL_EXPOSE_HEADERS)) {
-            responseHeaders.add(HttpString.tryFromString(ACCESS_CONTROL_EXPOSE_HEADERS), handlingService.accessControlExposeHeaders(request));
+            responseHeaders.add(ACCESS_CONTROL_EXPOSE_HEADERS, handlingService.accessControlExposeHeaders(request));
         }
     }
 
@@ -102,8 +109,7 @@ public class CORSHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        injectAccessControlAllowHeaders(exchange);
+        injectAccessControlAllowHeaders(httpExchange);
         next(httpExchange);
     }
 }

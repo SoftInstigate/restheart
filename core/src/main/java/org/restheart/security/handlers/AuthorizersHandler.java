@@ -121,7 +121,7 @@ public class AuthorizersHandler extends PipelinedHandler {
             failedAuthInterceptorsExecutor.handleRequest(httpExchange);
 
             // add CORS headers
-            CORSHandler.injectAccessControlAllowHeaders(exchange);
+            CORSHandler.injectAccessControlAllowHeaders(httpExchange);
             // set status code and end exchange
             httpExchange.status(HttpStatus.SC_FORBIDDEN);
 
@@ -136,7 +136,7 @@ public class AuthorizersHandler extends PipelinedHandler {
 
             final String vetoMessage = (String) request.attachedParam(Authorizer.VETO_MESSAGE);
             if (vetoMessage != null) {
-                exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, Exchange.JSON_MEDIA_TYPE);
+                httpExchange.responseHeaders().set("Content-Type", Exchange.JSON_MEDIA_TYPE);
                 exchange.getResponseSender().send(BsonUtils.toJson(new BsonDocument("message", new BsonString(vetoMessage))));
             }
 

@@ -73,7 +73,6 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var sc = org.restheart.exchange.Exchange.securityContext(httpExchange);
         var requestPath = httpExchange.path();
         var requestMethod = httpExchange.method();

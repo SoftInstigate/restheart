@@ -74,7 +74,6 @@ public class GetCollectionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -97,7 +96,7 @@ public class GetCollectionHandler extends PipelinedHandler {
                     estimate);
 
             var actualStrategy = estimate && (filters == null || filters.isEmpty()) ? "estimated" : "exact";
-            exchange.getResponseHeaders().put(new HttpString("X-Count-Strategy"), actualStrategy);
+            httpExchange.responseHeaders().set("X-Count-Strategy", actualStrategy);
         }
 
         // ***** get data

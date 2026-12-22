@@ -176,7 +176,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                 // Last-Event-ID is not supported when notify_when is defined
                 BsonDocument resumeToken = null;
                 if (evaluator != null) {
-                    if (exchange.getRequestHeaders().getFirst("Last-Event-ID") != null) {
+                    if (httpExchange.requestHeaders().first("Last-Event-ID") != null) {
                         LOGGER.warn("Last-Event-ID is not supported when notify_when is defined; ignoring");
                     }
                 } else {

@@ -148,7 +148,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 LOGGER.error("SERVICE EXCHANGE INIT FAILED");
 
                 httpExchange.status(bre.status());
-                exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, bre.contentType());
+                httpExchange.responseHeaders().set("Content-Type", bre.contentType());
                 exchange.getResponseSender().send(
                         bre.isJsonMessage()
                                 ? bre.getMessage()

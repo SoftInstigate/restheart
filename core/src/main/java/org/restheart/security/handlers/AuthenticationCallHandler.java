@@ -97,7 +97,7 @@ public class AuthenticationCallHandler extends PipelinedHandler {
             failedAuthInterceptorsExecutor.handleRequest(httpExchange);
 
             // add CORS headers
-            CORSHandler.injectAccessControlAllowHeaders(exchange);
+            CORSHandler.injectAccessControlAllowHeaders(httpExchange);
 
             // set status code to 401 Unauthorized if not already set by an interceptor
             // (e.g., an interceptor might set 429 Too Many Requests for rate limiting)

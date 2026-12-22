@@ -87,7 +87,6 @@
  * public class CustomHandler extends PipelinedHandler {
  *     @Override
  *     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
  *         // Process the request
  *         exchange.getRequestHeaders().add(Headers.CUSTOM, "value");
  *         

@@ -89,7 +89,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         Request request;
         Response response;
 
-        var handlingService = PluginUtils.handlingService(pluginsRegistry, exchange);
+        var handlingService = PluginUtils.handlingService(pluginsRegistry, httpExchange);
 
         if (handlingService != null) {
             request = ServiceRequest.of(httpExchange, ServiceRequest.class);

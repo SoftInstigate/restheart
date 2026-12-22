@@ -51,8 +51,7 @@ public class SecurityInitialHandler extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        Exchange.securityContext(exchange, new SecurityContext(Request.of(httpExchange), Response.of(httpExchange), exchange::setStatusCode, exchange::isResponseStarted));
+        Exchange.securityContext(httpExchange, new SecurityContext(Request.of(httpExchange), Response.of(httpExchange), httpExchange::status, httpExchange::isResponseStarted));
         next(httpExchange);
     }
 }

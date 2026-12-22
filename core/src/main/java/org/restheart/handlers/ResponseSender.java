@@ -86,7 +86,7 @@ public class ResponseSender extends PipelinedHandler {
             type = PipelineInfo.PIPELINE_TYPE.SERVICE;
             srv = Optional.of(service);
         } else {
-            var attached = Request.pipelineInfo(exchange);
+            var attached = Request.pipelineInfo(httpExchange);
             final var pi = attached != null ? attached : pluginsRegistry.pipelineInfo(httpExchange.path());
             type = pi.getType();
             srv = type == PipelineInfo.PIPELINE_TYPE.SERVICE

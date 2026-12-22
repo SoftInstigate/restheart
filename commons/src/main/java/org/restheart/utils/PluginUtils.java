@@ -343,6 +343,17 @@ public class PluginUtils {
      * @return the service handling the exchange, or null if the request is not
      *         handled by a service
      */
+    public static Service<?, ?> handlingService(final PluginsRegistry registry, final org.restheart.http.HttpExchange exchange) {
+        var pr = handlingServicePluginRecord(registry, exchange);
+
+        return pr == null ? null : pr.instance();
+    }
+
+    /**
+     * @param registry the plugins registry
+     * @param exchange the Undertow exchange of the request
+     * @return the service handling the request, or null
+     */
     public static Service<?, ?> handlingService(PluginsRegistry registry, HttpServerExchange exchange) {
         var pr = handlingServicePluginRecord(registry, exchange);
 
@@ -359,12 +370,22 @@ public class PluginUtils {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static PluginRecord<Service<?, ?>> handlingServicePluginRecord(PluginsRegistry registry, HttpServerExchange exchange) {
+        return handlingServicePluginRecord(registry, org.restheart.exchange.UndertowHttpExchange.of(exchange));
+    }
+
+    /**
+     * @param registry the plugins registry
+     * @param exchange the exchange of the request
+     * @return the record of the service handling the request, or null
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static PluginRecord<Service<?, ?>> handlingServicePluginRecord(final PluginsRegistry registry, final org.restheart.http.HttpExchange exchange) {
         // the handling service is invariant for the whole request but this is called from
         // several handlers on the hot path (CORS, content injection, before/after-auth and
         // response interceptors...) - cache it on the exchange after the first call. The
         // cached value is an Optional so "not yet computed" (attachment absent) can be told
         // apart from "computed, no service" (proxy requests legitimately have none).
-        var cached = (Optional<PluginRecord<Service<?, ?>>>) (Optional) ((Optional) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(HANDLING_SERVICE_KEY));
+        var cached = (Optional<PluginRecord<Service<?, ?>>>) (Optional) ((Optional) exchange.attachments().get(HANDLING_SERVICE_KEY));
 
         if (cached != null) {
             return cached.orElse(null);
@@ -381,7 +402,7 @@ public class PluginUtils {
             }
         }
 
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(HANDLING_SERVICE_KEY, Optional.ofNullable(result));
+        exchange.attachments().put(HANDLING_SERVICE_KEY, Optional.ofNullable(result));
 
         return result;
     }
