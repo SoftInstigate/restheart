@@ -22,8 +22,18 @@ package org.restheart.exchange;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.when;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.foreign.MemorySegment;
+
+import org.restheart.http.BodyTooLargeException;
 import org.restheart.http.InMemoryExchange;
+import org.restheart.http.RequestBody;
 import org.junit.jupiter.api.Test;
 
 
@@ -46,5 +56,34 @@ public class RequestTest {
         var params3 = req.pathParams("/{one}/{two}/*");
         assertNull(params3.get("one"));
         assertNull(params3.get("two"));
+    }
+
+    /** The body is read once: asked again, the content is refused for the same reason, not because the body is now empty. */
+    @Test
+    public void aRefusedBodyIsRefusedForTheSameReasonTheSecondTime() {
+        var tooLarge = new RequestBody() {
+            private boolean read;
+
+            @Override public boolean isPresent() { return true; }
+            @Override public long length() { return 2; }
+            @Override public InputStream stream() { throw new UnsupportedOperationException(); }
+
+            @Override
+            public MemorySegment content() throws IOException {
+                if (read) {
+                    return MemorySegment.ofArray(new byte[0]);
+                }
+                read = true;
+                throw new BodyTooLargeException(1, null);
+            }
+        };
+        var exchange = spy(new InMemoryExchange("POST", "/", null));
+        when(exchange.requestBody()).thenReturn(tooLarge);
+        Request.pipelineInfo(exchange, new PipelineInfo(PipelineInfo.PIPELINE_TYPE.SERVICE, "/", "test"));
+        JsonResponse.init(exchange);
+        var req = JsonRequest.init(exchange);
+
+        assertEquals(413, assertThrows(BadRequestException.class, req::content).status());
+        assertEquals(413, assertThrows(BadRequestException.class, req::content).status());
     }
 }

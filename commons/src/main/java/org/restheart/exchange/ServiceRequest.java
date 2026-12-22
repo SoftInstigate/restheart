@@ -74,6 +74,9 @@ public abstract class ServiceRequest<T> extends Request<T> {
     /** The parsed content of the request. */
     protected T content;
 
+    /** Why the content cannot be read: the body is read once, so the answer does not change if it is asked again. */
+    private BadRequestException contentError;
+
     /**
      * Constructs a new ServiceRequest and attaches it to the HTTP exchange.
      * <p>
@@ -202,17 +205,23 @@ public abstract class ServiceRequest<T> extends Request<T> {
      */
     public T content() throws BadRequestException {
         if (!isContentInjected()) {
+            if (contentError != null) {
+                throw contentError;
+            }
+
             LOGGER.trace("content() called but content has not been injected yet. Let's inject it.");
 
             try {
                 content(parseContent(http.requestBody()));
             } catch (BadRequestException bre) {
+                this.contentError = bre;
                 this.inError(true);
                 Response.of(http).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (BodyTooLargeException tooLarge) {
                 // the body exceeds MAX_ENTITY_SIZE or MULTIPART_MAX_ENTITY_SIZE: a client error, not a server fault
                 var bre = new BadRequestException(tooLarge.getMessage(), HttpStatus.SC_REQUEST_TOO_LONG, tooLarge);
+                this.contentError = bre;
                 this.inError(true);
                 Response.of(http).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
