@@ -70,6 +70,14 @@ public class GraphQLResponse extends MongoResponse {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static GraphQLResponse init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new GraphQLResponse instance.
      * <p>
      * This method creates a fresh GraphQLResponse instance for the given exchange
@@ -82,6 +90,14 @@ public class GraphQLResponse extends MongoResponse {
      */
     public static GraphQLResponse init(HttpServerExchange exchange) {
         return new GraphQLResponse(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static GraphQLResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

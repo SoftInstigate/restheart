@@ -29,7 +29,6 @@ import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.ReplaceOptions;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 import org.bson.conversions.Bson;
 import org.bson.json.JsonParseException;
 import org.restheart.utils.HttpStatus;
@@ -114,6 +113,14 @@ public class MongoResponse extends BsonResponse {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static MongoResponse init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new MongoResponse instance.
      * <p>
      * This method creates a fresh MongoResponse instance for the given exchange
@@ -125,6 +132,14 @@ public class MongoResponse extends BsonResponse {
      */
     public static MongoResponse init(HttpServerExchange exchange) {
         return new MongoResponse(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static MongoResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

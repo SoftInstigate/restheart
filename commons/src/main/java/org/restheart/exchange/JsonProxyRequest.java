@@ -33,7 +33,6 @@ import com.google.gson.JsonParser;
 
 import io.undertow.connector.PooledByteBuffer;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * ProxyRequest implementation that handles JSON content for proxy operations.
@@ -74,6 +73,14 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
      */
     protected JsonProxyRequest(HttpServerExchange exchange) {
         super(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static JsonProxyRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

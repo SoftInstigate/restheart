@@ -75,6 +75,14 @@ public class ByteArrayProxyResponse extends ProxyResponse<byte[]> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static ByteArrayProxyResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a ByteArrayProxyResponse from an HTTP exchange.
      * <p>
      * This method creates a new ByteArrayProxyResponse instance for handling

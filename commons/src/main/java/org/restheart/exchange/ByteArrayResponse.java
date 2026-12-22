@@ -23,7 +23,6 @@ import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
 import io.undertow.server.HttpServerExchange;
-import java.nio.charset.StandardCharsets;
 
 /**
  * ServiceResponse implementation that handles binary content as byte arrays.
@@ -67,6 +66,14 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static ByteArrayResponse init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new ByteArrayResponse instance.
      * <p>
      * This method creates a fresh ByteArrayResponse instance for the given exchange.
@@ -78,6 +85,14 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      */
     public static ByteArrayResponse init(HttpServerExchange exchange) {
         return new ByteArrayResponse(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static ByteArrayResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

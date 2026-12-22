@@ -68,6 +68,14 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static BsonRequest init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new BsonRequest instance.
      * <p>
      * This method creates a fresh BsonRequest instance for the given exchange.
@@ -79,6 +87,14 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      */
     public static BsonRequest init(HttpServerExchange exchange) {
         return new BsonRequest(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static BsonRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

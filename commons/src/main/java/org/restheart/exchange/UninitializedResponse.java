@@ -20,11 +20,11 @@
 
 package org.restheart.exchange;
 
+import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import java.util.function.Consumer;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  * ServiceResponse implementation that represents an uninitialized response state.
@@ -75,6 +75,14 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      */
     private UninitializedResponse(HttpServerExchange exchange) {
         super(exchange, true);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static UninitializedResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**
@@ -168,7 +176,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      *
      * @param customResponseInitializer the custom initializer function to use for response initialization
      */
-    public void setCustomResponseInitializer(Consumer<HttpServerExchange> customResponseInitializer) {
+    public void setCustomResponseInitializer(Consumer<HttpExchange> customResponseInitializer) {
         org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().put(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
     }
 
@@ -182,7 +190,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      *
      * @return the custom initializer function, or null if no custom initializer has been set
      */
-    public Consumer<HttpServerExchange> customResponseInitializer() {
-        return ((Consumer<HttpServerExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_RESPONSE_INITIALIZER_KEY));
+    public Consumer<HttpExchange> customResponseInitializer() {
+        return ((Consumer<HttpExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_RESPONSE_INITIALIZER_KEY));
     }
 }

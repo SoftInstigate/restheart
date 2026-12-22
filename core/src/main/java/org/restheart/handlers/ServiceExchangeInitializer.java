@@ -20,6 +20,7 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
 import org.bson.BsonString;
@@ -105,11 +106,11 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 if (customRequestInitializer == null) {
                     BootstrapLogger.debugItem(LOGGER, "Request initializer (default)");
                     // service default request initializer
-                    srv.get().instance().requestInitializer().accept(exchange);
+                    srv.get().instance().requestInitializer().accept(UndertowHttpExchange.of(exchange));
                 } else {
                     BootstrapLogger.debugItem(LOGGER, "Request initializer (custom)");
                     // custom request initializer
-                    customRequestInitializer.accept(exchange);
+                    customRequestInitializer.accept(UndertowHttpExchange.of(exchange));
                 }
 
                 var requestInitDuration = debug ? System.currentTimeMillis() - requestInitStartTime : 0L;
@@ -124,11 +125,11 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 if (customResponseInitializer == null) {
                     BootstrapLogger.debugItem(LOGGER, "Response initializer (default)");
                     // service default response initializer
-                    srv.get().instance().responseInitializer().accept(exchange);
+                    srv.get().instance().responseInitializer().accept(UndertowHttpExchange.of(exchange));
                 } else {
                     BootstrapLogger.debugItem(LOGGER, "Response initializer (custom)");
                     // custom response initializer
-                    customResponseInitializer.accept(exchange);
+                    customResponseInitializer.accept(UndertowHttpExchange.of(exchange));
                 }
 
                 var responseInitDuration = debug ? System.currentTimeMillis() - responseInitStartTime : 0L;

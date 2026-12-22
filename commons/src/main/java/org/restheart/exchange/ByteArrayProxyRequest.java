@@ -30,7 +30,6 @@ import com.google.common.reflect.TypeToken;
 
 import io.undertow.connector.PooledByteBuffer;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * ProxyRequest implementation that handles binary content as byte arrays.
@@ -71,6 +70,14 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
      */
     protected ByteArrayProxyRequest(HttpServerExchange exchange) {
         super(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static ByteArrayProxyRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

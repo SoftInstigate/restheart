@@ -19,7 +19,7 @@
  */
 package org.restheart.plugins;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.restheart.exchange.JsonResponse;
@@ -47,22 +47,22 @@ import org.restheart.exchange.MultipartRequest;
  */
 public interface MultipartService extends Service<MultipartRequest, JsonResponse> {
     @Override
-    default Consumer<HttpServerExchange> requestInitializer() {
+    default Consumer<HttpExchange> requestInitializer() {
         return e -> MultipartRequest.init(e);
     }
 
     @Override
-    default Consumer<HttpServerExchange> responseInitializer() {
+    default Consumer<HttpExchange> responseInitializer() {
         return e -> JsonResponse.init(e);
     }
 
     @Override
-    default Function<HttpServerExchange, MultipartRequest> request() {
+    default Function<HttpExchange, MultipartRequest> request() {
         return e -> MultipartRequest.of(e);
     }
 
     @Override
-    default Function<HttpServerExchange, JsonResponse> response() {
+    default Function<HttpExchange, JsonResponse> response() {
         return e -> JsonResponse.of(e);
     }
 }

@@ -21,6 +21,7 @@
 
 package org.restheart.handlers;
 
+import org.restheart.http.HttpExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
@@ -138,22 +139,22 @@ public class RequestInterceptorsExecutorTest {
     @RegisterPlugin(name = "testService", description = "test")
     static class TestService implements Service<StringRequest, StringResponse> {
         @Override
-        public Consumer<HttpServerExchange> requestInitializer() {
+        public Consumer<HttpExchange> requestInitializer() {
             return StringRequest::init;
         }
 
         @Override
-        public Consumer<HttpServerExchange> responseInitializer() {
+        public Consumer<HttpExchange> responseInitializer() {
             return StringResponse::init;
         }
 
         @Override
-        public Function<HttpServerExchange, StringRequest> request() {
+        public Function<HttpExchange, StringRequest> request() {
             return StringRequest::of;
         }
 
         @Override
-        public Function<HttpServerExchange, StringResponse> response() {
+        public Function<HttpExchange, StringResponse> response() {
             return StringResponse::of;
         }
     }

@@ -66,6 +66,14 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static BsonResponse init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new BsonResponse instance.
      * <p>
      * This method creates a fresh BsonResponse instance for the given exchange
@@ -77,6 +85,14 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      */
     public static BsonResponse init(HttpServerExchange exchange) {
         return new BsonResponse(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static BsonResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

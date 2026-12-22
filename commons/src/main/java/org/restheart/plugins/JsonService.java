@@ -19,7 +19,7 @@
  */
 package org.restheart.plugins;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -153,7 +153,7 @@ public interface JsonService extends Service<JsonRequest, JsonResponse> {
      * @return Consumer function that initializes JsonRequest objects
      */
     @Override
-    default Consumer<HttpServerExchange> requestInitializer() {
+    default Consumer<HttpExchange> requestInitializer() {
         return e -> JsonRequest.init(e);
     }
 
@@ -178,7 +178,7 @@ public interface JsonService extends Service<JsonRequest, JsonResponse> {
      * @return Consumer function that initializes JsonResponse objects
      */
     @Override
-    default Consumer<HttpServerExchange> responseInitializer() {
+    default Consumer<HttpExchange> responseInitializer() {
         return e -> JsonResponse.init(e);
     }
 
@@ -203,7 +203,7 @@ public interface JsonService extends Service<JsonRequest, JsonResponse> {
      * @return Function that retrieves JsonRequest objects from exchanges
      */
     @Override
-    default Function<HttpServerExchange, JsonRequest> request() {
+    default Function<HttpExchange, JsonRequest> request() {
         return e -> JsonRequest.of(e);
     }
 
@@ -228,7 +228,7 @@ public interface JsonService extends Service<JsonRequest, JsonResponse> {
      * @return Function that retrieves JsonResponse objects from exchanges
      */
     @Override
-    default Function<HttpServerExchange, JsonResponse> response() {
+    default Function<HttpExchange, JsonResponse> response() {
         return e -> JsonResponse.of(e);
     }
 }

@@ -64,6 +64,18 @@ public final class UndertowHttpExchange implements HttpExchange {
         return ret;
     }
 
+    /**
+     * @param exchange an exchange of RESTHeart received by Undertow
+     * @return its Undertow exchange, for the code not yet ported (#864)
+     * @throws IllegalArgumentException if the exchange was not received by Undertow
+     */
+    public static HttpServerExchange undertow(final HttpExchange exchange) {
+        if (exchange instanceof UndertowHttpExchange u) {
+            return u.exchange;
+        }
+        throw new IllegalArgumentException("not an exchange received by Undertow: " + exchange);
+    }
+
     /** @return the Undertow exchange, for the code not yet ported (#864) */
     public HttpServerExchange undertowExchange() {
         return exchange;

@@ -71,6 +71,14 @@ public class StringRequest extends ServiceRequest<String> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static StringRequest init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new StringRequest instance.
      * <p>
      * This method creates a fresh StringRequest instance for the given exchange.
@@ -82,6 +90,14 @@ public class StringRequest extends ServiceRequest<String> {
      */
     public static StringRequest init(HttpServerExchange exchange) {
         return new StringRequest(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static StringRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

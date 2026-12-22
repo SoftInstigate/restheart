@@ -68,6 +68,14 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static ByteArrayRequest init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new ByteArrayRequest instance.
      * <p>
      * This method creates a fresh ByteArrayRequest instance for the given exchange.
@@ -79,6 +87,14 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      */
     public static ByteArrayRequest init(HttpServerExchange exchange) {
         return new ByteArrayRequest(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static ByteArrayRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

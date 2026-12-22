@@ -91,6 +91,14 @@ public abstract class Response<T> extends Exchange<T> {
      * @return a Response instance appropriate for the pipeline type
      */
     @SuppressWarnings("rawtypes")
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static Response of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
+    }
+
     public static Response of(HttpServerExchange exchange) {
         var pi = Request.pipelineInfo(exchange);
 

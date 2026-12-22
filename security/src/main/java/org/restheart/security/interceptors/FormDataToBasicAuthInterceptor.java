@@ -95,7 +95,9 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
 
         // Set custom request initializer to parse form data
         // This is needed even if auth header exists, to properly consume the form data body
-        uninitReq.setCustomRequestInitializer(e -> {
+        uninitReq.setCustomRequestInitializer(he -> {
+            // the form parser of Undertow still reads the Undertow exchange, until #864 replaces it
+            var e = org.restheart.exchange.UndertowHttpExchange.undertow(he);
             try {
                 // Parse form data using Undertow's FormParserFactory
                 var parser = FORM_PARSER.createParser(e);

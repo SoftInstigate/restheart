@@ -22,7 +22,6 @@ package org.restheart.exchange;
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  * Base class for Response implementations that handle service-based HTTP responses.
@@ -117,6 +116,14 @@ public abstract class ServiceResponse<T> extends Response<T> {
 
             org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_KEY, this);
         }
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static ServiceResponse<?> of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

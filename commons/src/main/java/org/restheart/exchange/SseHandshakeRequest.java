@@ -55,6 +55,14 @@ public class SseHandshakeRequest extends ServiceRequest<Object> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static SseHandshakeRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create an {@code SseHandshakeRequest} wrapping the given
      * HTTP exchange.
      *

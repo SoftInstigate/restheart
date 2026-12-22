@@ -76,6 +76,14 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static JsonRequest init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new JsonRequest instance.
      * <p>
      * This method creates a fresh JsonRequest instance for the given exchange.
@@ -87,6 +95,14 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      */
     public static JsonRequest init(HttpServerExchange exchange) {
         return new JsonRequest(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static JsonRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

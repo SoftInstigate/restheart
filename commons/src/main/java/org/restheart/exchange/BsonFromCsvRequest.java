@@ -89,6 +89,14 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static BsonFromCsvRequest init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create and initialize a BsonFromCsvRequest.
      * <p>
      * This method creates a new instance and validates that the request has the
@@ -108,6 +116,14 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
         }
 
         return ret;
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static BsonFromCsvRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

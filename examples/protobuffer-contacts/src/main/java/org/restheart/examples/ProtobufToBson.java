@@ -47,7 +47,9 @@ public class ProtobufToBson implements WildcardInterceptor {
         // request is instanceof UninitializedRequest
         var uninitializedRequest = (UninitializedRequest) request;
 
-        uninitializedRequest.setCustomRequestInitializer(e -> {
+        uninitializedRequest.setCustomRequestInitializer(he -> {
+            // the form parser of Undertow still reads the Undertow exchange, until #864 replaces it
+            var e = org.restheart.exchange.UndertowHttpExchange.undertow(he);
             try {
                 // parse the ContactPostRequest
                 var protobufReq = ContactPostRequest.parseFrom(uninitializedRequest.getRawContent());

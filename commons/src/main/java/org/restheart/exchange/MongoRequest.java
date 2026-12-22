@@ -60,7 +60,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 import org.restheart.handlers.PathTemplateRouter;
 import org.restheart.path.PathTemplateMatch;
 
@@ -362,6 +361,14 @@ public class MongoRequest extends BsonRequest {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange, String, String)}
+     */
+    public static MongoRequest init(final org.restheart.http.HttpExchange exchange, String whereUri, String whatUri) {
+        return init(UndertowHttpExchange.undertow(exchange), whereUri, whatUri);
+    }
+
+    /**
      *
      * @param exchange
      *
@@ -389,6 +396,14 @@ public class MongoRequest extends BsonRequest {
      */
     public static MongoRequest init(HttpServerExchange exchange, String whereUri, String whatUri) {
         return new MongoRequest(exchange, whereUri, whatUri);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static MongoRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     public static MongoRequest of(HttpServerExchange exchange) {

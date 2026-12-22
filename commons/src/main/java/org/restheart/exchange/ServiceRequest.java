@@ -28,7 +28,6 @@ import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.RequestTooBigException;
-import io.undertow.util.AttachmentKey;
 
 /**
  * Base class for Request implementations that handle service-based HTTP requests.
@@ -123,6 +122,14 @@ public abstract class ServiceRequest<T> extends Request<T> {
 
             org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(REQUEST_KEY, this);
         }
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static ServiceRequest<?> of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

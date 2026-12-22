@@ -19,6 +19,7 @@
  */
 package org.restheart.plugins;
 
+import org.restheart.http.HttpExchange;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -29,7 +30,6 @@ import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Interface for implementing RESTHeart services that handle HTTP requests.
@@ -146,7 +146,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      * Example implementation:
      * <pre>
      * &#64;Override
-     * public Consumer&lt;HttpServerExchange&gt; requestInitializer() {
+     * public Consumer&lt;HttpExchange&gt; requestInitializer() {
      *     return JsonRequest::init;
      * }
      * </pre>
@@ -154,7 +154,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      *
      * @return the Consumer function for request object instantiation
      */
-    public Consumer<HttpServerExchange> requestInitializer();
+    public Consumer<HttpExchange> requestInitializer();
 
     /**
      * Returns the Consumer function used to initialize response objects.
@@ -168,7 +168,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      * Example implementation:
      * <pre>
      * &#64;Override
-     * public Consumer&lt;HttpServerExchange&gt; responseInitializer() {
+     * public Consumer&lt;HttpExchange&gt; responseInitializer() {
      *     return JsonResponse::init;
      * }
      * </pre>
@@ -176,7 +176,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      *
      * @return the Consumer function for response object instantiation
      */
-    public Consumer<HttpServerExchange> responseInitializer();
+    public Consumer<HttpExchange> responseInitializer();
 
     /**
      * Returns the Function used to retrieve the request object from the exchange.
@@ -190,7 +190,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      * Example implementation:
      * <pre>
      * &#64;Override
-     * public Function&lt;HttpServerExchange, JsonRequest&gt; request() {
+     * public Function&lt;HttpExchange, JsonRequest&gt; request() {
      *     return JsonRequest::of;
      * }
      * </pre>
@@ -198,7 +198,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      *
      * @return the Function for retrieving the request object from the exchange
      */
-    public Function<HttpServerExchange, R> request();
+    public Function<HttpExchange, R> request();
 
     /**
      * Returns the Function used to retrieve the response object from the exchange.
@@ -212,7 +212,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      * Example implementation:
      * <pre>
      * &#64;Override
-     * public Function&lt;HttpServerExchange, JsonResponse&gt; response() {
+     * public Function&lt;HttpExchange, JsonResponse&gt; response() {
      *     return JsonResponse::of;
      * }
      * </pre>
@@ -220,7 +220,7 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      *
      * @return the Function for retrieving the response object from the exchange
      */
-    public Function<HttpServerExchange, S> response();
+    public Function<HttpExchange, S> response();
 
     /**
      * Helper method to handle HTTP OPTIONS requests for CORS support.

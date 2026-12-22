@@ -20,6 +20,7 @@
  */
 package org.restheart.graphql;
 
+import org.restheart.http.HttpExchange;
 import static org.restheart.exchange.GraphQLResponse.GRAPHQL_RESPONSE_CONTENT_TYPE;
 import static org.restheart.utils.BsonUtils.document;
 
@@ -427,13 +428,13 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
     }
 
     @Override
-    public Consumer<HttpServerExchange> requestInitializer() {
+    public Consumer<HttpExchange> requestInitializer() {
         // TODO: set the response content type in case of error
         return e -> {
             try {
-                if (e.getRequestMethod().equalToString(ExchangeKeys.METHOD.POST.name()) || e.getRequestMethod().equalToString(ExchangeKeys.METHOD.OPTIONS.name())) {
-                    var appURI = appURI(e);
-                    gqlApp(e); 					  // throws GraphQLAppDefNotFoundException when uri is not bound to an app definition
+                if (e.method().equals(ExchangeKeys.METHOD.POST.name()) || e.method().equals(ExchangeKeys.METHOD.OPTIONS.name())) {
+                    var appURI = appURI(org.restheart.exchange.UndertowHttpExchange.undertow(e));
+                    gqlApp(org.restheart.exchange.UndertowHttpExchange.undertow(e)); 					  // throws GraphQLAppDefNotFoundException when uri is not bound to an app definition
                     // throws GraphQLIllegalAppDefinitionException is app def is invalid
                     GraphQLRequest.init(e, appURI); // throws BadRequestException when content type is not valid or query field is missing
                     // throws JsonSyntaxException when content is not valid JSON
@@ -554,17 +555,17 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
     }
 
     @Override
-    public Consumer<HttpServerExchange> responseInitializer() {
+    public Consumer<HttpExchange> responseInitializer() {
         return GraphQLResponse::init;
     }
 
     @Override
-    public Function<HttpServerExchange, GraphQLRequest> request() {
+    public Function<HttpExchange, GraphQLRequest> request() {
         return GraphQLRequest::of;
     }
 
     @Override
-    public Function<HttpServerExchange, GraphQLResponse> response() {
+    public Function<HttpExchange, GraphQLResponse> response() {
         return GraphQLResponse::of;
     }
 

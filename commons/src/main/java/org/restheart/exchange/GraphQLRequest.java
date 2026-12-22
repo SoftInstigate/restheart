@@ -106,6 +106,14 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange, String)}
+     */
+    public static GraphQLRequest init(final org.restheart.http.HttpExchange exchange, String appUri) throws IOException, JsonSyntaxException, BadRequestException {
+        return init(UndertowHttpExchange.undertow(exchange), appUri);
+    }
+
+    /**
      * Factory method to create and validate a GraphQLRequest.
      * <p>
      * This method creates a new GraphQLRequest instance and validates that the HTTP method
@@ -128,6 +136,14 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
         }
 
         return new GraphQLRequest(exchange, appUri);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static GraphQLRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb.services;
 
+import org.restheart.http.HttpExchange;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.function.Consumer;
@@ -207,22 +208,22 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
     }
 
     @Override
-    public Consumer<HttpServerExchange> requestInitializer() {
+    public Consumer<HttpExchange> requestInitializer() {
         return e -> BsonFromCsvRequest.init(e);
     }
 
     @Override
-    public Consumer<HttpServerExchange> responseInitializer() {
+    public Consumer<HttpExchange> responseInitializer() {
         return e -> BsonResponse.init(e);
     }
 
     @Override
-    public Function<HttpServerExchange, BsonFromCsvRequest> request() {
+    public Function<HttpExchange, BsonFromCsvRequest> request() {
         return e -> BsonFromCsvRequest.of(e);
     }
 
     @Override
-    public Function<HttpServerExchange, BsonResponse> response() {
+    public Function<HttpExchange, BsonResponse> response() {
         return e -> BsonResponse.of(e);
     }
 }

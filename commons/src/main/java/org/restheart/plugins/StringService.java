@@ -19,7 +19,7 @@
  */
 package org.restheart.plugins;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.restheart.exchange.StringRequest;
@@ -54,7 +54,7 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * @return a Consumer that initializes StringRequest from HttpServerExchange
      */
     @Override
-    default Consumer<HttpServerExchange> requestInitializer() {
+    default Consumer<HttpExchange> requestInitializer() {
         return e -> StringRequest.init(e);
     }
 
@@ -68,7 +68,7 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * @return a Consumer that initializes StringResponse from HttpServerExchange
      */
     @Override
-    default Consumer<HttpServerExchange> responseInitializer() {
+    default Consumer<HttpExchange> responseInitializer() {
         return e -> StringResponse.init(e);
     }
 
@@ -82,7 +82,7 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * @return a Function that creates StringRequest from HttpServerExchange
      */
     @Override
-    default Function<HttpServerExchange, StringRequest> request() {
+    default Function<HttpExchange, StringRequest> request() {
         return e -> StringRequest.of(e);
     }
 
@@ -96,7 +96,7 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * @return a Function that creates StringResponse from HttpServerExchange
      */
     @Override
-    default Function<HttpServerExchange, StringResponse> response() {
+    default Function<HttpExchange, StringResponse> response() {
         return e -> StringResponse.of(e);
     }
 }

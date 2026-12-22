@@ -19,7 +19,7 @@
  */
 package org.restheart.plugins;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.restheart.exchange.BsonRequest;
@@ -52,7 +52,7 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * @return a Consumer that initializes BsonRequest from HttpServerExchange
      */
     @Override
-    default Consumer<HttpServerExchange> requestInitializer() {
+    default Consumer<HttpExchange> requestInitializer() {
         return e -> BsonRequest.init(e);
     }
 
@@ -66,7 +66,7 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * @return a Consumer that initializes BsonResponse from HttpServerExchange
      */
     @Override
-    default Consumer<HttpServerExchange> responseInitializer() {
+    default Consumer<HttpExchange> responseInitializer() {
         return e -> BsonResponse.init(e);
     }
 
@@ -80,7 +80,7 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * @return a Function that creates BsonRequest from HttpServerExchange
      */
     @Override
-    default Function<HttpServerExchange, BsonRequest> request() {
+    default Function<HttpExchange, BsonRequest> request() {
         return e -> BsonRequest.of(e);
     }
 
@@ -94,7 +94,7 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * @return a Function that creates BsonResponse from HttpServerExchange
      */
     @Override
-    default Function<HttpServerExchange, BsonResponse> response() {
+    default Function<HttpExchange, BsonResponse> response() {
         return e -> BsonResponse.of(e);
     }
 }

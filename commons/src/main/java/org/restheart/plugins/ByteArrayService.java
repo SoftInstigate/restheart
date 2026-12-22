@@ -19,7 +19,7 @@
  */
 package org.restheart.plugins;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import org.restheart.exchange.ByteArrayRequest;
@@ -160,7 +160,7 @@ public interface ByteArrayService extends Service<ByteArrayRequest, ByteArrayRes
      * @return Consumer function that initializes ByteArrayRequest objects
      */
     @Override
-    default Consumer<HttpServerExchange> requestInitializer() {
+    default Consumer<HttpExchange> requestInitializer() {
         return e -> ByteArrayRequest.init(e);
     }
 
@@ -185,7 +185,7 @@ public interface ByteArrayService extends Service<ByteArrayRequest, ByteArrayRes
      * @return Consumer function that initializes ByteArrayResponse objects
      */
     @Override
-    default Consumer<HttpServerExchange> responseInitializer() {
+    default Consumer<HttpExchange> responseInitializer() {
         return e -> ByteArrayResponse.init(e);
     }
 
@@ -210,7 +210,7 @@ public interface ByteArrayService extends Service<ByteArrayRequest, ByteArrayRes
      * @return Function that retrieves ByteArrayRequest objects from exchanges
      */
     @Override
-    default Function<HttpServerExchange, ByteArrayRequest> request() {
+    default Function<HttpExchange, ByteArrayRequest> request() {
         return e -> ByteArrayRequest.of(e);
     }
 
@@ -235,7 +235,7 @@ public interface ByteArrayService extends Service<ByteArrayRequest, ByteArrayRes
      * @return Function that retrieves ByteArrayResponse objects from exchanges
      */
     @Override
-    default Function<HttpServerExchange, ByteArrayResponse> response() {
+    default Function<HttpExchange, ByteArrayResponse> response() {
         return e -> ByteArrayResponse.of(e);
     }
 }

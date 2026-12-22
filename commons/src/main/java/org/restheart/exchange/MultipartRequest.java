@@ -83,11 +83,27 @@ public class MultipartRequest extends ServiceRequest<FormData> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static MultipartRequest init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * @param exchange the exchange
      * @return a new MultipartRequest keeping parts up to {@link #DEFAULT_MEMORY_THRESHOLD} in memory
      */
     public static MultipartRequest init(HttpServerExchange exchange) {
         return new MultipartRequest(exchange, DEFAULT_MEMORY_THRESHOLD);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange, long)}
+     */
+    public static MultipartRequest init(final org.restheart.http.HttpExchange exchange, long memoryThreshold) {
+        return init(UndertowHttpExchange.undertow(exchange), memoryThreshold);
     }
 
     /**
@@ -97,6 +113,14 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      */
     public static MultipartRequest init(HttpServerExchange exchange, long memoryThreshold) {
         return new MultipartRequest(exchange, memoryThreshold);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static MultipartRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**

@@ -20,6 +20,7 @@
 
 package org.restheart.exchange;
 
+import org.restheart.http.HttpExchange;
 import org.restheart.http.RequestBody;
 import java.io.IOException;
 import java.util.function.Consumer;
@@ -27,7 +28,6 @@ import java.util.function.Consumer;
 import org.restheart.utils.ChannelReader;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 
 /**
  * ServiceRequest implementation that represents an uninitialized request state.
@@ -78,6 +78,14 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      */
     private UninitializedRequest(HttpServerExchange exchange) {
         super(exchange, true);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static UninitializedRequest of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**
@@ -196,7 +204,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      *
      * @param customRequestInitializer the custom initializer function to use for request initialization
      */
-    public void setCustomRequestInitializer(Consumer<HttpServerExchange> customRequestInitializer) {
+    public void setCustomRequestInitializer(Consumer<HttpExchange> customRequestInitializer) {
         org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().put(CUSTOM_REQUEST_INITIALIZER_KEY, customRequestInitializer);
     }
 
@@ -210,8 +218,8 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      *
      * @return the custom initializer function, or null if no custom initializer has been set
      */
-    public Consumer<HttpServerExchange> customRequestInitializer() {
-        return ((Consumer<HttpServerExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_REQUEST_INITIALIZER_KEY));
+    public Consumer<HttpExchange> customRequestInitializer() {
+        return ((Consumer<HttpExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_REQUEST_INITIALIZER_KEY));
     }
 
     /**

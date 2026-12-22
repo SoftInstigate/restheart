@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb;
 
+import org.restheart.http.HttpExchange;
 import static io.undertow.util.Headers.ETAG_STRING;
 import static io.undertow.util.Headers.LOCATION_STRING;
 import static org.restheart.mongodb.MongoServiceConfigurationKeys.MONGO_MOUNT_WHAT_KEY;
@@ -35,6 +36,7 @@ import java.util.function.Function;
 import org.restheart.configuration.ConfigurationException;
 import org.restheart.exchange.BadRequestException;
 import org.restheart.exchange.MongoRequest;
+import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.exchange.Request;
 import org.restheart.handlers.PipelinedHandler;
@@ -69,7 +71,6 @@ import org.restheart.handlers.PathRouter;
 import org.restheart.handlers.PathTemplateRouter;
 import org.restheart.path.PathMatcher;
 import org.restheart.path.PathTemplate;
-import org.restheart.path.PathTemplateMatch;
 import org.restheart.path.PathTemplateMatcher;
 
 /**
@@ -244,11 +245,11 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
      * @return
      */
     @Override
-    public Consumer<HttpServerExchange> requestInitializer() {
+    public Consumer<HttpExchange> requestInitializer() {
         return e -> {
-            var path = e.getRequestPath();
+            var path = e.path();
 
-            var mm = mongoMountsMatch(e, path);
+            var mm = mongoMountsMatch(UndertowHttpExchange.undertow(e), path);
 
             if (mm != null) {
                 MongoRequest.init(e, mm.uri, mm.resource);
@@ -279,7 +280,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
     }
 
     @Override
-    public Consumer<HttpServerExchange> responseInitializer() {
+    public Consumer<HttpExchange> responseInitializer() {
         return e -> {
             MongoResponse.init(e);
 
@@ -287,12 +288,12 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
             // that both MongoRequest and MongoResponse are initialized
             // so we need to inject propertis here
 
-            MongoRequestPropsInjector.inject(e);
+            MongoRequestPropsInjector.inject(UndertowHttpExchange.undertow(e));
         };
     }
 
     @Override
-    public Function<HttpServerExchange, MongoRequest> request() {
+    public Function<HttpExchange, MongoRequest> request() {
         return e -> {
             var req = MongoRequest.of(e);
 
@@ -304,7 +305,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
     }
 
     @Override
-    public Function<HttpServerExchange, MongoResponse> response() {
+    public Function<HttpExchange, MongoResponse> response() {
         return MongoResponse::of;
     }
 

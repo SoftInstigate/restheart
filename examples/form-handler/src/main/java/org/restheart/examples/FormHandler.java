@@ -20,6 +20,7 @@
 
 package org.restheart.examples;
 
+import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -55,22 +56,22 @@ public class FormHandler implements Service<FormRequest, JsonResponse> {
     }
 
     @Override
-    public Consumer<HttpServerExchange> requestInitializer() {
+    public Consumer<HttpExchange> requestInitializer() {
         return e -> FormRequest.init(e);
     }
 
     @Override
-    public Consumer<HttpServerExchange> responseInitializer() {
+    public Consumer<HttpExchange> responseInitializer() {
         return e -> JsonResponse.init(e);
     }
 
     @Override
-    public Function<HttpServerExchange, FormRequest> request() {
+    public Function<HttpExchange, FormRequest> request() {
         return e -> FormRequest.of(e);
     }
 
     @Override
-    public Function<HttpServerExchange, JsonResponse> response() {
+    public Function<HttpExchange, JsonResponse> response() {
         return e -> JsonResponse.of(e);
     }
 }

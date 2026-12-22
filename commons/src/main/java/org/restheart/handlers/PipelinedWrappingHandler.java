@@ -272,8 +272,8 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
 
         try {
             // Apply service transformers and execute
-            var serviceRequest = service.request().apply(exchange);
-            var serviceResponse = service.response().apply(exchange);
+            var serviceRequest = service.request().apply(org.restheart.exchange.UndertowHttpExchange.of(exchange));
+            var serviceResponse = service.response().apply(org.restheart.exchange.UndertowHttpExchange.of(exchange));
 
             if (debug) {
                 RequestPhaseContext.setPhase(Phase.INFO);

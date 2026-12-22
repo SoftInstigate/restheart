@@ -95,7 +95,7 @@ public class ResponseSender extends PipelinedHandler {
         if (type == PipelineInfo.PIPELINE_TYPE.SERVICE) {
 
             if (srv.isPresent()) {
-                var response = (ServiceResponse) srv.get().instance().response().apply(exchange);
+                var response = (ServiceResponse) srv.get().instance().response().apply(org.restheart.exchange.UndertowHttpExchange.of(exchange));
 
                 if (response.status() > 0) {
                     exchange.setStatusCode(response.status());

@@ -105,6 +105,14 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a Request instance appropriate for the pipeline type
      */
     @SuppressWarnings("rawtypes")
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static Request of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
+    }
+
     public static Request of(final HttpServerExchange exchange) {
         final var pi = pipelineInfo(exchange);
 

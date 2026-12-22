@@ -73,6 +73,14 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     */
+    public static JsonResponse init(final org.restheart.http.HttpExchange exchange) {
+        return init(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Factory method to create a new JsonResponse instance.
      * <p>
      * This method creates a fresh JsonResponse instance for the given exchange
@@ -85,6 +93,14 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      */
     public static JsonResponse init(HttpServerExchange exchange) {
         return new JsonResponse(exchange);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     */
+    public static JsonResponse of(final org.restheart.http.HttpExchange exchange) {
+        return of(UndertowHttpExchange.undertow(exchange));
     }
 
     /**
