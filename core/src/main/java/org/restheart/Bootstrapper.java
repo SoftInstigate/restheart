@@ -116,7 +116,7 @@ import org.xnio.Options;
 import org.xnio.Xnio;
 import org.xnio.XnioWorker;
 
-import io.undertow.Undertow;
+import org.restheart.undertow.UndertowServer;
 import io.undertow.UndertowOptions;
 import io.undertow.connector.ByteBufferPool;
 import io.undertow.protocols.ssl.UndertowXnioSsl;
@@ -149,20 +149,16 @@ public final class Bootstrapper {
     private static boolean printConfigurationTemplate = false;
     private static boolean standaloneConfiguration = false;
 
-    private static GracefulShutdownHandler HANDLERS = null;
     private static Configuration configuration;
-    private static Undertow undertowServer;
-    private static XnioWorker xnioWorker;
-    private static ByteBufferPool BYTE_BUFFER_POOL;
-    private static OptionMap UNDERTOW_OPTIONS = OptionMap.EMPTY;
+    private static UndertowServer SERVER;
 
     // PROOF OF CONCEPT: dispatches requests to the handler chain over an XNIO pipe, without a socket.
     // Resolved lazily on the first dispatch, so it can be injected into plugins before the server is up.
     private static final InProcessDispatcher IN_PROCESS_DISPATCHER = new InProcessDispatcher(
-            () -> undertowServer.getWorker(),
-            () -> BYTE_BUFFER_POOL,
-            () -> UNDERTOW_OPTIONS,
-            () -> HANDLERS,
+            () -> SERVER.worker(),
+            () -> SERVER.bufferPool(),
+            () -> SERVER.options(),
+            () -> SERVER.handlers(),
             InProcessDispatcher.DEFAULT_TIMEOUT);
 
     private static final String EXITING = ", exiting...";
@@ -581,13 +577,12 @@ public final class Bootstrapper {
             LOGGER.info("Stopping RESTHeart...");
         }
 
-        if (HANDLERS != null) {
+        if (SERVER != null) {
             if (!silent) {
                 LOGGER.info("Waiting for pending request to complete (up to 1 minute)...");
             }
             try {
-                HANDLERS.shutdown();
-                HANDLERS.awaitShutdown(60 * 1000); // up to 1 minute
+                SERVER.shutdown(60 * 1000); // up to 1 minute
             } catch (final InterruptedException ie) {
                 LOGGER.error("Error while waiting for pending request to complete", ie);
                 Thread.currentThread().interrupt();
@@ -619,13 +614,8 @@ public final class Bootstrapper {
             }
         });
 
-        if (undertowServer != null) {
-            undertowServer.stop();
-        }
-
-        // Undertow does not shut down a worker it did not create
-        if (xnioWorker != null) {
-            xnioWorker.shutdown();
+        if (SERVER != null) {
+            SERVER.stop();
         }
 
         if (!silent) {
@@ -673,182 +663,12 @@ public final class Bootstrapper {
                     .reset().toString());
         }
 
-        final var builder = Undertow.builder();
+        final var root = getPipeline(authMechanisms, authorizers, tokenManager);
 
-        // set the byte buffer pool
-        // since the undertow default byte buffer is not good for virtual threads
-        BYTE_BUFFER_POOL = new ThreadAwareByteBufferPool(
-                configuration.coreModule().directBuffers(),
-                configuration.coreModule().bufferSize(),
-                configuration.coreModule().buffersPooling());
-        builder.setByteBufferPool(BYTE_BUFFER_POOL);
-
-        final var httpsListener = configuration.httpsListener();
-        if (httpsListener.enabled()) {
-            builder.addHttpsListener(httpsListener.port(), httpsListener.host(), initSSLContext());
-            if (httpsListener.host().equals("127.0.0.1") || httpsListener.host().equalsIgnoreCase("localhost")) {
-                BootstrapLogger.standaloneWarn(LOGGER,
-                        "HTTPS listener bound to localhost:{}. Remote systems will be unable to connect to this server.",
-                        httpsListener.port());
-            } else {
-                BootstrapLogger.standalone(LOGGER, "HTTPS listener bound at {}:{}", httpsListener.host(),
-                        httpsListener.port());
-            }
-        }
-
-        final var httpListener = configuration.httpListener();
-        if (httpListener.enabled()) {
-            builder.addHttpListener(httpListener.port(), httpListener.host());
-
-            if (httpListener.host().equals("127.0.0.1") || httpListener.host().equalsIgnoreCase("localhost")) {
-                BootstrapLogger.standaloneWarn(LOGGER,
-                        "HTTP listener bound to localhost:{}. Remote systems will be unable to connect to this server.",
-                        httpListener.port());
-            } else {
-                BootstrapLogger.standalone(LOGGER, "HTTP listener bound at {}:{}", httpListener.host(),
-                        httpListener.port());
-            }
-        }
-
-        final var ajpListener = configuration.ajpListener();
-        if (ajpListener.enabled()) {
-            builder.addAjpListener(ajpListener.port(), ajpListener.host());
-
-            if (ajpListener.host().equals("127.0.0.1") || ajpListener.host().equalsIgnoreCase("localhost")) {
-                BootstrapLogger.standaloneWarn(LOGGER,
-                        "AJP listener bound to localhost:{}. Remote systems will be unable to connect to this server.",
-                        ajpListener.port());
-            } else {
-                BootstrapLogger.standalone(LOGGER, "AJP listener bound at {}:{}", ajpListener.host(),
-                        ajpListener.port());
-            }
-        }
-
-        HANDLERS = getPipeline(authMechanisms, authorizers, tokenManager);
-
-        // update buffer size
-        Exchange.updateBufferSize(configuration.coreModule().bufferSize());
-
-        // io threads
-        // use value in configuration, or auto detect values if io-threads <= 0
-        final var autoConfigIoThreads = configuration.coreModule().ioThreads() <= 0;
-        final var ioThreads = autoConfigIoThreads
-                ? Runtime.getRuntime().availableProcessors()
-                : configuration.coreModule().ioThreads();
-
-        // virtual threads carriers
-        // use value in configuration, or auto detect values if virtual-threads-carriers <= 0
-        final var autoConfigWorkersSchedulerParallelism = configuration.coreModule().workersSchedulerParallelism() <= 0;
-        final var workersSchedulerParallelism = autoConfigWorkersSchedulerParallelism
-                ? Math.round(Runtime.getRuntime().availableProcessors() * 1.5)
-                : configuration.coreModule().workersSchedulerParallelism();
-
-        // apply workersSchedulerParallelism and workersSchedulerMaxPoolSize
-        System.setProperty("jdk.virtualThreadScheduler.parallelism", String.valueOf(workersSchedulerParallelism));
-        System.setProperty("jdk.virtualThreadScheduler.maxPoolSize",
-                String.valueOf(configuration.coreModule().workersSchedulerMaxPoolSize()));
-
-        BootstrapLogger.standalone(LOGGER,
-                "Available processors: {}, IO threads{}: {}, worker scheduler parallelism{}: {}, worker scheduler max pool size: {}",
-                Runtime.getRuntime().availableProcessors(), autoConfigIoThreads
-                        ? " (auto detected)"
-                        : "",
-                ioThreads,
-                autoConfigWorkersSchedulerParallelism
-                        ? " (auto detected)"
-                        : "",
-                workersSchedulerParallelism,
-                configuration.coreModule().workersSchedulerMaxPoolSize());
-
-        // Starting v8, RESTHeart runs blocking requests on virtual threads and Undertow has no worker
-        // threads. Undertow still submits tasks to its XNIO worker: the dispatch after 100 Continue
-        // (HttpContinueAcceptingHandler) and the deletion of multipart temporary files. A worker whose
-        // tasks run on virtual threads runs them (#795, #796), with the options Undertow uses for its own.
-        try {
-            xnioWorker = Xnio.getInstance(Undertow.class.getClassLoader()).createWorkerBuilder()
-                    .populateFromOptions(OptionMap.builder()
-                            .set(Options.WORKER_IO_THREADS, ioThreads)
-                            .set(Options.CONNECTION_HIGH_WATER, 1000000)
-                            .set(Options.CONNECTION_LOW_WATER, 1000000)
-                            .set(Options.TCP_NODELAY, true)
-                            .set(Options.CORK, true)
-                            .getMap())
-                    .setExternalExecutorService(ThreadsUtils.virtualThreadsExecutor())
-                    .build();
-        } catch (IllegalArgumentException iae) {
-            throw new IllegalStateException("Cannot create the XNIO worker", iae);
-        }
-
-        builder
-                .setWorker(xnioWorker)
-                .setDirectBuffers(configuration.coreModule().directBuffers())
-                .setBufferSize(configuration.coreModule().bufferSize())
-                .setHandler(HANDLERS);
-
-        // starting from undertow 1.4.23 URL checks become much stricter
-        // (undertow commit 09d40a13089dbff37f8c76d20a41bf0d0e600d9d)
-        // allow unescaped chars in URL (otherwise not allowed by default);
-        // the connection-options, applied after, can still set it
-        builder.setServerOption(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL,
-                configuration.coreModule().allowUnescapedCharsInUrl());
-
-        Utils.setConnectionOptions(builder, configuration);
-
-        // the in-process dispatcher opens its own server connections, with the same options:
-        // an in-process request has the limits of a request from the network, MAX_ENTITY_SIZE included
-        UNDERTOW_OPTIONS = OptionMap.builder()
-                .set(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL, configuration.coreModule().allowUnescapedCharsInUrl())
-                .addAll(Utils.connectionOptions(configuration))
-                .getMap();
-
-        undertowServer = builder.build();
-        undertowServer.start();
+        SERVER = new UndertowServer(configuration, (message, cause) -> logErrorAndExit(message, cause, false, -1));
+        SERVER.start(root);
     }
 
-    private static SSLContext initSSLContext() {
-        try {
-            final var sslContext = SSLContext.getInstance("TLSv1.2");
-
-            final var kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-            final var tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-
-            final var ks = KeyStore.getInstance(KeyStore.getDefaultType());
-
-            final var httpsListener = configuration.httpsListener();
-            if (httpsListener.keystorePath() != null && httpsListener.keystorePwd() != null
-                    && httpsListener.certificatePwd() != null) {
-                try (var fis = new FileInputStream(new File(httpsListener.keystorePath()))) {
-                    ks.load(fis, httpsListener.keystorePwd().toCharArray());
-                    kmf.init(ks, httpsListener.certificatePwd().toCharArray());
-                }
-            } else {
-                logErrorAndExit(
-                        "Cannot enable the HTTPS listener: the keystore is not configured. Generate a keystore and set the configuration options keystore-path, keystore-password and certificate-password. More information at https://restheart.org/docs/security/tls/",
-                        null, false, -1);
-            }
-
-            tmf.init(ks);
-
-            sslContext.init(kmf.getKeyManagers(), tmf.getTrustManagers(), null);
-
-            return sslContext;
-        } catch (KeyManagementException | NoSuchAlgorithmException | KeyStoreException | CertificateException
-                | UnrecoverableKeyException ex) {
-            logErrorAndExit(
-                    "Couldn't start RESTHeart, error with specified keystore. Check the keystore-path, keystore-password and certificate-password options. Exiting..",
-                    ex, false, -1);
-        } catch (final FileNotFoundException ex) {
-            logErrorAndExit(
-                    "Couldn't start RESTHeart, keystore file not found. Check the keystore-path, keystore-password and certificate-password options. Exiting..",
-                    ex, false, -1);
-        } catch (final IOException ex) {
-            logErrorAndExit(
-                    "Couldn't start RESTHeart, error reading the keystore file. Check the keystore-path, keystore-password and certificate-password options. Exiting..",
-                    ex, false, -1);
-        }
-
-        return null;
-    }
 
     /**
      * logErrorAndExit
@@ -870,7 +690,7 @@ public final class Bootstrapper {
      * @param tokenManager
      * @return a GracefulShutdownHandler
      */
-    private static GracefulShutdownHandler getPipeline(final Set<PluginRecord<AuthMechanism>> authMechanisms,
+    private static PipelinedHandler getPipeline(final Set<PluginRecord<AuthMechanism>> authMechanisms,
                                                        final Set<PluginRecord<Authorizer>> authorizers, final PluginRecord<TokenManager> tokenManager) {
         PluginsRegistryImpl
                 .getInstance()
@@ -895,27 +715,9 @@ public final class Bootstrapper {
 
         plugStaticResourcesHandlers(configuration);
 
-        return getBasePipeline();
+        return PluginsRegistryImpl.getInstance().rootRouter();
     }
 
-    /**
-     *
-     * @return the base handler pipeline
-     */
-    private static GracefulShutdownHandler getBasePipeline() {
-        return new GracefulShutdownHandler(
-                new AllowedMethodsHandler(
-                        PipelinedHandler.undertow(new ErrorHandler(PipelinedWrappingHandler.wrap(new HttpContinueAcceptingHandler(PipelinedHandler.undertow(
-                                PluginsRegistryImpl.getInstance().rootRouter()))))),
-                        // allowed methods
-                        HttpString.tryFromString(ExchangeKeys.METHOD.GET.name()),
-                        HttpString.tryFromString(ExchangeKeys.METHOD.HEAD.name()),
-                        HttpString.tryFromString(ExchangeKeys.METHOD.POST.name()),
-                        HttpString.tryFromString(ExchangeKeys.METHOD.PUT.name()),
-                        HttpString.tryFromString(ExchangeKeys.METHOD.DELETE.name()),
-                        HttpString.tryFromString(ExchangeKeys.METHOD.PATCH.name()),
-                        HttpString.tryFromString(ExchangeKeys.METHOD.OPTIONS.name())));
-    }
 
     /**
      * plug services
