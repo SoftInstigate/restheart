@@ -19,7 +19,9 @@
  */
 package org.restheart.undertow;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,29 +34,19 @@ import org.xnio.OptionMap;
 import io.undertow.Undertow.Builder;
 import io.undertow.UndertowOptions;
 
-/** The section {@code connection-options} of the configuration, as options of Undertow. */
+/**
+ * The options of Undertow: the {@link org.restheart.configuration.HttpOptions}, which are common to
+ * every server, and those that only Undertow has, {@code undertowServer/options} in the configuration,
+ * with the names Undertow gives them.
+ */
 final class ConnectionOptions {
     private static final Logger LOGGER = LoggerFactory.getLogger(Configuration.class);
 
     private ConnectionOptions() {
     }
 
-    /**
-     * Set of Undertow server options that can be configured.
-     * 
-     * <p>These options control various aspects of the Undertow server behavior
-     * including HTTP/2 settings, buffer sizes, timeouts, and protocol handling.</p>
-     */
-    @SuppressWarnings("rawtypes")
-    private static final Set<Option> UNDERTOW_OPTIONS;
-
-    /**
-     * Set of Undertow server options that accept Long values.
-     * 
-     * <p>These options typically represent sizes or counts that may exceed
-     * Integer.MAX_VALUE, such as maximum entity sizes.</p>
-     */
-    private static final Set<Option<Long>> LONG_UNDERTOW_OPTIONS;
+    /** The options only Undertow has that can be set in the configuration. */
+    private static final Set<Option<?>> UNDERTOW_OPTIONS;
 
     // deprecated for removal in Undertow, still accepted in configuration
     @SuppressWarnings("removal")
@@ -66,11 +58,9 @@ final class ConnectionOptions {
         UNDERTOW_OPTIONS = new HashSet<>();
         UNDERTOW_OPTIONS.add(UndertowOptions.ALLOW_EQUALS_IN_COOKIE_VALUE);
         UNDERTOW_OPTIONS.add(UndertowOptions.ALLOW_UNKNOWN_PROTOCOLS);
-        UNDERTOW_OPTIONS.add(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL);
         UNDERTOW_OPTIONS.add(UndertowOptions.ALWAYS_SET_KEEP_ALIVE);
         UNDERTOW_OPTIONS.add(UndertowOptions.BUFFER_PIPELINED_DATA);
         UNDERTOW_OPTIONS.add(UndertowOptions.DECODE_URL);
-        UNDERTOW_OPTIONS.add(UndertowOptions.ENABLE_HTTP2);
         UNDERTOW_OPTIONS.add(UndertowOptions.ENABLE_RFC6265_COOKIE_VALIDATION);
         UNDERTOW_OPTIONS.add(UndertowOptions.ENABLE_STATISTICS);
         UNDERTOW_OPTIONS.add(UndertowOptions.HTTP2_HUFFMAN_CACHE_SIZE);
@@ -79,92 +69,55 @@ final class ConnectionOptions {
         UNDERTOW_OPTIONS.add(UndertowOptions.HTTP2_SETTINGS_INITIAL_WINDOW_SIZE);
         UNDERTOW_OPTIONS.add(UndertowOptions.HTTP2_SETTINGS_MAX_CONCURRENT_STREAMS);
         UNDERTOW_OPTIONS.add(UndertowOptions.HTTP2_SETTINGS_MAX_FRAME_SIZE);
-        UNDERTOW_OPTIONS.add(UndertowOptions.IDLE_TIMEOUT);
         UNDERTOW_OPTIONS.add(UndertowOptions.MAX_BUFFERED_REQUEST_SIZE);
         UNDERTOW_OPTIONS.add(maxCachedHeaderSize());
         UNDERTOW_OPTIONS.add(UndertowOptions.MAX_CONCURRENT_REQUESTS_PER_CONNECTION);
-        UNDERTOW_OPTIONS.add(UndertowOptions.MAX_COOKIES);
-        UNDERTOW_OPTIONS.add(UndertowOptions.MAX_HEADERS);
-        UNDERTOW_OPTIONS.add(UndertowOptions.MAX_HEADER_SIZE);
-        UNDERTOW_OPTIONS.add(UndertowOptions.MAX_PARAMETERS);
         UNDERTOW_OPTIONS.add(UndertowOptions.MAX_QUEUED_READ_BUFFERS);
-        UNDERTOW_OPTIONS.add(UndertowOptions.NO_REQUEST_TIMEOUT);
         UNDERTOW_OPTIONS.add(UndertowOptions.RECORD_REQUEST_START_TIME);
-        UNDERTOW_OPTIONS.add(UndertowOptions.REQUEST_PARSE_TIMEOUT);
         UNDERTOW_OPTIONS.add(UndertowOptions.REQUIRE_HOST_HTTP11);
         UNDERTOW_OPTIONS.add(UndertowOptions.SHUTDOWN_TIMEOUT);
         UNDERTOW_OPTIONS.add(UndertowOptions.SSL_USER_CIPHER_SUITES_ORDER);
         UNDERTOW_OPTIONS.add(UndertowOptions.URL_CHARSET);
-
-        LONG_UNDERTOW_OPTIONS = new HashSet<>();
-        LONG_UNDERTOW_OPTIONS.add(UndertowOptions.MAX_ENTITY_SIZE);
-        LONG_UNDERTOW_OPTIONS.add(UndertowOptions.MULTIPART_MAX_ENTITY_SIZE);
     }
 
-    /**
-     * Configures Undertow server options from the configuration.
-     *
-     * <p>This method applies the options of {@link #of(Configuration)} to the
-     * Undertow server builder.</p>
-     *
-     * <h3>Configuration Example</h3>
-     * <pre>{@code
-     * connection-options:
-     *   ENABLE_HTTP2: true
-     *   MAX_HEADER_SIZE: 8192
-     *   MAX_ENTITY_SIZE: 10485760
-     *   IDLE_TIMEOUT: 60000
-     * }</pre>
-     *
-     * @param builder the Undertow server builder to configure
-     * @param configuration the configuration containing connection options
-     */
-    static void apply(Builder builder, Configuration configuration) {
-        var options = of(configuration);
+    static void apply(final Builder builder, final Configuration configuration) {
+        final var options = of(configuration);
 
-        for (var option : options) {
+        for (final var option : options) {
             setServerOption(builder, option, options);
         }
     }
 
     /**
-     * The Undertow options of the {@code connection-options} configuration section.
+     * The listeners get these options, and so does every connection that does not come from a
+     * listener, such as the in-process dispatcher's: a request has the same limits whichever way it
+     * enters the server.
      *
-     * <p>Standard and long-valued options are read separately. The Date header is explicitly
-     * disabled as it's managed by a custom DateHeaderInjector for better virtual thread
-     * compatibility.</p>
-     *
-     * <p>The listeners get these options, and so does every connection that does not come from
-     * a listener, such as the in-process dispatcher's: a request has the same limits, like
-     * {@code MAX_ENTITY_SIZE}, whichever way it enters the server.</p>
-     *
-     * @param configuration the configuration containing connection options
+     * @param configuration the configuration
      * @return the options
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static OptionMap of(Configuration configuration) {
-        Map<String, Object> options = configuration.connectionOptions();
-        var builder = OptionMap.builder();
+    static OptionMap of(final Configuration configuration) {
+        final var http = configuration.httpOptions();
+        final var builder = OptionMap.builder()
+                .set(UndertowOptions.ENABLE_HTTP2, http.http2())
+                .set(UndertowOptions.MAX_HEADER_SIZE, http.maxHeaderSize())
+                .set(UndertowOptions.MAX_ENTITY_SIZE, http.maxBodySize())
+                .set(UndertowOptions.MULTIPART_MAX_ENTITY_SIZE, http.maxMultipartBodySize())
+                .set(UndertowOptions.MAX_HEADERS, http.maxHeaders())
+                .set(UndertowOptions.MAX_PARAMETERS, http.maxParameters())
+                .set(UndertowOptions.MAX_COOKIES, http.maxCookies())
+                .set(UndertowOptions.IDLE_TIMEOUT, http.idleTimeout())
+                .set(UndertowOptions.REQUEST_PARSE_TIMEOUT, http.requestParseTimeout())
+                .set(UndertowOptions.NO_REQUEST_TIMEOUT, http.noRequestTimeout())
+                .set(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL, http.allowUnescapedCharsInUrl());
 
-        UNDERTOW_OPTIONS.stream().forEach(option -> {
-            if (options.containsKey(option.getName())) {
-                Object value = options.get(option.getName());
-
-                if (value != null) {
-                    builder.set((Option) option, value);
-                    LOGGER.trace("Connection option {}={}", option.getName(), value);
-                }
-            }
-        });
-
-        LONG_UNDERTOW_OPTIONS.stream().forEach(option -> {
-            if (options.containsKey(option.getName())) {
-                Object value = options.get(option.getName());
-
-                if (value instanceof Number n) {
-                    builder.set(option, n.longValue());
-                    LOGGER.trace("Connection option {}={}", option.getName(), n.longValue());
-                }
+        final var own = own(configuration);
+        UNDERTOW_OPTIONS.forEach(option -> {
+            final var value = own.get(option.getName());
+            if (value != null) {
+                builder.set((Option) option, value);
+                LOGGER.trace("Undertow option {}={}", option.getName(), value);
             }
         });
 
@@ -174,6 +127,29 @@ final class ConnectionOptions {
         builder.set(UndertowOptions.ALWAYS_SET_DATE, false);
 
         return builder.getMap();
+    }
+
+    /** The options of undertowServer/options; those in connection-options, where version 9 had them, win. */
+    private static Map<String, Object> own(final Configuration configuration) {
+        final var ret = new HashMap<String, Object>();
+        if (UndertowSettings.section(configuration, UndertowSettings.SECTION).get("options") instanceof Map<?, ?> options) {
+            options.forEach((name, value) -> ret.put(String.valueOf(name), value));
+        }
+        legacy(configuration).forEach(name -> ret.put(name, UndertowSettings.section(configuration, "connection-options").get(name)));
+        return ret;
+    }
+
+    private static List<String> legacy(final Configuration configuration) {
+        final var old = UndertowSettings.section(configuration, "connection-options");
+        return UNDERTOW_OPTIONS.stream().map(Option::getName).filter(name -> old.get(name) != null).sorted().toList();
+    }
+
+    /** @return the options found where version 9 had them, as a message each */
+    static List<String> warnings(final Configuration configuration) {
+        return legacy(configuration).stream()
+                .map(name -> "The configuration parameter connection-options/" + name
+                        + " is deprecated and will be removed in version 11: use " + UndertowSettings.SECTION + "/options/" + name)
+                .toList();
     }
 
     private static <T> void setServerOption(Builder builder, Option<T> option, OptionMap options) {

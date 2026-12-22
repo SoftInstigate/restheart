@@ -486,6 +486,7 @@ csvLoader:
 #  - proxy-pass (required) The URL of the HTTP proxied server. It can be an array of URLs for load balancing.
 #  - name (optional) The name of the proxy. It is required to identify 'restheart'.
 #  - rewrite-host-header (optional, default true) should the HOST header be rewritten to use the target host of the call.
+#  The following options are specific to Undertow: another HTTP server ignores them.
 #  - connections-per-thread (optional, default 10) Controls the number of connections to create per thread.
 #  - soft-max-connections-per-thread (optional, default 5) Controls the number of connections to create per thread.
 #  - max-queue-size (optional, default 0) Controls the number of connections to create per thread.
@@ -754,8 +755,8 @@ http-client:
   #   port: 3128
 
 # Runs a request through this server's handler chain in-process, without a socket, for plugins
-# such as the MCP service. An in-process request gets the same connection-options as a request
-# from the network, MAX_ENTITY_SIZE and the timeouts included.
+# such as the MCP service. An in-process request gets the same http-options as a request
+# from the network, max-body-size and the timeouts included.
 # timeout-seconds: how long a caller waits for the whole response. The caller parks a virtual
 # thread, so waiting costs nothing; the timeout only drops a connection whose response never comes.
 in-process-dispatcher:
@@ -786,10 +787,6 @@ core:
   # Useful when RESTHeart is mediated by a reverse proxy or an API gateway to determine the instance's correct URL
   base-url: null
 
-  # Number of I/O threads created for non-blocking tasks. Suggested value: core*8.
-  # If <= 0, use the number of cores.
-  io-threads: 0
-
   # Initial number of platform carrier threads for executing worker virtual threads in blocking operations.
   # Suggested value: 1.5*core.
   # If <= 0, use 1.5 times the number of cores.
@@ -797,6 +794,57 @@ core:
 
   # Max number of platform carrier threads for executing worker virtual threads in blocking operations.
   workers-scheduler-max-pool-size: 256
+
+  # In order to save bandwidth, force requests to support the giz encoding (if not, requests will be rejected)
+  force-gzip-encoding: false
+
+# HTTP options, common to every HTTP server
+# Any server that runs RESTHeart applies these limits and timeouts, whichever plugin it is.
+http-options:
+  # Enable HTTP/2 support
+  # Note: HTTP2 as implemented by major browsers requires the use of TLS
+  # How to enable TLS https://restheart.org/docs/security/tls/
+  # How to check HTTP/2 protocol https://stackoverflow.com/a/54164719/4481670
+  http2: true
+
+  # The maximum size of the headers of a request, in bytes.
+  # If a client sends more than this the connection is closed.
+  max-header-size: 1048576
+
+  # The maximum size of the body of a request, in bytes. A larger body is answered with 413.
+  # -1 for no limit.
+  max-body-size: -1
+
+  # The maximum size of a multipart/form-data body, in bytes, used when max-body-size sets no limit.
+  # -1 for no limit.
+  max-multipart-body-size: -1
+
+  # The maximum number of headers, query parameters and cookies in a request.
+  # If a client sends more than this the connection is closed.
+  # These limits are necessary to protect against hash based denial of service attacks.
+  max-headers: 200
+  max-parameters: 1000
+  max-cookies: 200
+
+  # After how long a connection on which nothing moves is closed, in milliseconds. -1 for never.
+  idle-timeout: -1
+
+  # How long the headers of a request may take to arrive, in milliseconds. -1 for no limit.
+  request-parse-timeout: -1
+
+  # After how long a connection with no request in progress is closed, in milliseconds. -1 for never.
+  no-request-timeout: -1
+
+  # true to allow unescaped characters in URL
+  allow-unescaped-characters-in-url: true
+
+# Undertow, the default HTTP server
+# These settings are specific to Undertow: another HTTP server ignores them.
+undertowServer:
+  enabled: true
+
+  # Number of I/O threads. If <= 0, use the number of cores.
+  io-threads: 0
 
   # Set to true to pool buffers for io-threads. buffers pooling is always disabled for virtual worker threads.
   buffers-pooling: true
@@ -810,72 +858,22 @@ core:
   # Virtual working threads always use heap buffers because they are faster for their operations.
   direct-buffers: true
 
-  # In order to save bandwidth, force requests to support the giz encoding (if not, requests will be rejected)
-  force-gzip-encoding: false
+  # Non-blocking services (blocking = false) run on the IO thread. Their request body is read
+  # up to this size without blocking, with a read listener that holds no thread while a slow client
+  # sends it, then the service is invoked with the body in memory. Larger bodies are left in the request,
+  # and the service reads them by itself.
+  non-blocking-content-limit: 1048576
 
-  # true to allow unescaped characters in URL
-  allow-unescaped-characters-in-url: true
+  # The request body of a blocking service with a Content-Length up to this size is read on the IO thread
+  # before the dispatch, so the virtual thread finds it in memory and never waits for the client.
+  # Larger or chunked bodies are streamed. 0 disables it.
+  blocking-content-prebuffer-limit: 65536
 
-# Connection Options
-connection-options:
-  # Enable HTTP/2 support
-  # Note: HTTP2 as implemented by major browsers requires the use of TLS
-  # How to enable TLS https://restheart.org/docs/security/tls/
-  # How to check HTTP/2 protocol https://stackoverflow.com/a/54164719/4481670
-  ENABLE_HTTP2: true
+  # Options of Undertow, with the names of its class UndertowOptions
+  options:
+    # The charset to use to decode the URL and query parameters.
+    URL_CHARSET: UTF-8
 
-  # The maximum size of a HTTP header block, in bytes.
-  # If a client sends more data that this as part of the request header then the connection will be closed.
-  # Defaults to 1Mbyte.
-  MAX_HEADER_SIZE: 1048576
-
-  # The default maximum size of a request entity.
-  # Defaults to unlimited.
-  MAX_ENTITY_SIZE: -1
-
-  #The default maximum size of the HTTP entity body when using the mutiltipart parser.
-  # Generally this will be larger than MAX_ENTITY_SIZE
-  # If this is not specified it will be the same as MAX_ENTITY_SIZE
-  MULTIPART_MAX_ENTITY_SIZE: -1
-
-  # The idle timeout in milliseconds after which the channel will be closed.
-  # If the underlying channel already has a read or write timeout set
-  # The smaller of the two values will be used for read/write timeouts.
-  # Defaults to unlimited (-1).
-  IDLE_TIMEOUT: -1
-
-  # The maximum allowed time of reading HTTP request in milliseconds.
-  # -1 or missing value disables this functionality.
-  REQUEST_PARSE_TIMEOUT: -1
-
-  # The amount of time the connection can be idle with no current requests
-  # before it is closed;
-  # Defaults to unlimited (-1).
-  NO_REQUEST_TIMEOUT: -1
-
-  # The maximum number of query parameters that are permitted in a request.
-  # If a client sends more than this number the connection will be closed.
-  # This limit is necessary to protect against hash based denial of service attacks.
-  # Defaults to 1000.
-  MAX_PARAMETERS: 1000
-
-  # The maximum number of headers that are permitted in a request.
-  # If a client sends more than this number the connection will be closed.
-  # This limit is necessary to protect against hash based denial of service attacks.
-  # Defaults to 200.
-  MAX_HEADERS: 200
-
-  # The maximum number of cookies that are permitted in a request.
-  # If a client sends more than this number the connection will be closed.
-  # This limit is necessary to protect against hash based denial of service attacks.
-  # Defaults to 200.
-  MAX_COOKIES: 200
-
-  # The charset to use to decode the URL and query parameters.
-  # Defaults to UTF-8.
-  URL_CHARSET: UTF-8
-
-  # If this is true then a Connection: keep-alive header will be added to responses,
-  # even when it is not strictly required by the specification.
-  # Defaults to true
-  ALWAYS_SET_KEEP_ALIVE: true
+    # If this is true then a Connection: keep-alive header will be added to responses,
+    # even when it is not strictly required by the specification.
+    ALWAYS_SET_KEEP_ALIVE: true

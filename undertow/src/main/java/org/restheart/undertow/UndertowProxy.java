@@ -53,18 +53,20 @@ final class UndertowProxy extends PipelinedHandler {
 
     UndertowProxy(final ProxiedResource resource, final List<URI> targets, final PipelinedHandler onResponse, final boolean needsContent,
                   final PipelinedHandler sender, final Configuration configuration) throws GeneralSecurityException {
+        final var settings = UndertowSettings.of(configuration);
+        final var connections = UndertowSettings.Proxy.of(configuration, resource);
         final var client = new LoadBalancingProxyClient()
-                .setConnectionsPerThread(resource.connectionPerThread())
-                .setSoftMaxConnectionsPerThread(resource.softMaxConnectionsPerThread())
-                .setMaxQueueSize(resource.maxQueueSize())
-                .setProblemServerRetry(resource.problemServerRetry())
-                .setTtl(resource.connectionsTTL());
+                .setConnectionsPerThread(connections.connectionsPerThread())
+                .setSoftMaxConnectionsPerThread(connections.softMaxConnectionsPerThread())
+                .setMaxQueueSize(connections.maxQueueSize())
+                .setProblemServerRetry(connections.problemServerRetry())
+                .setTtl(connections.connectionsTtl());
 
         for (final var target : targets) {
             final var byteBufferPool = new ThreadAwareByteBufferPool(
-                    configuration.coreModule().directBuffers(),
-                    configuration.coreModule().bufferSize(),
-                    configuration.coreModule().buffersPooling());
+                    settings.directBuffers(),
+                    settings.bufferSize(),
+                    settings.buffersPooling());
             client.addHost(target, new UndertowXnioSsl(Xnio.getInstance(), OptionMap.EMPTY, byteBufferPool));
         }
 

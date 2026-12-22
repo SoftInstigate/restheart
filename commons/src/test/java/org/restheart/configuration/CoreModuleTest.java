@@ -19,7 +19,6 @@
  */
 package org.restheart.configuration;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,7 +28,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the core options added in 9.15.0 (#794, #799, #800).
+ * Tests the core options added in 9.15.0 (#794).
  */
 public class CoreModuleTest {
 
@@ -38,8 +37,6 @@ public class CoreModuleTest {
         var core = CoreModule.build(new HashMap<>(), true);
 
         assertTrue(core.responseCompression());
-        assertEquals(1024 * 1024, core.nonBlockingContentLimit());
-        assertEquals(64 * 1024, core.blockingContentPrebufferLimit());
     }
 
     @Test
@@ -47,14 +44,10 @@ public class CoreModuleTest {
         Map<String, Object> conf = new HashMap<>();
         Map<String, Object> core = new HashMap<>();
         core.put(CoreModule.RESPONSE_COMPRESSION_KEY, false);
-        core.put(CoreModule.NON_BLOCKING_CONTENT_LIMIT_KEY, 2048);
-        core.put(CoreModule.BLOCKING_CONTENT_PREBUFFER_LIMIT_KEY, 0);
         conf.put(CoreModule.CORE_KEY, core);
 
         var module = CoreModule.build(conf, true);
 
         assertFalse(module.responseCompression());
-        assertEquals(2048, module.nonBlockingContentLimit());
-        assertEquals(0, module.blockingContentPrebufferLimit());
     }
 }

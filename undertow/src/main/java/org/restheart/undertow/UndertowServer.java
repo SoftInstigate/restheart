@@ -84,14 +84,18 @@ public final class UndertowServer implements HttpServer {
     @Override
     public void start(final PipelinedHandler root, final Configuration configuration) {
         this.configuration = configuration;
+        final var settings = UndertowSettings.of(configuration);
         final var builder = Undertow.builder();
+
+        UndertowSettings.warnings(configuration).forEach(LOGGER::warn);
+        ConnectionOptions.warnings(configuration).forEach(LOGGER::warn);
 
         // set the byte buffer pool
         // since the undertow default byte buffer is not good for virtual threads
         bufferPool = new ThreadAwareByteBufferPool(
-                configuration.coreModule().directBuffers(),
-                configuration.coreModule().bufferSize(),
-                configuration.coreModule().buffersPooling());
+                settings.directBuffers(),
+                settings.bufferSize(),
+                settings.buffersPooling());
         builder.setByteBufferPool(bufferPool);
 
         final var httpsListener = configuration.httpsListener();
@@ -126,10 +130,10 @@ public final class UndertowServer implements HttpServer {
 
         // io threads
         // use value in configuration, or auto detect values if io-threads <= 0
-        final var autoConfigIoThreads = configuration.coreModule().ioThreads() <= 0;
+        final var autoConfigIoThreads = settings.ioThreads() <= 0;
         final var ioThreads = autoConfigIoThreads
                 ? Runtime.getRuntime().availableProcessors()
-                : configuration.coreModule().ioThreads();
+                : settings.ioThreads();
 
         // virtual threads carriers
         // use value in configuration, or auto detect values if virtual-threads-carriers <= 0
@@ -176,25 +180,15 @@ public final class UndertowServer implements HttpServer {
 
         builder
                 .setWorker(worker)
-                .setDirectBuffers(configuration.coreModule().directBuffers())
-                .setBufferSize(configuration.coreModule().bufferSize())
+                .setDirectBuffers(settings.directBuffers())
+                .setBufferSize(settings.bufferSize())
                 .setHandler(handlers);
-
-        // starting from undertow 1.4.23 URL checks become much stricter
-        // (undertow commit 09d40a13089dbff37f8c76d20a41bf0d0e600d9d)
-        // allow unescaped chars in URL (otherwise not allowed by default);
-        // the connection-options, applied after, can still set it
-        builder.setServerOption(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL,
-                configuration.coreModule().allowUnescapedCharsInUrl());
 
         ConnectionOptions.apply(builder, configuration);
 
         // the in-process dispatcher opens its own server connections, with the same options:
-        // an in-process request has the limits of a request from the network, MAX_ENTITY_SIZE included
-        options = OptionMap.builder()
-                .set(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL, configuration.coreModule().allowUnescapedCharsInUrl())
-                .addAll(ConnectionOptions.of(configuration))
-                .getMap();
+        // an in-process request has the limits of a request from the network, that of the body included
+        options = ConnectionOptions.of(configuration);
 
         undertow = builder.build();
         undertow.start();
@@ -222,19 +216,19 @@ public final class UndertowServer implements HttpServer {
 
     @Override
     public java.util.List<PipelinedHandler> serviceEntry(final boolean blocking, final Configuration configuration) {
-        final var coreModule = configuration.coreModule();
+        final var settings = UndertowSettings.of(configuration);
         final var ret = new java.util.ArrayList<PipelinedHandler>();
         if (blocking) {
             // small bodies with a Content-Length are read on the IO thread, without blocking, before
             // the dispatch, so the virtual thread never waits for the client (#800)
-            var buffer = RequestContentBuffer.forBlockingService(coreModule.blockingContentPrebufferLimit());
+            var buffer = RequestContentBuffer.forBlockingService(settings.blockingContentPrebufferLimit());
             if (buffer != null) {
                 ret.add(buffer);
             }
             ret.add(new org.restheart.handlers.WorkingThreadsPoolDispatcher());
         } else {
             // non-blocking services run on the IO thread: the body is read for them without blocking (#799)
-            ret.add(RequestContentBuffer.forNonBlockingService(coreModule.nonBlockingContentLimit()));
+            ret.add(RequestContentBuffer.forNonBlockingService(settings.nonBlockingContentLimit()));
         }
         return ret;
     }

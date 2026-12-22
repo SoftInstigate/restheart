@@ -166,24 +166,13 @@ public class Configuration {
     private static final Listener DEFAULT_HTTP_LISTENER = new Listener(true, LOCALHOST, 8080);
     private static final TLSListener DEFAULT_HTTPS_LISTENER = new TLSListener(false, LOCALHOST, 4443, null, null, null);
 
-    /**
-     * Configuration key for Undertow connection options.
-     * 
-     * <p>These options configure the underlying Undertow server behavior including
-     * buffer sizes, timeouts, and other low-level settings.</p>
-     * 
-     * @see <a href="http://undertow.io/undertow-docs/undertow-docs-1.3.0/index.html#common-listener-options">
-     *      Undertow Common Listener Options</a>
-     */
-    public static final String CONNECTION_OPTIONS_KEY = "connection-options";
-
     private final Listener httpListener;
     private final TLSListener httpsListener;
+    private final HttpOptions httpOptions;
     private final List<ProxiedResource> proxies;
     private final List<StaticResource> staticResources;
     private final CoreModule coreModule;
     private final Logging logging;
-    private final Map<String, Object> connectionOptions;
 
     private final Map<String, Object> conf;
 
@@ -219,6 +208,8 @@ public class Configuration {
             httpsListener = DEFAULT_HTTPS_LISTENER;
         }
 
+        httpOptions = HttpOptions.build(conf, silent);
+
         // removed in version 10: a configuration that enables it would otherwise be ignored in silence
         if (!silent && conf.get("ajp-listener") instanceof Map<?, ?> ajp && Boolean.TRUE.equals(ajp.get("enabled"))) {
             LOGGER.warn("The ajp-listener is enabled in the configuration, but RESTHeart 10 does not support AJP: use the http-listener or the https-listener");
@@ -230,7 +221,6 @@ public class Configuration {
 
         logging = Logging.build(conf, silent);
 
-        connectionOptions = asMap(conf, CONNECTION_OPTIONS_KEY, null, silent);
     }
 
     /**
@@ -346,6 +336,13 @@ public class Configuration {
     }
 
     /**
+     * @return the limits and timeouts of HTTP, which every server applies
+     */
+    public HttpOptions httpOptions() {
+        return httpOptions;
+    }
+
+    /**
      * Gets the effective log level.
      * 
      * <p>If a Logback configuration file is specified via system property
@@ -376,20 +373,6 @@ public class Configuration {
      */
     public Logging logging() {
         return logging;
-    }
-
-    /**
-     * Gets the Undertow connection options.
-     * 
-     * <p>Connection options configure low-level Undertow server settings such as
-     * buffer sizes, timeouts, and HTTP/2 settings. The returned map is unmodifiable.</p>
-     * 
-     * @return unmodifiable map of connection options
-     * @see <a href="http://undertow.io/undertow-docs/undertow-docs-1.3.0/index.html#common-listener-options">
-     *      Undertow Documentation</a>
-     */
-    public Map<String, Object> connectionOptions() {
-        return Collections.unmodifiableMap(connectionOptions);
     }
 
     /**

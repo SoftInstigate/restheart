@@ -54,12 +54,6 @@ public class MongoServiceConfiguration {
 
     private static MongoServiceConfiguration INSTANCE = null;
 
-    /**
-     * undertow connection options
-     *
-     * Seehttp://undertow.io/undertow-docs/undertow-docs-2.0.0/index.html#common-listener-options
-     */
-    public static final String CONNECTION_OPTIONS_KEY = "connection-options";
 
     private static final String WRONG_VALUE_FOR_PARAMETER_SETTING_IT_TO_DEFAULT_VALUE = "wrong value for parameter {} setting it to default value {}";
 
@@ -79,7 +73,6 @@ public class MongoServiceConfiguration {
     private final ETAG_CHECK_POLICY dbEtagCheckPolicy;
     private final ETAG_CHECK_POLICY collEtagCheckPolicy;
     private final ETAG_CHECK_POLICY docEtagCheckPolicy;
-    private final Map<String, Object> connectionOptions;
     private final long queryTimeLimit;
     private final long aggregationTimeLimit;
     private final boolean aggregationCheckOperators;
@@ -247,7 +240,6 @@ public class MongoServiceConfiguration {
             docEtagCheckPolicy = DEFAULT_DOC_ETAG_CHECK_POLICY;
         }
 
-        connectionOptions = asMap(conf, CONNECTION_OPTIONS_KEY, null, silent);
 
         cursorBatchSize = asInteger(conf, CURSOR_BATCH_SIZE_KEY, DEFAULT_CURSOR_BATCH_SIZE, silent);
 
@@ -269,7 +261,7 @@ public class MongoServiceConfiguration {
                 + getCollectionCacheTTL
                 + ", dbEtagCheckPolicy=" + dbEtagCheckPolicy + ", collEtagCheckPolicy=" + collEtagCheckPolicy
                 + ", docEtagCheckPolicy="
-                + docEtagCheckPolicy + ", connectionOptions=" + connectionOptions + ", queryTimeLimit=" + queryTimeLimit
+                + docEtagCheckPolicy + ", queryTimeLimit=" + queryTimeLimit
                 + ", aggregationTimeLimit=" + aggregationTimeLimit + ", aggregationCheckOperators="
                 + aggregationCheckOperators + ", defaultAllowFilter=" + defaultAllowFilter + ", cursorBatchSize=" + cursorBatchSize + ", defaultPagesize="
                 + defaultPagesize + ", maxPagesize=" + maxPagesize + ", configurationFileMap=" + mongoSrvConfiguration
@@ -435,13 +427,6 @@ public class MongoServiceConfiguration {
      */
     public ETAG_CHECK_POLICY getDocEtagCheckPolicy() {
         return docEtagCheckPolicy;
-    }
-
-    /**
-     * @return the connectionOptions
-     */
-    public Map<String, Object> getConnectionOptions() {
-        return Collections.unmodifiableMap(connectionOptions);
     }
 
     /**

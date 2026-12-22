@@ -31,7 +31,7 @@
  *   <li>{@link org.restheart.configuration.Configuration} - The main configuration
  *       holder that provides access to all configuration settings</li>
  *   <li>{@link org.restheart.configuration.CoreModule} - Core RESTHeart settings
- *       including plugin management, threading, and buffer configuration</li>
+ *       including plugin management, and threading</li>
  *   <li>{@link org.restheart.configuration.Listener} - HTTP listener
  *       configuration</li>
  *   <li>{@link org.restheart.configuration.TLSListener} - HTTPS listener
@@ -66,7 +66,6 @@
  * core:
  *   name: "my-restheart"
  *   plugins-directory: "./plugins"
- *   io-threads: 4
  * 
  * http-listener:
  *   enabled: true

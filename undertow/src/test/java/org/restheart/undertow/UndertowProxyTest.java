@@ -138,7 +138,7 @@ class UndertowProxyTest {
 
     /** @param onRequest what an interceptor does with the content of the request, or null to pass it on as it arrives */
     private void proxy(final Change onRequest, final boolean needsContent, final Change onResponse) throws Exception {
-        final var resource = new ProxiedResource("test", "/", List.of(), true, 20, 0, 5, -1, 10);
+        final var resource = new ProxiedResource("test", "/", List.of(), true);
         final var proxy = new UndertowProxy(resource, List.of(new URI("http://localhost:" + port(backend) + "/base")),
                 handler(onResponse), needsContent, handler(e -> e.end()), configuration());
         final var entry = new org.restheart.handlers.WorkingThreadsPoolDispatcher();
