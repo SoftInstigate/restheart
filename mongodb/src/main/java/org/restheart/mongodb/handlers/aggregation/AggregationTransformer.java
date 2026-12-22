@@ -56,11 +56,10 @@ public class AggregationTransformer extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
+        var request = MongoRequest.of(httpExchange);
         var contentToTransform = phase
-                ? MongoRequest.of(exchange).content()
-                : MongoResponse.of(exchange).content();
+                ? MongoRequest.of(httpExchange).content()
+                : MongoResponse.of(httpExchange).content();
 
         if (contentToTransform != null && contentToTransform.isDocument()) {
             transform(request, contentToTransform.asDocument());
@@ -69,7 +68,7 @@ public class AggregationTransformer extends PipelinedHandler {
                     (doc) -> transform(request, doc.asDocument()));
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     private void transform(MongoRequest request, BsonDocument contentToTransform) {

@@ -63,12 +63,11 @@ public class PutIndexHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -76,7 +75,7 @@ public class PutIndexHandler extends PipelinedHandler {
 
         if (id.startsWith("_")) {
             response.error(HttpStatus.SC_BAD_REQUEST, "index name cannot start with _");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -85,7 +84,7 @@ public class PutIndexHandler extends PipelinedHandler {
         // must be an object
         if (!_content.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "data cannot be an array");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -97,14 +96,14 @@ public class PutIndexHandler extends PipelinedHandler {
         // must be an object, mandatory
         if (_keys == null || !_keys.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "keys must be a json object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // must be an object, optional
         if (_ops != null && !_ops.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "ops must be a json object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -115,7 +114,7 @@ public class PutIndexHandler extends PipelinedHandler {
 
         if (keys == null) {
             response.error(HttpStatus.SC_BAD_REQUEST, "wrong request, content must include 'keys' object", null);
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -129,12 +128,12 @@ public class PutIndexHandler extends PipelinedHandler {
                     Optional.of(ops));
         } catch (Throwable t) {
             response.error(HttpStatus.SC_BAD_REQUEST, "error creating the index", t);
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         response.status(HttpStatus.SC_CREATED);
 
-        next(exchange);
+        next(httpExchange);
     }
 }

@@ -78,7 +78,7 @@ public class WorkingThreadsPoolDispatcher extends PipelinedHandler {
             if (!exchange.isBlocking()) {
                 exchange.startBlocking();
             }
-            next(exchange);
+            next(httpExchange);
         }
     }
 }

@@ -46,7 +46,7 @@ public class PathRouter extends PipelinedHandler {
         final var match = pathMatcher.match(exchange.getRelativePath());
 
         if (match.getValue() == null) {
-            exchange.setStatusCode(StatusCodes.NOT_FOUND);
+            httpExchange.status(StatusCodes.NOT_FOUND);
             return;
         }
 

@@ -92,11 +92,11 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         var handlingService = PluginUtils.handlingService(pluginsRegistry, exchange);
 
         if (handlingService != null) {
-            request = ServiceRequest.of(exchange, ServiceRequest.class);
-            response = ServiceResponse.of(exchange, ServiceResponse.class);
+            request = ServiceRequest.of(httpExchange, ServiceRequest.class);
+            response = ServiceResponse.of(httpExchange, ServiceResponse.class);
         } else {
-            request = ByteArrayProxyRequest.of(exchange);
-            response = ByteArrayProxyResponse.of(exchange);
+            request = ByteArrayProxyRequest.of(httpExchange);
+            response = ByteArrayProxyResponse.of(httpExchange);
         }
 
         if (!Exchange.responseInterceptorsExecuted(exchange)) {
@@ -105,7 +105,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
             executeResponseInterceptor(exchange, handlingService, request, response);
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

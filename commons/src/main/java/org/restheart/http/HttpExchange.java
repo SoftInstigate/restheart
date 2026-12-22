@@ -116,6 +116,19 @@ public interface HttpExchange {
     /** @return true once the status and the headers of the response have been sent */
     boolean isResponseStarted();
 
+    /**
+     * Sends the given bytes as the body of the response, and ends the exchange.
+     *
+     * @param body the body, in one or more buffers
+     */
+    void send(java.nio.ByteBuffer[] body);
+
+    /** Ends the exchange: what was not sent of the response is sent, with no further body. */
+    void end();
+
+    /** @return true once the exchange has ended */
+    boolean isComplete();
+
     // the state of the request in RESTHeart
 
     /** @return the state RESTHeart keeps for this request, by name; never null */

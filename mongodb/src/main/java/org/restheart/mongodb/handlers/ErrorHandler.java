@@ -78,10 +78,10 @@ public class ErrorHandler extends org.restheart.handlers.PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        final var response = MongoResponse.of(exchange);
+        final var response = MongoResponse.of(httpExchange);
 
         try {
-            next.handleRequest(exchange);
+            next.handleRequest(httpExchange);
         } catch (final MongoTimeoutException nte) {
             response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Timeout connecting to MongoDB, is it running?", nte);
         } catch (final MongoExecutionTimeoutException mete) {

@@ -93,7 +93,7 @@
  *         
  *         // Conditionally forward to next handler
  *         if (shouldContinue(exchange)) {
- *             next(exchange);
+ *             next(httpExchange);
  *         }
  *     }
  * }

@@ -66,7 +66,7 @@ public class AuthenticationCallHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var sc = org.restheart.exchange.Exchange.securityContext(exchange);
+        var sc = org.restheart.exchange.Exchange.securityContext(httpExchange);
 
         if (sc.authenticate() && (!sc.isAuthenticationRequired() || sc.isAuthenticated())) {
             // 1 authentication is always attempted
@@ -85,8 +85,8 @@ public class AuthenticationCallHandler extends PipelinedHandler {
                 RequestPhaseContext.reset();
             }
 
-            if (!exchange.isComplete()) {
-                next(exchange);
+            if (!httpExchange.isComplete()) {
+                next(httpExchange);
             }
         } else {
             RequestPhaseContext.setPhase(Phase.PHASE_END);
@@ -94,14 +94,14 @@ public class AuthenticationCallHandler extends PipelinedHandler {
             RequestPhaseContext.reset();
 
             // execute REQUEST_AFTER_FAILED_AUTH interceptors
-            failedAuthInterceptorsExecutor.handleRequest(exchange);
+            failedAuthInterceptorsExecutor.handleRequest(httpExchange);
 
             // add CORS headers
             CORSHandler.injectAccessControlAllowHeaders(exchange);
 
             // set status code to 401 Unauthorized if not already set by an interceptor
             // (e.g., an interceptor might set 429 Too Many Requests for rate limiting)
-            var response = Response.of(exchange);
+            var response = Response.of(httpExchange);
             if (response.status() < 0) {
                 response.status(HttpStatus.SC_UNAUTHORIZED);
             }

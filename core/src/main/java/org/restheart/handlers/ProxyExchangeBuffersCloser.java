@@ -63,19 +63,19 @@ public class ProxyExchangeBuffersCloser extends PipelinedHandler {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
         exchange.addExchangeCompleteListener(
                 (completeExchange, nextListener) -> {
-                    if (ByteArrayProxyRequest.of(exchange).isContentAvailable()) {
-                        ByteArrayProxyRequest.of(exchange).close();
+                    if (ByteArrayProxyRequest.of(httpExchange).isContentAvailable()) {
+                        ByteArrayProxyRequest.of(httpExchange).close();
                         LOGGER.debug("release request content buffer");
                     }
 
-                    if (ByteArrayProxyResponse.of(exchange).isContentAvailable()) {
-                        ByteArrayProxyResponse.of(exchange).close();
+                    if (ByteArrayProxyResponse.of(httpExchange).isContentAvailable()) {
+                        ByteArrayProxyResponse.of(httpExchange).close();
                         LOGGER.debug("release response content buffer");
                     }
 
                     nextListener.proceed();
                 });
 
-        next(exchange);
+        next(httpExchange);
     }
 }

@@ -132,7 +132,7 @@ public class RequestLogger extends PipelinedHandler {
                 // Optimization: only check for exclusion patterns if any are configured
                 if (hasExclusionPatterns) {
                     // Check if the request path should be excluded from logging
-                    final String requestPath = exchange.getRequestPath();
+                    final String requestPath = httpExchange.path();
                     final String matchedPattern = findMatchingPattern(requestPath);
 
                     if (matchedPattern != null) {
@@ -148,7 +148,7 @@ public class RequestLogger extends PipelinedHandler {
                 }
             }
 
-            next(exchange);
+            next(httpExchange);
         });
     }
 

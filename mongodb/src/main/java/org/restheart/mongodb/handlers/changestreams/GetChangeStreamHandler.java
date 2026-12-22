@@ -132,11 +132,11 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -160,7 +160,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                 exchange.putAttachment(STAGES_ATTACHMENT_KEY, asArray(getResolvedStagesAsList(request)));
 
                 initChangeStreamWorker(exchange, null, evaluator);
-                WEBSOCKET_HANDLER.handleRequest(exchange);
+                WEBSOCKET_HANDLER.handleRequest(org.restheart.exchange.UndertowHttpExchange.undertow(httpExchange));
 
             } else if (isSseRequest(exchange)) {
                 exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
@@ -189,17 +189,17 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             } else {
                 response.error(HttpStatus.SC_BAD_REQUEST,
                         "Change Stream requires WebSocket or SSE — send either 'Upgrade: websocket' or 'Accept: text/event-stream'");
-                next(exchange);
+                next(httpExchange);
             }
         } catch (QueryNotFoundException ex) {
             response.error(HttpStatus.SC_NOT_FOUND, "Change Stream does not exist");
             LOGGER.debug("Requested Change Stream {} does not exist", request.mongoResourceUri());
-            next(exchange);
+            next(httpExchange);
         } catch (QueryVariableNotBoundException ex) {
             response.error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
             LOGGER.warn("Cannot open change stream, the request does not specify the required variables "
                     + "in the avars query parameter: {}", ex.getMessage());
-            next(exchange);
+            next(httpExchange);
         } catch (IllegalStateException ise) {
             if (ise.getMessage() != null && ise.getMessage().contains("transport does not support HTTP upgrade")) {
                 var error = "Cannot open change stream: the AJP listener does not support WebSocket";
@@ -210,7 +210,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             // a query parameter the stream reads contains operators
             response.error(HttpStatus.SC_BAD_REQUEST, iqve.getMessage());
             LOGGER.debug("Cannot open change stream: {}", iqve.getMessage());
-            next(exchange);
+            next(httpExchange);
         } catch (SecurityException se) {
             var error = "Cannot open change stream: " + se.getMessage();
             LOGGER.warn(error, se);

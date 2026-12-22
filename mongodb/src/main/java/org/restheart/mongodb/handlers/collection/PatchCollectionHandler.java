@@ -65,23 +65,23 @@ public class PatchCollectionHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         if (request.dbName().isEmpty()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "wrong request, db name cannot be empty");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         if (request.collectionName().isEmpty() || (request.collectionName().startsWith("_") && !request.collectionName().equals(MongoRequest.schemaStore()))) {
             response.error(HttpStatus.SC_BAD_REQUEST, "wrong request, collection name cannot be empty or start with _");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -89,20 +89,20 @@ public class PatchCollectionHandler extends PipelinedHandler {
 
         if (_content == null) {
             response.error(HttpStatus.SC_BAD_REQUEST, "no data provided");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // cannot PATCH with an array
         if (!_content.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         if (_content.asDocument().isEmpty()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "no data provided");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -120,7 +120,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
                 request.isETagCheckRequired());
 
         if (RequestHelper.isResponseInConflict(result, exchange)) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -128,7 +128,7 @@ public class PatchCollectionHandler extends PipelinedHandler {
 
         MetadataCachesSingleton.getInstance().invalidateCollection(request.dbName(), request.collectionName());
 
-        next(exchange);
+        next(httpExchange);
     }
 
 }

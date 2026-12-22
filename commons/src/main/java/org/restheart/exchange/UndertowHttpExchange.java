@@ -222,6 +222,21 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public void send(final java.nio.ByteBuffer[] body) {
+        exchange.getResponseSender().send(body);
+    }
+
+    @Override
+    public void end() {
+        exchange.endExchange();
+    }
+
+    @Override
+    public boolean isComplete() {
+        return exchange.isComplete();
+    }
+
+    @Override
     public Map<String, Object> attachments() {
         return attachments;
     }

@@ -122,7 +122,7 @@ public class QueryStringRebuilder extends PipelinedHandler {
         // save the original request URI
         setOriginalQueryString(exchange);
 
-        Map<String, Deque<String>> qps = exchange.getQueryParameters();
+        Map<String, Deque<String>> qps = httpExchange.queryParameters();
 
         var decodedQueryParameters = new TreeMap<String, Deque<String>>();
 
@@ -144,7 +144,7 @@ public class QueryStringRebuilder extends PipelinedHandler {
 
         exchange.setQueryString(newqs);
 
-        next(exchange);
+        next(httpExchange);
     }
 
     /**

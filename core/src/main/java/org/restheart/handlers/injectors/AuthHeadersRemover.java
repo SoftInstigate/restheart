@@ -59,6 +59,6 @@ public class AuthHeadersRemover extends PipelinedHandler {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
         exchange.getRequestHeaders().remove("Authorization");
 
-        next(exchange);
+        next(httpExchange);
     }
 }

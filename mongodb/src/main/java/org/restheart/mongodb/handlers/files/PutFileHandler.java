@@ -62,19 +62,18 @@ public class PutFileHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // must be an object
         if (request.content() == null || !request.content().isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "metadata must be a JSON object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -84,7 +83,7 @@ public class PutFileHandler extends PipelinedHandler {
 
         if (metadata.containsKey("_id") && !metadata.get("_id").equals(id)) {
             response.error(HttpStatus.SC_BAD_REQUEST, "_id in content body is different than id in URL");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -106,7 +105,7 @@ public class PutFileHandler extends PipelinedHandler {
             } else {
                 // throw new RuntimeException("error. file data is null");
                 // try to pass to next handler in order to PUT new metadata on existing file.
-                next(exchange);
+                next(httpExchange);
                 return;
             }
         } catch (MongoWriteException t) {
@@ -114,7 +113,7 @@ public class PutFileHandler extends PipelinedHandler {
                 var errMsg = "error updating the file, the file bucket might have orphaned chunks";
                 LOGGER.error(errMsg, t);
                 response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, errMsg);
-                next(exchange);
+                next(httpExchange);
                 return;
             }
 
@@ -125,6 +124,6 @@ public class PutFileHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        next(exchange);
+        next(httpExchange);
     }
 }

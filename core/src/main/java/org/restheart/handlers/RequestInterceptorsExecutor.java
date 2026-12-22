@@ -94,18 +94,18 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
 
         RequestPhaseContext.setPhase(Phase.PHASE_START);
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("{} INTERCEPTORS for {} {}", interceptPoint, exchange.getRequestMethod(), exchange.getRequestPath());
+            LOGGER.debug("{} INTERCEPTORS for {} {}", interceptPoint, exchange.getRequestMethod(), httpExchange.path());
         }
 
         List<Interceptor<?, ?>> interceptors;
 
         if (handlingService != null) {
-            request = ServiceRequest.of(exchange, ServiceRequest.class);
-            response = ServiceResponse.of(exchange, ServiceResponse.class);
+            request = ServiceRequest.of(httpExchange, ServiceRequest.class);
+            response = ServiceResponse.of(httpExchange, ServiceResponse.class);
             interceptors = pluginsRegistry.serviceInterceptors(handlingService, interceptPoint);
         } else {
-            request = ByteArrayProxyRequest.of(exchange);
-            response = ByteArrayProxyResponse.of(exchange);
+            request = ByteArrayProxyRequest.of(httpExchange);
+            response = ByteArrayProxyResponse.of(httpExchange);
             interceptors = pluginsRegistry.proxyInterceptors(interceptPoint);
         }
 
@@ -143,9 +143,9 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
                 try {
                     resolved = interceptor.resolve(request, response);
                 } catch (Exception ex) {
-                    LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", interceptor.getClass().getSimpleName(), exchange.getRequestPath(), interceptPoint, ex);
+                    LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", interceptor.getClass().getSimpleName(), httpExchange.path(), interceptPoint, ex);
 
-                    Exchange.setInError(exchange);
+                    Exchange.setInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error resolving interceptor " + interceptor.getClass().getSimpleName(), ex));
                     return;
                 }
@@ -173,7 +173,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
                     RequestPhaseContext.setPhase(Phase.SUBITEM);
                     LOGGER.error("✗ FAILED after {}ms: {}", interceptorDurationMs, ex.getMessage());
 
-                    Exchange.setInError(exchange);
+                    Exchange.setInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + interceptor.getClass().getSimpleName(), ex));
                 }
             }
@@ -193,7 +193,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
         // point: wrong credentials got the 401 of the authentication, right ones the pending 429.
         // Now nothing that runs before authentication reads the database, and an error set there
         // is one a client may see without credentials.
-        if (Exchange.isInError(exchange)) {
+        if (Exchange.isInError(httpExchange)) {
             // if in error but no status code use 400 Bad Request
             if (response.status() < 0) {
                 response.status(HttpStatus.SC_BAD_REQUEST);
@@ -202,12 +202,12 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
             // if this is a service, handle OPTIONS
             // otherwise requests with bad content receive CORS errors
             if (handlingService != null && request.isOptions()) {
-                handlingService.handleOptions(ServiceRequest.of(exchange, ServiceRequest.class));
+                handlingService.handleOptions(ServiceRequest.of(httpExchange, ServiceRequest.class));
             }
 
-            sender.handleRequest(exchange);
+            sender.handleRequest(httpExchange);
         } else {
-            next(exchange);
+            next(httpExchange);
         }
     }
 }

@@ -67,15 +67,14 @@ public class ErrorHandler extends PipelinedHandler {
 	 */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         try {
-            next(exchange);
+            next(httpExchange);
         } catch (NoClassDefFoundError ncdfe) {
             // this can occur with plugins missing external dependencies
 
-            Response.of(exchange).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see logs for more information");
+            Response.of(httpExchange).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see logs for more information");
 
-            var pi = Request.of(exchange).pipelineInfo();
+            var pi = Request.of(httpExchange).pipelineInfo();
 
             if (pi != null) {
                 var errMsg = "Error handling the request. "
@@ -90,11 +89,11 @@ public class ErrorHandler extends PipelinedHandler {
                 LOGGER.error("Error handling the request", ncdfe);
             }
 
-            sender.handleRequest(exchange);
+            sender.handleRequest(httpExchange);
         } catch (LinkageError le) {
             // this occurs executing plugin code compiled
             // with wrong version of restheart-commons
-            var pi = Request.of(exchange).pipelineInfo();
+            var pi = Request.of(httpExchange).pipelineInfo();
 
             if (pi != null) {
                 var version = Version.getInstance().getVersionNumber()
@@ -114,30 +113,30 @@ public class ErrorHandler extends PipelinedHandler {
                 LOGGER.error("Error handling the request", le);
             }
 
-            if (!exchange.isResponseStarted()) {
-                Response.of(exchange).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see logs for more information", le);
-                sender.handleRequest(exchange);
+            if (!httpExchange.isResponseStarted()) {
+                Response.of(httpExchange).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see logs for more information", le);
+                sender.handleRequest(httpExchange);
             } else {
                 LOGGER.debug("Omit error response since response already started");
             }
         } catch (BadRequestException bre) {
-            if (!exchange.isResponseStarted()) {
-                Response.of(exchange).error(bre.status(), bre.getMessage());
-                sender.handleRequest(exchange);
+            if (!httpExchange.isResponseStarted()) {
+                Response.of(httpExchange).error(bre.status(), bre.getMessage());
+                sender.handleRequest(httpExchange);
             } else {
                 LOGGER.debug("Bad request. Omit error response since response already started", bre);
             }
         } catch (Throwable t) {
             if (t.getCause() instanceof SocketException || t.getMessage() != null && t.getMessage().contains("UT000128")) { // Remote peer closed connection before all data could be read
                 LOGGER.error("Remote peer closed connection before all data could be read");
-                Response.of(exchange).error(HttpStatus.SC_BAD_REQUEST, ""); // setting status just for logging, the client won't receive the response.
+                Response.of(httpExchange).error(HttpStatus.SC_BAD_REQUEST, ""); // setting status just for logging, the client won't receive the response.
             } else {
                 LOGGER.error("Error handling the request", t);
-                Response.of(exchange).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see log for more information", t);
+                Response.of(httpExchange).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error handling the request, see log for more information", t);
             }
 
-            if (!exchange.isResponseStarted()) {
-                sender.handleRequest(exchange);
+            if (!httpExchange.isResponseStarted()) {
+                sender.handleRequest(httpExchange);
             } else {
                 LOGGER.trace("Omit error response since response already started", t);
             }

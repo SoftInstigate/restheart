@@ -60,18 +60,18 @@ public class PatchDocumentHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         var _content = request.content();
 
         if (RequestHelper.isNotAcceptableContentForPatch(_content, exchange)) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -83,7 +83,7 @@ public class PatchDocumentHandler extends PipelinedHandler {
                 content.put("_id", id);
             } else if (!content.get("_id").equals(id)) {
                 response.error(HttpStatus.SC_BAD_REQUEST, "_id in json data cannot be different than id in URL");
-                next(exchange);
+                next(httpExchange);
                 return;
             }
         }
@@ -105,14 +105,14 @@ public class PatchDocumentHandler extends PipelinedHandler {
         response.dbOperationResult(result);
 
         if (RequestHelper.isResponseInConflict(result, exchange)) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // handle the case of error result with exception
         if (result.getCause() != null) {
             response.error(result.getHttpCode(), result.getCause().getMessage());
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -121,13 +121,13 @@ public class PatchDocumentHandler extends PipelinedHandler {
         if (result.getHttpCode() == HttpStatus.SC_NOT_FOUND) {
             response.error(HttpStatus.SC_NOT_FOUND,
                     "document " + BsonUtils.getIdAsString(request.documentId(), true) + " does not exist");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         response.status(result.getHttpCode());
 
-        next(exchange);
+        next(httpExchange);
     }
 
 }

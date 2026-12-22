@@ -52,13 +52,12 @@ public class SizeRequestTransformer extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // for request phase
         if (phase) {
             // this avoids the query to be executed, just count
-            MongoRequest.of(exchange).pagesize(0);
+            MongoRequest.of(httpExchange).pagesize(0);
         } else {
-            var response = MongoResponse.of(exchange);
+            var response = MongoResponse.of(httpExchange);
 
             // for response phase
             if (response.count() >= 0) {
@@ -66,6 +65,6 @@ public class SizeRequestTransformer extends PipelinedHandler {
             }
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

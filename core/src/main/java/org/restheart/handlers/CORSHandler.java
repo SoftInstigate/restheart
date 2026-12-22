@@ -104,6 +104,6 @@ public class CORSHandler extends PipelinedHandler {
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
         injectAccessControlAllowHeaders(exchange);
-        next(exchange);
+        next(httpExchange);
     }
 }

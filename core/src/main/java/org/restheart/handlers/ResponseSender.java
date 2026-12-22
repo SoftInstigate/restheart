@@ -87,7 +87,7 @@ public class ResponseSender extends PipelinedHandler {
             srv = Optional.of(service);
         } else {
             var attached = Request.pipelineInfo(exchange);
-            final var pi = attached != null ? attached : pluginsRegistry.pipelineInfo(exchange.getRequestPath());
+            final var pi = attached != null ? attached : pluginsRegistry.pipelineInfo(httpExchange.path());
             type = pi.getType();
             srv = type == PipelineInfo.PIPELINE_TYPE.SERVICE
                     ? pluginsRegistry.services().stream().filter(s -> s.name().equals(pi.getName())).findAny()
@@ -97,10 +97,10 @@ public class ResponseSender extends PipelinedHandler {
         if (type == PipelineInfo.PIPELINE_TYPE.SERVICE) {
 
             if (srv.isPresent()) {
-                var response = (ServiceResponse) srv.get().instance().response().apply(org.restheart.exchange.UndertowHttpExchange.of(exchange));
+                var response = (ServiceResponse) srv.get().instance().response().apply(httpExchange);
 
                 if (response.status() > 0) {
-                    exchange.setStatusCode(response.status());
+                    httpExchange.status(response.status());
                 }
 
                 // send the content to the client
@@ -117,19 +117,19 @@ public class ResponseSender extends PipelinedHandler {
                 }
             }
         } else if (type == PipelineInfo.PIPELINE_TYPE.PROXY) {
-            var response = ByteArrayProxyResponse.of(exchange);
+            var response = ByteArrayProxyResponse.of(httpExchange);
 
-            if (!exchange.isResponseStarted() && response.status() > 0) {
-                exchange.setStatusCode(response.status());
+            if (!httpExchange.isResponseStarted() && response.status() > 0) {
+                httpExchange.status(response.status());
             }
 
             if (response.isContentAvailable()) {
                 exchange.getResponseSender().send(ByteBuffer.wrap(response.readContent()));
             }
 
-            exchange.endExchange();
+            httpExchange.end();
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

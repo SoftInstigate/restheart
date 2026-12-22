@@ -60,12 +60,11 @@ public class DeleteBucketHandler extends DeleteCollectionHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -79,6 +78,6 @@ public class DeleteBucketHandler extends DeleteCollectionHandler {
         }
 
         // delete the bucket collection
-        super.handleRequest(exchange);
+        super.handleRequest(httpExchange);
     }
 }

@@ -68,11 +68,11 @@ public class PostCollectionHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -85,7 +85,7 @@ public class PostCollectionHandler extends PipelinedHandler {
         // cannot POST an array
         if (!_content.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -93,7 +93,7 @@ public class PostCollectionHandler extends PipelinedHandler {
 
         if (content.containsKey("_id") && content.get("_id").isString() && MongoRequest.isReservedDocumentId(request.type(), content.get("_id"))) {
             response.error(HttpStatus.SC_FORBIDDEN, "reserved resource");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -102,7 +102,7 @@ public class PostCollectionHandler extends PipelinedHandler {
         if (!content.containsKey("_id")) {
             if (!(request.docIdType() == DOC_ID_TYPE.OID) && !(request.docIdType() == DOC_ID_TYPE.STRING_OID)) {
                 response.error(HttpStatus.SC_BAD_REQUEST, "_id in content body is mandatory for documents with id type " + request.docIdType().name());
-                next(exchange);
+                next(httpExchange);
                 return;
             }
         }
@@ -130,21 +130,21 @@ public class PostCollectionHandler extends PipelinedHandler {
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
             response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // handle the case of duplicate key error
         if (result.getHttpCode() == HttpStatus.SC_EXPECTATION_FAILED) {
             response.error(HttpStatus.SC_EXPECTATION_FAILED, ResponseHelper.getMessageFromErrorCode(11000));
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // handle the case of error result with exception
         if (result.getCause() != null) {
             response.error(result.getHttpCode(), result.getCause().getMessage());
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -156,6 +156,6 @@ public class PostCollectionHandler extends PipelinedHandler {
             response.headers().add("Location", RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(exchange), result.getNewId()));
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

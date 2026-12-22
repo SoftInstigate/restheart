@@ -63,8 +63,7 @@ public class RequestNotManagedHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        exchange.setStatusCode(StatusCodes.BAD_GATEWAY);
-        exchange.endExchange();
+        httpExchange.status(StatusCodes.BAD_GATEWAY);
+        httpExchange.end();
     }
 }

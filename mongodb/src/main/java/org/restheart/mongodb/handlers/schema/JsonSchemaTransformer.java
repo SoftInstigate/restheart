@@ -61,8 +61,7 @@ public class JsonSchemaTransformer extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
+        var request = MongoRequest.of(httpExchange);
 
         BsonValue content;
 
@@ -70,7 +69,7 @@ public class JsonSchemaTransformer extends PipelinedHandler {
             content = request.content();
 
         } else { // response
-            var response = MongoResponse.of(exchange);
+            var response = MongoResponse.of(httpExchange);
             content = response.content();
         }
 
@@ -85,7 +84,7 @@ public class JsonSchemaTransformer extends PipelinedHandler {
             }
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     private void transform(MongoRequest request, BsonDocument document) {

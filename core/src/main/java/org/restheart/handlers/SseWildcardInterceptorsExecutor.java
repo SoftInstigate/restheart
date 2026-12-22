@@ -141,16 +141,16 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = ((SseHandshakeRequest) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(SSE_HANDSHAKE_REQUEST_KEY));
+        var request = ((SseHandshakeRequest) httpExchange.attachments().get(SSE_HANDSHAKE_REQUEST_KEY));
         if (request == null) {
-            request = SseHandshakeRequest.of(exchange);
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(SSE_HANDSHAKE_REQUEST_KEY, request);
+            request = SseHandshakeRequest.of(httpExchange);
+            httpExchange.attachments().put(SSE_HANDSHAKE_REQUEST_KEY, request);
         }
 
-        var response = ((SseHandshakeResponse) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(SSE_HANDSHAKE_RESPONSE_KEY));
+        var response = ((SseHandshakeResponse) httpExchange.attachments().get(SSE_HANDSHAKE_RESPONSE_KEY));
         if (response == null) {
-            response = SseHandshakeResponse.of(exchange);
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(SSE_HANDSHAKE_RESPONSE_KEY, response);
+            response = SseHandshakeResponse.of(httpExchange);
+            httpExchange.attachments().put(SSE_HANDSHAKE_RESPONSE_KEY, response);
         }
 
         if (this.wildcardInterceptors.isEmpty()) {
@@ -161,7 +161,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
             LOGGER.debug("{} SSE WILDCARD INTERCEPTORS: none registered", interceptPoint);
         } else {
             RequestPhaseContext.setPhase(Phase.PHASE_START);
-            LOGGER.debug("{} SSE WILDCARD INTERCEPTORS for {} {}", interceptPoint, exchange.getRequestMethod(), exchange.getRequestPath());
+            LOGGER.debug("{} SSE WILDCARD INTERCEPTORS for {} {}", interceptPoint, exchange.getRequestMethod(), httpExchange.path());
 
             // resolved right before handled, in priority order, as RequestInterceptorsExecutor does:
             // resolve() sees what the interceptors before it attached to the request
@@ -173,9 +173,9 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
                 try {
                     resolved = ri.resolve(request, response);
                 } catch (Exception ex) {
-                    LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), exchange.getRequestPath(), interceptPoint, ex);
+                    LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), httpExchange.path(), interceptPoint, ex);
 
-                    Exchange.setInError(exchange);
+                    Exchange.setInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error resolving interceptor " + ri.getClass().getSimpleName(), ex));
                     return;
                 }
@@ -195,7 +195,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
                     RequestPhaseContext.setPhase(Phase.SUBITEM);
                     LOGGER.error("✗ FAILED: {}", ex.getMessage());
 
-                    Exchange.setInError(exchange);
+                    Exchange.setInError(httpExchange);
                     LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + ri.getClass().getSimpleName(), ex));
                 }
             }
@@ -208,22 +208,22 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
         // A denial takes effect where it is raised, mirroring RequestInterceptorsExecutor (see
         // the comment there: until 9.9.2 a denial before auth was held back until after it).
         // Reached unconditionally, not just when this executor has interceptors of its own.
-        if (Exchange.isInError(exchange)) {
+        if (Exchange.isInError(httpExchange)) {
             if (response.status() < 0) {
                 response.status(HttpStatus.SC_BAD_REQUEST);
             }
 
-            exchange.setStatusCode(response.status());
+            httpExchange.status(response.status());
 
             var body = new org.restheart.exchange.BufferedResponseBody();
             response.sendContent(body);
             if (body.size() > 0) {
                 exchange.getResponseSender().send(body.buffers());
             } else {
-                exchange.endExchange();
+                httpExchange.end();
             }
         } else {
-            next(exchange);
+            next(httpExchange);
         }
     }
 }

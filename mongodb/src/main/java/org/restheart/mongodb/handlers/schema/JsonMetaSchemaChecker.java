@@ -49,12 +49,11 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = (MongoRequest) MongoRequest.of(exchange);
-        var response = (MongoResponse) MongoResponse.of(exchange);
+        var request = (MongoRequest) MongoRequest.of(httpExchange);
+        var response = (MongoResponse) MongoResponse.of(httpExchange);
 
         if (!request.isWriteDocument() || request.isPatch()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -70,7 +69,7 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
             response.error(HttpStatus.SC_BAD_REQUEST, "Unsupported $schema "
                     + (declared == null ? "" : declared.toString())
                     + ": the schema store takes " + JsonSchemaDrafts.SUPPORTED);
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -104,6 +103,6 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
                             + errMsg);
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

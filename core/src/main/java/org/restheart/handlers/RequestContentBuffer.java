@@ -99,16 +99,16 @@ public class RequestContentBuffer extends PipelinedHandler {
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (!BufferedContent.hasBody(exchange) || BufferedContent.get(exchange) != null) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
-        final var declared = exchange.getRequestContentLength();
+        final var declared = httpExchange.requestContentLength();
 
         if (declared > limit || (streamAboveLimit && declared < 0)) {
             // left to the service: large bodies, and chunked bodies of blocking services,
             // which the virtual thread streams
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -116,7 +116,7 @@ public class RequestContentBuffer extends PipelinedHandler {
 
         if (channel == null) {
             // the request channel was already taken
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -125,11 +125,11 @@ public class RequestContentBuffer extends PipelinedHandler {
         switch (reader.read()) {
             case COMPLETE -> {
                 reader.attach();
-                next(exchange);
+                next(httpExchange);
             }
             case OVERFLOW -> {
                 reader.putBack();
-                next(exchange);
+                next(httpExchange);
             }
             case PENDING -> {
                 // resumed when the call returns; the listener runs on the IO thread

@@ -63,18 +63,18 @@ public class PostBucketHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         // must be an object
         if (!request.content().isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "data cannot be an array");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -91,7 +91,7 @@ public class PostBucketHandler extends PipelinedHandler {
                     request.fileInputStream());
         } else {
             response.error(HttpStatus.SC_BAD_REQUEST, "POST file request is in a bad format");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -103,6 +103,6 @@ public class PostBucketHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        next(exchange);
+        next(httpExchange);
     }
 }

@@ -95,13 +95,13 @@ public class AuthorizersHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = Request.of(exchange);
+        var request = Request.of(httpExchange);
         final var debug = LOGGER.isDebugEnabled();
         final var authorizationStartTime = debug ? System.currentTimeMillis() : 0L;
 
         if (debug) {
             RequestPhaseContext.setPhase(Phase.PHASE_START);
-            LOGGER.debug("AUTHORIZATION for {} {} - User: {}", exchange.getRequestMethod(), exchange.getRequestPath(), principal(request));
+            LOGGER.debug("AUTHORIZATION for {} {} - User: {}", exchange.getRequestMethod(), httpExchange.path(), principal(request));
         }
 
         var isAllowedResult = isAllowed(request);
@@ -111,19 +111,19 @@ public class AuthorizersHandler extends PipelinedHandler {
             RequestPhaseContext.setPhase(Phase.PHASE_END);
             LOGGER.debug("✓ ACCESS GRANTED ({}ms)", authorizationDuration);
             RequestPhaseContext.reset();
-            next(exchange);
+            next(httpExchange);
         } else {
             RequestPhaseContext.setPhase(Phase.PHASE_END);
             LOGGER.debug("✗ ACCESS DENIED → 403 Forbidden ({}ms)", authorizationDuration);
             RequestPhaseContext.reset();
 
             // execute REQUEST_AFTER_FAILED_AUTH interceptors
-            failedAuthInterceptorsExecutor.handleRequest(exchange);
+            failedAuthInterceptorsExecutor.handleRequest(httpExchange);
 
             // add CORS headers
             CORSHandler.injectAccessControlAllowHeaders(exchange);
             // set status code and end exchange
-            exchange.setStatusCode(HttpStatus.SC_FORBIDDEN);
+            httpExchange.status(HttpStatus.SC_FORBIDDEN);
 
             // an authorizer (e.g. a VETOER) can attach a specific denial reason via
             // request.attachParam(Authorizer.VETO_MESSAGE, "..."); when present, return
@@ -131,7 +131,7 @@ public class AuthorizersHandler extends PipelinedHandler {
             // the reason for whoever writes the permissions, in the log only
             final String vetoLogMessage = (String) request.attachedParam(Authorizer.VETO_LOG_MESSAGE);
             if (vetoLogMessage != null) {
-                LOGGER.info("403 for {} {}: {}", exchange.getRequestMethod(), exchange.getRequestPath(), vetoLogMessage);
+                LOGGER.info("403 for {} {}: {}", exchange.getRequestMethod(), httpExchange.path(), vetoLogMessage);
             }
 
             final String vetoMessage = (String) request.attachedParam(Authorizer.VETO_MESSAGE);
@@ -140,7 +140,7 @@ public class AuthorizersHandler extends PipelinedHandler {
                 exchange.getResponseSender().send(BsonUtils.toJson(new BsonDocument("message", new BsonString(vetoMessage))));
             }
 
-            exchange.endExchange();
+            httpExchange.end();
         }
     }
 

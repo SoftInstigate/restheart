@@ -66,10 +66,10 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             );
 
             // Save the MDC context (including traceId) for async operations
-            ByteArrayProxyResponse.of(exchange).mdcContext(
+            ByteArrayProxyResponse.of(httpExchange).mdcContext(
                     MDC.getCopyOfContextMap()
             );
-            next(exchange);
+            next(httpExchange);
         } else {
             var requestHeaders = exchange.getRequestHeaders();
             var responseHeaders = exchange.getResponseHeaders();
@@ -111,10 +111,10 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             }
 
             // Save the MDC context (including traceId and custom headers) for async operations
-            ByteArrayProxyResponse.of(exchange).mdcContext(MDC.getCopyOfContextMap());
+            ByteArrayProxyResponse.of(httpExchange).mdcContext(MDC.getCopyOfContextMap());
 
             if (!exchange.isResponseComplete() && getNext() != null) {
-                next(exchange);
+                next(httpExchange);
             }
 
             this.traceHeaders.forEach(MDC::remove);

@@ -67,12 +67,11 @@ public class ETagPolicyInjector extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
+        var request = MongoRequest.of(httpExchange);
 
         request.etagCheckRequired(isETagCheckRequired(request));
 
-        next(exchange);
+        next(httpExchange);
     }
 
     /**

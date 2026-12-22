@@ -74,9 +74,9 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        final var sc = org.restheart.exchange.Exchange.securityContext(exchange);
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
+        final var sc = org.restheart.exchange.Exchange.securityContext(httpExchange);
+        var requestPath = httpExchange.path();
+        var requestMethod = httpExchange.method();
         var registrationStartTime = System.currentTimeMillis();
 
         if (sc != null) {
@@ -97,7 +97,7 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
                 });
             }
 
-            next(exchange);
+            next(httpExchange);
         } else {
             LOGGER.error("The SecurityContext does not support authentication mechanisms for {} {} - Context type: {}",
                     requestMethod, requestPath, sc != null ? sc.getClass().getSimpleName() : "null");

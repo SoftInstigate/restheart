@@ -40,8 +40,7 @@ public class MetaRequestTransformer extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var content = MongoResponse.of(exchange).content();
+        var content = MongoResponse.of(httpExchange).content();
         // for response phase
         if (content != null
                 && content.isDocument()
@@ -49,6 +48,6 @@ public class MetaRequestTransformer extends PipelinedHandler {
             content.asDocument().put("_id", new BsonString(_META));
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

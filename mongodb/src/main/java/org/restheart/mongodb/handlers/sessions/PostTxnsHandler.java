@@ -52,12 +52,11 @@ public class PostTxnsHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -69,7 +68,7 @@ public class PostTxnsHandler extends PipelinedHandler {
             sid = UUID.fromString(_sid);
         } catch (IllegalArgumentException iae) {
             response.error(HttpStatus.SC_BAD_REQUEST, "Invalid session id");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -96,6 +95,6 @@ public class PostTxnsHandler extends PipelinedHandler {
             response.status(HttpStatus.SC_NOT_MODIFIED);
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

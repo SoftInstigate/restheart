@@ -74,18 +74,18 @@ public class FileMetadataHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         var _content = request.content();
 
         if (RequestHelper.isNotAcceptableContent(_content, exchange)) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -94,13 +94,13 @@ public class FileMetadataHandler extends PipelinedHandler {
             if (request.isPatch()) {
                 response.error(HttpStatus.SC_BAD_REQUEST, "only metadata is allowed for PATCH requests, not binary data");
             }
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         if (!_content.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "request content must be a JSON object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -108,7 +108,7 @@ public class FileMetadataHandler extends PipelinedHandler {
 
         if (BsonUtils.containsUpdateOperators(content, true)) {
             response.error(HttpStatus.SC_BAD_REQUEST, "request content cannot contain update operators");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -138,7 +138,7 @@ public class FileMetadataHandler extends PipelinedHandler {
         if (content.containsKey(_ID)) {
             if (!content.get(_ID).equals(id)) {
                 response.error(HttpStatus.SC_BAD_REQUEST, "_id in json data cannot be different than id in URL");
-                next(exchange);
+                next(httpExchange);
                 return;
             }
             content.remove(_ID);
@@ -159,12 +159,12 @@ public class FileMetadataHandler extends PipelinedHandler {
                 request.isETagCheckRequired());
 
         if (RequestHelper.isResponseInConflict(result, exchange)) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         response.status(result.getHttpCode());
 
-        next(exchange);
+        next(httpExchange);
     }
 }

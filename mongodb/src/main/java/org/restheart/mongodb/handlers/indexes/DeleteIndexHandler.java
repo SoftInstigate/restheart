@@ -61,12 +61,11 @@ public class DeleteIndexHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -74,7 +73,7 @@ public class DeleteIndexHandler extends PipelinedHandler {
 
         if (indexId.startsWith("_") || indexId.equals("_id_")) {
             response.error(HttpStatus.SC_UNAUTHORIZED, indexId + " is a default index and cannot be deleted");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -87,6 +86,6 @@ public class DeleteIndexHandler extends PipelinedHandler {
 
         response.status(httpCode);
 
-        next(exchange);
+        next(httpExchange);
     }
 }

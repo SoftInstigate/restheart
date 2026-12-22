@@ -117,26 +117,26 @@ public class ClientSessionInjector extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
+        var request = MongoRequest.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
-        if (exchange.getQueryParameters().containsKey(CLIENT_SESSION_KEY)) {
+        if (httpExchange.queryParameters().containsKey(CLIENT_SESSION_KEY)) {
             try {
                 request.clientSession(getClientSessionFactory().getClientSession(exchange));
             } catch (IllegalArgumentException ex) {
-                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
-                next(exchange);
+                MongoResponse.of(httpExchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
+                next(httpExchange);
                 return;
             }
         } else if (request.isTxnRequested()) {
             startServerTxn(request);
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     /**

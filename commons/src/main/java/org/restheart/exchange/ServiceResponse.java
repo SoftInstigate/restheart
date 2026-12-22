@@ -164,6 +164,16 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @throws IllegalStateException if no ServiceResponse is attached or if the attached response is not of the expected type
      */
     @SuppressWarnings("unchecked")
+    /**
+     * @param <R> the type of the response
+     * @param exchange the exchange of the request
+     * @param type the class of the response
+     * @return the response
+     */
+    public static <R extends ServiceResponse<?>> R of(final org.restheart.http.HttpExchange exchange, final Class<R> type) {
+        return of(UndertowHttpExchange.undertow(exchange), type);
+    }
+
     public static <R extends ServiceResponse<?>> R of(HttpServerExchange exchange, Class<R> type) {
         var ret = ((ServiceResponse<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
 

@@ -77,8 +77,8 @@ public class PipelineInfoInjector extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        Request.pipelineInfo(exchange, pipelineInfo != null ? pipelineInfo : pluginsRegistry.pipelineInfo(exchange.getRequestPath()));
+        Request.pipelineInfo(exchange, pipelineInfo != null ? pipelineInfo : pluginsRegistry.pipelineInfo(httpExchange.path()));
 
-        next(exchange);
+        next(httpExchange);
     }
 }

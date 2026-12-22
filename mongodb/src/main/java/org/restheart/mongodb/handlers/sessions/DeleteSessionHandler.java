@@ -52,12 +52,11 @@ public class DeleteSessionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -67,7 +66,7 @@ public class DeleteSessionHandler extends PipelinedHandler {
             sid = UUID.fromString(request.pathParam("/_sessions/{sid}", "sid"));
         } catch (IllegalArgumentException iae) {
             response.error(HttpStatus.SC_BAD_REQUEST, "Invalid session id");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -76,10 +75,10 @@ public class DeleteSessionHandler extends PipelinedHandler {
             mclient.getDatabase("admin").runCommand(killCmd);
         } catch (Throwable t) {
             response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "Error killing session");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

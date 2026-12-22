@@ -67,11 +67,11 @@ public class DeleteDBHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -97,7 +97,7 @@ public class DeleteDBHandler extends PipelinedHandler {
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
             response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -105,6 +105,6 @@ public class DeleteDBHandler extends PipelinedHandler {
 
         MetadataCachesSingleton.getInstance().invalidateDb(request.dbName());
 
-        next(exchange);
+        next(httpExchange);
     }
 }

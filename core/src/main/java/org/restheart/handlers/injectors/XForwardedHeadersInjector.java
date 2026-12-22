@@ -79,17 +79,17 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
     @SuppressWarnings("unchecked")
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        if (exchange != null && org.restheart.exchange.Exchange.securityContext(exchange) != null
-                && org.restheart.exchange.Exchange.securityContext(exchange)
+        if (exchange != null && org.restheart.exchange.Exchange.securityContext(httpExchange) != null
+                && org.restheart.exchange.Exchange.securityContext(httpExchange)
                 .account() != null) {
-            Account a = org.restheart.exchange.Exchange.securityContext(exchange).account();
+            Account a = org.restheart.exchange.Exchange.securityContext(httpExchange).account();
 
             // remove sensitive X-Forwarded headers from request
             // to avoid clients to control headers such as X-Forwarded-Account-Id
             exchange.getRequestHeaders().remove(getXForwardedAccountIdHeaderName());
             exchange.getRequestHeaders().remove(getXForwardedRolesHeaderName());
 
-            Map<String, List<String>> xfhs = Request.of(exchange).xForwardedHeaders();
+            Map<String, List<String>> xfhs = Request.of(httpExchange).xForwardedHeaders();
 
             if (xfhs != null) {
                 xfhs.entrySet().stream()
@@ -123,6 +123,6 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
             }
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

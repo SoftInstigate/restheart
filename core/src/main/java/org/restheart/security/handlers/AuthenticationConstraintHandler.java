@@ -76,9 +76,9 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (isAuthenticationRequired(exchange)) {
-            org.restheart.exchange.Exchange.securityContext(exchange).setAuthenticationRequired();
+            org.restheart.exchange.Exchange.securityContext(httpExchange).setAuthenticationRequired();
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 }

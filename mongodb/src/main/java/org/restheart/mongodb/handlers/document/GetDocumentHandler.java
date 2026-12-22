@@ -75,11 +75,11 @@ public class GetDocumentHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -182,7 +182,7 @@ public class GetDocumentHandler extends PipelinedHandler {
             response.error(
                     HttpStatus.SC_NOT_FOUND,
                     errMsg);
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -207,7 +207,7 @@ public class GetDocumentHandler extends PipelinedHandler {
         // just return 304 NOT_MODIFIED code
         if (RequestHelper.checkReadEtag(exchange, (BsonObjectId) etag)) {
             response.status(HttpStatus.SC_NOT_MODIFIED);
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -218,6 +218,6 @@ public class GetDocumentHandler extends PipelinedHandler {
 
         ResponseHelper.injectEtagHeader(exchange, etag);
 
-        next(exchange);
+        next(httpExchange);
     }
 }

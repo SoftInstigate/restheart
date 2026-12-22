@@ -170,6 +170,16 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @throws IllegalStateException if no ServiceRequest is attached or if the attached request is not of the expected type
      */
     @SuppressWarnings("unchecked")
+    /**
+     * @param <R> the type of the request
+     * @param exchange the exchange of the request
+     * @param type the class of the request
+     * @return the request
+     */
+    public static <R extends ServiceRequest<?>> R of(final org.restheart.http.HttpExchange exchange, final Class<R> type) {
+        return of(UndertowHttpExchange.undertow(exchange), type);
+    }
+
     public static <R extends ServiceRequest<?>> R of(HttpServerExchange exchange, Class<R> type) {
         var ret = ((ServiceRequest<?>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
 

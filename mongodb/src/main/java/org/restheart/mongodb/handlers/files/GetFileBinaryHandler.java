@@ -88,15 +88,15 @@ public class GetFileBinaryHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
-        LOGGER.trace("GET {}", exchange.getRequestURL());
+        LOGGER.trace("GET {}", httpExchange.url());
         final var bucket = GridFs.extractBucketName(request.collectionName());
 
         var gridFSBucket = GridFSBuckets.create(RHMongoClients.mclient().getDatabase(request.dbName()), bucket);
@@ -119,7 +119,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
             sendBinaryContent(request, response, gridFSBucket, dbsfile, exchange);
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     private boolean checkEtag(HttpServerExchange exchange, GridFSFile dbsfile) {

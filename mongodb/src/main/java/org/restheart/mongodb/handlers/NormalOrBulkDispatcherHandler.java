@@ -56,14 +56,13 @@ public class NormalOrBulkDispatcherHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        BsonValue content = MongoRequest.of(exchange).content();
+        BsonValue content = MongoRequest.of(httpExchange).content();
 
         if (content != null
                 && content.isArray()) {
-            nextBulk.handleRequest(exchange);
+            nextBulk.handleRequest(httpExchange);
         } else {
-            nextNormal.handleRequest(exchange);
+            nextNormal.handleRequest(httpExchange);
         }
     }
 }

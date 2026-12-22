@@ -66,17 +66,17 @@ public class PutDBHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         if (request.dbName().isEmpty()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "db name cannot be empty");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -89,7 +89,7 @@ public class PutDBHandler extends PipelinedHandler {
         // cannot PUT an array
         if (!_content.isDocument()) {
             response.error(HttpStatus.SC_BAD_REQUEST, "data must be a json object");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -114,7 +114,7 @@ public class PutDBHandler extends PipelinedHandler {
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
             response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -123,6 +123,6 @@ public class PutDBHandler extends PipelinedHandler {
 
         response.status(result.getHttpCode());
 
-        next(exchange);
+        next(httpExchange);
     }
 }

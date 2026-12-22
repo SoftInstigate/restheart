@@ -81,9 +81,9 @@ public class TokenInjector extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
-        var securityContext = org.restheart.exchange.Exchange.securityContext(exchange);
+        var requestPath = httpExchange.path();
+        var requestMethod = httpExchange.method();
+        var securityContext = org.restheart.exchange.Exchange.securityContext(httpExchange);
         var isAuthenticated = securityContext != null && securityContext.isAuthenticated();
 
         if (this.tokenManager == null) {
@@ -112,14 +112,14 @@ public class TokenInjector extends PipelinedHandler {
                 var tokenGenStartTime = System.currentTimeMillis();
                 // pass the request: a token manager may resolve per-request state (e.g. the
                 // per-tenant account-properties-claims list) that get(Account) cannot see
-                var token = tokenManager.get(authenticatedAccount, Request.of(exchange));
+                var token = tokenManager.get(authenticatedAccount, Request.of(httpExchange));
                 var tokenGenDuration = System.currentTimeMillis() - tokenGenStartTime;
 
                 RequestPhaseContext.setPhase(Phase.INFO);
                 LOGGER.debug("Token generation: {}ms", tokenGenDuration);
 
                 var headerInjectionStartTime = System.currentTimeMillis();
-                tokenManager.injectTokenHeaders(Request.of(exchange), Response.of(exchange), token);
+                tokenManager.injectTokenHeaders(Request.of(httpExchange), Response.of(httpExchange), token);
                 var headerInjectionDuration = System.currentTimeMillis() - headerInjectionStartTime;
 
                 RequestPhaseContext.setPhase(Phase.INFO);
@@ -139,7 +139,7 @@ public class TokenInjector extends PipelinedHandler {
             }
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     /**

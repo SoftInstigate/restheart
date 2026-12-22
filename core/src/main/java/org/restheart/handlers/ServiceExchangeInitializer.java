@@ -86,7 +86,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
         if (service != null) {
             srv = Optional.of(service);
         } else {
-            var pi = pluginsRegistry.pipelineInfo(exchange.getRequestPath());
+            var pi = pluginsRegistry.pipelineInfo(httpExchange.path());
             srv = pluginsRegistry.services().stream()
                     .filter(s -> s.name().equals(pi.getName()))
                     .findAny();
@@ -102,16 +102,16 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 var requestInitStartTime = debug ? System.currentTimeMillis() : 0L;
 
                 // execute the service request initializer or a custom one
-                var customRequestInitializer = UninitializedRequest.of(exchange).customRequestInitializer();
+                var customRequestInitializer = UninitializedRequest.of(httpExchange).customRequestInitializer();
 
                 if (customRequestInitializer == null) {
                     BootstrapLogger.debugItem(LOGGER, "Request initializer (default)");
                     // service default request initializer
-                    srv.get().instance().requestInitializer().accept(UndertowHttpExchange.of(exchange));
+                    srv.get().instance().requestInitializer().accept(httpExchange);
                 } else {
                     BootstrapLogger.debugItem(LOGGER, "Request initializer (custom)");
                     // custom request initializer
-                    customRequestInitializer.accept(UndertowHttpExchange.of(exchange));
+                    customRequestInitializer.accept(httpExchange);
                 }
 
                 var requestInitDuration = debug ? System.currentTimeMillis() - requestInitStartTime : 0L;
@@ -121,16 +121,16 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 var responseInitStartTime = debug ? System.currentTimeMillis() : 0L;
 
                 // execute the service respnse initializer or a custom one
-                var customResponseInitializer = UninitializedResponse.of(exchange).customResponseInitializer();
+                var customResponseInitializer = UninitializedResponse.of(httpExchange).customResponseInitializer();
 
                 if (customResponseInitializer == null) {
                     BootstrapLogger.debugItem(LOGGER, "Response initializer (default)");
                     // service default response initializer
-                    srv.get().instance().responseInitializer().accept(UndertowHttpExchange.of(exchange));
+                    srv.get().instance().responseInitializer().accept(httpExchange);
                 } else {
                     BootstrapLogger.debugItem(LOGGER, "Response initializer (custom)");
                     // custom response initializer
-                    customResponseInitializer.accept(UndertowHttpExchange.of(exchange));
+                    customResponseInitializer.accept(httpExchange);
                 }
 
                 var responseInitDuration = debug ? System.currentTimeMillis() - responseInitStartTime : 0L;
@@ -147,7 +147,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 RequestPhaseContext.setPhase(Phase.PHASE_END);
                 LOGGER.error("SERVICE EXCHANGE INIT FAILED");
 
-                exchange.setStatusCode(bre.status());
+                httpExchange.status(bre.status());
                 exchange.getResponseHeaders().put(Headers.CONTENT_TYPE, bre.contentType());
                 exchange.getResponseSender().send(
                         bre.isJsonMessage()
@@ -161,14 +161,14 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 RequestPhaseContext.setPhase(Phase.PHASE_END);
                 LOGGER.error("SERVICE EXCHANGE INIT FAILED");
 
-                exchange.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+                httpExchange.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
                 throw t;
             } finally {
                 RequestPhaseContext.reset();
             }
         }
 
-        next(exchange);
+        next(httpExchange);
     }
 
     private BsonDocument getErrorDocument(int statusCode, String msg) {

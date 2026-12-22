@@ -94,8 +94,8 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
+        var requestPath = httpExchange.path();
+        var requestMethod = httpExchange.method();
 
         if (this.wildCardInterceptors.isEmpty()) {
             RequestPhaseContext.setPhase(Phase.PHASE_START);
@@ -105,14 +105,14 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
             RequestPhaseContext.setPhase(Phase.PHASE_END);
             LOGGER.debug("BEFORE_EXCHANGE_INIT COMPLETED in 0ms");
             RequestPhaseContext.reset();
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
         ArrayList<WildcardInterceptor> interceptors = this.wildCardInterceptors;
 
-        var request = UninitializedRequest.of(exchange);
-        var response = UninitializedResponse.of(exchange);
+        var request = UninitializedRequest.of(httpExchange);
+        var response = UninitializedResponse.of(httpExchange);
 
         var handlingPlugin = PluginUtils.handlingService(pluginsRegistry, exchange);
 
@@ -140,9 +140,9 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
                     applicableInterceptors.add(ri);
                 }
             } catch (Exception ex) {
-                LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), exchange.getRequestPath(), REQUEST_BEFORE_EXCHANGE_INIT, ex);
+                LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), httpExchange.path(), REQUEST_BEFORE_EXCHANGE_INIT, ex);
 
-                Exchange.setInError(exchange);
+                Exchange.setInError(httpExchange);
                 LambdaUtils.throwsSneakyException(new InterceptorException("Error resolving interceptor " + ri.getClass().getSimpleName(), ex));
             }
         }
@@ -156,7 +156,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
             RequestPhaseContext.setPhase(Phase.PHASE_END);
             LOGGER.debug("BEFORE_EXCHANGE_INIT COMPLETED in 0ms");
             RequestPhaseContext.reset();
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -183,7 +183,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
                 RequestPhaseContext.setPhase(Phase.SUBITEM);
                 LOGGER.error("✗ FAILED after {}ms: {}", interceptorDurationMs, ex.getMessage());
 
-                Exchange.setInError(exchange);
+                Exchange.setInError(httpExchange);
                 LambdaUtils.throwsSneakyException(new InterceptorException("Error executing interceptor " + ri.getClass().getSimpleName(), ex));
             }
         }
@@ -194,6 +194,6 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         }
         RequestPhaseContext.reset();
 
-        next(exchange);
+        next(httpExchange);
     }
 }

@@ -75,11 +75,11 @@ public class GetCollectionHandler extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(exchange);
-        var response = MongoResponse.of(exchange);
+        var request = MongoRequest.of(httpExchange);
+        var response = MongoResponse.of(httpExchange);
 
         if (request.isInError()) {
-            next(exchange);
+            next(httpExchange);
             return;
         }
 
@@ -111,8 +111,8 @@ public class GetCollectionHandler extends PipelinedHandler {
             } catch (JsonParseException jpe) {
                 // invalid filter parameter
                 LOGGER.debug("invalid filter parameter {}", request.filter(), jpe);
-                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "Invalid filter parameter");
-                next(exchange);
+                MongoResponse.of(httpExchange).error(HttpStatus.SC_BAD_REQUEST, "Invalid filter parameter");
+                next(httpExchange);
                 return;
             }
 
@@ -121,8 +121,8 @@ public class GetCollectionHandler extends PipelinedHandler {
             } catch (JsonParseException jpe) {
                 // invalid sort parameter
                 LOGGER.debug("invalid sort parameter {}", request.filter(), jpe);
-                MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "Invalid sort parameter");
-                next(exchange);
+                MongoResponse.of(httpExchange).error(HttpStatus.SC_BAD_REQUEST, "Invalid sort parameter");
+                next(httpExchange);
                 return;
             }
 
@@ -140,7 +140,7 @@ public class GetCollectionHandler extends PipelinedHandler {
                     request.isCache() && isGetCollectionCacheEnabled);
         }
 
-        if (exchange.isComplete()) {
+        if (httpExchange.isComplete()) {
             // if an error occured getting data, the exchange is already closed
             return;
         }
@@ -155,10 +155,10 @@ public class GetCollectionHandler extends PipelinedHandler {
             ResponseHelper.injectEtagHeader(exchange, request.collectionProps());
 
             // call the ResponseTransformerMetadataHandler if piped in
-            next(exchange);
+            next(httpExchange);
         } catch (IllegalQueryParameterException ex) {
-            MongoResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage(), ex);
-            next(exchange);
+            MongoResponse.of(httpExchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage(), ex);
+            next(httpExchange);
         }
     }
 }

@@ -52,7 +52,7 @@ public class PathTemplateRouter extends PipelinedHandler {
         final var match = matcher.match(exchange.getRelativePath());
 
         if (match == null) {
-            exchange.setStatusCode(StatusCodes.NOT_FOUND);
+            httpExchange.status(StatusCodes.NOT_FOUND);
             return;
         }
 

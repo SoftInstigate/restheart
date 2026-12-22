@@ -114,13 +114,13 @@ public class RequestContentInjector extends PipelinedHandler {
 
             markInjected(exchange);
 
-            bufferingHandler.handleRequest(exchange);
+            bufferingHandler.handleRequest(UndertowHttpExchange.undertow(httpExchange));
         } else {
             if (LOGGER.isTraceEnabled()) {
                 var ip = this.policy == Policy.ON_REQUIRES_CONTENT_AFTER_AUTH ? "AFTER_AUTH" : "BEFORE_AUTH";
                 LOGGER.trace("Request content is not available for Request.getContent() at {}", ip);
             }
-            next(exchange);
+            next(httpExchange);
         }
     }
 

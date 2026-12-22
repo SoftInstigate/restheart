@@ -147,6 +147,14 @@ public abstract class Exchange<T> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return true if the request is in error
+     */
+    public static boolean isInError(final org.restheart.http.HttpExchange exchange) {
+        return isInError(UndertowHttpExchange.undertow(exchange));
+    }
+
+    /**
      * Checks if the specified HTTP exchange is in an error state.
      * <p>
      * This static utility method examines the exchange's attachments to determine
@@ -166,6 +174,14 @@ public abstract class Exchange<T> {
      * Undertow's (#864).
      */
     public static final io.undertow.util.AttachmentKey<SecurityContext> SECURITY_CONTEXT = io.undertow.util.AttachmentKey.create(SecurityContext.class);
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the security context of the request, or null before the security handlers ran
+     */
+    public static SecurityContext securityContext(final org.restheart.http.HttpExchange exchange) {
+        return securityContext(UndertowHttpExchange.undertow(exchange));
+    }
 
     /**
      * @param exchange the exchange
@@ -196,6 +212,13 @@ public abstract class Exchange<T> {
      */
     public static boolean isAuthenticated(HttpServerExchange exchange) {
         return org.restheart.exchange.Exchange.securityContext(exchange) != null && org.restheart.exchange.Exchange.securityContext(exchange).account() != null;
+    }
+
+    /**
+     * @param exchange the exchange of the request, marked as in error
+     */
+    public static void setInError(final org.restheart.http.HttpExchange exchange) {
+        setInError(UndertowHttpExchange.undertow(exchange));
     }
 
     /**
