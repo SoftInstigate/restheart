@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers.bulk;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 
 import java.util.Optional;
 
@@ -58,7 +59,8 @@ public class BulkPatchDocumentsHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

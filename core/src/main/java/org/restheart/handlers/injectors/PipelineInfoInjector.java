@@ -20,7 +20,8 @@
  */
 package org.restheart.handlers.injectors;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.PipelineInfo;
 import org.restheart.exchange.Request;
 import org.restheart.handlers.PipelinedHandler;
@@ -74,7 +75,8 @@ public class PipelineInfoInjector extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         Request.pipelineInfo(exchange, pipelineInfo != null ? pipelineInfo : pluginsRegistry.pipelineInfo(exchange.getRequestPath()));
 
         next(exchange);

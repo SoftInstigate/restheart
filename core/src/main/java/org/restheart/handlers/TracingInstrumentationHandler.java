@@ -20,7 +20,8 @@
  */
 package org.restheart.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import io.undertow.util.HttpString;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,7 +54,8 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // Set trace ID: use first configured tracing header if available, otherwise use auto-generated ID
         if (emptyTraceHeaders) {
             // No tracing headers configured - use auto-generated trace ID (last 4 chars of requestId)

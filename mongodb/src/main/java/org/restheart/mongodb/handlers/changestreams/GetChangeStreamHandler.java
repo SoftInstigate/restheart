@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers.changestreams;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
@@ -128,7 +130,8 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

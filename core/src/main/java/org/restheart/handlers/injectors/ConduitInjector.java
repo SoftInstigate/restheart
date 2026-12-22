@@ -20,6 +20,8 @@
  */
 package org.restheart.handlers.injectors;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
 import io.undertow.util.ConduitFactory;
@@ -115,7 +117,8 @@ public class ConduitInjector extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // make the response available, if any interceptor
         // requires it, i.e. requiresResponseContent()==true
         exchange.addResponseWrapper((ConduitFactory<StreamSinkConduit> factory, HttpServerExchange cexchange) -> {

@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers.sessions;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.UUID;
 
 import org.bson.BsonString;
@@ -35,8 +37,6 @@ import org.restheart.mongodb.db.sessions.TxnsUtils;
 import org.restheart.utils.HttpStatus;
 import static org.restheart.utils.RepresentationUtils.getReferenceLink;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  *
@@ -51,7 +51,8 @@ public class PostTxnsHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

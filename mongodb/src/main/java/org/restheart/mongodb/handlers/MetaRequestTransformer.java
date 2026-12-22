@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BsonString;
 import static org.restheart.exchange.ExchangeKeys._META;
 import org.restheart.exchange.MongoResponse;
@@ -38,7 +39,8 @@ public class MetaRequestTransformer extends PipelinedHandler {
      * @param exchange
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var content = MongoResponse.of(exchange).content();
         // for response phase
         if (content != null

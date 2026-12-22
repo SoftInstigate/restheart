@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers.indexes;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Optional;
 
 import org.bson.BsonDocument;
@@ -31,7 +33,6 @@ import org.restheart.handlers.PipelinedHandler;
 import org.restheart.mongodb.db.Databases;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -61,7 +62,8 @@ public class PutIndexHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

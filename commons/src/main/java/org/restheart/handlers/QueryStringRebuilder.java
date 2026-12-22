@@ -19,6 +19,8 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.QueryParameterUtils;
 import java.net.URLEncoder;
@@ -115,7 +117,8 @@ public class QueryStringRebuilder extends PipelinedHandler {
      * @throws Exception if an error occurs during processing or in the next handler
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // save the original request URI
         setOriginalQueryString(exchange);
 

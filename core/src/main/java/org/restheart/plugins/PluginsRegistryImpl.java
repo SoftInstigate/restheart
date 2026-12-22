@@ -598,7 +598,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
                 securityHandler,
                 new RequestInterceptorsExecutor(REQUEST_AFTER_AUTH),
                 new QueryStringRebuilder(),
-                PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(PipelinedWrappingHandler.wrap(srv.instance()))),
+                PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(PipelinedHandler.undertow(PipelinedWrappingHandler.wrap(srv.instance())))),
                 new ResponseInterceptorsExecutor(),
                 new ResponseSender().forService(srv)
         );

@@ -905,8 +905,8 @@ public final class Bootstrapper {
     private static GracefulShutdownHandler getBasePipeline() {
         return new GracefulShutdownHandler(
                 new AllowedMethodsHandler(
-                        new ErrorHandler(PipelinedWrappingHandler.wrap(new HttpContinueAcceptingHandler(
-                                PluginsRegistryImpl.getInstance().rootRouter()))),
+                        PipelinedHandler.undertow(new ErrorHandler(PipelinedWrappingHandler.wrap(new HttpContinueAcceptingHandler(PipelinedHandler.undertow(
+                                PluginsRegistryImpl.getInstance().rootRouter()))))),
                         // allowed methods
                         HttpString.tryFromString(ExchangeKeys.METHOD.GET.name()),
                         HttpString.tryFromString(ExchangeKeys.METHOD.HEAD.name()),

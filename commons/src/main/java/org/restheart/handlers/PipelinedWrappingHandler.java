@@ -19,6 +19,9 @@
  */
 package org.restheart.handlers;
 
+import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;
 import org.restheart.logging.RequestPhaseContext;
@@ -29,7 +32,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpHandler;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * A specialized PipelinedHandler that wraps standard HttpHandler or Service instances
@@ -73,7 +75,7 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
     /**
      * The wrapped handler that will be executed when this handler processes a request.
      */
-    private final HttpHandler wrapped;
+    private final PipelinedHandler wrapped;
 
     /**
      * Creates a new instance of PipelinedWrappingHandler with a specified next handler.
@@ -86,7 +88,7 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      */
     private PipelinedWrappingHandler(PipelinedHandler next, HttpHandler handler) {
         super(next);
-        wrapped = handler;
+        wrapped = PipelinedHandler.of(handler);
     }
 
     /**
@@ -116,7 +118,29 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      */
     private PipelinedWrappingHandler(HttpHandler handler) {
         super(null);
+        wrapped = PipelinedHandler.of(handler);
+    }
+
+    private PipelinedWrappingHandler(final PipelinedHandler next, final PipelinedHandler handler, final boolean ofRestHeart) {
+        super(next);
         wrapped = handler;
+    }
+
+    /**
+     * @param handler a handler of RESTHeart to wrap
+     * @return the wrapping handler, with no next handler
+     */
+    public static PipelinedWrappingHandler wrap(final PipelinedHandler handler) {
+        return new PipelinedWrappingHandler(null, handler, true);
+    }
+
+    /**
+     * @param next the next handler
+     * @param handler a handler of RESTHeart to wrap
+     * @return the wrapping handler
+     */
+    public static PipelinedWrappingHandler wrap(final PipelinedHandler next, final PipelinedHandler handler) {
+        return new PipelinedWrappingHandler(next, handler, true);
     }
 
     /**
@@ -213,7 +237,8 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      * @throws Exception if the service or its transformers throw an exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (wrapped == null) {
             next(exchange);
         } else {
@@ -261,7 +286,8 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
     private final String serviceClass;
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var debug = LOGGER.isDebugEnabled();
         var startTime = System.currentTimeMillis();
 

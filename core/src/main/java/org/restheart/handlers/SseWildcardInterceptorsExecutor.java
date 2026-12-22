@@ -21,6 +21,8 @@
 
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -42,7 +44,6 @@ import org.restheart.utils.PluginUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Runs the enabled {@link WildcardInterceptor}s for a given {@link InterceptPoint}
@@ -138,7 +139,8 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
      * {@inheritDoc}
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = ((SseHandshakeRequest) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(SSE_HANDSHAKE_REQUEST_KEY));
         if (request == null) {
             request = SseHandshakeRequest.of(exchange);

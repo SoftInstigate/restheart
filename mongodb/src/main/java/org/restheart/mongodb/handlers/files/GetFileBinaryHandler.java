@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers.files;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.gridfs.GridFSBucket;
@@ -28,7 +30,6 @@ import com.mongodb.client.gridfs.model.GridFSFile;
 import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 import java.io.IOException;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
@@ -85,7 +86,8 @@ public class GetFileBinaryHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

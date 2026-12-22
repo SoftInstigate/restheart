@@ -20,11 +20,12 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.concurrent.Executor;
 
 import org.restheart.utils.ThreadsUtils;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -66,10 +67,11 @@ public class WorkingThreadsPoolDispatcher extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (exchange.isInIoThread()) {
             exchange.startBlocking();
-            exchange.dispatch(virtualThreadsExecutor, getNext());
+            exchange.dispatch(virtualThreadsExecutor, PipelinedHandler.undertow(getNext()));
         } else {
             // already off the IO thread, e.g. dispatched to the XNIO worker by HttpContinueAcceptingHandler
             // after sending 100 Continue: the exchange is not blocking yet (#795)

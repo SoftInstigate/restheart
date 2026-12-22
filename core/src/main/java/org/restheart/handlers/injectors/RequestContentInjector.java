@@ -20,6 +20,8 @@
  */
 package org.restheart.handlers.injectors;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.List;
 
 import org.restheart.exchange.ByteArrayProxyRequest;
@@ -73,7 +75,7 @@ public class RequestContentInjector extends PipelinedHandler {
      */
     public RequestContentInjector(PipelinedHandler next, Policy policy) {
         super(next);
-        this.bufferingHandler = new RequestBufferingHandler(next, MAX_BUFFERS);
+        this.bufferingHandler = new RequestBufferingHandler(PipelinedHandler.undertow(next), MAX_BUFFERS);
         this.policy = policy;
     }
 
@@ -89,7 +91,7 @@ public class RequestContentInjector extends PipelinedHandler {
     @Override
     protected void setNext(PipelinedHandler next) {
         super.setNext(next);
-        this.bufferingHandler = new RequestBufferingHandler(next, MAX_BUFFERS);
+        this.bufferingHandler = new RequestBufferingHandler(PipelinedHandler.undertow(next), MAX_BUFFERS);
     }
 
     /**
@@ -98,7 +100,8 @@ public class RequestContentInjector extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (this.bufferingHandler == null) {
             throw new IllegalStateException("Cannot invoke handleRequest next if not set via setNext()");
         }

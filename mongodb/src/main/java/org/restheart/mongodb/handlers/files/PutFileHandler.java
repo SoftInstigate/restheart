@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers.files;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.handlers.PipelinedHandler;
@@ -31,7 +33,6 @@ import org.slf4j.LoggerFactory;
 
 import com.mongodb.MongoWriteException;
 
-import io.undertow.server.HttpServerExchange;
 
 public class PutFileHandler extends PipelinedHandler {
 
@@ -60,7 +61,8 @@ public class PutFileHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

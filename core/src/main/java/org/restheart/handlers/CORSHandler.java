@@ -20,6 +20,8 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import io.undertow.util.HttpString;
 import io.undertow.server.HttpServerExchange;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_CREDENTIAL;
@@ -99,7 +101,8 @@ public class CORSHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         injectAccessControlAllowHeaders(exchange);
         next(exchange);
     }

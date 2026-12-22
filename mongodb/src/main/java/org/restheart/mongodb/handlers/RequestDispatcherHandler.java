@@ -20,6 +20,17 @@
  */
 package org.restheart.mongodb.handlers;
 
+import org.restheart.mongodb.handlers.aggregation.GetAggregationHandler;
+import org.restheart.mongodb.handlers.bulk.BulkDeleteFilesHandler;
+import org.restheart.mongodb.handlers.files.DeleteFileHandler;
+import org.restheart.mongodb.handlers.files.GetFileBinaryHandler;
+import org.restheart.mongodb.handlers.files.GetFileHandler;
+import org.restheart.mongodb.handlers.schema.JsonMetaSchemaChecker;
+import org.restheart.mongodb.handlers.schema.JsonSchemaTransformer;
+import org.restheart.mongodb.handlers.sessions.DeleteSessionHandler;
+import org.restheart.mongodb.handlers.sessions.PostSessionHandler;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -29,9 +40,7 @@ import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.handlers.PipelinedHandler;
 import org.restheart.mongodb.handlers.aggregation.AggregationTransformer;
-import org.restheart.mongodb.handlers.aggregation.GetAggregationHandler;
 import org.restheart.mongodb.handlers.bulk.BulkDeleteDocumentsHandler;
-import org.restheart.mongodb.handlers.bulk.BulkDeleteFilesHandler;
 import org.restheart.mongodb.handlers.bulk.BulkPatchDocumentsHandler;
 import org.restheart.mongodb.handlers.bulk.BulkPostCollectionHandler;
 import org.restheart.mongodb.handlers.collection.DeleteCollectionHandler;
@@ -48,10 +57,7 @@ import org.restheart.mongodb.handlers.document.GetDocumentHandler;
 import org.restheart.mongodb.handlers.document.PatchDocumentHandler;
 import org.restheart.mongodb.handlers.document.PutDocumentHandler;
 import org.restheart.mongodb.handlers.files.DeleteBucketHandler;
-import org.restheart.mongodb.handlers.files.DeleteFileHandler;
 import org.restheart.mongodb.handlers.files.FileMetadataHandler;
-import org.restheart.mongodb.handlers.files.GetFileBinaryHandler;
-import org.restheart.mongodb.handlers.files.GetFileHandler;
 import org.restheart.mongodb.handlers.files.PostBucketHandler;
 import org.restheart.mongodb.handlers.files.PutBucketHandler;
 import org.restheart.mongodb.handlers.files.PutFileHandler;
@@ -59,10 +65,6 @@ import org.restheart.mongodb.handlers.indexes.DeleteIndexHandler;
 import org.restheart.mongodb.handlers.indexes.GetIndexesHandler;
 import org.restheart.mongodb.handlers.indexes.PutIndexHandler;
 import org.restheart.mongodb.handlers.root.GetRootHandler;
-import org.restheart.mongodb.handlers.schema.JsonMetaSchemaChecker;
-import org.restheart.mongodb.handlers.schema.JsonSchemaTransformer;
-import org.restheart.mongodb.handlers.sessions.DeleteSessionHandler;
-import org.restheart.mongodb.handlers.sessions.PostSessionHandler;
 import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -115,7 +117,8 @@ public class RequestDispatcherHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var request = MongoRequest.of(exchange);
 
         if (request.method() == METHOD.OTHER || request.type() == TYPE.INVALID) {

@@ -20,8 +20,9 @@
  */
 package org.restheart.mongodb.handlers.schema;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import com.google.common.collect.Lists;
-import io.undertow.server.HttpServerExchange;
 import java.util.List;
 import org.bson.BsonDocument;
 import org.bson.BsonObjectId;
@@ -59,7 +60,8 @@ public class JsonSchemaTransformer extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
 
         BsonValue content;

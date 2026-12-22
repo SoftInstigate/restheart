@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers.bulk;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BsonDocument;
 import org.bson.BsonInt64;
 import org.restheart.exchange.MongoRequest;
@@ -46,7 +47,8 @@ public class BulkDeleteFilesHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

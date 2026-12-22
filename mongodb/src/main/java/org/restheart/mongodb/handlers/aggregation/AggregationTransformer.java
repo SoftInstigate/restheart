@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers.aggregation;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.List;
 import java.util.Optional;
 import org.bson.BsonArray;
@@ -54,7 +55,8 @@ public class AggregationTransformer extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var contentToTransform = phase
                 ? MongoRequest.of(exchange).content()

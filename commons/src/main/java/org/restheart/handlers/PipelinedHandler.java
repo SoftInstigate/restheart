@@ -19,10 +19,12 @@
  */
 package org.restheart.handlers;
 
+import io.undertow.server.HttpHandler;
 import java.util.Arrays;
 import java.util.Objects;
 
-import io.undertow.server.HttpHandler;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -53,7 +55,7 @@ import io.undertow.server.HttpServerExchange;
  * @see HttpHandler
  * @see PipelinedWrappingHandler
  */
-public abstract class PipelinedHandler implements HttpHandler {
+public abstract class PipelinedHandler {
     /**
      * Constant for content type attribute name.
      * Can be used as a key for storing content type information in exchange attributes.
@@ -118,8 +120,44 @@ public abstract class PipelinedHandler implements HttpHandler {
      * @param exchange the HTTP server exchange containing request and response information
      * @throws Exception if an error occurs during request processing
      */
-    @Override
-    public abstract void handleRequest(HttpServerExchange exchange) throws Exception;
+    /**
+     * Handles the request.
+     *
+     * @param exchange the exchange of the request
+     * @throws Exception in case of any error
+     */
+    public abstract void handleRequest(HttpExchange exchange) throws Exception;
+
+    /**
+     * Handles a request received by Undertow, for the code not yet ported (#864).
+     *
+     * @param exchange the Undertow exchange of the request
+     * @throws Exception in case of any error
+     */
+    public final void handleRequest(HttpServerExchange exchange) throws Exception {
+        handleRequest(UndertowHttpExchange.of(exchange));
+    }
+
+    /**
+     * @param handler an Undertow handler, such as the ones of WebSocket, of static resources or of the proxy
+     * @return the same handler as a handler of RESTHeart, for the code not yet ported (#864)
+     */
+    public static PipelinedHandler of(final io.undertow.server.HttpHandler handler) {
+        return handler == null ? null : new PipelinedHandler() {
+            @Override
+            public void handleRequest(final HttpExchange exchange) throws Exception {
+                handler.handleRequest(UndertowHttpExchange.undertow(exchange));
+            }
+        };
+    }
+
+    /**
+     * @param handler a handler of RESTHeart
+     * @return the same handler as an Undertow handler, where Undertow needs one
+     */
+    public static io.undertow.server.HttpHandler undertow(final PipelinedHandler handler) {
+        return handler == null ? null : exchange -> handler.handleRequest(UndertowHttpExchange.of(exchange));
+    }
 
     /**
      * Gets the next handler in the pipeline chain.
@@ -164,10 +202,18 @@ public abstract class PipelinedHandler implements HttpHandler {
      * @param exchange the HTTP server exchange to forward
      * @throws Exception if the next handler throws an exception during processing
      */
-    protected void next(HttpServerExchange exchange) throws Exception {
+    protected void next(HttpExchange exchange) throws Exception {
         if (this.next != null) {
             this.next.handleRequest(exchange);
         }
+    }
+
+    /**
+     * @param exchange the Undertow exchange of the request, for the code not yet ported (#864)
+     * @throws Exception in case of any error
+     */
+    protected void next(HttpServerExchange exchange) throws Exception {
+        next(UndertowHttpExchange.of(exchange));
     }
 
     /**

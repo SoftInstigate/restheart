@@ -20,7 +20,8 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Set;
 import org.restheart.handlers.PipelinedHandler;
 import org.restheart.handlers.injectors.TokenInjector;
@@ -194,7 +195,8 @@ public class SecurityHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         next(exchange);
     }
 

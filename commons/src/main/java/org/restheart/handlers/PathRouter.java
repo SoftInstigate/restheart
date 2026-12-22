@@ -19,12 +19,12 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Objects;
 
 import org.restheart.path.PathMatcher;
 
-import io.undertow.server.HttpHandler;
-import io.undertow.server.HttpServerExchange;
 import io.undertow.util.StatusCodes;
 
 /**
@@ -37,11 +37,12 @@ import io.undertow.util.StatusCodes;
  * matched part from the relative path to the resolved path: a router nested in a handler of
  * another router sees only what the outer one left.</p>
  */
-public class PathRouter implements HttpHandler {
-    private final PathMatcher<HttpHandler> pathMatcher = new PathMatcher<>();
+public class PathRouter extends PipelinedHandler {
+    private final PathMatcher<PipelinedHandler> pathMatcher = new PathMatcher<>();
 
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var match = pathMatcher.match(exchange.getRelativePath());
 
         if (match.getValue() == null) {
@@ -58,7 +59,7 @@ public class PathRouter implements HttpHandler {
             exchange.setResolvedPath(exchange.getResolvedPath() + match.getMatched());
         }
 
-        match.getValue().handleRequest(exchange);
+        match.getValue().handleRequest(httpExchange);
     }
 
     /**
@@ -67,7 +68,7 @@ public class PathRouter implements HttpHandler {
      * @param path the path to match
      * @return the match: its value is the handler, null if no handler is bound to the path
      */
-    public PathMatcher.PathMatch<HttpHandler> match(final String path) {
+    public PathMatcher.PathMatch<PipelinedHandler> match(final String path) {
         return pathMatcher.match(path);
     }
 
@@ -79,7 +80,7 @@ public class PathRouter implements HttpHandler {
      * @param handler the handler
      * @return this router
      */
-    public synchronized PathRouter addPrefixPath(final String path, final HttpHandler handler) {
+    public synchronized PathRouter addPrefixPath(final String path, final PipelinedHandler handler) {
         Objects.requireNonNull(handler, "handler");
         pathMatcher.addPrefixPath(path, handler);
         return this;
@@ -92,7 +93,7 @@ public class PathRouter implements HttpHandler {
      * @param handler the handler
      * @return this router
      */
-    public synchronized PathRouter addExactPath(final String path, final HttpHandler handler) {
+    public synchronized PathRouter addExactPath(final String path, final PipelinedHandler handler) {
         Objects.requireNonNull(handler, "handler");
         pathMatcher.addExactPath(path, handler);
         return this;

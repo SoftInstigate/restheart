@@ -20,6 +20,8 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -94,7 +96,8 @@ public class RequestContentBuffer extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (!BufferedContent.hasBody(exchange) || BufferedContent.get(exchange) != null) {
             next(exchange);
             return;
@@ -207,10 +210,10 @@ public class RequestContentBuffer extends PipelinedHandler {
 
             if (state == State.COMPLETE) {
                 attach();
-                Connectors.executeRootHandler(getNext(), exchange);
+                Connectors.executeRootHandler(PipelinedHandler.undertow(getNext()), exchange);
             } else if (state == State.OVERFLOW) {
                 putBack();
-                Connectors.executeRootHandler(getNext(), exchange);
+                Connectors.executeRootHandler(PipelinedHandler.undertow(getNext()), exchange);
             }
         }
 

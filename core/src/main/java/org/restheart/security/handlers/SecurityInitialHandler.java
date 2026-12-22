@@ -20,11 +20,13 @@
  */
 package org.restheart.security.handlers;
 
+import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.Exchange;
 import org.restheart.exchange.Request;
 import org.restheart.exchange.Response;
 import org.restheart.security.SecurityContext;
-import io.undertow.server.HttpServerExchange;
 import org.restheart.handlers.PipelinedHandler;
 
 /**
@@ -49,7 +51,8 @@ public class SecurityInitialHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         Exchange.securityContext(exchange, new SecurityContext(Request.of(exchange), Response.of(exchange), exchange::setStatusCode, exchange::isResponseStarted));
         next(exchange);
     }

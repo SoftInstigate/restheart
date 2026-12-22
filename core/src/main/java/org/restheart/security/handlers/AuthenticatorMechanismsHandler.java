@@ -20,7 +20,8 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -71,7 +72,8 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
 
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var sc = org.restheart.exchange.Exchange.securityContext(exchange);
         var requestPath = exchange.getRequestPath();
         var requestMethod = exchange.getRequestMethod().toString();

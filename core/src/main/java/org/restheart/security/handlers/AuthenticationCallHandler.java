@@ -20,6 +20,8 @@
  */
 package org.restheart.security.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.io.IOException;
 
 import org.restheart.exchange.Response;
@@ -62,7 +64,8 @@ public class AuthenticationCallHandler extends PipelinedHandler {
      * @param exchange
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var sc = org.restheart.exchange.Exchange.securityContext(exchange);
 
         if (sc.authenticate() && (!sc.isAuthenticationRequired() || sc.isAuthenticated())) {

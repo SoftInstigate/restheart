@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers.sessions;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.UUID;
 
 import org.restheart.exchange.MongoRequest;
@@ -29,7 +31,6 @@ import org.restheart.mongodb.db.sessions.Txn;
 import org.restheart.mongodb.db.sessions.TxnClientSessionFactory;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -44,8 +45,9 @@ public class PatchTxnHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange)
+    public void handleRequest(final HttpExchange httpExchange)
             throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

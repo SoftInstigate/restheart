@@ -19,13 +19,13 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Objects;
 
 import org.restheart.path.PathTemplateMatch;
 import org.restheart.path.PathTemplateMatcher;
 
-import io.undertow.server.HttpHandler;
-import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
 import io.undertow.util.StatusCodes;
 
@@ -40,14 +40,15 @@ import io.undertow.util.StatusCodes;
  * <p>It takes the place of Undertow's PathTemplateHandler, used without rewriting the query
  * parameters.</p>
  */
-public class PathTemplateRouter implements HttpHandler {
+public class PathTemplateRouter extends PipelinedHandler {
     /** Where the match of the template is left in the exchange. */
     public static final AttachmentKey<PathTemplateMatch> PATH_TEMPLATE_MATCH = AttachmentKey.create(PathTemplateMatch.class);
 
-    private final PathTemplateMatcher<HttpHandler> matcher = new PathTemplateMatcher<>();
+    private final PathTemplateMatcher<PipelinedHandler> matcher = new PathTemplateMatcher<>();
 
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var match = matcher.match(exchange.getRelativePath());
 
         if (match == null) {
@@ -57,7 +58,7 @@ public class PathTemplateRouter implements HttpHandler {
 
         exchange.putAttachment(PATH_TEMPLATE_MATCH, new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters()));
 
-        match.getValue().handleRequest(exchange);
+        match.getValue().handleRequest(httpExchange);
     }
 
     /**
@@ -65,7 +66,7 @@ public class PathTemplateRouter implements HttpHandler {
      * @param handler the handler of the requests whose path matches it
      * @return this router
      */
-    public PathTemplateRouter add(final String template, final HttpHandler handler) {
+    public PathTemplateRouter add(final String template, final PipelinedHandler handler) {
         Objects.requireNonNull(handler, "handler");
         matcher.add(template, handler);
         return this;

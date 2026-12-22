@@ -20,6 +20,8 @@
  */
 package org.restheart.mongodb.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BSONException;
 import org.restheart.exchange.BadRequestException;
 import org.restheart.exchange.MongoRequest;
@@ -35,7 +37,6 @@ import com.mongodb.MongoException;
 import com.mongodb.MongoExecutionTimeoutException;
 import com.mongodb.MongoTimeoutException;
 
-import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -44,11 +45,11 @@ import io.undertow.server.HttpServerExchange;
  * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}
  * Handles errors that occur during MongoDB request processing and maps them to appropriate HTTP responses.
  */
-public class ErrorHandler implements HttpHandler {
+public class ErrorHandler extends org.restheart.handlers.PipelinedHandler {
 
     private static final String ERROR_HANDLING_THE_REQUEST = "Error handling the request";
 
-    private final HttpHandler next;
+    private final org.restheart.handlers.PipelinedHandler next;
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ErrorHandler.class);
 
@@ -65,7 +66,7 @@ public class ErrorHandler implements HttpHandler {
      *
      * @param next
      */
-    public ErrorHandler(final HttpHandler next) {
+    public ErrorHandler(final org.restheart.handlers.PipelinedHandler next) {
         this.next = next;
     }
 
@@ -75,7 +76,8 @@ public class ErrorHandler implements HttpHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var response = MongoResponse.of(exchange);
 
         try {

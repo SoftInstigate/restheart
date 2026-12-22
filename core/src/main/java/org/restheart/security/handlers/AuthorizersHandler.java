@@ -20,6 +20,8 @@
  */
 package org.restheart.security.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Set;
 
 import org.bson.BsonDocument;
@@ -42,7 +44,6 @@ import org.restheart.utils.PluginUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
 import io.undertow.util.Headers;
 
 /**
@@ -92,7 +93,8 @@ public class AuthorizersHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = Request.of(exchange);
         final var debug = LOGGER.isDebugEnabled();
         final var authorizationStartTime = debug ? System.currentTimeMillis() : 0L;

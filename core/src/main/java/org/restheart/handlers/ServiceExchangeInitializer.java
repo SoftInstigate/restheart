@@ -20,6 +20,7 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.UndertowHttpExchange;
 import org.bson.BsonDocument;
 import org.bson.BsonInt32;
@@ -41,7 +42,6 @@ import org.restheart.utils.BootstrapLogger;
 import org.restheart.logging.RequestPhaseContext;
 import org.restheart.logging.RequestPhaseContext.Phase;
 
-import io.undertow.server.HttpServerExchange;
 import io.undertow.util.Headers;
 
 /**
@@ -76,7 +76,8 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var initStartTime = System.currentTimeMillis();
         final var debug = LOGGER.isDebugEnabled();
 

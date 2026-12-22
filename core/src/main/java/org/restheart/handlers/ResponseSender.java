@@ -20,7 +20,8 @@
  */
 package org.restheart.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.nio.ByteBuffer;
 import java.util.Optional;
 import org.restheart.exchange.ByteArrayProxyResponse;
@@ -75,7 +76,8 @@ public class ResponseSender extends PipelinedHandler {
      */
     @Override
     @SuppressWarnings("rawtypes")
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final PipelineInfo.PIPELINE_TYPE type;
         final Optional<PluginRecord<Service<?, ?>>> srv;
 

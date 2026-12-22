@@ -20,7 +20,8 @@
  */
 package org.restheart.handlers.injectors;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.handlers.PipelinedHandler;
 
 /**
@@ -54,7 +55,8 @@ public class AuthHeadersRemover extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         exchange.getRequestHeaders().remove("Authorization");
 
         next(exchange);

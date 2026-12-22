@@ -20,6 +20,8 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,7 +84,8 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
 
     @Override
     @SuppressWarnings("rawtypes")
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         Request request;
         Response response;
 

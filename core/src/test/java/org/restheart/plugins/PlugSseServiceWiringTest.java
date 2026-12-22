@@ -21,6 +21,7 @@
 
 package org.restheart.plugins;
 
+import io.undertow.server.HttpHandler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -47,7 +48,6 @@ import org.restheart.plugins.security.Authorizer;
 import org.restheart.plugins.security.TokenManager;
 
 import ch.qos.logback.classic.Level;
-import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
 import org.restheart.handlers.PathRouter;
 import io.undertow.server.handlers.sse.ServerSentEventConnection;
@@ -147,7 +147,7 @@ public class PlugSseServiceWiringTest {
      * {@code PathHandler#handleRequest} (which needs exchange methods the test's shadow
      * {@code HttpServerExchange} does not implement) or reimplementing the routing decision.
      */
-    private static HttpHandler handlerPluggedFor(PathRouter rootPathHandler, String path) {
+    private static org.restheart.handlers.PipelinedHandler handlerPluggedFor(PathRouter rootPathHandler, String path) {
         return rootPathHandler.match(path).getValue();
     }
 

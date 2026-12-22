@@ -160,7 +160,8 @@ public class SseWildcardInterceptorsExecutorTest {
         }
 
         @Override
-        public void handleRequest(HttpServerExchange exchange) throws Exception {
+        public void handleRequest(final org.restheart.http.HttpExchange httpExchange) throws Exception {
+            final var exchange = org.restheart.exchange.UndertowHttpExchange.undertow(httpExchange);
             calls.add(label);
             next(exchange);
         }

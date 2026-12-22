@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BsonValue;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.handlers.PipelinedHandler;
@@ -54,7 +55,8 @@ public class NormalOrBulkDispatcherHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         BsonValue content = MongoRequest.of(exchange).content();
 
         if (content != null

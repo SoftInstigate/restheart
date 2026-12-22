@@ -20,8 +20,9 @@
  */
 package org.restheart.handlers.injectors;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 import java.util.List;
 import java.util.Map;
@@ -76,7 +77,8 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
      */
     @Override
     @SuppressWarnings("unchecked")
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (exchange != null && org.restheart.exchange.Exchange.securityContext(exchange) != null
                 && org.restheart.exchange.Exchange.securityContext(exchange)
                 .account() != null) {

@@ -20,9 +20,9 @@
  */
 package org.restheart.mongodb.handlers.sessions;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import com.mongodb.MongoClientException;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 import java.util.UUID;
 import org.bson.BsonString;
 import org.bson.BsonValue;
@@ -70,7 +70,8 @@ public class PostSessionHandler extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 

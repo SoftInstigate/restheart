@@ -20,7 +20,8 @@
  */
 package org.restheart.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.Version;
 import org.restheart.exchange.BadRequestException;
 import org.restheart.exchange.Request;
@@ -65,7 +66,8 @@ public class ErrorHandler extends PipelinedHandler {
 	 * @throws Exception
 	 */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         try {
             next(exchange);
         } catch (NoClassDefFoundError ncdfe) {

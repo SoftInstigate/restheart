@@ -20,6 +20,8 @@
  */
 package org.restheart.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import static org.fusesource.jansi.Ansi.ansi;
 import static org.fusesource.jansi.Ansi.Color.GREEN;
 import static org.fusesource.jansi.Ansi.Color.RED;
@@ -121,7 +123,8 @@ public class RequestLogger extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // Use ScopedValue to set the exchange for the entire request processing pipeline
         RequestPhaseContext.runWithExchange(exchange, () -> {
             // an in-process request is the server calling itself: its outer request is already logged

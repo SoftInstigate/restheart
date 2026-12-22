@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers.schema;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.ArrayList;
 import org.bson.BsonDocument;
 import org.everit.json.schema.ValidationException;
@@ -47,7 +48,8 @@ public class JsonMetaSchemaChecker extends PipelinedHandler {
      * @param exchange
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = (MongoRequest) MongoRequest.of(exchange);
         var response = (MongoResponse) MongoResponse.of(exchange);
 

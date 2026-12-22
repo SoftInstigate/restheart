@@ -20,7 +20,8 @@
  */
 package org.restheart.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.ByteArrayProxyRequest;
 import org.restheart.exchange.ByteArrayProxyResponse;
 
@@ -58,7 +59,8 @@ public class ProxyExchangeBuffersCloser extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         exchange.addExchangeCompleteListener(
                 (completeExchange, nextListener) -> {
                     if (ByteArrayProxyRequest.of(exchange).isContentAvailable()) {

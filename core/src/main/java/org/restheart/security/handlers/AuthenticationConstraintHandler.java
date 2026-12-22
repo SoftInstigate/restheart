@@ -20,6 +20,8 @@
  */
 package org.restheart.security.handlers;
 
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,7 +73,8 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (isAuthenticationRequired(exchange)) {
             org.restheart.exchange.Exchange.securityContext(exchange).setAuthenticationRequired();
         }

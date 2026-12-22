@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers.injectors;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BsonValue;
 import org.restheart.exchange.ExchangeKeys;
 import static org.restheart.exchange.ExchangeKeys.ETAG_CHECK_POLICY.OPTIONAL;
@@ -65,7 +66,8 @@ public class ETagPolicyInjector extends PipelinedHandler {
      * @throws Exception
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(exchange);
 
         request.etagCheckRequired(isETagCheckRequired(request));

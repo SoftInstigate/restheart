@@ -20,7 +20,8 @@
  */
 package org.restheart.mongodb.handlers;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BsonDocument;
 import org.bson.BsonInt64;
 import org.restheart.exchange.MongoRequest;
@@ -50,7 +51,8 @@ public class SizeRequestTransformer extends PipelinedHandler {
      * @param exchange
      */
     @Override
-    public void handleRequest(final HttpServerExchange exchange) throws Exception {
+    public void handleRequest(final HttpExchange httpExchange) throws Exception {
+        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // for request phase
         if (phase) {
             // this avoids the query to be executed, just count
