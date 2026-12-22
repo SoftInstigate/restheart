@@ -53,8 +53,8 @@ public final class PluginModelResolver {
             return Optional.of(cached);
         }
 
-        var providerRecord = registry.getProviders().stream()
-                .filter(p -> providerName.equals(p.getName()))
+        var providerRecord = registry.providers().stream()
+                .filter(p -> providerName.equals(p.name()))
                 .findFirst()
                 .orElse(null);
 
@@ -62,7 +62,7 @@ public final class PluginModelResolver {
             return Optional.empty();
         }
 
-        var provided = providerRecord.getInstance().get(null);
+        var provided = providerRecord.instance().get(null);
         if (!type.isInstance(provided)) {
             return Optional.empty();
         }

@@ -282,7 +282,7 @@ public class MongoRealmAuthenticator implements Authenticator {
                         // For other types, convert to string
                         account.properties().put(paramName, new BsonString(paramValue.toString()));
                     }
-                    LOGGER.debug("Copied attached param '{}' to account properties for user '{}'", paramName, account.getPrincipal().getName());
+                    LOGGER.debug("Copied attached param '{}' to account properties for user '{}'", paramName, account.principal().getName());
                 } catch (Exception e) {
                     LOGGER.warn("Failed to copy attached param '{}' to account properties: {}", paramName, e.getMessage());
                 }
@@ -335,15 +335,15 @@ public class MongoRealmAuthenticator implements Authenticator {
      */
     private boolean verifyPasswordCredential(final String usersDb, final PwdCredentialAccount ref, final PasswordCredential credential) {
         if (ref == null
-                || ref.getPrincipal() == null
-                || ref.getPrincipal().getName() == null
+                || ref.principal() == null
+                || ref.principal().getName() == null
                 || ref.getCredentials() == null
                 || ref.getCredentials().getPassword() == null
                 || credential == null || credential.getPassword() == null) {
             return false;
         }
 
-        return checkPassword(usersDb, ref.getPrincipal().getName(), this.bcryptHashedPassword, credential.getPassword(), ref.getCredentials().getPassword());
+        return checkPassword(usersDb, ref.principal().getName(), this.bcryptHashedPassword, credential.getPassword(), ref.getCredentials().getPassword());
     }
 
 
@@ -471,10 +471,10 @@ public class MongoRealmAuthenticator implements Authenticator {
      */
     private void updateAuthTokenCache(final PwdCredentialAccount account) {
         try {
-            final var _tm = registry.getTokenManager();
+            final var _tm = registry.tokenManager();
 
             if (_tm != null) {
-                _tm.getInstance().invalidate(account);
+                _tm.instance().invalidate(account);
             }
         } catch (final ConfigurationException pce) {
             LOGGER.warn("error getting the token manager", pce);

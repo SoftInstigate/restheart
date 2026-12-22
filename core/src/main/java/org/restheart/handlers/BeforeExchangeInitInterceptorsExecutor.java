@@ -71,9 +71,9 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
      */
     public BeforeExchangeInitInterceptorsExecutor(PipelinedHandler next) {
         super(next);
-        this.wildCardInterceptors = pluginsRegistry.getInterceptors().stream()
+        this.wildCardInterceptors = pluginsRegistry.interceptors().stream()
                 .filter(pr -> pr.isEnabled())
-                .map(pr -> pr.getInstance())
+                .map(pr -> pr.instance())
                 .filter(i -> PluginUtils.interceptPoint(i) == REQUEST_BEFORE_EXCHANGE_INIT)
                 .filter(i -> i instanceof WildcardInterceptor)
                 .map(i -> (WildcardInterceptor) i)

@@ -286,8 +286,8 @@ public class OAuthAuthorizationService implements ByteArrayService {
      * per page load and a cached empty answer would outlive a module initialising after this one.
      */
     private Optional<OAuthProviderRegistry> providerRegistry() {
-        for (var record : registry.getProviders()) {
-            var instance = record.getInstance();
+        for (var record : registry.providers()) {
+            var instance = record.instance();
 
             if (OAuthProviderRegistry.class.isAssignableFrom(instance.rawType())
                     && instance.get(null) instanceof OAuthProviderRegistry found) {
@@ -338,7 +338,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         try {
             offer = issuer.get().offer(account, request);
         } catch (OAuthTokenIssuer.Refusal r) {
-            LOGGER.debug("Token issuer refused an offer to '{}': {} - {}", account.getPrincipal().getName(), r.error(), r.description());
+            LOGGER.debug("Token issuer refused an offer to '{}': {} - {}", account.principal().getName(), r.error(), r.description());
             sendError(response, HttpStatus.SC_FORBIDDEN, r.error(), r.description());
             return;
         }
@@ -550,7 +550,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
                 sealed = claims == null ? Map.of() : claims;
             } catch (OAuthTokenIssuer.Refusal r) {
                 LOGGER.debug("Token issuer refused the choice {} of '{}': {} - {}", choice,
-                        account.getPrincipal().getName(), r.error(), r.description());
+                        account.principal().getName(), r.error(), r.description());
                 refuse(request, response, redirectUri, state, r);
                 return;
             }
@@ -560,8 +560,8 @@ public class OAuthAuthorizationService implements ByteArrayService {
         // Stateless: any node sharing the same JWT key can later verify it.
         var jwtIssuer = issuer();
         var codeBuilder = jwtIssuer.newBuilder(
-                account.getPrincipal().getName(),
-                account.getRoles(),
+                account.principal().getName(),
+                account.roles(),
                 Date.from(Instant.now().plus(CODE_TTL_MINUTES, ChronoUnit.MINUTES)))
                 .withIssuedAt(Instant.now())
                 .withClaim(CLAIM_CODE_CHALLENGE, codeChallenge)
@@ -603,7 +603,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
         response.status(HttpStatus.SC_MOVED_TEMPORARILY);
 
         LOGGER.debug("Authorization code issued for user '{}', client '{}'",
-                account.getPrincipal().getName(), clientId);
+                account.principal().getName(), clientId);
     }
 
     // -------------------------------------------------------------------------

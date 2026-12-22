@@ -104,7 +104,7 @@ public class BaseAccount implements Account {
      * @return The principal for this account, never null
      */
     @Override
-    public Principal getPrincipal() {
+    public Principal principal() {
         return principal;
     }
 
@@ -118,7 +118,7 @@ public class BaseAccount implements Account {
      * @return The set of roles for this account, never null but may be empty
      */
     @Override
-    public Set<String> getRoles() {
+    public Set<String> roles() {
         return roles;
     }
 

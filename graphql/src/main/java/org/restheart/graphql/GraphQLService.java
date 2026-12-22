@@ -184,7 +184,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
     /** The caller's roles, empty when unauthenticated — which sees only the fields no {@code @visible} restricts. */
     private static Set<String> rolesOf(GraphQLRequest req) {
         var account = req.account();
-        return account == null || account.getRoles() == null ? Set.of() : account.getRoles();
+        return account == null || account.roles() == null ? Set.of() : account.roles();
     }
 
     @Override

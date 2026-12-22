@@ -235,7 +235,7 @@ public class MongoApiKeyAuthenticator implements Authenticator {
             props.put(name, value instanceof BsonValue bv ? bv : new BsonString(value.toString()));
         }
 
-        return new MongoRealmAccount(account.db(), account.getPrincipal().getName(), new char[0], account.getRoles(), props);
+        return new MongoRealmAccount(account.db(), account.principal().getName(), new char[0], account.roles(), props);
     }
 
     /**

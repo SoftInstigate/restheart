@@ -144,7 +144,7 @@ final class CatalogVisibility {
             return false;
         }
 
-        return request.account().getRoles().stream().anyMatch(resource.hideFromRoles()::contains);
+        return request.account().roles().stream().anyMatch(resource.hideFromRoles()::contains);
     }
 
     /**

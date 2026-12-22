@@ -195,10 +195,10 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     private void logInterceptors() {
         var logger = org.slf4j.LoggerFactory.getLogger(PluginsRegistryImpl.class);
 
-        var interceptors = getInterceptors()
+        var interceptors = interceptors()
                 .stream()
                 .filter(PluginRecord::isEnabled)
-                .sorted((a, b) -> Integer.compare(getPluginPriority(a.getInstance()), getPluginPriority(b.getInstance())))
+                .sorted((a, b) -> Integer.compare(getPluginPriority(a.instance()), getPluginPriority(b.instance())))
                 .toList();
 
         if (interceptors.isEmpty()) {
@@ -210,10 +210,10 @@ public class PluginsRegistryImpl implements PluginsRegistry {
             BootstrapLogger.info(logger, "Found {} interceptors", interceptors.size());
 
             interceptors.forEach(interceptor -> {
-                var interceptorName = interceptor.getName();
-                var interceptorClass = interceptor.getInstance().getClass().getSimpleName();
-                var interceptorPriority = getPluginPriority(interceptor.getInstance());
-                var interceptPoint = PluginUtils.interceptPoint(interceptor.getInstance());
+                var interceptorName = interceptor.name();
+                var interceptorClass = interceptor.instance().getClass().getSimpleName();
+                var interceptorPriority = getPluginPriority(interceptor.instance());
+                var interceptPoint = PluginUtils.interceptPoint(interceptor.instance());
 
                 BootstrapLogger.item(logger, "{} ({}) - Priority: {}, Intercept Point: {}",
                         interceptorName, interceptorClass, interceptorPriority, interceptPoint);
@@ -236,7 +236,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the authMechanisms
      */
     @Override
-    public Set<PluginRecord<AuthMechanism>> getAuthMechanisms() {
+    public Set<PluginRecord<AuthMechanism>> authMechanisms() {
         if (this.authMechanisms == null) {
             this.authMechanisms = new LinkedHashSet<>();
             this.authMechanisms.addAll(PluginsFactory.getInstance().authMechanisms());
@@ -249,7 +249,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the authenticators
      */
     @Override
-    public Set<PluginRecord<Authenticator>> getAuthenticators() {
+    public Set<PluginRecord<Authenticator>> authenticators() {
         if (this.authenticators == null) {
             this.authenticators = new LinkedHashSet<>();
             this.authenticators.addAll(PluginsFactory.getInstance().authenticators());
@@ -265,9 +265,9 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @throws org.restheart.configuration.ConfigurationException
      */
     @Override
-    public PluginRecord<Authenticator> getAuthenticator(String name) throws ConfigurationException {
+    public PluginRecord<Authenticator> authenticator(String name) throws ConfigurationException {
 
-        var auth = getAuthenticators().stream().filter(p -> name.equals(p.getName())).findFirst();
+        var auth = authenticators().stream().filter(p -> name.equals(p.name())).findFirst();
 
         if (auth != null && auth.isPresent()) {
             return auth.get();
@@ -282,7 +282,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the permission transformers
      */
     @Override
-    public Set<BaseAclPermissionTransformer> getPermissionTransformers() {
+    public Set<BaseAclPermissionTransformer> permissionTransformers() {
         if (this.permissionTransformers == null) {
             this.permissionTransformers = Sets.newLinkedHashSet();
         }
@@ -294,7 +294,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the authenticators
      */
     @Override
-    public PluginRecord<TokenManager> getTokenManager() {
+    public PluginRecord<TokenManager> tokenManager() {
         if (this.tokenManager == null) {
             var tm = PluginsFactory.getInstance().tokenManager();
 
@@ -308,7 +308,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the authenticators
      */
     @Override
-    public Set<PluginRecord<Authorizer>> getAuthorizers() {
+    public Set<PluginRecord<Authorizer>> authorizers() {
         if (this.authorizers == null) {
             this.authorizers = PluginsFactory.getInstance().authorizers();
         }
@@ -320,7 +320,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the initializers
      */
     @Override
-    public Set<PluginRecord<Initializer>> getInitializers() {
+    public Set<PluginRecord<Initializer>> initializers() {
         if (this.initializers == null) {
             this.initializers = new LinkedHashSet<>();
             this.initializers.addAll(PluginsFactory.getInstance().initializers());
@@ -334,7 +334,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the interceptors
      */
     @Override
-    public Set<PluginRecord<Interceptor<?, ?>>> getInterceptors() {
+    public Set<PluginRecord<Interceptor<?, ?>>> interceptors() {
         if (this.interceptors == null) {
             this.interceptors = new LinkedHashSet<>();
             this.interceptors.addAll(PluginsFactory.getInstance().interceptors());
@@ -347,7 +347,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the authenticators
      */
     @Override
-    public Set<PluginRecord<Provider<?>>> getProviders() {
+    public Set<PluginRecord<Provider<?>>> providers() {
         if (this.providers == null) {
             this.providers = PluginsFactory.getInstance().providers();
         }
@@ -363,7 +363,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
 
         if (this.interceptors == null) {
             // avoid NPE if not already initialized
-            getInterceptors();
+            interceptors();
         }
 
         this.interceptors.add(i);
@@ -390,24 +390,24 @@ public class PluginsRegistryImpl implements PluginsRegistry {
             .createHashMapLoadingCache((key) -> __interceptors(key.service(), key.point()));
 
     private List<Interceptor<?, ?>> __interceptors(String serviceName, InterceptPoint interceptPoint) {
-        Optional<PluginRecord<Service<?, ?>>> _service = serviceName == null ? Optional.empty() : Optional.ofNullable(getService(serviceName));
+        Optional<PluginRecord<Service<?, ?>>> _service = serviceName == null ? Optional.empty() : Optional.ofNullable(service(serviceName));
 
-        var _interceptors = getInterceptors();
+        var _interceptors = interceptors();
 
         if (_service.isPresent()) {
             // if the request is handled by a service set to not execute interceptors
             // at this interceptPoint, appy only required interceptor
             // var vip = PluginUtils.dontIntercept(PluginsRegistryImpl.getInstance(), exchange);
-            var vip = PluginUtils.dontIntercept(_service.get().getInstance());
+            var vip = PluginUtils.dontIntercept(_service.get().instance());
             if (Arrays.stream(vip).anyMatch(interceptPoint::equals) || Arrays.stream(vip).anyMatch(InterceptPoint.ANY::equals)) {
-                _interceptors = _interceptors.stream().filter(i -> PluginUtils.requiredinterceptor(i.getInstance())).collect(Collectors.toSet());
+                _interceptors = _interceptors.stream().filter(i -> PluginUtils.requiredinterceptor(i.instance())).collect(Collectors.toSet());
             }
         }
 
         return _interceptors
                 .stream()
                 .filter(ri -> ri.isEnabled())
-                .map(ri -> ri.getInstance())
+                .map(ri -> ri.instance())
                 // IMPORTANT: An interceptor can intercept:
                 // - service requests handled by a Service when its request and response
                 //   types are equal to the ones declared by the Service
@@ -417,8 +417,8 @@ public class PluginsRegistryImpl implements PluginsRegistry {
                 //   are ByteArrayProxyRequest and ByteArrayProxyResponse
                 .filter(ri
                         -> (_service.isPresent()
-                                && PluginUtils.cachedRequestType(ri).equals(PluginUtils.cachedRequestType(_service.get().getInstance()))
-                                && PluginUtils.cachedResponseType(ri).equals(PluginUtils.cachedResponseType(_service.get().getInstance())))
+                                && PluginUtils.cachedRequestType(ri).equals(PluginUtils.cachedRequestType(_service.get().instance()))
+                                && PluginUtils.cachedResponseType(ri).equals(PluginUtils.cachedResponseType(_service.get().instance())))
                                 || (_service.isPresent() && ri instanceof WildcardInterceptor)
                                 || (_service.isEmpty()
                                 && PluginUtils.cachedRequestType(ri).equals(ByteArrayProxyRequest.type())
@@ -434,7 +434,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      *
      */
     @Override
-    public List<Interceptor<?, ?>> getServiceInterceptors(Service<?, ?> srv, InterceptPoint interceptPoint) {
+    public List<Interceptor<?, ?>> serviceInterceptors(Service<?, ?> srv, InterceptPoint interceptPoint) {
         Objects.requireNonNull(srv);
         Objects.requireNonNull(interceptPoint);
 
@@ -472,7 +472,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      *
      */
     @Override
-    public List<Interceptor<?, ?>> getProxyInterceptors(InterceptPoint interceptPoint) {
+    public List<Interceptor<?, ?>> proxyInterceptors(InterceptPoint interceptPoint) {
         var _ret = SRV_INTERCEPTORS_CACHE.getLoading(new InterceptorCacheKey(null, interceptPoint));
 
         return _ret.isPresent() ? _ret.get() : List.of();
@@ -482,7 +482,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the SSE services
      */
     @Override
-    public Set<PluginRecord<SseService>> getSseServices() {
+    public Set<PluginRecord<SseService>> sseServices() {
         if (!sseServicesInitialized) {
             this.sseServices.addAll(PluginsFactory.getInstance().sseServices());
             this.sseServicesInitialized = true;
@@ -495,11 +495,11 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @return the services
      */
     @Override
-    public Set<PluginRecord<Service<?, ?>>> getServices() {
+    public Set<PluginRecord<Service<?, ?>>> services() {
         if (!servicesInitialized) {
             var scanned = PluginsFactory.getInstance().services();
             this.services.addAll(scanned);
-            scanned.forEach(srv -> this.servicesByName.put(srv.getName(), srv));
+            scanned.forEach(srv -> this.servicesByName.put(srv.name(), srv));
             this.servicesInitialized = true;
         }
 
@@ -507,10 +507,10 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     }
 
     @Override
-    public PluginRecord<Service<?, ?>> getService(String name) {
+    public PluginRecord<Service<?, ?>> service(String name) {
         // covers services added by an Initializer before the lazy scan above has run
         // (e.g. PolyglotDeployer) — same call, so it also performs that scan if needed
-        getServices();
+        services();
         return name == null ? null : this.servicesByName.get(name);
     }
 
@@ -531,7 +531,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     }
 
     @Override
-    public PipelineInfo getPipelineInfo(String path) {
+    public PipelineInfo pipelineInfo(String path) {
         var m = PIPELINE_INFOS.match(path);
 
         return m.getValue();
@@ -541,12 +541,12 @@ public class PluginsRegistryImpl implements PluginsRegistry {
     public void plugService(PluginRecord<Service<?, ?>> srv, final String uri, MATCH_POLICY mp, boolean secured) {
         SecurityHandler securityHandler;
 
-        var _mechanisms = getAuthMechanisms();
-        var _authorizers = getAuthorizers();
-        var _tokenManager = getTokenManager();
+        var _mechanisms = authMechanisms();
+        var _authorizers = authorizers();
+        var _tokenManager = tokenManager();
 
         if (secured) {
-            securityHandler = new SecurityHandler(_mechanisms, _authorizers, _tokenManager, srv.getInstance());
+            securityHandler = new SecurityHandler(_mechanisms, _authorizers, _tokenManager, srv.instance());
         } else {
             var _fauthorizers = new LinkedHashSet<PluginRecord<Authorizer>>();
 
@@ -565,17 +565,17 @@ public class PluginsRegistryImpl implements PluginsRegistry {
             // VETOERs still apply: "secure = false" means "no authentication required",
             // not "exempt from every deny rule" (e.g. originVetoer)
             _authorizers.stream()
-                    .filter(a -> PluginUtils.authorizerType(a.getInstance()) == Authorizer.TYPE.VETOER)
+                    .filter(a -> PluginUtils.authorizerType(a.instance()) == Authorizer.TYPE.VETOER)
                     .forEach(_fauthorizers::add);
 
-            securityHandler = new SecurityHandler(_mechanisms, _fauthorizers, _tokenManager, srv.getInstance());
+            securityHandler = new SecurityHandler(_mechanisms, _fauthorizers, _tokenManager, srv.instance());
         }
 
-        var blockingSrv = PluginUtils.blocking(srv.getInstance());
+        var blockingSrv = PluginUtils.blocking(srv.instance());
 
         final var coreModule = Bootstrapper.getConfiguration().coreModule();
         // constant for this pipeline: the handlers get it here instead of matching the path on every request
-        final var pipelineInfo = new PipelineInfo(SERVICE, uri, mp, srv.getName());
+        final var pipelineInfo = new PipelineInfo(SERVICE, uri, mp, srv.name());
 
         var _srv = pipe(
                 // blocking services: small bodies with a Content-Length are read on the IO thread,
@@ -598,7 +598,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
                 securityHandler,
                 new RequestInterceptorsExecutor(REQUEST_AFTER_AUTH),
                 new QueryStringRebuilder(),
-                PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(PipelinedWrappingHandler.wrap(srv.getInstance()))),
+                PipelinedWrappingHandler.wrap(new ConfigurableEncodingHandler(PipelinedWrappingHandler.wrap(srv.instance()))),
                 new ResponseInterceptorsExecutor(),
                 new ResponseSender().forService(srv)
         );
@@ -606,7 +606,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
         plugPipeline(uri, _srv, pipelineInfo);
 
         this.services.add(srv);
-        this.servicesByName.put(srv.getName(), srv);
+        this.servicesByName.put(srv.name(), srv);
 
         // service list changed, invalidate cache
         this.SRV_INTERCEPTORS_CACHE.invalidateAll();
@@ -642,9 +642,9 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}
      */
     public void plugSseService(PluginRecord<SseService> srv, final String uri, boolean secured) {
-        var _mechanisms = getAuthMechanisms();
-        var _authorizers = getAuthorizers();
-        var _tokenManager = getTokenManager();
+        var _mechanisms = authMechanisms();
+        var _authorizers = authorizers();
+        var _tokenManager = tokenManager();
 
         final SecurityHandler securityHandler;
         if (secured) {
@@ -664,13 +664,13 @@ public class PluginsRegistryImpl implements PluginsRegistry {
             // VETOERs still apply: "secure = false" means "no authentication required",
             // not "exempt from every deny rule" (e.g. originVetoer)
             _authorizers.stream()
-                    .filter(a -> PluginUtils.authorizerType(a.getInstance()) == Authorizer.TYPE.VETOER)
+                    .filter(a -> PluginUtils.authorizerType(a.instance()) == Authorizer.TYPE.VETOER)
                     .forEach(_fauthorizers::add);
 
             securityHandler = new SecurityHandler(_mechanisms, _fauthorizers, _tokenManager);
         }
 
-        var sseService = srv.getInstance();
+        var sseService = srv.instance();
         var sseHandler = new ServerSentEventHandler(
                 (connection, lastEventId) -> sseService.onConnect(connection, lastEventId)
         );
@@ -686,7 +686,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
                 PipelinedWrappingHandler.wrap(sseHandler)
         );
 
-        plugPipeline(uri, _handler, new PipelineInfo(PROXY, uri, MATCH_POLICY.PREFIX, srv.getName()));
+        plugPipeline(uri, _handler, new PipelineInfo(PROXY, uri, MATCH_POLICY.PREFIX, srv.name()));
     }
 
     /**
@@ -697,9 +697,9 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      */
     @Override
     public void unplug(String uri, MATCH_POLICY mp) {
-        var pi = getPipelineInfo(uri);
+        var pi = pipelineInfo(uri);
 
-        this.services.removeIf(s -> s.getName().equals(pi.getName()));
+        this.services.removeIf(s -> s.name().equals(pi.getName()));
         this.servicesByName.remove(pi.getName());
 
         if (mp == MATCH_POLICY.PREFIX) {

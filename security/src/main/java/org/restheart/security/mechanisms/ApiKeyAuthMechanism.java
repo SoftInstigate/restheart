@@ -102,7 +102,7 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
         }
 
         final String authenticatorName = arg(config, "authenticator");
-        final var authenticatorRecord = registry.getAuthenticator(authenticatorName);
+        final var authenticatorRecord = registry.authenticator(authenticatorName);
 
         if (authenticatorRecord == null) {
             throw new ConfigurationException(
@@ -110,7 +110,7 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
                             + "' which is not enabled or does not exist");
         }
 
-        this.authenticator = authenticatorRecord.getInstance();
+        this.authenticator = authenticatorRecord.instance();
     }
 
     @Override
@@ -145,7 +145,7 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
                         : this.authenticator.verify(credential);
 
                 if (account != null) {
-                    securityContext.authenticationComplete(account, getMechanismName(), false);
+                    securityContext.authenticationComplete(account, mechanismName(), false);
                     return Outcome.AUTHENTICATED;
                 }
 
@@ -153,7 +153,7 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
                 // Falling through would gain nothing — it is definitely not a
                 // JWT — and would replace a truthful answer with a confusing one.
                 LOGGER.debug("API key not verified");
-                securityContext.authenticationFailed("API key not verified", getMechanismName());
+                securityContext.authenticationFailed("API key not verified", mechanismName());
                 return Outcome.NOT_AUTHENTICATED;
             } finally {
                 credential.clear();

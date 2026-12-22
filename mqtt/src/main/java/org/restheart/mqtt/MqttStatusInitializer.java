@@ -290,15 +290,15 @@ public class MqttStatusInitializer implements Initializer {
      * rather than special-casing each name keeps this correct even if that mapping changes.
      */
     private static boolean isActive(PluginsRegistry registry, String name) {
-        return containsActive(registry.getProviders(), name)
-                || containsActive(registry.getServices(), name)
-                || containsActive(registry.getSseServices(), name)
-                || containsActive(registry.getInitializers(), name)
-                || containsActive(registry.getInterceptors(), name);
+        return containsActive(registry.providers(), name)
+                || containsActive(registry.services(), name)
+                || containsActive(registry.sseServices(), name)
+                || containsActive(registry.initializers(), name)
+                || containsActive(registry.interceptors(), name);
     }
 
     private static boolean containsActive(Set<? extends PluginRecord<?>> plugins, String name) {
-        return plugins.stream().anyMatch(pr -> pr != null && name.equals(pr.getName()) && pr.isEnabled());
+        return plugins.stream().anyMatch(pr -> pr != null && name.equals(pr.name()) && pr.isEnabled());
     }
 
     @SuppressWarnings("unchecked")

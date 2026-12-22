@@ -93,8 +93,8 @@ public class MongoRealmPasswordPolicy implements Provider<PasswordPolicy> {
 
     private MongoRealmAuthenticator mongoRealmAuthenticator() {
         try {
-            var pr = registry.getAuthenticator("mongoRealmAuthenticator");
-            return pr == null || !pr.isEnabled() ? null : (MongoRealmAuthenticator) pr.getInstance();
+            var pr = registry.authenticator("mongoRealmAuthenticator");
+            return pr == null || !pr.isEnabled() ? null : (MongoRealmAuthenticator) pr.instance();
         } catch (ConfigurationException ce) {
             return null;
         }

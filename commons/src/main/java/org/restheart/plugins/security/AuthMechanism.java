@@ -108,7 +108,7 @@ public interface AuthMechanism extends ConfigurablePlugin {
     /**
      * @return the name of the mechanism, by default the name of the plugin
      */
-    default String getMechanismName() {
+    default String mechanismName() {
         return PluginUtils.name(this);
     }
 }

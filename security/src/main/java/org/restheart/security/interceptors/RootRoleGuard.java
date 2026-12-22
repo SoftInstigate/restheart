@@ -69,16 +69,16 @@ public class RootRoleGuard implements MongoInterceptor {
 
     @OnInit
     public void init() {
-        var _authenticator = registry.getAuthenticators().stream()
+        var _authenticator = registry.authenticators().stream()
                 .filter(PluginRecord::isEnabled)
-                .map(PluginRecord::getInstance)
+                .map(PluginRecord::instance)
                 .filter(a -> a instanceof MongoRealmAuthenticator)
                 .map(a -> (MongoRealmAuthenticator) a)
                 .findFirst();
 
-        var _authorizer = registry.getAuthorizers().stream()
+        var _authorizer = registry.authorizers().stream()
                 .filter(PluginRecord::isEnabled)
-                .map(PluginRecord::getInstance)
+                .map(PluginRecord::instance)
                 .filter(a -> a instanceof MongoAclAuthorizer)
                 .map(a -> (MongoAclAuthorizer) a)
                 .findFirst();
@@ -110,8 +110,8 @@ public class RootRoleGuard implements MongoInterceptor {
 
     private void logWarning(MongoRequest request) {
         var db = request.dbName();
-        var clientId = request.isAuthenticated() ? request.account().getPrincipal().getName() : "unknown";
-        var clientRoles = request.isAuthenticated() ? request.account().getRoles() : "$unauthenticated";
+        var clientId = request.isAuthenticated() ? request.account().principal().getName() : "unknown";
+        var clientRoles = request.isAuthenticated() ? request.account().roles() : "$unauthenticated";
         var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request);
         var content = BsonUtils.toJson(request.content());
         var xff = request.header(HttpHeaders.X_FORWARDED_FOR);

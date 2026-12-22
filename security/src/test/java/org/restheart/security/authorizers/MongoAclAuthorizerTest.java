@@ -99,8 +99,8 @@ class MongoAclAuthorizerTest {
         exchange.setRequestMethod(Methods.PATCH);
         var context = mock(SecurityContext.class);
         var account = mock(Account.class);
-        when(account.getRoles()).thenReturn(new LinkedHashSet<>(roles));
-        when(context.getAuthenticatedAccount()).thenReturn(account);
+        when(account.roles()).thenReturn(new LinkedHashSet<>(roles));
+        when(context.account()).thenReturn(account);
         when(exchange.getAttachment(org.restheart.exchange.Exchange.SECURITY_CONTEXT)).thenReturn(context);
         var request = mock(Request.class);
         when(request.getExchange()).thenReturn(exchange);

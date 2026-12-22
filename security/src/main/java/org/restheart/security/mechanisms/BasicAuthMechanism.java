@@ -77,10 +77,10 @@ public class BasicAuthMechanism implements AuthMechanism {
         LOGGER.trace("Initializing BasicAuthMechanism with authenticator: {}", authenticatorName);
 
         try {
-            var authenticatorRecord = registry.getAuthenticator(authenticatorName);
+            var authenticatorRecord = registry.authenticator(authenticatorName);
 
             if (authenticatorRecord != null) {
-                this.authenticator = authenticatorRecord.getInstance();
+                this.authenticator = authenticatorRecord.instance();
                 var authenticatorClass = this.authenticator.getClass().getSimpleName();
 
                 LOGGER.trace("Found authenticator: {} ({}) - Setting as identity manager",
@@ -90,8 +90,8 @@ public class BasicAuthMechanism implements AuthMechanism {
                 LOGGER.trace("BasicAuthMechanism initialization completed with authenticator: {} ({})",
                         authenticatorName, authenticatorClass);
             } else {
-                var availableAuthenticators = registry.getAuthenticators().stream()
-                        .map(a -> a.getName())
+                var availableAuthenticators = registry.authenticators().stream()
+                        .map(a -> a.name())
                         .collect(java.util.stream.Collectors.toList());
 
                 LOGGER.error("Authenticator '{}' not found. Available authenticators: {}",
@@ -164,18 +164,18 @@ public class BasicAuthMechanism implements AuthMechanism {
                             var authenticatorDuration = System.currentTimeMillis() - authenticatorStartTime;
 
                             if (account != null) {
-                                var accountPrincipal = account.getPrincipal().getName();
-                                var accountRoles = account.getRoles().stream().collect(java.util.stream.Collectors.toSet());
+                                var accountPrincipal = account.principal().getName();
+                                var accountRoles = account.roles().stream().collect(java.util.stream.Collectors.toSet());
                                 LOGGER.debug("Authenticator {} verified user '{}' ({}ms) - Roles: {}",
                                         authenticatorName, userName, authenticatorDuration, accountRoles);
 
-                                securityContext.authenticationComplete(account, getMechanismName(), false);
+                                securityContext.authenticationComplete(account, mechanismName(), false);
                                 result = Outcome.AUTHENTICATED;
                             } else {
                                 LOGGER.debug("Authenticator {} failed to verify user '{}' ({}ms)",
                                         authenticatorName, userName, authenticatorDuration);
 
-                                securityContext.authenticationFailed("authentication failed for user " + userName, getMechanismName());
+                                securityContext.authenticationFailed("authentication failed for user " + userName, mechanismName());
                                 result = Outcome.NOT_AUTHENTICATED;
                             }
                             return result;

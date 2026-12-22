@@ -62,10 +62,10 @@ class JwtHelperTest {
         @SuppressWarnings("unchecked")
         var pluginRecord = (PluginRecord<Authenticator>) mock(PluginRecord.class);
         when(pluginRecord.isEnabled()).thenReturn(true);
-        when(pluginRecord.getInstance()).thenReturn(mra);
+        when(pluginRecord.instance()).thenReturn(mra);
 
         var registry = mock(PluginsRegistry.class);
-        when(registry.getAuthenticator("mongoRealmAuthenticator")).thenReturn(pluginRecord);
+        when(registry.authenticator("mongoRealmAuthenticator")).thenReturn(pluginRecord);
 
         var userDoc = new BsonDocument()
                 .append("pwd", new BsonString("$2a$hash"))

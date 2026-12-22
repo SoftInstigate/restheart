@@ -347,7 +347,7 @@ public class PluginUtils {
     public static Service<?, ?> handlingService(PluginsRegistry registry, HttpServerExchange exchange) {
         var pr = handlingServicePluginRecord(registry, exchange);
 
-        return pr == null ? null : pr.getInstance();
+        return pr == null ? null : pr.instance();
     }
 
     /**
@@ -378,7 +378,7 @@ public class PluginUtils {
             var srvName = pi.getName();
 
             if (srvName != null) {
-                result = registry.getService(srvName);
+                result = registry.service(srvName);
             }
         }
 

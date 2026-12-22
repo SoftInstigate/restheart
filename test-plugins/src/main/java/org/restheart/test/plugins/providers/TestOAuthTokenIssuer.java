@@ -78,7 +78,7 @@ public class TestOAuthTokenIssuer implements Provider<OAuthTokenIssuer> {
 
             refuseIfAsked(mode);
 
-            return Optional.of(new Offer("Test issuer", "Choose the token for " + account.getPrincipal().getName(), List.of(
+            return Optional.of(new Offer("Test issuer", "Choose the token for " + account.principal().getName(), List.of(
                     Choice.select("role", "Role", ROLES.stream().map(r -> new Option(r, r)).toList(), ROLES.get(0)),
                     Choice.number("days", "Valid for (days)", 1, MAX_DAYS, DEFAULT_DAYS))));
         }
@@ -122,14 +122,14 @@ public class TestOAuthTokenIssuer implements Provider<OAuthTokenIssuer> {
             if (mintJwt) {
                 // the instance's own JWT, for an account that holds the chosen role and nothing
                 // else: usable by a real client, narrower than the user, and not refreshable
-                var tokenManager = registry.getTokenManager();
+                var tokenManager = registry.tokenManager();
 
                 if (tokenManager == null) {
                     throw new Refusal("server_error", "no token manager to mint a JWT with");
                 }
 
-                var narrowed = new BaseAccount(account.getPrincipal().getName(), Set.of(role));
-                var credential = tokenManager.getInstance().get(narrowed, request);
+                var narrowed = new BaseAccount(account.principal().getName(), Set.of(role));
+                var credential = tokenManager.instance().get(narrowed, request);
 
                 return new IssuedToken(new String(credential.getPassword()), "Bearer", null, null);
             }

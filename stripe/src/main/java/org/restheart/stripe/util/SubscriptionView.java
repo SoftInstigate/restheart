@@ -73,7 +73,7 @@ public final class SubscriptionView {
         var overLimitDays = Seats.overLimitDays(state);
 
         var account = req.account();
-        var callerId = account != null && account.getPrincipal() != null ? account.getPrincipal().getName() : null;
+        var callerId = account != null && account.principal() != null ? account.principal().getName() : null;
         var licensed = callerId != null && provider.isLicensed(owner, callerId);
 
         var seatsDoc = new BsonDocument()

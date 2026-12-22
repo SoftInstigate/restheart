@@ -46,7 +46,7 @@ public class AllowWriteMode extends BaseAllowInitializer implements Initializer 
 
     @Override
     public void init() {
-        this.registry.getPermissionTransformers()
+        this.registry.permissionTransformers()
                 .add(new BaseAclPermissionTransformer(resolve, additionalPredicate));
     }
 

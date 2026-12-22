@@ -74,7 +74,7 @@ public class AuthenticationCallHandler extends PipelinedHandler {
 
             if (sc.isAuthenticated()) {
                 RequestPhaseContext.setPhase(Phase.PHASE_END);
-                LOGGER.debug("AUTHENTICATION COMPLETED - User: {}", sc.getAuthenticatedAccount().getPrincipal().getName());
+                LOGGER.debug("AUTHENTICATION COMPLETED - User: {}", sc.account().principal().getName());
                 RequestPhaseContext.reset();
             } else {
                 RequestPhaseContext.setPhase(Phase.PHASE_END);

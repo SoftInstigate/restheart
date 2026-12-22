@@ -84,15 +84,15 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
         if (service != null) {
             srv = Optional.of(service);
         } else {
-            var pi = pluginsRegistry.getPipelineInfo(exchange.getRequestPath());
-            srv = pluginsRegistry.getServices().stream()
-                    .filter(s -> s.getName().equals(pi.getName()))
+            var pi = pluginsRegistry.pipelineInfo(exchange.getRequestPath());
+            srv = pluginsRegistry.services().stream()
+                    .filter(s -> s.name().equals(pi.getName()))
                     .findAny();
         }
 
         if (srv.isPresent()) {
-            var serviceName = srv.get().getName();
-            var serviceClass = srv.get().getInstance().getClass().getSimpleName();
+            var serviceName = srv.get().name();
+            var serviceClass = srv.get().instance().getClass().getSimpleName();
 
             RequestPhaseContext.setPhase(Phase.PHASE_START);
             LOGGER.debug("SERVICE EXCHANGE INIT: {} ({})", serviceName, serviceClass);
@@ -105,7 +105,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 if (customRequestInitializer == null) {
                     BootstrapLogger.debugItem(LOGGER, "Request initializer (default)");
                     // service default request initializer
-                    srv.get().getInstance().requestInitializer().accept(exchange);
+                    srv.get().instance().requestInitializer().accept(exchange);
                 } else {
                     BootstrapLogger.debugItem(LOGGER, "Request initializer (custom)");
                     // custom request initializer
@@ -124,7 +124,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 if (customResponseInitializer == null) {
                     BootstrapLogger.debugItem(LOGGER, "Response initializer (default)");
                     // service default response initializer
-                    srv.get().getInstance().responseInitializer().accept(exchange);
+                    srv.get().instance().responseInitializer().accept(exchange);
                 } else {
                     BootstrapLogger.debugItem(LOGGER, "Response initializer (custom)");
                     // custom response initializer

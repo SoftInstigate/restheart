@@ -98,7 +98,7 @@ public class TeamService implements JsonService {
 
     private void handleUpdate(JsonRequest req, JsonResponse res) {
         var account = req.account();
-        var callerEmail = account.getPrincipal().getName();
+        var callerEmail = account.principal().getName();
 
         var membershipProvider = accountsService.getMembershipProvider(req);
         var membership = membershipProvider.activeMembership(callerEmail);
@@ -152,7 +152,7 @@ public class TeamService implements JsonService {
 
     private void handleDelete(JsonRequest req, JsonResponse res) {
         var account = req.account();
-        var callerEmail = account.getPrincipal().getName();
+        var callerEmail = account.principal().getName();
 
         var membershipProvider = accountsService.getMembershipProvider(req);
         var membership = membershipProvider.activeMembership(callerEmail);

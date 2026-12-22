@@ -121,8 +121,8 @@ class MqttTopicAuthorizerTest {
         Account account = mock(Account.class);
         Principal principal = mock(Principal.class);
         when(principal.getName()).thenReturn("test-user");
-        when(account.getPrincipal()).thenReturn(principal);
-        when(account.getRoles()).thenReturn(Set.of(roles));
+        when(account.principal()).thenReturn(principal);
+        when(account.roles()).thenReturn(Set.of(roles));
         return account;
     }
 

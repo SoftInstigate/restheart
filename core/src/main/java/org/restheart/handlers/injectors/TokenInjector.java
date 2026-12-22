@@ -96,8 +96,8 @@ public class TokenInjector extends PipelinedHandler {
             LOGGER.debug("Endpoint {} not configured for token injection - Skipping", requestPath);
         } else {
             var tokenStartTime = System.currentTimeMillis();
-            var authenticatedAccount = securityContext.getAuthenticatedAccount();
-            var userPrincipal = authenticatedAccount.getPrincipal().getName();
+            var authenticatedAccount = securityContext.account();
+            var userPrincipal = authenticatedAccount.principal().getName();
             var tokenManagerName = PluginUtils.name(tokenManager);
             var tokenManagerClass = tokenManager.getClass().getSimpleName();
 

@@ -195,7 +195,7 @@ public class SseWildcardInterceptorsExecutorTest {
      */
     private static AutoCloseable registryReturning(Set<PluginRecord<Interceptor<?, ?>>> interceptors) {
         var registryMock = mock(PluginsRegistryImpl.class);
-        when(registryMock.getInterceptors()).thenReturn(interceptors);
+        when(registryMock.interceptors()).thenReturn(interceptors);
 
         var registryStatic = mockStatic(PluginsRegistryImpl.class);
         registryStatic.when(PluginsRegistryImpl::getInstance).thenReturn(registryMock);

@@ -650,9 +650,9 @@ public class AclVarsInterpolator {
             return new BsonString(ExchangeAttributes.remoteUser().readAttribute(request));
         } else if ("%ROLES".equals(value)) {
             if (Objects.nonNull(request.account())
-                    && Objects.nonNull(request.account().getRoles())) {
+                    && Objects.nonNull(request.account().roles())) {
                 var ret = new BsonArray();
-                request.account().getRoles().stream().map(s -> new BsonString(s))
+                request.account().roles().stream().map(s -> new BsonString(s))
                         .forEachOrdered(ret::add);
                 return ret;
             } else {

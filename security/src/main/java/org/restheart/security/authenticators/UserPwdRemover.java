@@ -65,7 +65,7 @@ public class UserPwdRemover implements MongoInterceptor {
         PluginRecord<Authenticator> pr;
 
         try {
-            pr = registry.getAuthenticator("mongoRealmAuthenticator");
+            pr = registry.authenticator("mongoRealmAuthenticator");
         } catch (ConfigurationException ce) {
             enabled = false;
             return;
@@ -74,7 +74,7 @@ public class UserPwdRemover implements MongoInterceptor {
         if (pr == null || !pr.isEnabled()) {
             enabled = false;
         } else {
-            this.mra = (MongoRealmAuthenticator) pr.getInstance();
+            this.mra = (MongoRealmAuthenticator) pr.instance();
 
             this.usersCollection = this.mra.getUsersCollection();
             this.propNamePassword = this.mra.getPropPassword();

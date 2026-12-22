@@ -73,18 +73,18 @@ public class AuthCookieHandler implements WildcardInterceptor {
     }
 
     static boolean enabled(PluginsRegistry pluginsRegistry, boolean silent) {
-        var tokenManager = pluginsRegistry.getTokenManager();
+        var tokenManager = pluginsRegistry.tokenManager();
 
-        var rndTokenManagerEnabled = tokenManager != null && "rndTokenManager".equals(tokenManager.getName());
-        var jwtTokenManagerEnabled = tokenManager != null && "jwtTokenManager".equals(tokenManager.getName());
+        var rndTokenManagerEnabled = tokenManager != null && "rndTokenManager".equals(tokenManager.name());
+        var jwtTokenManagerEnabled = tokenManager != null && "jwtTokenManager".equals(tokenManager.name());
 
         if (!rndTokenManagerEnabled && !jwtTokenManagerEnabled) {
             if (!silent) LOGGER.warn("Cookie Authentication is disabled because it requires either rndTokenManager or jwtTokenManager. Please enable one of these token managers to use Cookie Authentication.");
             return false;
         }
 
-        var tokenBasicAuthMechanismEnabled = pluginsRegistry.getAuthMechanisms().stream().map(pr -> pr.getName()).anyMatch(n -> "tokenBasicAuthMechanism".equals(n));
-        var jwtAuthenticationMechanismEnabled = pluginsRegistry.getAuthMechanisms().stream().map(pr -> pr.getName()).anyMatch(n -> "jwtAuthenticationMechanism".equals(n));
+        var tokenBasicAuthMechanismEnabled = pluginsRegistry.authMechanisms().stream().map(pr -> pr.name()).anyMatch(n -> "tokenBasicAuthMechanism".equals(n));
+        var jwtAuthenticationMechanismEnabled = pluginsRegistry.authMechanisms().stream().map(pr -> pr.name()).anyMatch(n -> "jwtAuthenticationMechanism".equals(n));
 
         if (rndTokenManagerEnabled && !tokenBasicAuthMechanismEnabled) {
             if (!silent) LOGGER.warn("Cookie Authentication is disabled because the rndTokenManager requires tokenBasicAuthMechanism. Please enable tokenBasicAuthMechanism to use Cookie Authentication with rndTokenManager.");

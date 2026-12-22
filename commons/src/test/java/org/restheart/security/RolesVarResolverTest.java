@@ -35,7 +35,7 @@ public class RolesVarResolverTest {
         var account = mock(Account.class);
         when(request.isAuthenticated()).thenReturn(true);
         when(request.account()).thenReturn(account);
-        when(account.getRoles()).thenReturn(Set.of(roles));
+        when(account.roles()).thenReturn(Set.of(roles));
         return request;
     }
 

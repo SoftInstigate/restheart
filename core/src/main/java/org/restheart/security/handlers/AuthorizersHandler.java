@@ -213,7 +213,7 @@ public class AuthorizersHandler extends PipelinedHandler {
     }
 
     private static String principal(Request<?> request) {
-        return request.isAuthenticated() ? request.account().getPrincipal().getName() : "anonymous";
+        return request.isAuthenticated() ? request.account().principal().getName() : "anonymous";
     }
 
     /**
@@ -233,9 +233,9 @@ public class AuthorizersHandler extends PipelinedHandler {
         }
 
         return authorizers.stream()
-                .filter(a -> a.getInstance() != null)
-                .filter(a -> PluginUtils.authorizerType(a.getInstance()) == type)
-                .map(a -> new Entry(a, a.getInstance(), PluginUtils.name(a.getInstance())))
+                .filter(a -> a.instance() != null)
+                .filter(a -> PluginUtils.authorizerType(a.instance()) == type)
+                .map(a -> new Entry(a, a.instance(), PluginUtils.name(a.instance())))
                 .toArray(Entry[]::new);
     }
 }

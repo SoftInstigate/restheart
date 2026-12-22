@@ -85,8 +85,8 @@ public class TokenBasicAuthMechanism implements AuthMechanism {
 
     @OnInit
     public void init() throws ConfigurationException {
-        if (registry.getTokenManager() != null) {
-            this.tokenManager = registry.getTokenManager().getInstance();
+        if (registry.tokenManager() != null) {
+            this.tokenManager = registry.tokenManager().instance();
         } else {
             this.enabled = false;
             LOGGER.warn("tokenBasicAuthMechanism is disabled because no token manager has been enabled. Consequently, it will not attempt to authenticate requests. Please ensure a token manager is active to use this mechanism.");
@@ -121,7 +121,7 @@ public class TokenBasicAuthMechanism implements AuthMechanism {
                             // this is where the token cache comes into play
                             var account = tokenManager.verify(userName, credential);
                             if (account != null) {
-                                securityContext.authenticationComplete(account, getMechanismName(), false);
+                                securityContext.authenticationComplete(account, mechanismName(), false);
                                 result = Outcome.AUTHENTICATED;
                             } else {
                                 result = Outcome.NOT_ATTEMPTED;

@@ -57,9 +57,9 @@ public class DenyFilterOnAccountTokens implements MongoInterceptor {
     @OnInit
     public void init() {
         try {
-            var pr = registry.getAuthenticator("mongoRealmAuthenticator");
+            var pr = registry.authenticator("mongoRealmAuthenticator");
 
-            if (pr != null && pr.isEnabled() && pr.getInstance() instanceof MongoRealmAuthenticator mra && mra.getUsersCollection() != null) {
+            if (pr != null && pr.isEnabled() && pr.instance() instanceof MongoRealmAuthenticator mra && mra.getUsersCollection() != null) {
                 this.usersCollection = mra.getUsersCollection();
             }
         } catch (ConfigurationException ce) {

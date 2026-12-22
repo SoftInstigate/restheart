@@ -191,7 +191,7 @@ public abstract class Exchange<T> {
      * @return true if the exchange represents an authenticated request, false otherwise
      */
     public static boolean isAuthenticated(HttpServerExchange exchange) {
-        return org.restheart.exchange.Exchange.securityContext(exchange) != null && org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount() != null;
+        return org.restheart.exchange.Exchange.securityContext(exchange) != null && org.restheart.exchange.Exchange.securityContext(exchange).account() != null;
     }
 
     /**
@@ -579,7 +579,7 @@ public abstract class Exchange<T> {
      */
     public boolean isAuthenticated() {
         return securityContext(getWrappedExchange()) != null
-                && securityContext(getWrappedExchange()).getAuthenticatedAccount() != null;
+                && securityContext(getWrappedExchange()).account() != null;
     }
 
     /**
@@ -597,10 +597,10 @@ public abstract class Exchange<T> {
     public boolean isAccountInRole(String role) {
         if (!isAuthenticated()) {
             return false;
-        } else if (securityContext(getWrappedExchange()).getAuthenticatedAccount().getRoles() == null) {
+        } else if (securityContext(getWrappedExchange()).account().roles() == null) {
             return false;
         } else {
-            return securityContext(getWrappedExchange()).getAuthenticatedAccount().getRoles().contains(role);
+            return securityContext(getWrappedExchange()).account().roles().contains(role);
         }
     }
 }

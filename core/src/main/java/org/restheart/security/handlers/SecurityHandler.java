@@ -75,13 +75,13 @@ public class SecurityHandler extends PipelinedHandler {
 
             // Log authorizers info
             var vetoers = authorizers.stream()
-                    .filter(a -> org.restheart.utils.PluginUtils.authorizerType(a.getInstance()) == Authorizer.TYPE.VETOER)
-                    .map(a -> org.restheart.utils.PluginUtils.name(a.getInstance()))
+                    .filter(a -> org.restheart.utils.PluginUtils.authorizerType(a.instance()) == Authorizer.TYPE.VETOER)
+                    .map(a -> org.restheart.utils.PluginUtils.name(a.instance()))
                     .collect(java.util.stream.Collectors.toList());
 
             var allowers = authorizers.stream()
-                    .filter(a -> org.restheart.utils.PluginUtils.authorizerType(a.getInstance()) == Authorizer.TYPE.ALLOWER)
-                    .map(a -> org.restheart.utils.PluginUtils.name(a.getInstance()))
+                    .filter(a -> org.restheart.utils.PluginUtils.authorizerType(a.instance()) == Authorizer.TYPE.ALLOWER)
+                    .map(a -> org.restheart.utils.PluginUtils.name(a.instance()))
                     .collect(java.util.stream.Collectors.toList());
 
             BootstrapLogger.item(SecurityHandler.LOGGER, "AuthorizersHandler: {} authorizers (VETOERs: {}, ALLOWERs: {})",
@@ -222,7 +222,7 @@ public class SecurityHandler extends PipelinedHandler {
                         cachedComponents = new SecurityChainComponents(
                                 mechanisms,
                                 authorizers,
-                                tokenManager != null ? tokenManager.getInstance() : null
+                                tokenManager != null ? tokenManager.instance() : null
                         );
                     }
                 }
@@ -251,7 +251,7 @@ public class SecurityHandler extends PipelinedHandler {
                         cachedComponents = new SecurityChainComponents(
                                 mechanisms,
                                 authorizers,
-                                tokenManager != null ? tokenManager.getInstance() : null
+                                tokenManager != null ? tokenManager.instance() : null
                         );
                     }
                 }
@@ -259,7 +259,7 @@ public class SecurityHandler extends PipelinedHandler {
 
             // Create NEW handler instances for each service (cannot reuse because of 'next' pointer)
             var authorizersHandler = new ReusableAuthorizersHandler(authorizers, service);
-            var tokenInjector = new ReusableTokenInjector(tokenManager != null ? tokenManager.getInstance() : null);
+            var tokenInjector = new ReusableTokenInjector(tokenManager != null ? tokenManager.instance() : null);
             var callHandler = new ReusableAuthenticationCallHandler();
             var constraintHandler = new ReusableAuthenticationConstraintHandler(authorizers);
             var authMechanismsHandler = new ReusableAuthenticatorMechanismsHandler(mechanisms);

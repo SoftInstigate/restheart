@@ -523,8 +523,8 @@ public class DefaultJwtIssuer implements org.restheart.plugins.security.JwtIssue
     private String issue(BaseAccount account, Duration ttl, String issuerOverride, Request<?> request) {
         var properties = account instanceof WithProperties<?> wp ? wp.propertiesAsMap() : null;
 
-        return issue(account.getPrincipal().getName(),
-                account.getRoles(),
+        return issue(account.principal().getName(),
+                account.roles(),
                 Date.from(Instant.now().plus(ttl)),
                 properties,
                 null,
@@ -692,9 +692,9 @@ public class DefaultJwtIssuer implements org.restheart.plugins.security.JwtIssue
         }
 
         try {
-            var pr = registry.getAuthenticator("mongoRealmAuthenticator");
+            var pr = registry.authenticator("mongoRealmAuthenticator");
 
-            if (pr != null && pr.isEnabled() && pr.getInstance() instanceof MongoRealmAuthenticator mra) {
+            if (pr != null && pr.isEnabled() && pr.instance() instanceof MongoRealmAuthenticator mra) {
                 var prop = mra.getPropPassword();
 
                 if (prop != null && !prop.isBlank()) {

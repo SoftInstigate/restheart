@@ -123,7 +123,7 @@ public class InviteService implements JsonService {
 
         // 1. Get authenticated account (enforced by secure=true)
         var account = req.account();
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
 
         // 2. Verify membership role: must be ownership-role
         var membership = accountsService.getMembershipProvider(req)
@@ -245,8 +245,8 @@ public class InviteService implements JsonService {
                 var link = RequestOverrides.frontendUrl(req, conf).replaceAll("/$", "")
                         + basePath + "?email=" + encodedEmail + "&token=" + encodedToken;
 
-                var inviterName = account.getPrincipal() != null
-                        ? account.getPrincipal().getName()
+                var inviterName = account.principal() != null
+                        ? account.principal().getName()
                         : invitedEmail;
 
                 // X-Skip-Email header, honoured only where accountsEmailPolicy allows it (tests)

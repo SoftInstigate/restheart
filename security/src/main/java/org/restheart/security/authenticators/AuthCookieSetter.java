@@ -75,7 +75,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
     public void init() {
         this.enabled = enabled(pluginsRegistry, true);
         // true if the token manager is jwtTokenManager and jwtAuthenticationMechanism is enabled
-        this.jwtAuthWithJwtAuthMechanism = pluginsRegistry.getTokenManager() != null && "jwtTokenManager".equals(pluginsRegistry.getTokenManager().getName()) && pluginsRegistry.getAuthMechanisms().stream().map(pr -> pr.getName()).anyMatch(n -> "jwtAuthenticationMechanism".equals(n));
+        this.jwtAuthWithJwtAuthMechanism = pluginsRegistry.tokenManager() != null && "jwtTokenManager".equals(pluginsRegistry.tokenManager().name()) && pluginsRegistry.authMechanisms().stream().map(pr -> pr.name()).anyMatch(n -> "jwtAuthenticationMechanism".equals(n));
 
         this.name = argOrDefault(config, "name", "rh_auth");
         this.secure = argOrDefault(config, "secure", true);
@@ -98,7 +98,7 @@ public class AuthCookieSetter implements WildcardInterceptor {
         // otherwise rely on tokenBasicAuthMechanism (i.e. Basic_...)
         var authToken = jwtAuthWithJwtAuthMechanism
                 ? AuthCookie.bearerValue(authTokenHeader)
-                : AuthCookie.BASIC_PREFIX.concat(Base64.getEncoder().encodeToString((req.account().getPrincipal().getName() + ":" + authTokenHeader).getBytes()));
+                : AuthCookie.BASIC_PREFIX.concat(Base64.getEncoder().encodeToString((req.account().principal().getName() + ":" + authTokenHeader).getBytes()));
 
         // Emit the auth cookie through the shared canonical builder so that the
         // format (Bearer_/Basic_ value, attributes) stays identical to the cookie

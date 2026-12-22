@@ -68,7 +68,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered authentication mechanism plugin records
      */
-    public Set<PluginRecord<AuthMechanism>> getAuthMechanisms();
+    public Set<PluginRecord<AuthMechanism>> authMechanisms();
 
     /**
      * Retrieves all registered authenticators.
@@ -78,7 +78,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered authenticator plugin records
      */
-    public Set<PluginRecord<Authenticator>> getAuthenticators();
+    public Set<PluginRecord<Authenticator>> authenticators();
 
     /**
      * Retrieves a specific authenticator by its name.
@@ -88,7 +88,7 @@ public interface PluginsRegistry {
      * @throws ConfigurationException if no authenticator with the given name is found
      *                               or if there's a configuration issue
      */
-    public PluginRecord<Authenticator> getAuthenticator(String name) throws ConfigurationException;
+    public PluginRecord<Authenticator> authenticator(String name) throws ConfigurationException;
 
     /**
      * Retrieves the registered token manager.
@@ -98,7 +98,7 @@ public interface PluginsRegistry {
      * 
      * @return the token manager plugin record, or null if none is registered
      */
-    public PluginRecord<TokenManager> getTokenManager();
+    public PluginRecord<TokenManager> tokenManager();
 
     /**
      * Retrieves all registered authorizers.
@@ -108,7 +108,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered authorizer plugin records
      */
-    public Set<PluginRecord<Authorizer>> getAuthorizers();
+    public Set<PluginRecord<Authorizer>> authorizers();
 
     /**
      * Retrieves all registered permission transformers.
@@ -118,7 +118,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered permission transformers
      */
-    public Set<BaseAclPermissionTransformer> getPermissionTransformers();
+    public Set<BaseAclPermissionTransformer> permissionTransformers();
 
     /**
      * Retrieves all registered initializers.
@@ -129,7 +129,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered initializer plugin records
      */
-    public Set<PluginRecord<Initializer>> getInitializers();
+    public Set<PluginRecord<Initializer>> initializers();
 
     /**
      * Retrieves all registered providers.
@@ -139,7 +139,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered provider plugin records
      */
-    public Set<PluginRecord<Provider<?>>> getProviders();
+    public Set<PluginRecord<Provider<?>>> providers();
 
     /**
      * Adds an interceptor to the registry.
@@ -171,7 +171,7 @@ public interface PluginsRegistry {
      *
      * @return a set of all registered SSE service plugin records
      */
-    public Set<PluginRecord<SseService>> getSseServices();
+    public Set<PluginRecord<SseService>> sseServices();
 
     /**
      * Retrieves all registered services.
@@ -181,12 +181,12 @@ public interface PluginsRegistry {
      *
      * @return a set of all registered service plugin records
      */
-    public Set<PluginRecord<Service<?, ?>>> getServices();
+    public Set<PluginRecord<Service<?, ?>>> services();
 
     /**
      * Retrieves the registered service with the given name.
      *
-     * <p>The default implementation is a linear scan over {@link #getServices()};
+     * <p>The default implementation is a linear scan over {@link #services()};
      * implementations backed by an indexed lookup (see {@code PluginsRegistryImpl})
      * should override this for O(1) access.
      *
@@ -194,8 +194,8 @@ public interface PluginsRegistry {
      * @return the plugin record of the service named {@code name}, or {@code null} if
      *         no such service is registered
      */
-    public default PluginRecord<Service<?, ?>> getService(String name) {
-        return name == null ? null : getServices().stream().filter(s -> name.equals(s.getName())).findAny().orElse(null);
+    public default PluginRecord<Service<?, ?>> service(String name) {
+        return name == null ? null : services().stream().filter(s -> name.equals(s.name())).findAny().orElse(null);
     }
 
     /**
@@ -207,7 +207,7 @@ public interface PluginsRegistry {
      * 
      * @return a set of all registered interceptor plugin records
      */
-    public Set<PluginRecord<Interceptor<?, ?>>> getInterceptors();
+    public Set<PluginRecord<Interceptor<?, ?>>> interceptors();
 
     /**
      * Retrieves the interceptors that apply to a specific service at a given intercept point.
@@ -219,7 +219,7 @@ public interface PluginsRegistry {
      * @param interceptPoint the specific point in the request/response cycle
      * @return a list of interceptors that apply to the service at the specified point
      */
-    public List<Interceptor<?, ?>> getServiceInterceptors(Service<?, ?> srv, InterceptPoint interceptPoint);
+    public List<Interceptor<?, ?>> serviceInterceptors(Service<?, ?> srv, InterceptPoint interceptPoint);
 
     /**
      * Retrieves the interceptors that apply to proxy requests at a given intercept point.
@@ -230,7 +230,7 @@ public interface PluginsRegistry {
      * @param interceptPoint the specific point in the request/response cycle
      * @return a list of interceptors that apply to proxy requests at the specified point
      */
-    public List<Interceptor<?, ?>> getProxyInterceptors(InterceptPoint interceptPoint);
+    public List<Interceptor<?, ?>> proxyInterceptors(InterceptPoint interceptPoint);
 
     /**
      * Gets the root router of RESTHeart.
@@ -297,6 +297,6 @@ public interface PluginsRegistry {
      * @return the PipelineInfo of the pipeline handling requests to the path,
      *         or null if no handler is registered for the path
      */
-    public PipelineInfo getPipelineInfo(String path);
+    public PipelineInfo pipelineInfo(String path);
 
 }

@@ -77,7 +77,7 @@ public class RemoveMemberService implements JsonService {
 
         // 1. Authenticated caller
         var account = req.account();
-        var callerEmail = account.getPrincipal().getName();
+        var callerEmail = account.principal().getName();
 
         // 2. Verify caller has owner role in active team
         var membershipProvider = accountsService.getMembershipProvider(req);

@@ -100,11 +100,11 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
         if (handlingService != null) {
             request = ServiceRequest.of(exchange, ServiceRequest.class);
             response = ServiceResponse.of(exchange, ServiceResponse.class);
-            interceptors = pluginsRegistry.getServiceInterceptors(handlingService, interceptPoint);
+            interceptors = pluginsRegistry.serviceInterceptors(handlingService, interceptPoint);
         } else {
             request = ByteArrayProxyRequest.of(exchange);
             response = ByteArrayProxyResponse.of(exchange);
-            interceptors = pluginsRegistry.getProxyInterceptors(interceptPoint);
+            interceptors = pluginsRegistry.proxyInterceptors(interceptPoint);
         }
 
         if (interceptors.isEmpty()) {

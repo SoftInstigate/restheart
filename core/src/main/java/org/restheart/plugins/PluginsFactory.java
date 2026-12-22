@@ -278,12 +278,12 @@ public class PluginsFactory {
 
             // register providers rawTypes (i.e. the class of the provided object)
             // must be before ProvidersChecker.validProviders()
-            providers.stream().forEach(p -> providersTypes.put(p.getName(), p.getInstance().rawType()));
+            providers.stream().forEach(p -> providersTypes.put(p.name(), p.instance().rawType()));
 
             this.validProviders = ProvidersChecker.validProviders(LOGGER, PluginsScanner.providers());
             // only register valid plugins (from ProvidersChecker.validProviders())
             this.providersCache = validProviders.stream()
-                    .map(pd -> providers.stream().filter(p -> p.getClassName().equals(pd.clazz())).findFirst())
+                    .map(pd -> providers.stream().filter(p -> p.className().equals(pd.clazz())).findFirst())
                     .filter(p -> p.isPresent())
                     .map(p -> p.get())
                     .collect(Collectors.toSet());
@@ -512,10 +512,10 @@ public class PluginsFactory {
                 LOGGER.trace("Looking up provider '{}' for field {} ({}) in {} ({})",
                         providerName, injection.field(), fieldType, ip.name, ip.clazz.getSimpleName());
 
-                var _provider = providers().stream().filter(p -> p.getName().equals(providerName)).findFirst();
+                var _provider = providers().stream().filter(p -> p.name().equals(providerName)).findFirst();
 
                 if (_provider.isPresent()) {
-                    var providerInstance = _provider.get().getInstance();
+                    var providerInstance = _provider.get().instance();
                     var providerClass = providerInstance.getClass().getSimpleName();
                     var callerRecord = this.INSTANTIATED_PLUGINS_RECORDS.get(ip.clazz.getName());
 
@@ -539,7 +539,7 @@ public class PluginsFactory {
                     LOGGER.debug("Optional provider '{}' not found for @Inject(required=false) field {} in {} ({}) - field set to null",
                             providerName, injection.field(), ip.name, ip.clazz.getSimpleName());
                 } else {
-                    var availableProviders = providers().stream().map(p -> p.getName()).toList();
+                    var availableProviders = providers().stream().map(p -> p.name()).toList();
                     LOGGER.error("No provider found for @Inject(\"{}\") in {} ({}). Available providers: {}",
                             providerName, ip.name, ip.clazz.getSimpleName(), availableProviders);
                     throw new NoProviderException("no provider found for @Inject(\"" + providerName + "\")");

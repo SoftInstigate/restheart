@@ -33,10 +33,10 @@ public interface Account {
     /**
      * @return the principal, whose name identifies the account
      */
-    Principal getPrincipal();
+    Principal principal();
 
     /**
      * @return the roles of the account, never null
      */
-    Set<String> getRoles();
+    Set<String> roles();
 }

@@ -148,12 +148,12 @@ public class TeamVarResolver implements VarResolver {
     private BsonDocument build(Request<?> request) {
         var account = request.account();
 
-        if (account == null || account.getPrincipal() == null || account.getPrincipal().getName() == null) {
+        if (account == null || account.principal() == null || account.principal().getName() == null) {
             return null;
         }
 
         return accountsService.getMembershipProvider(request)
-                .activeMembership(account.getPrincipal().getName())
+                .activeMembership(account.principal().getName())
                 .map(m -> TeamClaim.of(m.teamId(), m.role(), m.appRoles(), m.licensed()))
                 .orElse(null);
     }

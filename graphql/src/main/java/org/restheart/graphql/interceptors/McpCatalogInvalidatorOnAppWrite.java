@@ -81,15 +81,15 @@ public class McpCatalogInvalidatorOnAppWrite implements MongoInterceptor {
             // nothing to do, using default values
         }
 
-        this.invalidator = registry.getProviders().stream()
-                .filter(p -> McpCatalogInvalidator.class.isAssignableFrom(p.getInstance().rawType()))
+        this.invalidator = registry.providers().stream()
+                .filter(p -> McpCatalogInvalidator.class.isAssignableFrom(p.instance().rawType()))
                 .findFirst()
-                .map(p -> (McpCatalogInvalidator) p.getInstance().get(null))
+                .map(p -> (McpCatalogInvalidator) p.instance().get(null))
                 .orElse(null);
     }
 
     private boolean isGQLSrvEnabled() {
-        var gql$ = registry.getServices().stream().filter(s -> s.getName().equals("graphql")).findFirst();
+        var gql$ = registry.services().stream().filter(s -> s.name().equals("graphql")).findFirst();
         return gql$.isPresent() && gql$.get().isEnabled();
     }
 

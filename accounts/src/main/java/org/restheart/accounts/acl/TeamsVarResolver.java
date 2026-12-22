@@ -231,12 +231,12 @@ public class TeamsVarResolver implements VarResolver {
     private BsonArray build(Request<?> request) {
         var account = request.account();
 
-        if (account == null || account.getPrincipal() == null || account.getPrincipal().getName() == null) {
+        if (account == null || account.principal() == null || account.principal().getName() == null) {
             return new BsonArray();
         }
 
         List<Membership> memberships = accountsService.getMembershipProvider(request)
-                .listMemberships(account.getPrincipal().getName());
+                .listMemberships(account.principal().getName());
 
         var ret = new BsonArray();
 

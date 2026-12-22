@@ -466,8 +466,8 @@ public class RequestLogger extends PipelinedHandler {
         sb.append("--------------------------RESPONSE--------------------------\n");
         if (sc != null) {
             if (sc.isAuthenticated()) {
-                sb.append("          authType=").append(sc.getMechanismName()).append("\n");
-                sb.append("          account=").append(sc.getAuthenticatedAccount().toString())
+                sb.append("          authType=").append(sc.mechanismName()).append("\n");
+                sb.append("          account=").append(sc.account().toString())
                         .append("\n");
             } else {
                 sb.append("          authType=none").append("\n");
@@ -492,8 +492,8 @@ public class RequestLogger extends PipelinedHandler {
         sb.append(" elapsed=").append(System.currentTimeMillis() - start).append("ms")
                 .append(" contentLength=").append(exchange1.getResponseContentLength());
 
-        if (sc != null && sc.getAuthenticatedAccount() != null) {
-            sb.append(" ").append(sc.getAuthenticatedAccount().toString());
+        if (sc != null && sc.account() != null) {
+            sb.append(" ").append(sc.account().toString());
         }
     }
 }

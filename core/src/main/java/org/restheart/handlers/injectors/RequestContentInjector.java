@@ -140,11 +140,11 @@ public class RequestContentInjector extends PipelinedHandler {
         if (handlingService != null) {
             request = ServiceRequest.of(exchange, ServiceRequest.class);
             response = ServiceResponse.of(exchange, ServiceResponse.class);
-            interceptors = this.pluginsRegistry.getServiceInterceptors(handlingService, interceptPoint);
+            interceptors = this.pluginsRegistry.serviceInterceptors(handlingService, interceptPoint);
         } else {
             request = ByteArrayProxyRequest.of(exchange);
             response = ByteArrayProxyResponse.of(exchange);
-            interceptors = this.pluginsRegistry.getProxyInterceptors(interceptPoint);
+            interceptors = this.pluginsRegistry.proxyInterceptors(interceptPoint);
         }
 
         return interceptors.stream()

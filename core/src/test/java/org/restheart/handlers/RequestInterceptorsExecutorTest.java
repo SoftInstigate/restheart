@@ -223,11 +223,11 @@ public class RequestInterceptorsExecutorTest {
         var record = serviceRecord(service);
 
         var registryMock = mock(PluginsRegistryImpl.class);
-        when(registryMock.getService(SERVICE_NAME)).thenReturn(record);
-        when(registryMock.getServices()).thenReturn(Set.of(record));
-        when(registryMock.getPipelineInfo(PATH)).thenReturn(new PipelineInfo(PIPELINE_TYPE.SERVICE, PATH, SERVICE_NAME));
-        when(registryMock.getServiceInterceptors(same(service), eq(InterceptPoint.REQUEST_BEFORE_AUTH))).thenReturn(beforeAuthInterceptors);
-        when(registryMock.getServiceInterceptors(same(service), eq(InterceptPoint.REQUEST_AFTER_AUTH))).thenReturn(afterAuthInterceptors);
+        when(registryMock.service(SERVICE_NAME)).thenReturn(record);
+        when(registryMock.services()).thenReturn(Set.of(record));
+        when(registryMock.pipelineInfo(PATH)).thenReturn(new PipelineInfo(PIPELINE_TYPE.SERVICE, PATH, SERVICE_NAME));
+        when(registryMock.serviceInterceptors(same(service), eq(InterceptPoint.REQUEST_BEFORE_AUTH))).thenReturn(beforeAuthInterceptors);
+        when(registryMock.serviceInterceptors(same(service), eq(InterceptPoint.REQUEST_AFTER_AUTH))).thenReturn(afterAuthInterceptors);
 
         var registryStatic = mockStatic(PluginsRegistryImpl.class);
         registryStatic.when(PluginsRegistryImpl::getInstance).thenReturn(registryMock);

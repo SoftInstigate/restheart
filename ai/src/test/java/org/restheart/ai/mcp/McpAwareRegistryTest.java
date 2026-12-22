@@ -83,20 +83,20 @@ public class McpAwareRegistryTest {
     @SuppressWarnings("unchecked")
     private static PluginRecord<Service<?, ?>> recordFor(String name, Service<?, ?> instance, boolean enabled, Map<String, Object> confArgs) {
         PluginRecord<Service<?, ?>> record = mock(PluginRecord.class);
-        when(record.getName()).thenReturn(name);
+        when(record.name()).thenReturn(name);
         // getInstance() returns Service<?, ?>; each occurrence captures a distinct
         // wildcard type variable, so when(...).thenReturn(instance) doesn't unify.
         // doReturn(...).when(...) sidesteps compile-time generic capture entirely.
-        doReturn(instance).when(record).getInstance();
+        doReturn(instance).when(record).instance();
         when(record.isEnabled()).thenReturn(enabled);
-        when(record.getConfArgs()).thenReturn(confArgs);
+        when(record.confArgs()).thenReturn(confArgs);
         return record;
     }
 
     @SafeVarargs
     private static PluginsRegistry registryWith(PluginRecord<Service<?, ?>>... records) {
         var registry = mock(PluginsRegistry.class);
-        when(registry.getServices()).thenReturn(Set.of(records));
+        when(registry.services()).thenReturn(Set.of(records));
         return registry;
     }
 

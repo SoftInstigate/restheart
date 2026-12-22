@@ -358,7 +358,7 @@ public class JwtTokenManager implements TokenManager {
         // login. Refusing by default is what makes a kind of JWT added later safe.
         if (!renewable(account)) {
             LOGGER.warn("Refusing to renew a token that was not issued to carry a session, for '{}'",
-                    account.getPrincipal() == null ? "?" : account.getPrincipal().getName());
+                    account.principal() == null ? "?" : account.principal().getName());
             return null;
         }
 
@@ -372,11 +372,11 @@ public class JwtTokenManager implements TokenManager {
             this.jwtCache.put(ca, newToken);
 
             return new PwdCredentialAccount(
-                    account.getPrincipal().getName(),
+                    account.principal().getName(),
                     newToken.raw(),
-                    Sets.newTreeSet(renewedAccount.getRoles())).getCredentials();
+                    Sets.newTreeSet(renewedAccount.roles())).getCredentials();
         } catch (Exception ex) {
-            LOGGER.error("Error renewing JWT token for user '{}'", account.getPrincipal().getName(), ex);
+            LOGGER.error("Error renewing JWT token for user '{}'", account.principal().getName(), ex);
             return null;
         }
     }
@@ -392,15 +392,15 @@ public class JwtTokenManager implements TokenManager {
             return null;
         }
 
-        if (account == null || account.getPrincipal() == null || account.getPrincipal().getName() == null) {
+        if (account == null || account.principal() == null || account.principal().getName() == null) {
             RequestPhaseContext.setPhase(Phase.ITEM);
             LOGGER.debug("Invalid account provided to JwtTokenManager - Cannot generate token");
             RequestPhaseContext.reset();
             return null;
         }
 
-        var userName = account.getPrincipal().getName();
-        var userRoles = account.getRoles().stream().collect(java.util.stream.Collectors.toSet());
+        var userName = account.principal().getName();
+        var userRoles = account.roles().stream().collect(java.util.stream.Collectors.toSet());
 
         LOGGER.debug("Generating JWT token for user '{}' with roles: {}", userName, userRoles);
 
@@ -414,9 +414,9 @@ public class JwtTokenManager implements TokenManager {
             var cacheDuration = System.currentTimeMillis() - cacheStartTime;
 
             final var newTokenAccount = new PwdCredentialAccount(
-                    account.getPrincipal().getName(),
+                    account.principal().getName(),
                     token.raw(),
-                    Sets.newTreeSet(account.getRoles()));
+                    Sets.newTreeSet(account.roles()));
 
             var totalDuration = System.currentTimeMillis() - tokenStartTime;
             LOGGER.debug("JWT token generated for user '{}' - Cache lookup: {}ms, Total: {}ms", userName, cacheDuration, totalDuration);
@@ -450,20 +450,20 @@ public class JwtTokenManager implements TokenManager {
      * reading the wrong one would mint a token carrying the other's roles.
      */
     private Account accountForRenew(final Request<?> request, final Account account) {
-        if (registry == null || account == null || account.getPrincipal() == null
-                || account.getPrincipal().getName() == null) {
+        if (registry == null || account == null || account.principal() == null
+                || account.principal().getName() == null) {
             return account;
         }
 
         try {
-            final var pr = registry.getAuthenticator("mongoRealmAuthenticator");
+            final var pr = registry.authenticator("mongoRealmAuthenticator");
 
             if (pr == null || !pr.isEnabled()
-                    || !(pr.getInstance() instanceof MongoRealmAuthenticator mra)) {
+                    || !(pr.instance() instanceof MongoRealmAuthenticator mra)) {
                 return account;
             }
 
-            final var name = account.getPrincipal().getName();
+            final var name = account.principal().getName();
 
             // An API key carries the roles written on the key document, never the user's: it is
             // meant to be narrower than the person holding it. Re-reading the account here would
@@ -516,7 +516,7 @@ public class JwtTokenManager implements TokenManager {
     private Token newToken(final Account account, final Date expires, final List<String> claims, final Map<String, Object> varClaims) {
         final var jwtIssuer = issuer();
 
-        var builder = jwtIssuer.newBuilder(account.getPrincipal().getName(), account.getRoles(), expires);
+        var builder = jwtIssuer.newBuilder(account.principal().getName(), account.roles(), expires);
 
         final Map<String, ? super Object> properties;
 
@@ -547,7 +547,7 @@ public class JwtTokenManager implements TokenManager {
         return new Token(
                 raw.toCharArray(),
                 expires,
-                account.getRoles().toArray(new String[account.getRoles().size()]),
+                account.roles().toArray(new String[account.roles().size()]),
                 properties);
     }
 
@@ -567,7 +567,7 @@ public class JwtTokenManager implements TokenManager {
     private Token renewToken(final Account originalAccount, final Account renewedAccount, final List<String> claimsOverride, final Request<?> request) {
         final var jwtIssuer = issuer();
         final var expires = Date.from(Instant.now().plus(ttl, ChronoUnit.MINUTES));
-        var builder = jwtIssuer.newBuilder(renewedAccount.getPrincipal().getName(), renewedAccount.getRoles(), expires);
+        var builder = jwtIssuer.newBuilder(renewedAccount.principal().getName(), renewedAccount.roles(), expires);
 
         // Step 1: copy ALL claims from the original JWT (preserves authDb and custom claims).
         // Only when the original account is a JwtAccount — i.e. the request authenticated with
@@ -626,7 +626,7 @@ public class JwtTokenManager implements TokenManager {
         return new Token(
                 raw.toCharArray(),
                 expires,
-                renewedAccount.getRoles().toArray(new String[renewedAccount.getRoles().size()]),
+                renewedAccount.roles().toArray(new String[renewedAccount.roles().size()]),
                 properties);
     }
 
@@ -801,8 +801,8 @@ public class JwtTokenManager implements TokenManager {
 
 
         if (request.account() != null
-                && request.account().getPrincipal() != null
-                && request.account().getPrincipal().getName() != null) {
+                && request.account().principal() != null
+                && request.account().principal().getName() != null) {
             final var account = request.account();
             // Same key get() uses: the effective claim list is part of the token's identity
             final var claims = DefaultJwtIssuer.claimsOverride(request);
@@ -924,15 +924,15 @@ record ComparableAccount(Account wrapped, List<String> claims, Map<String, Objec
             return true;
         if (!(o instanceof ComparableAccount that))
             return false;
-        if (wrapped.getPrincipal() == null
-                || wrapped.getPrincipal().getName() == null
-                || that.wrapped.getPrincipal() == null
-                || that.wrapped.getPrincipal().getName() == null) {
+        if (wrapped.principal() == null
+                || wrapped.principal().getName() == null
+                || that.wrapped.principal() == null
+                || that.wrapped.principal().getName() == null) {
             return false;
         }
 
         // Compare username
-        if (!Objects.equals(wrapped.getPrincipal().getName(), that.wrapped.getPrincipal().getName())) {
+        if (!Objects.equals(wrapped.principal().getName(), that.wrapped.principal().getName())) {
             return false;
         }
 
@@ -979,14 +979,14 @@ record ComparableAccount(Account wrapped, List<String> claims, Map<String, Objec
 
     @Override
     public int hashCode() {
-        String username = wrapped.getPrincipal() == null ? null : wrapped.getPrincipal().getName();
+        String username = wrapped.principal() == null ? null : wrapped.principal().getName();
         String authDb = getAuthDb(wrapped);
         return Objects.hash(username, authDb, claims, varClaims, rolesOf(wrapped), JwtTokenManager.fromApiKey(wrapped));
     }
 
     /** Order must not matter: the same roles in a different order are the same account. */
     private static Set<String> rolesOf(Account account) {
-        return account == null || account.getRoles() == null ? Set.of() : Set.copyOf(account.getRoles());
+        return account == null || account.roles() == null ? Set.of() : Set.copyOf(account.roles());
     }
 
     private String getAuthDb(Account account) {

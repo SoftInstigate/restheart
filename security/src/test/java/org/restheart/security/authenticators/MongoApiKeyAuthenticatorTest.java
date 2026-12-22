@@ -124,7 +124,7 @@ public class MongoApiKeyAuthenticatorTest {
         assertEquals("a1b2c3.eu-central-1-free-1.restheart.com", account.properties().getString("srvNode").getValue());
         assertFalse(account.properties().containsKey("ignored"), "only the configured names are copied");
         assertFalse(account.properties().containsKey("missing"), "a parameter that is not there is skipped");
-        assertEquals("robot", account.getPrincipal().getName());
+        assertEquals("robot", account.principal().getName());
         assertEquals("tenant", account.db());
         assertFalse(cached.properties().containsKey("srvNode"), "the cached account is left as it was");
     }
@@ -198,7 +198,7 @@ public class MongoApiKeyAuthenticatorTest {
         // is authorised, gets a 200 and sees no data.
         final var account = this.authenticator.accountOf("restheart", key());
 
-        assertEquals("robot", account.getPrincipal().getName());
+        assertEquals("robot", account.principal().getName());
         assertEquals(new BsonString("robot"), account.properties().get("_id"));
     }
 
@@ -219,7 +219,7 @@ public class MongoApiKeyAuthenticatorTest {
 
         assertEquals(Set.of("_id", "authDb", JwtTokenManager.FROM_API_KEY), account.properties().keySet());
         assertEquals(new BsonString("tenant_a"), account.properties().get("authDb"));
-        assertEquals(Set.of("cli"), account.getRoles());
+        assertEquals(Set.of("cli"), account.roles());
     }
 
     @Test
@@ -329,12 +329,12 @@ public class MongoApiKeyAuthenticatorTest {
             final var a = (MongoRealmAccount) this.authenticator.verify(requestFor("tenant_a"), new ApiKeyCredential(KEY));
             final var b = (MongoRealmAccount) this.authenticator.verify(requestFor("tenant_b"), new ApiKeyCredential(KEY));
 
-            assertEquals("alice", a.getPrincipal().getName());
-            assertEquals(Set.of("admin"), a.getRoles());
+            assertEquals("alice", a.principal().getName());
+            assertEquals(Set.of("admin"), a.roles());
             assertEquals(new BsonString("tenant_a"), a.properties().get("authDb"));
 
-            assertEquals("bob", b.getPrincipal().getName());
-            assertEquals(Set.of("reader"), b.getRoles());
+            assertEquals("bob", b.principal().getName());
+            assertEquals(Set.of("reader"), b.roles());
             assertEquals(new BsonString("tenant_b"), b.properties().get("authDb"));
         }
     }

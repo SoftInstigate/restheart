@@ -478,8 +478,8 @@ final class BuiltInVarResolvers {
 
             var account = request.account();
 
-            if (account != null && account.getRoles() != null) {
-                account.getRoles().forEach(r -> roles.add(new BsonString(r)));
+            if (account != null && account.roles() != null) {
+                account.roles().forEach(r -> roles.add(new BsonString(r)));
             }
 
             return roles;

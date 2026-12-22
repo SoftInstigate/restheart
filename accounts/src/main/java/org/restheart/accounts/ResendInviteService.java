@@ -103,7 +103,7 @@ public class ResendInviteService implements JsonService {
 
         // 1. Get authenticated account (enforced by secure=true)
         var account = req.account();
-        var callerEmail = account.getPrincipal().getName();
+        var callerEmail = account.principal().getName();
 
         // 2. Verify membership role: must be ownership-role or admin
         var membership = accountsService.getMembershipProvider(req)
@@ -187,8 +187,8 @@ public class ResendInviteService implements JsonService {
                         + "?email=" + URLEncoder.encode(email, StandardCharsets.UTF_8)
                         + "&token=" + URLEncoder.encode(newToken, StandardCharsets.UTF_8);
 
-                var inviterName = account.getPrincipal() != null
-                        ? account.getPrincipal().getName()
+                var inviterName = account.principal() != null
+                        ? account.principal().getName()
                         : email;
 
                 // X-Skip-Email header, honoured only where accountsEmailPolicy allows it (tests)

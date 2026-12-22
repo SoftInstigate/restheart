@@ -52,10 +52,10 @@ public class RequestFilters implements MongoInterceptor {
 
     @OnInit
     public void init() {
-        var __maa = registry.getAuthorizers()
+        var __maa = registry.authorizers()
                 .stream()
-                .filter(a -> "mongoAclAuthorizer".equals(a.getName())
-                        || "fileAclAuthorizer".equals(a.getName()))
+                .filter(a -> "mongoAclAuthorizer".equals(a.name())
+                        || "fileAclAuthorizer".equals(a.name()))
                 .findFirst();
 
         if (__maa == null || !__maa.isPresent()) {

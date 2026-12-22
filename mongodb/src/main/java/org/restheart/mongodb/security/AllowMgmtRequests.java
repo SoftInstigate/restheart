@@ -43,7 +43,7 @@ public class AllowMgmtRequests extends BaseAllowInitializer implements Initializ
 
     @Override
     public void init() {
-        this.registry.getPermissionTransformers()
+        this.registry.permissionTransformers()
                 .add(new BaseAclPermissionTransformer(resolve, additionalPredicate));
     }
 

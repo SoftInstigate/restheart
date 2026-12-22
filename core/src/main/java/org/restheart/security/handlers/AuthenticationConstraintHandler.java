@@ -53,8 +53,8 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
                 ? Sets.newHashSet()
                 : authorizers.stream()
                 .filter(a -> a.isEnabled())
-                .filter(a -> a.getInstance() != null)
-                .map(a -> a.getInstance())
+                .filter(a -> a.instance() != null)
+                .map(a -> a.instance())
                 .filter(a -> PluginUtils.authorizerType(a) == TYPE.ALLOWER)
                 .collect(Collectors.toSet());
     }

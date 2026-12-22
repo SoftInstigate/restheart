@@ -44,9 +44,9 @@ public class AclPermissionsProvider implements Provider<AclPermissions> {
         return request -> {
             var applicable = new LinkedHashSet<org.restheart.security.BaseAclPermission>();
 
-            PluginsRegistryImpl.getInstance().getAuthorizers().stream()
+            PluginsRegistryImpl.getInstance().authorizers().stream()
                     .filter(PluginRecord::isEnabled)
-                    .map(PluginRecord::getInstance)
+                    .map(PluginRecord::instance)
                     .filter(PermissionEnumerator.class::isInstance)
                     .map(PermissionEnumerator.class::cast)
                     .forEach(enumerator -> applicable.addAll(enumerator.permissions(request)));

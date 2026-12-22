@@ -93,19 +93,19 @@ class MqttStatusInitializerTest {
         if (active.contains("mqtt-router")) {
             providers.add(record("mqtt-router", true, Map.of()));
         }
-        when(registry.getProviders()).thenReturn(providers);
+        when(registry.providers()).thenReturn(providers);
 
         Set<PluginRecord<SseService>> sseServices = new java.util.HashSet<>();
         if (active.contains("mqtt-sse")) {
             sseServices.add(record("mqtt-sse", false, Map.of("enabled", true)));
         }
-        when(registry.getSseServices()).thenReturn(sseServices);
+        when(registry.sseServices()).thenReturn(sseServices);
 
         Set<PluginRecord<Service<?, ?>>> services = new java.util.HashSet<>();
         if (active.contains("mqtt-rest")) {
             services.add(record("mqtt-rest", false, Map.of("enabled", true)));
         }
-        when(registry.getServices()).thenReturn(services);
+        when(registry.services()).thenReturn(services);
 
         Set<PluginRecord<Initializer>> initializers = new java.util.HashSet<>();
         if (active.contains("mqtt-mongo-writer")) {
@@ -114,13 +114,13 @@ class MqttStatusInitializerTest {
         if (active.contains("mqtt-connector")) {
             initializers.add(record("mqtt-connector", true, Map.of()));
         }
-        when(registry.getInitializers()).thenReturn(initializers);
+        when(registry.initializers()).thenReturn(initializers);
 
         Set<PluginRecord<Interceptor<?, ?>>> interceptors = new java.util.HashSet<>();
         if (active.contains("mqtt-topic-authorizer")) {
             interceptors.add(record("mqtt-topic-authorizer", true, Map.of()));
         }
-        when(registry.getInterceptors()).thenReturn(interceptors);
+        when(registry.interceptors()).thenReturn(interceptors);
 
         return registry;
     }

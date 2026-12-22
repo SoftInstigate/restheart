@@ -64,13 +64,13 @@ public class OAuthResourceChallengeMechanismTest {
     private static OAuthResourceChallengeMechanism mechanism(boolean metadataEnabled, boolean mcpEnabled, Map<String, Object> mcpConf)
             throws Exception {
         var registry = mock(PluginsRegistry.class);
-        when(registry.getService(OAuthResourceChallengeMechanism.METADATA_SERVICE)).thenReturn(record(
+        when(registry.service(OAuthResourceChallengeMechanism.METADATA_SERVICE)).thenReturn(record(
                 OAuthResourceChallengeMechanism.METADATA_SERVICE, new OAuthProtectedResourceMetadataService(),
                 new HashMap<>(Map.of("enabled", metadataEnabled))));
 
         var conf = new HashMap<String, Object>(mcpConf);
         conf.put("enabled", mcpEnabled);
-        when(registry.getService(OAuthResourceChallengeMechanism.MCP_SERVICE))
+        when(registry.service(OAuthResourceChallengeMechanism.MCP_SERVICE))
                 .thenReturn(record(OAuthResourceChallengeMechanism.MCP_SERVICE, new FakeMcpService(), conf));
 
         var m = new OAuthResourceChallengeMechanism();

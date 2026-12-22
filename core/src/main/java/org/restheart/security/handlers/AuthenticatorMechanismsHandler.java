@@ -57,14 +57,14 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
 
     public AuthenticatorMechanismsHandler(final Set<PluginRecord<AuthMechanism>> authenticatorMechanisms, boolean logInitialization) {
         this.wrappedAuthenticatorMechanisms = authenticatorMechanisms.stream()
-                .map(mechanism -> new AuthenticatorMechanismWrapper(mechanism.getInstance()))
+                .map(mechanism -> new AuthenticatorMechanismWrapper(mechanism.instance()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
         if (logInitialization) {
             LOGGER.debug("AuthenticatorMechanismsHandler: {} mechanisms ({})",
                     authenticatorMechanisms.size(),
                     authenticatorMechanisms.stream()
-                            .map(m -> PluginUtils.name(m.getInstance()))
+                            .map(m -> PluginUtils.name(m.instance()))
                             .collect(Collectors.joining(", ")));
         }
     }

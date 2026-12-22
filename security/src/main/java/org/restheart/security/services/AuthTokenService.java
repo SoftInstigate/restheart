@@ -258,10 +258,10 @@ public class AuthTokenService implements ByteArrayService {
         if (isCookieEndpoint) {
             // Cookie endpoint: NO access_token in body (security - prevent JavaScript access)
             resp.add("authenticated", new JsonPrimitive(true));
-            resp.add("username", new JsonPrimitive(account.getPrincipal().getName()));
+            resp.add("username", new JsonPrimitive(account.principal().getName()));
             resp.add("roles", rolesAsJsonArray(account));
 
-            LOGGER.debug("Token issued via cookie for user '{}'", account.getPrincipal().getName());
+            LOGGER.debug("Token issued via cookie for user '{}'", account.principal().getName());
         } else {
             // Token endpoint: Include access_token in body (OAuth 2.0 format)
             resp.add("access_token", new JsonPrimitive(authTokenHeader));
@@ -272,11 +272,11 @@ public class AuthTokenService implements ByteArrayService {
                 resp.add("expires_in", new JsonPrimitive(expiresIn));
             }
 
-            resp.add("username", new JsonPrimitive(account.getPrincipal().getName()));
+            resp.add("username", new JsonPrimitive(account.principal().getName()));
             resp.add("roles", rolesAsJsonArray(account));
 
             LOGGER.debug("Token issued for user '{}', type: {}, expires_in: {}s",
-                    account.getPrincipal().getName(), tokenType, expiresIn);
+                    account.principal().getName(), tokenType, expiresIn);
         }
 
         // Set Cache-Control: no-store (OAuth 2.0 security requirement)
@@ -353,7 +353,7 @@ public class AuthTokenService implements ByteArrayService {
         }
 
         // issue access token via the configured token manager
-        var tokenManagerRecord = this.registry.getTokenManager();
+        var tokenManagerRecord = this.registry.tokenManager();
         if (tokenManagerRecord == null) {
             LOGGER.error("No token manager configured; cannot issue token for authorization_code grant");
             sendTokenError(response, HttpStatus.SC_INTERNAL_SERVER_ERROR, "server_error", "token manager not available");
@@ -362,7 +362,7 @@ public class AuthTokenService implements ByteArrayService {
 
         // pass the request so the token manager can resolve per-request state, e.g. the
         // per-tenant account-properties-claims list
-        var credential = tokenManagerRecord.getInstance().get(account, request);
+        var credential = tokenManagerRecord.instance().get(account, request);
 
         if (credential == null) {
             LOGGER.error("Token manager returned null credential for user '{}'", username);
@@ -421,7 +421,7 @@ public class AuthTokenService implements ByteArrayService {
         }
 
         if (issued == null || issued.accessToken() == null || issued.accessToken().isBlank()) {
-            LOGGER.error("The token issuer returned no token for user '{}'", account.getPrincipal().getName());
+            LOGGER.error("The token issuer returned no token for user '{}'", account.principal().getName());
             sendTokenError(response, HttpStatus.SC_INTERNAL_SERVER_ERROR, "server_error", "failed to issue token");
             return;
         }
@@ -444,7 +444,7 @@ public class AuthTokenService implements ByteArrayService {
         response.content(resp.toString());
         response.status(HttpStatus.SC_OK);
 
-        LOGGER.debug("Token issued via authorization_code grant by the token issuer for user '{}'", account.getPrincipal().getName());
+        LOGGER.debug("Token issued via authorization_code grant by the token issuer for user '{}'", account.principal().getName());
     }
 
     /** The registered {@link OAuthTokenIssuer}, resolved on first use; {@code null} until then. */
@@ -555,7 +555,7 @@ public class AuthTokenService implements ByteArrayService {
                 java.util.Base64.getUrlDecoder().decode(decoded.getPayload()), StandardCharsets.UTF_8);
         var account = new JwtAccount(username, roles, payload);
 
-        var tokenManagerRecord = this.registry.getTokenManager();
+        var tokenManagerRecord = this.registry.tokenManager();
 
         if (tokenManagerRecord == null) {
             LOGGER.error("No token manager configured; cannot renew token for user '{}'", username);
@@ -566,7 +566,7 @@ public class AuthTokenService implements ByteArrayService {
         // renew(), not get(): get() answers "what is this account's token" and a caching manager
         // hands back the same one, with the same expiry — renewing nothing. renew() also re-reads
         // the account, so the new token carries current roles and a disabled user stops renewing.
-        var credential = tokenManagerRecord.getInstance().renew(account, request);
+        var credential = tokenManagerRecord.instance().renew(account, request);
 
         if (credential == null) {
             LOGGER.error("Token manager returned null credential renewing for user '{}'", username);
@@ -722,7 +722,7 @@ public class AuthTokenService implements ByteArrayService {
             resp.add("expires_in", new JsonPrimitive(expiresIn));
         }
 
-        resp.add("username", new JsonPrimitive(account.getPrincipal().getName()));
+        resp.add("username", new JsonPrimitive(account.principal().getName()));
         resp.add("roles", rolesAsJsonArray(account));
 
         response.contentTypeAsJson();
@@ -797,7 +797,7 @@ public class AuthTokenService implements ByteArrayService {
         if (expiresIn != null) {
             resp.add("expires_in", new JsonPrimitive(expiresIn));
         }
-        resp.add("username", new JsonPrimitive(account.getPrincipal().getName()));
+        resp.add("username", new JsonPrimitive(account.principal().getName()));
         resp.add("roles", rolesAsJsonArray(account));
 
         response.headers().set("Cache-Control", "no-store");
@@ -809,7 +809,7 @@ public class AuthTokenService implements ByteArrayService {
         response.headers().set("Location", location);
         response.status(HttpStatus.SC_TEMPORARY_REDIRECT);
 
-        LOGGER.debug("Token issued via redirect for user '{}'", account.getPrincipal().getName());
+        LOGGER.debug("Token issued via redirect for user '{}'", account.principal().getName());
     }
 
     /**
@@ -817,14 +817,14 @@ public class AuthTokenService implements ByteArrayService {
      */
     private void handleDelete(ByteArrayRequest request, ByteArrayResponse response) {
         var account = new BaseAccount(
-                request.account().getPrincipal().getName(),
+                request.account().principal().getName(),
                 null
         );
 
         invalidate(account);
         removeAuthTokens(request.getExchange());
 
-        LOGGER.debug("Token invalidated for user '{}'", account.getPrincipal().getName());
+        LOGGER.debug("Token invalidated for user '{}'", account.principal().getName());
         response.status(HttpStatus.SC_NO_CONTENT);
     }
 
@@ -833,10 +833,10 @@ public class AuthTokenService implements ByteArrayService {
      * Returns "Bearer" for JWT tokens, "Basic-Password" for RND tokens
      */
     private String getTokenType() {
-        var tokenManager = this.registry.getTokenManager();
+        var tokenManager = this.registry.tokenManager();
 
         if (tokenManager != null) {
-            var tokenManagerName = tokenManager.getName();
+            var tokenManagerName = tokenManager.name();
 
             // JWT tokens are Bearer tokens
             if ("jwtTokenManager".equals(tokenManagerName)) {
@@ -879,8 +879,8 @@ public class AuthTokenService implements ByteArrayService {
      */
     private JsonArray rolesAsJsonArray(Account account) {
         var roles = new JsonArray();
-        if (account.getRoles() != null) {
-            account.getRoles().forEach(role -> roles.add(new JsonPrimitive(role)));
+        if (account.roles() != null) {
+            account.roles().forEach(role -> roles.add(new JsonPrimitive(role)));
         }
         return roles;
     }
@@ -889,13 +889,13 @@ public class AuthTokenService implements ByteArrayService {
      * Invalidate token using TokenManager
      */
     private void invalidate(Account account) {
-        var tokenManager = this.registry.getTokenManager();
+        var tokenManager = this.registry.tokenManager();
 
         if (tokenManager == null) {
             throw new IllegalStateException("Error, cannot invalidate, token manager not active");
         }
 
-        tokenManager.getInstance().invalidate(account);
+        tokenManager.instance().invalidate(account);
     }
 
     /**

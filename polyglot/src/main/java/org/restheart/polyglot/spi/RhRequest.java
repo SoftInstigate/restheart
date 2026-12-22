@@ -177,8 +177,8 @@ public class RhRequest implements ProxyObject {
         }
 
         var m = new LinkedHashMap<String, Object>();
-        m.put("name", account.getPrincipal() == null ? null : account.getPrincipal().getName());
-        m.put("roles", account.getRoles() == null ? List.of() : new ArrayList<>(account.getRoles()));
+        m.put("name", account.principal() == null ? null : account.principal().getName());
+        m.put("roles", account.roles() == null ? List.of() : new ArrayList<>(account.roles()));
         return new MapProxy(m);
     }
 

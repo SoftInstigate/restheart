@@ -596,8 +596,8 @@ public class OrdersCheckoutInterceptor implements MongoInterceptor {
         // The principal name is the one identifier every account type carries. A JWT issued by
         // restheart-accounts has no "_id" claim — the identity is in "sub" — so reading "_id"
         // off the properties would silently make every authenticated buyer look like a guest.
-        if (account.getPrincipal() != null && account.getPrincipal().getName() != null) {
-            return account.getPrincipal().getName();
+        if (account.principal() != null && account.principal().getName() != null) {
+            return account.principal().getName();
         }
         if (account instanceof org.restheart.security.WithProperties<?> withProperties) {
             var props = withProperties.propertiesAsMap();

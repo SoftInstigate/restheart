@@ -371,12 +371,12 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
             resume.append("host", new BsonString(upload.caller().host()));
         }
         var principal = upload.caller().principal();
-        if (principal != null && principal.getPrincipal() != null) {
+        if (principal != null && principal.principal() != null) {
             var roles = new BsonArray();
-            if (principal.getRoles() != null) {
-                principal.getRoles().forEach(r -> roles.add(new BsonString(r)));
+            if (principal.roles() != null) {
+                principal.roles().forEach(r -> roles.add(new BsonString(r)));
             }
-            resume.append("user", new BsonString(principal.getPrincipal().getName())).append("roles", roles);
+            resume.append("user", new BsonString(principal.principal().getName())).append("roles", roles);
         }
         return resume;
     }

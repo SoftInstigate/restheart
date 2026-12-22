@@ -132,15 +132,15 @@ public class OAuthResourceChallengeMechanism implements AuthMechanism {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     static Optional<Target> resolve(PluginsRegistry registry) {
-        var metadata = registry.getService(METADATA_SERVICE);
-        var mcp = registry.getService(MCP_SERVICE);
+        var metadata = registry.service(METADATA_SERVICE);
+        var mcp = registry.service(MCP_SERVICE);
 
         if (metadata == null || !metadata.isEnabled() || mcp == null || !mcp.isEnabled()
-                || !(metadata.getInstance() instanceof OAuthProtectedResourceMetadataService service)) {
+                || !(metadata.instance() instanceof OAuthProtectedResourceMetadataService service)) {
             return Optional.empty();
         }
 
-        var mcpUri = PluginUtils.actualUri(mcp.getConfArgs(), (Class) mcp.getInstance().getClass());
+        var mcpUri = PluginUtils.actualUri(mcp.confArgs(), (Class) mcp.instance().getClass());
 
         return mcpUri == null ? Optional.empty() : Optional.of(new Target(service, mcpUri));
     }

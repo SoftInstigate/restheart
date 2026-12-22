@@ -77,7 +77,7 @@ public class ListTeamMembersService implements JsonService {
         }
 
         var account = req.account();
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
 
         var membershipProvider = accountsService.getMembershipProvider(req);
         var membership = membershipProvider.activeMembership(email);

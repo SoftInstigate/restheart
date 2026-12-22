@@ -56,12 +56,12 @@ public class VectorizeOperatorTest {
         when(provider.get(null)).thenReturn(model);
 
         var record = mock(PluginRecord.class);
-        when(record.getName()).thenReturn(name);
+        when(record.name()).thenReturn(name);
         when(record.isEnabled()).thenReturn(enabled);
-        when(record.getInstance()).thenReturn(provider);
+        when(record.instance()).thenReturn(provider);
 
         var registry = mock(PluginsRegistry.class);
-        when(registry.getProviders()).thenReturn((Set) Set.of(record));
+        when(registry.providers()).thenReturn((Set) Set.of(record));
         return registry;
     }
 
@@ -73,13 +73,13 @@ public class VectorizeOperatorTest {
             var provider = mock(Provider.class);
             when(provider.get(null)).thenReturn(model);
             var record = mock(PluginRecord.class);
-            when(record.getName()).thenReturn(name);
+            when(record.name()).thenReturn(name);
             when(record.isEnabled()).thenReturn(true);
-            when(record.getInstance()).thenReturn(provider);
+            when(record.instance()).thenReturn(provider);
             records.add(record);
         });
         var registry = mock(PluginsRegistry.class);
-        when(registry.getProviders()).thenReturn((Set) records);
+        when(registry.providers()).thenReturn((Set) records);
         return registry;
     }
 
@@ -177,11 +177,11 @@ public class VectorizeOperatorTest {
         var provider = mock(Provider.class);
         when(provider.get(null)).thenReturn(voyage);
         var record = mock(PluginRecord.class);
-        when(record.getName()).thenReturn("voyageEmbeddingProvider");
+        when(record.name()).thenReturn("voyageEmbeddingProvider");
         when(record.isEnabled()).thenReturn(true);
-        when(record.getInstance()).thenReturn(provider);
+        when(record.instance()).thenReturn(provider);
         var registry = mock(PluginsRegistry.class);
-        when(registry.getProviders()).thenReturn((Set) Set.of(record));
+        when(registry.providers()).thenReturn((Set) Set.of(record));
 
         var operator = new VectorizeOperator(registry, "");
         operator.resolve(mongoRequest(rules, state), new BsonString("q"), queryVectorOf("$vectorScan", "sv"));
@@ -233,7 +233,7 @@ public class VectorizeOperatorTest {
     @Test
     public void resolve_throwsWhenConfiguredProviderIsNotFound() {
         var registry = mock(PluginsRegistry.class);
-        when(registry.getProviders()).thenReturn((Set) Set.of());
+        when(registry.providers()).thenReturn((Set) Set.of());
 
         var operator = new VectorizeOperator(registry, "missingProvider");
 

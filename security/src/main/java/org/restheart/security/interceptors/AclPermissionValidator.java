@@ -60,9 +60,9 @@ public class AclPermissionValidator implements MongoInterceptor {
 
     @OnInit
     public void init() {
-        this.authorizer = registry.getAuthorizers().stream()
+        this.authorizer = registry.authorizers().stream()
                 .filter(PluginRecord::isEnabled)
-                .map(PluginRecord::getInstance)
+                .map(PluginRecord::instance)
                 .filter(a -> a instanceof MongoAclAuthorizer)
                 .map(a -> (MongoAclAuthorizer) a)
                 .findFirst()

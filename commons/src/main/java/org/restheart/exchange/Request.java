@@ -514,7 +514,7 @@ public abstract class Request<T> extends Exchange<T> {
      */
     public Account account() {
         return securityContext(getWrappedExchange()) != null
-                ? securityContext(getWrappedExchange()).getAuthenticatedAccount()
+                ? securityContext(getWrappedExchange()).account()
                 : null;
     }
 

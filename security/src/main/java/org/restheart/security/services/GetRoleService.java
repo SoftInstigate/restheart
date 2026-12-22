@@ -65,11 +65,11 @@ public class GetRoleService implements JsonService {
         this.myURI = URLUtils.removeTrailingSlashes(argOrDefault(config, "uri", "/roles"));
 
         // authorize request if authenticated and path is /roles/{username}
-        aclRegistry.registerAllow(req -> req.isAuthenticated() && req.path().equals(myURI + "/" + req.account().getPrincipal().getName()));
+        aclRegistry.registerAllow(req -> req.isAuthenticated() && req.path().equals(myURI + "/" + req.account().principal().getName()));
 
         // if the request is authorized by any other authenticator (eg root role of MongoRealmAuthenticator), veto it anyway if not requesting own role
         // OPTIONS (CORS preflight) is always allowed — no credentials are sent with preflight requests
-        aclRegistry.registerVeto(req -> !req.isOptions() && req.path().startsWith(myURI) && (!req.isAuthenticated() || !req.path().equals(myURI + "/" + req.account().getPrincipal().getName())));
+        aclRegistry.registerVeto(req -> !req.isOptions() && req.path().startsWith(myURI) && (!req.isAuthenticated() || !req.path().equals(myURI + "/" + req.account().principal().getName())));
     }
 
     /**
@@ -82,7 +82,7 @@ public class GetRoleService implements JsonService {
         switch (request.method()) {
             case GET -> {
                 var roles = array();
-                request.account().getRoles().forEach(roles::add);
+                request.account().roles().forEach(roles::add);
                 response.content(object().put("authenticated", true).put("roles", roles));
             }
 

@@ -126,9 +126,9 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
 
         PluginsRegistry pluginsRegistry = PluginsRegistryImpl.getInstance();
 
-        this.wildcardInterceptors = pluginsRegistry.getInterceptors().stream()
+        this.wildcardInterceptors = pluginsRegistry.interceptors().stream()
                 .filter(PluginRecord::isEnabled)
-                .map(PluginRecord::getInstance)
+                .map(PluginRecord::instance)
                 .filter(i -> i instanceof WildcardInterceptor)
                 .filter(i -> PluginUtils.interceptPoint(i) == interceptPoint)
                 .map(i -> (WildcardInterceptor) i)

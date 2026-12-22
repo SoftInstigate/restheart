@@ -63,7 +63,7 @@ class SecurityContextTest {
             }
 
             @Override
-            public String getMechanismName() {
+            public String mechanismName() {
                 return name;
             }
         };
@@ -108,8 +108,8 @@ class SecurityContextTest {
                 mechanism("c", AuthMechanism.Outcome.AUTHENTICATED, SENT_401, null));
 
         assertTrue(c.sc().authenticate());
-        assertSame(ALICE, c.sc().getAuthenticatedAccount());
-        assertEquals("b", c.sc().getMechanismName());
+        assertSame(ALICE, c.sc().account());
+        assertEquals("b", c.sc().mechanismName());
         assertEquals(List.of("a", "b"), calls);
     }
 
@@ -119,7 +119,7 @@ class SecurityContextTest {
                 mechanism("b", AuthMechanism.Outcome.AUTHENTICATED, AuthMechanism.Challenge.NOT_SENT, ALICE));
 
         assertFalse(c.sc().authenticate());
-        assertNull(c.sc().getAuthenticatedAccount());
+        assertNull(c.sc().account());
         assertEquals(List.of("a", "a:challenge", "b:challenge"), calls, "b is not tried after a failure, but asked for its challenge");
         assertEquals(401, c.response().code);
     }

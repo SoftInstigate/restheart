@@ -425,11 +425,11 @@ public final class Bootstrapper {
 
         // run pre startup initializers
         final var beforeStartupInitializers = PluginsRegistryImpl.getInstance()
-                .getInitializers()
+                .initializers()
                 .stream()
-                .filter(i -> initPoint(i.getInstance()) == BEFORE_STARTUP)
-                .sorted((a, b) -> Integer.compare(getPluginPriority(a.getInstance()),
-                        getPluginPriority(b.getInstance())))
+                .filter(i -> initPoint(i.instance()) == BEFORE_STARTUP)
+                .sorted((a, b) -> Integer.compare(getPluginPriority(a.instance()),
+                        getPluginPriority(b.instance())))
                 .toList();
 
         if (beforeStartupInitializers.isEmpty()) {
@@ -444,15 +444,15 @@ public final class Bootstrapper {
 
         beforeStartupInitializers.forEach(i -> {
             final var initializerStartTime = System.currentTimeMillis();
-            final var initializerName = i.getName();
-            final var initializerClass = i.getInstance().getClass().getSimpleName();
-            final var initializerPriority = getPluginPriority(i.getInstance());
+            final var initializerName = i.name();
+            final var initializerClass = i.instance().getClass().getSimpleName();
+            final var initializerPriority = getPluginPriority(i.instance());
 
             BootstrapLogger.item(LOGGER, "{} ({}) - Priority: {}",
                     initializerName, initializerClass, initializerPriority);
 
             try {
-                i.getInstance().init();
+                i.instance().init();
 
                 final var duration = System.currentTimeMillis() - initializerStartTime;
                 BootstrapLogger.debugSubItem(LOGGER, "✓ {}ms", duration);
@@ -500,11 +500,11 @@ public final class Bootstrapper {
 
         // run initializers
         final var afterStartupInitializers = PluginsRegistryImpl.getInstance()
-                .getInitializers()
+                .initializers()
                 .stream()
-                .filter(i -> initPoint(i.getInstance()) == AFTER_STARTUP)
-                .sorted((a, b) -> Integer.compare(getPluginPriority(a.getInstance()),
-                        getPluginPriority(b.getInstance())))
+                .filter(i -> initPoint(i.instance()) == AFTER_STARTUP)
+                .sorted((a, b) -> Integer.compare(getPluginPriority(a.instance()),
+                        getPluginPriority(b.instance())))
                 .toList();
 
         if (afterStartupInitializers.isEmpty()) {
@@ -519,15 +519,15 @@ public final class Bootstrapper {
 
             afterStartupInitializers.forEach(i -> {
                 final var initializerStartTime = System.currentTimeMillis();
-                final var initializerName = i.getName();
-                final var initializerClass = i.getInstance().getClass().getSimpleName();
-                final var initializerPriority = getPluginPriority(i.getInstance());
+                final var initializerName = i.name();
+                final var initializerClass = i.instance().getClass().getSimpleName();
+                final var initializerPriority = getPluginPriority(i.instance());
 
                 BootstrapLogger.item(LOGGER, "{} ({}) - Priority: {}", initializerName, initializerClass,
                         initializerPriority);
 
                 try {
-                    i.getInstance().init();
+                    i.instance().init();
 
                     final var duration = System.currentTimeMillis() - initializerStartTime;
                     BootstrapLogger.debugSubItem(LOGGER, "✓ {}ms", duration);
@@ -648,22 +648,22 @@ public final class Bootstrapper {
             logErrorAndExit("No listener specified. exiting..", null, false, -1);
         }
 
-        final var tokenManager = PluginsRegistryImpl.getInstance().getTokenManager();
+        final var tokenManager = PluginsRegistryImpl.getInstance().tokenManager();
 
-        final var authMechanisms = PluginsRegistryImpl.getInstance().getAuthMechanisms();
+        final var authMechanisms = PluginsRegistryImpl.getInstance().authMechanisms();
 
         if (authMechanisms == null || authMechanisms.isEmpty()) {
             LOGGER.warn(ansi().fg(RED).bold().a("No Authentication Mechanisms defined").reset().toString());
         }
 
-        final var authorizers = PluginsRegistryImpl.getInstance().getAuthorizers();
+        final var authorizers = PluginsRegistryImpl.getInstance().authorizers();
 
         final var allowers = authorizers == null
                 ? null
                 : authorizers.stream()
                 .filter(PluginRecord::isEnabled)
-                .filter(a -> a.getInstance() != null)
-                .map(PluginRecord::getInstance)
+                .filter(a -> a.instance() != null)
+                .map(PluginRecord::instance)
                 .filter(a -> PluginUtils.authorizerType(a) == TYPE.ALLOWER)
                 .toList();
 
@@ -921,10 +921,10 @@ public final class Bootstrapper {
      * plug services
      */
     private static void plugServices() {
-        final var services = PluginsRegistryImpl.getInstance().getServices().stream()
+        final var services = PluginsRegistryImpl.getInstance().services().stream()
                 // if a service has been added programmatically (for instance, by an initializer)
                 // filter out it (assuming it isn't annotated with @RegisterPlugin)
-                .filter(srv -> srv.getInstance().getClass().getDeclaredAnnotation(RegisterPlugin.class) != null)
+                .filter(srv -> srv.instance().getClass().getDeclaredAnnotation(RegisterPlugin.class) != null)
                 .toList();
 
         if (services.isEmpty()) {
@@ -936,17 +936,17 @@ public final class Bootstrapper {
             final var startTime = System.currentTimeMillis();
 
             services.forEach(srv -> {
-                final var srvConfArgs = srv.getConfArgs();
+                final var srvConfArgs = srv.confArgs();
 
                 String uri;
-                final var mp = uriMatchPolicy(srv.getInstance());
+                final var mp = uriMatchPolicy(srv.instance());
 
                 if (srvConfArgs == null || !srvConfArgs.containsKey("uri") || srvConfArgs.get("uri") == null) {
-                    uri = defaultURI(srv.getInstance());
+                    uri = defaultURI(srv.instance());
                 } else {
                     if (!(srvConfArgs.get("uri") instanceof String)) {
                         BootstrapLogger.errorItem(LOGGER, "✗ Cannot start service {}: 'uri' must be a string",
-                                srv.getName());
+                                srv.name());
                         return;
                     } else {
                         uri = (String) srvConfArgs.get("uri");
@@ -954,13 +954,13 @@ public final class Bootstrapper {
                 }
 
                 if (uri == null) {
-                    BootstrapLogger.errorItem(LOGGER, "✗ Cannot start service {}: 'uri' is not defined", srv.getName());
+                    BootstrapLogger.errorItem(LOGGER, "✗ Cannot start service {}: 'uri' is not defined", srv.name());
                     return;
                 }
 
                 if (!uri.startsWith("/")) {
                     BootstrapLogger.errorItem(LOGGER, "✗ Cannot start service {}: 'uri' must start with /",
-                            srv.getName());
+                            srv.name());
                     return;
                 }
 
@@ -969,7 +969,7 @@ public final class Bootstrapper {
                 PluginsRegistryImpl.getInstance().plugService(srv, uri, mp, secured);
 
                 BootstrapLogger.item(LOGGER, "URI {} bound to service {}, secured: {}, uri match {}", uri,
-                        srv.getName(), secured, mp);
+                        srv.name(), secured, mp);
             });
 
             final var duration = System.currentTimeMillis() - startTime;
@@ -987,8 +987,8 @@ public final class Bootstrapper {
      * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}
      */
     private static void plugSseServices() {
-        final var sseServices = PluginsRegistryImpl.getInstance().getSseServices().stream()
-                .filter(srv -> srv.getInstance().getClass().getDeclaredAnnotation(RegisterPlugin.class) != null)
+        final var sseServices = PluginsRegistryImpl.getInstance().sseServices().stream()
+                .filter(srv -> srv.instance().getClass().getDeclaredAnnotation(RegisterPlugin.class) != null)
                 .toList();
 
         if (sseServices.isEmpty()) {
@@ -1002,17 +1002,17 @@ public final class Bootstrapper {
         final var startTime = System.currentTimeMillis();
 
         sseServices.forEach(srv -> {
-            final var srvConfArgs = srv.getConfArgs();
+            final var srvConfArgs = srv.confArgs();
 
             final String uri;
             if (srvConfArgs == null || !srvConfArgs.containsKey("uri") || srvConfArgs.get("uri") == null) {
-                var ann = srv.getInstance().getClass().getDeclaredAnnotation(RegisterPlugin.class);
+                var ann = srv.instance().getClass().getDeclaredAnnotation(RegisterPlugin.class);
                 var defaultUri = ann.defaultURI();
                 uri = (defaultUri == null || defaultUri.isEmpty()) ? "/" + ann.name() : defaultUri;
             } else {
                 if (!(srvConfArgs.get("uri") instanceof String)) {
                     BootstrapLogger.errorItem(LOGGER, "✗ Cannot start SSE service {}: 'uri' must be a string",
-                            srv.getName());
+                            srv.name());
                     return;
                 }
                 uri = (String) srvConfArgs.get("uri");
@@ -1020,13 +1020,13 @@ public final class Bootstrapper {
 
             if (uri == null) {
                 BootstrapLogger.errorItem(LOGGER, "✗ Cannot start SSE service {}: 'uri' is not defined",
-                        srv.getName());
+                        srv.name());
                 return;
             }
 
             if (!uri.startsWith("/")) {
                 BootstrapLogger.errorItem(LOGGER, "✗ Cannot start SSE service {}: 'uri' must start with /",
-                        srv.getName());
+                        srv.name());
                 return;
             }
 
@@ -1034,7 +1034,7 @@ public final class Bootstrapper {
 
             PluginsRegistryImpl.getInstance().plugSseService(srv, uri, secured);
 
-            BootstrapLogger.item(LOGGER, "URI {} bound to SSE service {}, secured: {}", uri, srv.getName(), secured);
+            BootstrapLogger.item(LOGGER, "URI {} bound to SSE service {}, secured: {}", uri, srv.name(), secured);
         });
 
         final var duration = System.currentTimeMillis() - startTime;

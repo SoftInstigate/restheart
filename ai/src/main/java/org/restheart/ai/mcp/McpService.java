@@ -348,23 +348,23 @@ public class McpService implements ByteArrayService {
      * this type.
      */
     private McpScopeProvider discoverScopeProvider() {
-        var self = pluginsRegistry.getServices().stream()
-                .filter(r -> r.getInstance() == this)
+        var self = pluginsRegistry.services().stream()
+                .filter(r -> r.instance() == this)
                 .findFirst()
                 .orElse(null);
 
-        for (var record : pluginsRegistry.getProviders()) {
-            var instance = record.getInstance();
+        for (var record : pluginsRegistry.providers()) {
+            var instance = record.instance();
             if (!McpScopeProvider.class.isAssignableFrom(instance.rawType())) {
                 continue;
             }
 
             if (instance.get(self) instanceof McpScopeProvider resolved) {
-                LOGGER.info("MCP catalogue partitioned by scope, resolved by '{}'", record.getName());
+                LOGGER.info("MCP catalogue partitioned by scope, resolved by '{}'", record.name());
                 return resolved;
             }
 
-            LOGGER.warn("Provider '{}' declares McpScopeProvider but supplied nothing — the MCP catalogue stays unpartitioned", record.getName());
+            LOGGER.warn("Provider '{}' declares McpScopeProvider but supplied nothing — the MCP catalogue stays unpartitioned", record.name());
         }
 
         return request -> McpScopeProvider.UNPARTITIONED;

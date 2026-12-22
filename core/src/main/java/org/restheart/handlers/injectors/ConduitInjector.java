@@ -80,8 +80,8 @@ public class ConduitInjector extends PipelinedHandler {
      */
     public ConduitInjector(PipelinedHandler next) {
         super(next);
-        this.inteceptors.addAll(pluginsRegistry.getProxyInterceptors(RESPONSE));
-        this.inteceptors.addAll(pluginsRegistry.getProxyInterceptors(RESPONSE_ASYNC));
+        this.inteceptors.addAll(pluginsRegistry.proxyInterceptors(RESPONSE));
+        this.inteceptors.addAll(pluginsRegistry.proxyInterceptors(RESPONSE_ASYNC));
     }
 
     /**

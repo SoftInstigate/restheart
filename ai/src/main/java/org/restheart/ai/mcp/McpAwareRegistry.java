@@ -46,7 +46,7 @@ import org.slf4j.LoggerFactory;
  *       {@code McpAware} is implemented, is exposed.</li>
  * </ol>
  *
- * <p>Scoped to {@link PluginsRegistry#getServices()} for now: every worked example
+ * <p>Scoped to {@link PluginsRegistry#services()} for now: every worked example
  * in restheart#615 — and the MongoDB/GraphQL integration in restheart#616 — is a
  * {@code Service}, which is uniformly URI-resolvable via {@link PluginUtils#actualUri}.
  * {@code SseService} does not extend {@code Service} and has no such resolver yet;
@@ -74,7 +74,7 @@ public final class McpAwareRegistry {
     public static McpAwareRegistry discover(PluginsRegistry pluginsRegistry) {
         var result = new ArrayList<RegisteredMcpAware>();
 
-        for (var record : pluginsRegistry.getServices()) {
+        for (var record : pluginsRegistry.services()) {
             addIfEligible(result, record);
         }
 
@@ -83,32 +83,32 @@ public final class McpAwareRegistry {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void addIfEligible(List<RegisteredMcpAware> result, PluginRecord<Service<?, ?>> record) {
-        if (!(record.getInstance() instanceof McpAware mcpAware)) {
+        if (!(record.instance() instanceof McpAware mcpAware)) {
             return;
         }
 
         if (!record.isEnabled()) {
-            LOGGER.debug("plugin '{}' implements McpAware but is itself disabled; not exposed via MCP", record.getName());
+            LOGGER.debug("plugin '{}' implements McpAware but is itself disabled; not exposed via MCP", record.name());
             return;
         }
 
-        var confArgs = record.getConfArgs() == null ? Map.<String, Object>of() : record.getConfArgs();
+        var confArgs = record.confArgs() == null ? Map.<String, Object>of() : record.confArgs();
 
         if (Boolean.FALSE.equals(confArgs.get("mcp"))) {
-            LOGGER.debug("plugin '{}' has mcp: false in its configuration; not exposed via MCP", record.getName());
+            LOGGER.debug("plugin '{}' has mcp: false in its configuration; not exposed via MCP", record.name());
             return;
         }
 
-        var serviceClass = (Class) record.getInstance().getClass();
+        var serviceClass = (Class) record.instance().getClass();
         var uri = PluginUtils.actualUri(confArgs, serviceClass);
 
         if (usesDefaultDescribeMcp(mcpAware) && mcpAware.defaultMcpConfig() == null && confArgs.get("mcp-config") == null) {
             LOGGER.warn("plugin '{}' implements McpAware but supplies neither defaultMcpConfig() nor "
                     + "'mcp-config' in its configuration; it will appear in the MCP catalog with an empty description",
-                    record.getName());
+                    record.name());
         }
 
-        result.add(new RegisteredMcpAware(mcpAware, record.getName(), uri, confArgs));
+        result.add(new RegisteredMcpAware(mcpAware, record.name(), uri, confArgs));
     }
 
     /**

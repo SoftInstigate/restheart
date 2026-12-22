@@ -75,7 +75,7 @@ public class AcceptInviteService implements JsonService, Initializer {
             res.status(HttpStatus.SC_UNAUTHORIZED);
             return;
         }
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
 
         if (req.content() == null || !req.content().isJsonObject()) {
             sendError(res, HttpStatus.SC_BAD_REQUEST, "Request body must be a JSON object");

@@ -63,13 +63,13 @@ final class OAuthTokenIssuers {
      * that asks for them.
      */
     static Optional<OAuthTokenIssuer> discover(PluginsRegistry registry, Object self) {
-        PluginRecord<?> selfRecord = registry.getServices().stream()
-                .filter(r -> r.getInstance() == self)
+        PluginRecord<?> selfRecord = registry.services().stream()
+                .filter(r -> r.instance() == self)
                 .findFirst()
                 .orElse(null);
 
-        for (var record : registry.getProviders()) {
-            var instance = record.getInstance();
+        for (var record : registry.providers()) {
+            var instance = record.instance();
 
             if (!OAuthTokenIssuer.class.isAssignableFrom(instance.rawType())) {
                 continue;
@@ -79,7 +79,7 @@ final class OAuthTokenIssuers {
                 return Optional.of(issuer);
             }
 
-            LOGGER.warn("Provider '{}' declares OAuthTokenIssuer but supplied nothing — the default token is issued", record.getName());
+            LOGGER.warn("Provider '{}' declares OAuthTokenIssuer but supplied nothing — the default token is issued", record.name());
         }
 
         return Optional.empty();

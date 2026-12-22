@@ -117,9 +117,9 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         List<Interceptor<?, ?>> inteceptors;
 
         if (handlingService != null) {
-            inteceptors = this.pluginsRegistry.getServiceInterceptors(handlingService, InterceptPoint.RESPONSE);
+            inteceptors = this.pluginsRegistry.serviceInterceptors(handlingService, InterceptPoint.RESPONSE);
         } else {
-            inteceptors = this.pluginsRegistry.getProxyInterceptors(InterceptPoint.RESPONSE);
+            inteceptors = this.pluginsRegistry.proxyInterceptors(InterceptPoint.RESPONSE);
         }
 
         List<Interceptor> applicableInterceptors = null;
@@ -204,9 +204,9 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
         List<Interceptor<?, ?>> inteceptors;
 
         if (handlingService != null) {
-            inteceptors = this.pluginsRegistry.getServiceInterceptors(handlingService, InterceptPoint.RESPONSE_ASYNC);
+            inteceptors = this.pluginsRegistry.serviceInterceptors(handlingService, InterceptPoint.RESPONSE_ASYNC);
         } else {
-            inteceptors = this.pluginsRegistry.getProxyInterceptors(InterceptPoint.RESPONSE_ASYNC);
+            inteceptors = this.pluginsRegistry.proxyInterceptors(InterceptPoint.RESPONSE_ASYNC);
         }
 
         List<Interceptor> applicableAsyncInterceptors = null;

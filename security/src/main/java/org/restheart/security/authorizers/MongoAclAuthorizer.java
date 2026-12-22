@@ -155,8 +155,8 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
 
         if (this.rootRole != null
                 && org.restheart.exchange.Exchange.securityContext(exchange) != null
-                && org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount() != null
-                && org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount().getRoles().contains(this.rootRole)) {
+                && org.restheart.exchange.Exchange.securityContext(exchange).account() != null
+                && org.restheart.exchange.Exchange.securityContext(exchange).account().roles().contains(this.rootRole)) {
             // Root user access granted
 
             // for root role add a mongo permissions that allows everything
@@ -325,11 +325,11 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
     }
 
     private Stream<String> roles(HttpServerExchange exchange) {
-        return account(exchange).getRoles().stream();
+        return account(exchange).roles().stream();
     }
 
     private Account account(HttpServerExchange exchange) {
-        final Account account = org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount();
+        final Account account = org.restheart.exchange.Exchange.securityContext(exchange).account();
         return isAuthenticated(account) ? account : new NotAuthenticatedAccount();
     }
 
@@ -364,12 +364,12 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
         private static final long serialVersionUID = -5208703681313492952L;
 
         @Override
-        public Principal getPrincipal() {
+        public Principal principal() {
             return null;
         }
 
         @Override
-        public Set<String> getRoles() {
+        public Set<String> roles() {
             return newHashSet("$unauthenticated");
         }
     }
@@ -456,12 +456,12 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
                     })
                     .map(permissionDocument -> MongoAclPermission.build(permissionDocument))
                     .forEachOrdered(p -> {
-                        this.registry.getPermissionTransformers().stream().forEach(pt -> pt.transform(p));
+                        this.registry.permissionTransformers().stream().forEach(pt -> pt.transform(p));
                         ret.add(p);
                     });
 
             // apply the permission transformers
-            ret.forEach(p -> this.registry.getPermissionTransformers().stream().forEach(pt -> pt.transform(p)));
+            ret.forEach(p -> this.registry.permissionTransformers().stream().forEach(pt -> pt.transform(p)));
 
             return ret;
         }

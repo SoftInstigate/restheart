@@ -197,9 +197,9 @@ public class RhRuntime {
 
         @Override
         public Object getMember(String key) {
-            for (var record : capabilities.registry().getProviders()) {
-                if (key.equals(record.getName())) {
-                    Provider<?> provider = record.getInstance();
+            for (var record : capabilities.registry().providers()) {
+                if (key.equals(record.name())) {
+                    Provider<?> provider = record.instance();
                     return provider.get(caller);
                 }
             }
@@ -209,13 +209,13 @@ public class RhRuntime {
         @Override
         public Object getMemberKeys() {
             var names = new ArrayList<Object>();
-            capabilities.registry().getProviders().forEach(r -> names.add(r.getName()));
+            capabilities.registry().providers().forEach(r -> names.add(r.name()));
             return ProxyArray.fromList(names);
         }
 
         @Override
         public boolean hasMember(String key) {
-            return capabilities.registry().getProviders().stream().anyMatch(r -> key.equals(r.getName()));
+            return capabilities.registry().providers().stream().anyMatch(r -> key.equals(r.name()));
         }
     }
 }

@@ -150,7 +150,7 @@ public class JwtConfigProvider implements Provider<JwtConfigProvider.JwtConfig> 
 
     @Override
     public JwtConfig get(PluginRecord<?> caller) {
-        LOGGER.debug("Providing JWT config to: {}", caller.getName());
+        LOGGER.debug("Providing JWT config to: {}", caller.name());
         return this.jwtConfig;
     }
 

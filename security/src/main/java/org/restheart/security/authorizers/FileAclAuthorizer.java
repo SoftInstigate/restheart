@@ -120,7 +120,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
     private boolean permissionsTransformed = false;
 
     private void transformPermissions() {
-        this.permissions.forEach(p -> this.registry.getPermissionTransformers().stream().forEach(pt -> pt.transform(p)));
+        this.permissions.forEach(p -> this.registry.permissionTransformers().stream().forEach(pt -> pt.transform(p)));
     }
 
     /**
@@ -257,7 +257,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
     }
 
     private Stream<String> roles(HttpServerExchange exchange) {
-        return account(exchange).getRoles().stream();
+        return account(exchange).roles().stream();
     }
 
     /**
@@ -294,7 +294,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
 
     private Account account(HttpServerExchange exchange) {
         final Account account = org.restheart.exchange.Exchange.securityContext(exchange)
-                .getAuthenticatedAccount();
+                .account();
         return isAuthenticated(account) ? account : new NotAuthenticatedAccount();
     }
 
@@ -307,12 +307,12 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
         private static final long serialVersionUID = 3124L;
 
         @Override
-        public Principal getPrincipal() {
+        public Principal principal() {
             return null;
         }
 
         @Override
-        public Set<String> getRoles() {
+        public Set<String> roles() {
             return newHashSet("$unauthenticated");
         }
     }

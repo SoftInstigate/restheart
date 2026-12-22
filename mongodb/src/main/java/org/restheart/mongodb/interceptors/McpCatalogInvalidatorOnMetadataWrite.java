@@ -65,10 +65,10 @@ public class McpCatalogInvalidatorOnMetadataWrite implements MongoInterceptor {
     public void init() {
         // By type, as mcpService finds its scope provider: nothing has to agree on a name, and an
         // instance without MCP simply has none.
-        this.invalidator = registry.getProviders().stream()
-                .filter(p -> McpCatalogInvalidator.class.isAssignableFrom(p.getInstance().rawType()))
+        this.invalidator = registry.providers().stream()
+                .filter(p -> McpCatalogInvalidator.class.isAssignableFrom(p.instance().rawType()))
                 .findFirst()
-                .map(p -> (McpCatalogInvalidator) p.getInstance().get(null))
+                .map(p -> (McpCatalogInvalidator) p.instance().get(null))
                 .orElse(null);
 
         if (invalidator != null) {

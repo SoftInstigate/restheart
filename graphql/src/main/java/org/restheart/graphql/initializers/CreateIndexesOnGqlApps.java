@@ -78,7 +78,7 @@ public class CreateIndexesOnGqlApps implements Initializer {
     }
 
     private boolean isGQLSrvEnabled() {
-        var gql$ = registry.getServices().stream().filter(s -> s.getName().equals("graphql")).findFirst();
+        var gql$ = registry.services().stream().filter(s -> s.name().equals("graphql")).findFirst();
         return gql$.isPresent() && gql$.get().isEnabled();
     }
 

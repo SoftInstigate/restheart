@@ -57,13 +57,13 @@ public class ExtraJwtVerifier implements Initializer {
 
         try {
             var pr = registry
-                    .getAuthMechanisms()
+                    .authMechanisms()
                     .stream()
-                    .filter(_am -> "jwtAuthenticationMechanism".equals(_am.getName()))
+                    .filter(_am -> "jwtAuthenticationMechanism".equals(_am.name()))
                     .findFirst();
 
             if (pr.isPresent()) {
-                am = (ConsumingPlugin<Pair<Request<?>, DecodedJWT>>) pr.get().getInstance();
+                am = (ConsumingPlugin<Pair<Request<?>, DecodedJWT>>) pr.get().instance();
             } else {
                 LOGGER.debug("Skipping, jwtAuthenticationMechanism is disabled");
                 return;

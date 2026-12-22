@@ -84,7 +84,7 @@ public class ListInvitationsService implements JsonService {
         }
 
         var account = req.account();
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
         var membership = accountsService.getMembershipProvider(req);
         var active = membership.activeMembership(email);
 

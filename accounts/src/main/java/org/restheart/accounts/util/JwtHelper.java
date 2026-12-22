@@ -123,9 +123,9 @@ public class JwtHelper {
         }
 
         try {
-            for (var pr : registry.getProviders()) {
-                if ("jwtConfigProvider".equals(pr.getName()) && pr.isEnabled()
-                        && pr.getInstance() instanceof JwtConfigProvider jcp
+            for (var pr : registry.providers()) {
+                if ("jwtConfigProvider".equals(pr.name()) && pr.isEnabled()
+                        && pr.instance() instanceof JwtConfigProvider jcp
                         && jcp.get(pr) instanceof JwtConfigProvider.JwtConfig cfg) {
                     return cfg.requiredAccountPropertiesClaims();
                 }

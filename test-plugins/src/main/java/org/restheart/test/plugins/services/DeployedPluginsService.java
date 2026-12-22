@@ -63,15 +63,15 @@ public class DeployedPluginsService implements JsonService {
         }
 
         var content = new JsonObject();
-        content.add("services", names(registry.getServices()));
-        content.add("interceptors", names(registry.getInterceptors()));
+        content.add("services", names(registry.services()));
+        content.add("interceptors", names(registry.interceptors()));
 
         response.content(content);
     }
 
     private static JsonArray names(Set<? extends PluginRecord<?>> plugins) {
         var ret = new JsonArray();
-        plugins.forEach(p -> ret.add(p.getName()));
+        plugins.forEach(p -> ret.add(p.name()));
         return ret;
     }
 }

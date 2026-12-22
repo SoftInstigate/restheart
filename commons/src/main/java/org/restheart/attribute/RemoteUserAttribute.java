@@ -51,7 +51,7 @@ public class RemoteUserAttribute implements ExchangeAttribute {
         if (account == null) {
             return null;
         }
-        return account.getPrincipal().getName();
+        return account.principal().getName();
     }
 
     @Override

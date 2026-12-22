@@ -70,7 +70,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
 
     @Override
     public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
-        var mechanismName = wrapped.getMechanismName();
+        var mechanismName = wrapped.mechanismName();
         var pluginName = PluginUtils.name(wrapped);
         var mechanismClass = wrapped.getClass().getSimpleName();
         var requestPath = request.path();
@@ -83,7 +83,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
         try {
             var outcome = wrapped.authenticate(request, securityContext);
             var authenticateDuration = System.currentTimeMillis() - authenticateStartTime;
-            var account = securityContext.getAuthenticatedAccount();
+            var account = securityContext.account();
 
             switch (outcome) {
                 case NOT_AUTHENTICATED:
@@ -93,7 +93,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
                 case AUTHENTICATED:
                     RequestPhaseContext.setPhase(Phase.SUBITEM);
                     LOGGER.debug("✓ AUTHENTICATED as '{}' ({}ms)",
-                            account.getPrincipal().getName(), authenticateDuration);
+                            account.principal().getName(), authenticateDuration);
                     return outcome;
                 case NOT_ATTEMPTED:
                     RequestPhaseContext.setPhase(Phase.SUBITEM);
@@ -113,7 +113,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
 
     @Override
     public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
-        var mechanismName = wrapped.getMechanismName();
+        var mechanismName = wrapped.mechanismName();
         var pluginName = PluginUtils.name(wrapped);
         var mechanismClass = wrapped.getClass().getSimpleName();
         var requestPath = request.path();
@@ -131,7 +131,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
     }
 
     @Override
-    public String getMechanismName() {
-        return wrapped.getMechanismName();
+    public String mechanismName() {
+        return wrapped.mechanismName();
     }
 }

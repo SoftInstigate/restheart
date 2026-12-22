@@ -48,11 +48,11 @@ public class RuleEmbedderTest {
         var provider = mock(Provider.class);
         when(provider.get(null)).thenReturn(model);
         var record = mock(PluginRecord.class);
-        when(record.getName()).thenReturn(name);
+        when(record.name()).thenReturn(name);
         when(record.isEnabled()).thenReturn(true);
-        when(record.getInstance()).thenReturn(provider);
+        when(record.instance()).thenReturn(provider);
         var registry = mock(PluginsRegistry.class);
-        when(registry.getProviders()).thenReturn((Set) Set.of(record));
+        when(registry.providers()).thenReturn((Set) Set.of(record));
         return registry;
     }
 
@@ -182,7 +182,7 @@ public class RuleEmbedderTest {
     @Test
     public void aMissingProvider_isAWarning_skipped() {
         var registry = mock(PluginsRegistry.class);
-        when(registry.getProviders()).thenReturn((Set) Set.of());
+        when(registry.providers()).thenReturn((Set) Set.of());
         var embedder = new RuleEmbedder(registry, "nope");
 
         var warnings = embedder.embed(null, List.of(new EmbeddingRule("text", "vector", null, null, null)), List.of(doc("t", null)));

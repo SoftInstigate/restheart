@@ -613,15 +613,15 @@ public class PolyglotDeployer implements Initializer {
 
         try {
             final var interceptorRecord = this.jsInterceptorFactory.create(pluginPath);
-            final var interceptor = (JSInterceptor<?, ?>) interceptorRecord.getInstance();
+            final var interceptor = (JSInterceptor<?, ?>) interceptorRecord.instance();
 
             registry.addInterceptor(interceptorRecord);
 
             DEPLOYEES.put(pluginPath.toAbsolutePath(), interceptor);
 
             LOGGER.info(ansi().fg(GREEN).a("Interceptor '{}' deployed with description: '{}'. Intercept point: {}. Content: {}{}").reset().toString(),
-                    interceptorRecord.getName(),
-                    interceptorRecord.getDescription(),
+                    interceptorRecord.name(),
+                    interceptorRecord.description(),
                     interceptor.getInterceptPoint(),
                     interceptor.definition().contentKind().key(),
                     interceptor.definition().sdk() ? "" : " (legacy plugin, see the JavaScript SDK docs)");
@@ -665,7 +665,7 @@ public class PolyglotDeployer implements Initializer {
         for (final var pathToUndeploy : pathsToUndeploy) {
             final var toUndeploy = DEPLOYEES.remove(pathToUndeploy);
             final var removed = registry
-                    .removeInterceptorIf(interceptor -> Objects.equal(interceptor.getName(), toUndeploy.name()));
+                    .removeInterceptorIf(interceptor -> Objects.equal(interceptor.name(), toUndeploy.name()));
 
             if (removed) {
                 toUndeploy.close();

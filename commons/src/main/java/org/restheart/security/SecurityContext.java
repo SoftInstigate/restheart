@@ -87,11 +87,11 @@ public final class SecurityContext {
         return account != null;
     }
 
-    public Account getAuthenticatedAccount() {
+    public Account account() {
         return account;
     }
 
-    public String getMechanismName() {
+    public String mechanismName() {
         return mechanismName;
     }
 
@@ -157,7 +157,7 @@ public final class SecurityContext {
         for (var mechanism : mechanisms) {
             final var outcome = mechanism.authenticate(request, this);
             if (outcome == null) {
-                throw new IllegalStateException("the authentication mechanism " + mechanism.getMechanismName() + " returned no outcome");
+                throw new IllegalStateException("the authentication mechanism " + mechanism.mechanismName() + " returned no outcome");
             }
             switch (outcome) {
                 case AUTHENTICATED -> {
@@ -180,7 +180,7 @@ public final class SecurityContext {
         for (var mechanism : mechanisms) {
             final Challenge result = mechanism.sendChallenge(request, response, this);
             if (result == null) {
-                throw new IllegalStateException("the authentication mechanism " + mechanism.getMechanismName() + " returned no challenge");
+                throw new IllegalStateException("the authentication mechanism " + mechanism.mechanismName() + " returned no challenge");
             }
             if (result.sent()) {
                 sent = true;

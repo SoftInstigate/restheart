@@ -78,7 +78,7 @@ public class UserPwdStrengthEnforcer implements MongoInterceptor {
         PluginRecord<Authenticator> pr;
 
         try {
-            pr = registry.getAuthenticator("mongoRealmAuthenticator");
+            pr = registry.authenticator("mongoRealmAuthenticator");
         } catch (ConfigurationException ce) {
             enabled = false;
             return;
@@ -87,7 +87,7 @@ public class UserPwdStrengthEnforcer implements MongoInterceptor {
         if (pr == null || !pr.isEnabled()) {
             enabled = false;
         } else {
-            this.mra = (MongoRealmAuthenticator) pr.getInstance();
+            this.mra = (MongoRealmAuthenticator) pr.instance();
 
             if (!passwordPolicy.enforced()) {
                 this.enabled = false;

@@ -85,17 +85,17 @@ public class ResponseSender extends PipelinedHandler {
             srv = Optional.of(service);
         } else {
             var attached = Request.pipelineInfo(exchange);
-            final var pi = attached != null ? attached : pluginsRegistry.getPipelineInfo(exchange.getRequestPath());
+            final var pi = attached != null ? attached : pluginsRegistry.pipelineInfo(exchange.getRequestPath());
             type = pi.getType();
             srv = type == PipelineInfo.PIPELINE_TYPE.SERVICE
-                    ? pluginsRegistry.getServices().stream().filter(s -> s.getName().equals(pi.getName())).findAny()
+                    ? pluginsRegistry.services().stream().filter(s -> s.name().equals(pi.getName())).findAny()
                     : Optional.empty();
         }
 
         if (type == PipelineInfo.PIPELINE_TYPE.SERVICE) {
 
             if (srv.isPresent()) {
-                var response = (ServiceResponse) srv.get().getInstance().response().apply(exchange);
+                var response = (ServiceResponse) srv.get().instance().response().apply(exchange);
 
                 if (response.status() > 0) {
                     exchange.setStatusCode(response.status());

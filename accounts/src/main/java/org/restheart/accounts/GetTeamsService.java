@@ -141,7 +141,7 @@ public class GetTeamsService implements JsonService {
 
     private void handleList(JsonRequest req, JsonResponse res) {
         var account = req.account();
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
 
         // Delegate to the MembershipProvider
         var memberships = accountsService.getMembershipProvider(req).listMemberships(email);
@@ -180,7 +180,7 @@ public class GetTeamsService implements JsonService {
             return;
         }
 
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
 
         var body = req.content();
         if (body == null || !body.isJsonObject()) {

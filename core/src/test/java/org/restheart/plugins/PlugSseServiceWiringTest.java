@@ -260,10 +260,10 @@ public class PlugSseServiceWiringTest {
             assertFalse(sseService.wasOnConnectCalled(),
                     "the SSE handshake must never reach SseService.onConnect: the denial must short-circuit the pipeline");
         } finally {
-            if (registry.getPipelineInfo(URI) != null) {
+            if (registry.pipelineInfo(URI) != null) {
                 registry.unplug(URI, RegisterPlugin.MATCH_POLICY.PREFIX);
             }
-            registry.removeInterceptorIf(i -> i.getInstance() instanceof DenyingAfterAuthInterceptor);
+            registry.removeInterceptorIf(i -> i.instance() instanceof DenyingAfterAuthInterceptor);
 
             setField(registry, "interceptors", savedInterceptors);
             setField(registry, "authMechanisms", savedAuthMechanisms);

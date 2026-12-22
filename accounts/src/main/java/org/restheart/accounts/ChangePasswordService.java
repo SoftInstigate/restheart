@@ -94,7 +94,7 @@ public class ChangePasswordService implements JsonService {
         }
 
         var account = req.account();
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
 
         var body = req.content();
         if (body == null || !body.isJsonObject()) {

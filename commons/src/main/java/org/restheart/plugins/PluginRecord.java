@@ -142,7 +142,7 @@ public class PluginRecord<T extends Plugin> {
      *
      * @return the unique plugin name as specified in {@link RegisterPlugin#name()}
      */
-    public String getName() {
+    public String name() {
         return name;
     }
 
@@ -156,7 +156,7 @@ public class PluginRecord<T extends Plugin> {
      *
      * @return the plugin description as specified in {@link RegisterPlugin#description()}
      */
-    public String getDescription() {
+    public String description() {
         return description;
     }
 
@@ -169,7 +169,7 @@ public class PluginRecord<T extends Plugin> {
      *
      * @return the fully qualified class name of the plugin implementation
      */
-    public String getClassName() {
+    public String className() {
         return className;
     }
 
@@ -191,7 +191,7 @@ public class PluginRecord<T extends Plugin> {
      * @return true if the plugin requires authentication and authorization, false otherwise
      */
     public boolean isSecure() {
-        return isSecure(secure, getConfArgs());
+        return isSecure(secure, confArgs());
     }
 
     /**
@@ -209,7 +209,7 @@ public class PluginRecord<T extends Plugin> {
      * @return true if the plugin is enabled and should be active, false otherwise
      */
     public boolean isEnabled() {
-        return isEnabled(enabledByDefault, getConfArgs());
+        return isEnabled(enabledByDefault, confArgs());
     }
 
     /**
@@ -291,7 +291,7 @@ public class PluginRecord<T extends Plugin> {
      *
      * @return the configuration arguments map, may be null if no configuration is provided
      */
-    public Map<String, Object> getConfArgs() {
+    public Map<String, Object> confArgs() {
         return confArgs;
     }
 
@@ -309,7 +309,7 @@ public class PluginRecord<T extends Plugin> {
      *
      * @return the instantiated and configured plugin object
      */
-    public T getInstance() {
+    public T instance() {
         return instance;
     }
 }

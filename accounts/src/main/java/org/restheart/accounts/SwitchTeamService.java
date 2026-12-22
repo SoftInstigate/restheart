@@ -136,7 +136,7 @@ public class SwitchTeamService implements JsonService {
             return;
         }
 
-        var email = account.getPrincipal().getName();
+        var email = account.principal().getName();
         var membership = accountsService.getMembershipProvider(req);
 
         // Find the target membership via the SPI

@@ -237,7 +237,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
         }
 
         boolean allowed = false;
-        for (String role : account.getRoles()) {
+        for (String role : account.roles()) {
             List<String> roleTopics = acl.get(role);
             if (roleTopics != null && isTopicAllowed(topicFilter, roleTopics)) {
                 allowed = true;
@@ -246,7 +246,7 @@ public class MqttTopicAuthorizer implements WildcardInterceptor {
         }
 
         if (!allowed) {
-            LOGGER.debug("Topic '{}' denied for account '{}'", topicFilter, account.getPrincipal().getName());
+            LOGGER.debug("Topic '{}' denied for account '{}'", topicFilter, account.principal().getName());
             response.error(HttpStatus.SC_FORBIDDEN, "Not authorized for topic: " + topicFilter);
         }
     }

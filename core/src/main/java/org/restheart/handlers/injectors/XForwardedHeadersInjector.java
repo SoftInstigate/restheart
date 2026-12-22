@@ -79,8 +79,8 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
     public void handleRequest(HttpServerExchange exchange) throws Exception {
         if (exchange != null && org.restheart.exchange.Exchange.securityContext(exchange) != null
                 && org.restheart.exchange.Exchange.securityContext(exchange)
-                .getAuthenticatedAccount() != null) {
-            Account a = org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount();
+                .account() != null) {
+            Account a = org.restheart.exchange.Exchange.securityContext(exchange).account();
 
             // remove sensitive X-Forwarded headers from request
             // to avoid clients to control headers such as X-Forwarded-Account-Id
@@ -96,14 +96,14 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
             }
 
             // add X-Forwarded headers
-            if (a.getPrincipal() != null) {
+            if (a.principal() != null) {
                 exchange.getRequestHeaders()
                         .add(getXForwardedAccountIdHeaderName(),
-                                a.getPrincipal().getName());
+                                a.principal().getName());
             }
 
-            if (a instanceof BaseAccount && ((BaseAccount) a).getRoles() != null) {
-                ((BaseAccount) a).getRoles()
+            if (a instanceof BaseAccount && ((BaseAccount) a).roles() != null) {
+                ((BaseAccount) a).roles()
                         .stream().forEachOrdered(role -> exchange
                         .getRequestHeaders()
                         .add(getXForwardedRolesHeaderName(), role));

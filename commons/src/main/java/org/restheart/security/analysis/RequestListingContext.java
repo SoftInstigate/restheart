@@ -77,7 +77,7 @@ public class RequestListingContext implements ListingContext {
         try {
             return switch (token) {
                 case "%u", "%{REMOTE_USER}" -> Optional.ofNullable(request.account())
-                        .map(a -> a.getPrincipal().getName());
+                        .map(a -> a.principal().getName());
                 case "%a", "%{REMOTE_IP}" -> Optional.ofNullable(request.remoteAddress())
                         .map(address -> address.getAddress())
                         .map(address -> address.getHostAddress());

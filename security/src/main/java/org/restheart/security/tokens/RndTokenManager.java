@@ -109,14 +109,14 @@ public class RndTokenManager implements TokenManager {
 
     @Override
     public PasswordCredential get(Account account) {
-        var cachedAccount = CACHE.get(account.getPrincipal().getName());
+        var cachedAccount = CACHE.get(account.principal().getName());
 
         if (cachedAccount != null && cachedAccount.isPresent()) {
             return cachedAccount.get().getCredentials();
         } else {
             var newCachedTokenAccount = cloneWithToken(account, nextToken());
 
-            CACHE.put(account.getPrincipal().getName(), newCachedTokenAccount);
+            CACHE.put(account.principal().getName(), newCachedTokenAccount);
 
             return newCachedTokenAccount.getCredentials();
         }
@@ -126,17 +126,17 @@ public class RndTokenManager implements TokenManager {
         PwdCredentialAccount ret;
 
         switch (account) {
-            case MongoRealmAccount maccount -> ret = new MongoRealmAccount(maccount.db(), maccount.getPrincipal().getName(), token, Sets.newTreeSet(maccount.getRoles()), maccount.properties());
-            case FileRealmAccount faccount -> ret = new FileRealmAccount(faccount.getPrincipal().getName(), token, Sets.newTreeSet(faccount.getRoles()), faccount.properties());
+            case MongoRealmAccount maccount -> ret = new MongoRealmAccount(maccount.db(), maccount.principal().getName(), token, Sets.newTreeSet(maccount.roles()), maccount.properties());
+            case FileRealmAccount faccount -> ret = new FileRealmAccount(faccount.principal().getName(), token, Sets.newTreeSet(faccount.roles()), faccount.properties());
             case JwtAccount jwtAccount -> {
                 var accountDocument = BsonUtils.parse(jwtAccount.properties());
                 if (accountDocument instanceof BsonDocument bad) {
-                    ret = new MongoRealmAccount(null, jwtAccount.getPrincipal().getName(), token, Sets.newTreeSet(jwtAccount.getRoles()), bad);
+                    ret = new MongoRealmAccount(null, jwtAccount.principal().getName(), token, Sets.newTreeSet(jwtAccount.roles()), bad);
                 } else {
-                    ret = new PwdCredentialAccount(jwtAccount.getPrincipal().getName(), token, Sets.newTreeSet(jwtAccount.getRoles()));
+                    ret = new PwdCredentialAccount(jwtAccount.principal().getName(), token, Sets.newTreeSet(jwtAccount.roles()));
                 }
             }
-            default -> ret = new PwdCredentialAccount(account.getPrincipal().getName(), token, Sets.newTreeSet(account.getRoles()));
+            default -> ret = new PwdCredentialAccount(account.principal().getName(), token, Sets.newTreeSet(account.roles()));
         }
 
         return ret;
@@ -144,12 +144,12 @@ public class RndTokenManager implements TokenManager {
 
     @Override
     public void invalidate(Account account) {
-        CACHE.invalidate(account.getPrincipal().getName());
+        CACHE.invalidate(account.principal().getName());
     }
 
     @Override
     public void update(Account account) {
-        String id = account.getPrincipal().getName();
+        String id = account.principal().getName();
 
         var _authTokenAccount = CACHE.get(id);
 
@@ -170,9 +170,9 @@ public class RndTokenManager implements TokenManager {
 
 
         if (request.account() != null
-                && request.account().getPrincipal() != null
-                && request.account().getPrincipal().getName() != null) {
-            var cid = request.account().getPrincipal().getName();
+                && request.account().principal() != null
+                && request.account().principal().getName() != null) {
+            var cid = request.account().principal().getName();
 
             response.headers().add(AUTH_TOKEN_LOCATION_HEADER, URLUtils.removeTrailingSlashes(srvURI).concat("/").concat(cid));
         }
