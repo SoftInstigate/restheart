@@ -47,7 +47,6 @@ import org.restheart.plugins.security.Authenticator;
 import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.Predicate;
-import io.undertow.server.HttpServerExchange;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
 
@@ -152,7 +151,7 @@ public class Metrics {
      * @param exchange the HTTP server exchange from which to extract IP information
      * @return the name of the histogram that stores the percentage of failed auth requests in the last 10 seconds
      */
-    public static String failedAuthHistogramName(HttpServerExchange exchange) {
+    public static String failedAuthHistogramName(final org.restheart.http.HttpExchange exchange) {
         return switch(collectFailedAuthBy) {
             case REMOTE_IP -> MetricRegistry.name(Authenticator.class, "failed-auth-remote-ip", ExchangeAttributes.remoteIp().readAttribute(UninitializedRequest.of(exchange)));
             case X_FORWARDED_FOR -> {
@@ -240,7 +239,7 @@ public class Metrics {
      *       balancer, or CDN, and you need to track the original client IP</li>
      * </ul>
      * 
-     * <p>This configuration affects the behavior of {@link #failedAuthHistogramName(HttpServerExchange)}
+     * <p>This configuration affects the behavior of {@link #failedAuthHistogramName(org.restheart.http.HttpExchange)}
      * and determines which IP address is used for grouping authentication failure metrics.</p>
      * 
      * <p>Example:</p>
@@ -298,13 +297,13 @@ public class Metrics {
 
     /**
      * Counts one failed authentication for the source of a request, the one
-     * {@link #failedAuthHistogramName(HttpServerExchange)} names. Each failure is one entry in a
+     * {@link #failedAuthHistogramName(org.restheart.http.HttpExchange)} names. Each failure is one entry in a
      * sliding time window, which Dropwizard keeps safely under concurrent updates: none is lost,
      * however many arrive together.
      *
      * @param exchange the request that failed to authenticate
      */
-    public static void failedAuth(HttpServerExchange exchange) {
+    public static void failedAuth(final org.restheart.http.HttpExchange exchange) {
         failedAuthHistogram(exchange).update(1);
         attemptedUser(exchange).ifPresent(user -> failedAuthUserHistogram(exchange, user).update(1));
     }
@@ -316,7 +315,7 @@ public class Metrics {
      * @param exchange the request
      * @return how many times its source failed to authenticate in the window
      */
-    public static int failedAuthCount(HttpServerExchange exchange) {
+    public static int failedAuthCount(final org.restheart.http.HttpExchange exchange) {
         return failedAuthHistogram(exchange).getSnapshot().size();
     }
 
@@ -332,25 +331,25 @@ public class Metrics {
      * @param exchange the request
      * @return how many times its source failed to authenticate as that user in the window; 0 when the request names no user
      */
-    public static int failedAuthCountForUser(HttpServerExchange exchange) {
+    public static int failedAuthCountForUser(final org.restheart.http.HttpExchange exchange) {
         return attemptedUser(exchange)
                 .map(user -> failedAuthUserHistogram(exchange, user).getSnapshot().size())
                 .orElse(0);
     }
 
-    private static Histogram failedAuthHistogram(HttpServerExchange exchange) {
+    private static Histogram failedAuthHistogram(final org.restheart.http.HttpExchange exchange) {
         return AUTH_REGISTRY.histogram(failedAuthHistogramName(exchange),
                 () -> new Histogram(new SlidingTimeWindowArrayReservoir(FAILED_AUTH_WINDOW_SECONDS, TimeUnit.SECONDS)));
     }
 
-    private static Histogram failedAuthUserHistogram(HttpServerExchange exchange, String user) {
+    private static Histogram failedAuthUserHistogram(final org.restheart.http.HttpExchange exchange, String user) {
         return AUTH_REGISTRY.histogram(MetricRegistry.name(failedAuthHistogramName(exchange), "user", user),
                 () -> new Histogram(new SlidingTimeWindowArrayReservoir(FAILED_AUTH_WINDOW_SECONDS, TimeUnit.SECONDS)));
     }
 
     /**
      * Attachment for the user an authentication mechanism saw, when it is not the one the
-     * {@code Authorization} header shows, see {@link #attemptedUser(HttpServerExchange, String)}.
+     * {@code Authorization} header shows, see {@link #attemptedUser(org.restheart.http.HttpExchange, String)}.
      */
     private static final String ATTEMPTED_USER = "restheart.commons.Metrics.attempted-user";
 
@@ -361,9 +360,9 @@ public class Metrics {
      * @param exchange the request
      * @param user the user, as the mechanism saw it
      */
-    public static void attemptedUser(HttpServerExchange exchange, String user) {
+    public static void attemptedUser(final org.restheart.http.HttpExchange exchange, String user) {
         if (user != null && !user.isBlank()) {
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ATTEMPTED_USER, user);
+            exchange.attachments().put(ATTEMPTED_USER, user);
         }
     }
 
@@ -373,19 +372,19 @@ public class Metrics {
      * of a Digest one, the {@code sub} of a bearer JWT (read, not verified: a forged subject
      * only changes which counter a failure lands on), a fingerprint of any other bearer token
      * such as an API key, or what a mechanism recorded with
-     * {@link #attemptedUser(HttpServerExchange, String)}.
+     * {@link #attemptedUser(org.restheart.http.HttpExchange, String)}.
      *
      * @param exchange the request
      * @return the user, empty when the request carries no credentials
      */
-    public static Optional<String> attemptedUser(HttpServerExchange exchange) {
-        var attached = ((String) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ATTEMPTED_USER));
+    public static Optional<String> attemptedUser(final org.restheart.http.HttpExchange exchange) {
+        var attached = ((String) exchange.attachments().get(ATTEMPTED_USER));
 
         if (attached != null) {
             return Optional.of(attached);
         }
 
-        var authorization = exchange.getRequestHeaders().getFirst(Headers.AUTHORIZATION);
+        var authorization = exchange.requestHeaders().first("Authorization");
 
         if (authorization == null || authorization.isBlank()) {
             return Optional.empty();
@@ -395,7 +394,7 @@ public class Metrics {
     }
 
     /**
-     * The user named by an {@code Authorization} header value, see {@link #attemptedUser(HttpServerExchange)}.
+     * The user named by an {@code Authorization} header value, see {@link #attemptedUser(org.restheart.http.HttpExchange)}.
      *
      * @param authorization the header value
      * @return the user, empty when the header names none
@@ -484,7 +483,7 @@ public class Metrics {
      * @param exchange the request
      * @return the reverse index to use in its X-Forwarded-For
      */
-    public static int xffValueRIndex(HttpServerExchange exchange) {
+    public static int xffValueRIndex(final org.restheart.http.HttpExchange exchange) {
         if (xffOverrides.isEmpty()) {
             return xffReverseIndex;
         }

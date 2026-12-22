@@ -37,7 +37,6 @@ import org.restheart.emails.EmailSender;
 import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.PredicateParser;
-import io.undertow.server.HttpServerExchange;
 
 import static org.restheart.metrics.Metrics.collectFailedAuthBy;
 import static org.restheart.metrics.Metrics.xffValue;
@@ -219,7 +218,7 @@ public class BruteForceAttackGuard implements WildcardInterceptor {
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
         // This interceptor runs BEFORE authentication
         // Check if failed attempts from this source, for this user or whatever the user, exceed the thresholds
-        var exchange = request.getExchange();
+        var exchange = request.http();
         var user = Metrics.attemptedUser(exchange);
         var perSource = Metrics.failedAuthCount(exchange);
         var perUser = user.isPresent() ? Metrics.failedAuthCountForUser(exchange) : 0;
@@ -276,7 +275,7 @@ public class BruteForceAttackGuard implements WildcardInterceptor {
      * A blocked request: the first of a source (and user, for a per-user block) logs it and may
      * mail the alarm, the others only count.
      */
-    private void blocked(HttpServerExchange exchange, Optional<String> user, double failures) {
+    private void blocked(final org.restheart.http.HttpExchange exchange, Optional<String> user, double failures) {
         var source = source(exchange);
         var key = user.map(u -> source + " user=" + u).orElse(source);
         var created = new boolean[1];
@@ -301,7 +300,7 @@ public class BruteForceAttackGuard implements WildcardInterceptor {
     }
 
     /** The value the failures are counted on: the tracked X-Forwarded-For value, or the remote ip. */
-    private String source(HttpServerExchange exchange) {
+    private String source(final org.restheart.http.HttpExchange exchange) {
         final var request = UninitializedRequest.of(exchange);
         if (!trackedByXff) {
             return ExchangeAttributes.remoteIp().readAttribute(request);
@@ -311,7 +310,7 @@ public class BruteForceAttackGuard implements WildcardInterceptor {
     }
 
     /** The facts of a block on one line, key=value, for a grep or a log metric filter. */
-    private String line(HttpServerExchange exchange, String source, Optional<String> user, double failures) {
+    private String line(final org.restheart.http.HttpExchange exchange, String source, Optional<String> user, double failures) {
         final var request = UninitializedRequest.of(exchange);
         var xff = ExchangeAttributes.requestHeader(HttpHeaders.X_FORWARDED_FOR).readAttribute(request);
         return "source=" + source

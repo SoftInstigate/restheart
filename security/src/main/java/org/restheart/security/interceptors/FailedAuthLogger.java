@@ -31,8 +31,6 @@ import org.slf4j.LoggerFactory;
 import com.google.common.net.HttpHeaders;
 
 import org.restheart.attribute.ExchangeAttributes;
-import org.restheart.exchange.UninitializedRequest;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Example interceptor that logs failed authentication and authorization attempts.
@@ -70,12 +68,10 @@ public class FailedAuthLogger implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        var exchange = request.getExchange();
-
         // Gather information about the failed authentication/authorization attempt
         var remoteIp = ExchangeAttributes.remoteIp().readAttribute(request);
-        var xff = getHeaderValue(exchange, HttpHeaders.X_FORWARDED_FOR);
-        var userAgent = getHeaderValue(exchange, HttpHeaders.USER_AGENT);
+        var xff = getHeaderValue(request, HttpHeaders.X_FORWARDED_FOR);
+        var userAgent = getHeaderValue(request, HttpHeaders.USER_AGENT);
         var requestMethod = ExchangeAttributes.requestMethod().readAttribute(request);
         var requestUrl = ExchangeAttributes.requestURL().readAttribute(request);
 
@@ -89,7 +85,7 @@ public class FailedAuthLogger implements WildcardInterceptor {
                     username, remoteIp, xff, requestMethod, requestUrl, userAgent);
         } else {
             // Authentication failure - user failed to authenticate
-            var attemptedUsername = extractUsername(exchange);
+            var attemptedUsername = extractUsername(request);
             if (attemptedUsername != null) {
                 LOGGER.warn("Failed authentication attempt - User: {}, Remote IP: {}, X-Forwarded-For: {}, Method: {}, URL: {}, User-Agent: {}",
                         attemptedUsername, remoteIp, xff, requestMethod, requestUrl, userAgent);
@@ -109,9 +105,9 @@ public class FailedAuthLogger implements WildcardInterceptor {
     /**
      * Helper method to safely read a header value
      */
-    private String getHeaderValue(HttpServerExchange exchange, String headerName) {
+    private String getHeaderValue(org.restheart.exchange.Request<?> request, String headerName) {
         var value = ExchangeAttributes.requestHeader(headerName)
-                .readAttribute(UninitializedRequest.of(exchange));
+                .readAttribute(request);
         return value != null ? value : "N/A";
     }
 
@@ -120,12 +116,12 @@ public class FailedAuthLogger implements WildcardInterceptor {
      * This works for Basic authentication. For other authentication mechanisms,
      * this may not extract the username.
      *
-     * @param exchange The HTTP server exchange
+     * @param request the request
      * @return The attempted username or null if not available
      */
-    private String extractUsername(HttpServerExchange exchange) {
+    private String extractUsername(org.restheart.exchange.Request<?> request) {
         var authHeader = ExchangeAttributes.requestHeader(HttpHeaders.AUTHORIZATION)
-                .readAttribute(UninitializedRequest.of(exchange));
+                .readAttribute(request);
 
         if (authHeader == null) {
             return null;

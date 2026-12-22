@@ -35,7 +35,6 @@ import org.restheart.plugins.WildcardInterceptor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.handlers.Cookie;
 
 /**
  * sets the Authorization headers from the auth cookie

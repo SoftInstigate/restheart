@@ -96,7 +96,7 @@ public class FailedAuthMetricsCollector implements WildcardInterceptor {
         // exist, is still on the response here, and a request with wrong credentials on such a
         // path is as much a failed authentication as any other.
         if (!request.isAuthenticated()) {
-            updateFailedAuthMetrics(request.getExchange());
+            updateFailedAuthMetrics(request.http());
         }
     }
 
@@ -112,7 +112,7 @@ public class FailedAuthMetricsCollector implements WildcardInterceptor {
      *
      * @param exchange
      */
-    private void updateFailedAuthMetrics(HttpServerExchange exchange) {
+    private void updateFailedAuthMetrics(final org.restheart.http.HttpExchange exchange) {
         Metrics.failedAuth(exchange);
 
         if (LOGGER.isDebugEnabled()) {

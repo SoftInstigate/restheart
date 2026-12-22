@@ -56,7 +56,6 @@ import static com.mongodb.client.model.Filters.eq;
 import org.restheart.security.Account;
 import org.restheart.security.Credential;
 import org.restheart.security.PasswordCredential;
-import io.undertow.util.HttpString;
 
 /**
  *
@@ -488,15 +487,15 @@ public class MongoRealmAuthenticator implements Authenticator {
         return propPassword;
     }
 
-    public static HttpString getXForwardedHeaderName(final String suffix) {
-        return HttpString.tryFromString("X-Forwarded-".concat(suffix));
+    public static String getXForwardedHeaderName(final String suffix) {
+        return "X-Forwarded-".concat(suffix);
     }
 
-    public static HttpString getXForwardedAccountIdHeaderName() {
+    public static String getXForwardedAccountIdHeaderName() {
         return getXForwardedHeaderName("Account-Id");
     }
 
-    public static HttpString getXForwardedRolesHeaderName() {
+    public static String getXForwardedRolesHeaderName() {
         return getXForwardedHeaderName("Account-Roles");
     }
 

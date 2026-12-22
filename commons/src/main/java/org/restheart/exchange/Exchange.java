@@ -290,6 +290,18 @@ public abstract class Exchange<T> {
     }
 
     /**
+     * The exchange of the server this request and response are built on.
+     *
+     * <p>For the framework and for the server: a plugin reads and writes the request and the
+     * response through {@link Request} and {@link Response}.</p>
+     *
+     * @return the HttpExchange
+     */
+    public org.restheart.http.HttpExchange http() {
+        return http;
+    }
+
+    /**
      * Returns the underlying Undertow HttpServerExchange.
      * <p>
      * This method provides public access to the wrapped Undertow exchange,

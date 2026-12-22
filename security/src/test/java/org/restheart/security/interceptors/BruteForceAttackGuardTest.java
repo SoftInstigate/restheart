@@ -79,8 +79,8 @@ public class BruteForceAttackGuardTest {
         Metrics.xffOverrides(BruteForceAttackGuard.xffOverrides(TWO_ENTRIES, getClass().getClassLoader()));
 
         var xff = "6.6.6.6, 203.0.113.7, 10.0.1.5";
-        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(exchange("100a3f.ulabase.app"))));
-        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(exchange("100a3f.eu-central-1-free-1.restheart.com"))));
+        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(exchange("100a3f.ulabase.app")))));
+        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(exchange("100a3f.eu-central-1-free-1.restheart.com")))));
     }
 
     /**
@@ -109,8 +109,8 @@ public class BruteForceAttackGuardTest {
         elsewhere.setRelativePath("/ping");
 
         var xff = "6.6.6.6, 203.0.113.7, 10.0.1.5";
-        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(toPing)));
-        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(elsewhere)));
+        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(toPing))));
+        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(elsewhere))));
     }
 
     @Test

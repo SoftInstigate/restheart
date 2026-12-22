@@ -71,7 +71,7 @@ public class TokenFailedAuthInterceptor implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
-        Metrics.failedAuth(request.getExchange());
+        Metrics.failedAuth(request.http());
 
         LOGGER.debug("Token failure counted for bruteForceAttackGuard — path={} status={}",
                 request.path(), response.status());
