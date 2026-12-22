@@ -90,7 +90,7 @@ public final class InMemoryExchange implements HttpExchange {
     @Override public void queryString(final String queryString) { this.queryString = queryString; }
     @Override public String decodedQueryString() { return URLDecoder.decode(queryString, StandardCharsets.UTF_8); }
     @Override public Map<String, Deque<String>> queryParameters() { return queryParameters; }
-    @Override public String uri() { return queryString.isEmpty() ? path : path + "?" + queryString; }
+    @Override public String uri() { return path; }
     @Override public String url() { return "http://" + hostAndPort() + path; }
     @Override public String scheme() { return "http"; }
     @Override public String protocol() { return "HTTP/1.1"; }

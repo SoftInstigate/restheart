@@ -68,7 +68,7 @@ public interface HttpExchange {
     /** @return the query parameters, decoded; the map can be changed */
     Map<String, Deque<String>> queryParameters();
 
-    /** @return the request URI as received: path and query string, not decoded */
+    /** @return the path of the request as received, not decoded, without the {@link #queryString()} */
     String uri();
 
     /** @return the URL of the request, without the query string */
