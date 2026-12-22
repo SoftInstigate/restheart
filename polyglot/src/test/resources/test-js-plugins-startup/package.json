@@ -1,0 +1,8 @@
+{
+    "name": "restheart-test-js-plugins-startup",
+    "description": "in the plugins directory before RESTHeart starts, to verify that it is deployed at startup (#868)",
+    "rh:spi": 1,
+    "rh:services": [
+        "startup-service.mjs"
+    ]
+}

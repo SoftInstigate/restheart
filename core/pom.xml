@@ -663,6 +663,7 @@
                   <skip>${skipTestEnv}</skip>
                   <target>
                     <delete file="./target/plugins/restheart-test-plugins.jar" />
+                    <delete dir="./target/plugins/test-js-plugins-startup" />
                     <echo level="info">***** Stopping RESTHeart process...</echo>
                     <exec dir="${basedir}" executable="bin/stop.sh">
                     </exec>

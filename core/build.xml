@@ -41,6 +41,11 @@
             <arg value="docker ps -a --filter ancestor=${mongodb.image}:${mongodb.version} --format '{{.ID}} {{.Status}}'; for c in $(docker ps -aq --filter ancestor=${mongodb.image}:${mongodb.version}); do docker logs --tail 30 $c 2>&amp;1 | cut -c1-200; done" />
         </exec>
         <copy file="../test-plugins/target/restheart-test-plugins.jar" todir="./target/plugins" overwrite="true" />
+        <!-- a JavaScript plugin that is there when RESTHeart starts, see js-plugins-at-startup.feature.
+             Copied here and not in copy-plugins.xml, whose output is packaged in the distribution -->
+        <copy todir="./target/plugins/test-js-plugins-startup" overwrite="true">
+            <fileset dir="../polyglot/src/test/resources/test-js-plugins-startup" />
+        </copy>
         <echo level="info">***** Starting RESTHeart server</echo>
         <echo level="info">NOTE: in order to execute the integration test suite you need:</echo>
         <echo level="info">1 - Linux, OSX or Solaris (server is started with --fork option via bash script)</echo>
