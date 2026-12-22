@@ -61,7 +61,18 @@ public final class UrlEncodedForm {
      *         charset is not known
      */
     public static UrlEncodedForm parse(final byte[] body, final String contentType) {
-        final var charset = charset(contentType);
+        return parse(body, contentType, StandardCharsets.ISO_8859_1);
+    }
+
+    /**
+     * @param body           the body of the request
+     * @param contentType    its content type, which can name a charset, or null
+     * @param defaultCharset the charset when the content type names none
+     * @return the form
+     * @throws IllegalArgumentException if the charset is unknown or there are too many fields
+     */
+    public static UrlEncodedForm parse(final byte[] body, final String contentType, final Charset defaultCharset) {
+        final var charset = charset(contentType, defaultCharset);
         final var fields = new LinkedHashMap<String, List<String>>();
         int count = 0;
         int start = 0;
@@ -110,7 +121,7 @@ public final class UrlEncodedForm {
         return Collections.unmodifiableMap(fields);
     }
 
-    private static Charset charset(final String contentType) {
+    private static Charset charset(final String contentType, final Charset defaultCharset) {
         if (contentType != null) {
             for (var param : contentType.split(";")) {
                 final int eq = param.indexOf('=');
@@ -127,7 +138,7 @@ public final class UrlEncodedForm {
             }
         }
 
-        return StandardCharsets.ISO_8859_1;
+        return defaultCharset;
     }
 
     /** @return the decoded text, or null if a percent escape is not valid */

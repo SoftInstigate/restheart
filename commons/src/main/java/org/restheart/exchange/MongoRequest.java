@@ -1248,9 +1248,9 @@ public class MongoRequest extends BsonRequest {
         // the MongoRequest content can have been already attached to the exchange
         // with MongoServiceAttachments.attachBsonContent()
         // for instance, by an Interceptor at interceptPoint=BEFORE_EXCHANGE_INIT
-        var attacheBsonContent = MongoServiceAttachments.attachedBsonContent(wrapped);
+        var attacheBsonContent = MongoServiceAttachments.attachedBsonContent(http);
         return attacheBsonContent == null
-                ? MongoRequestContentInjector.inject(wrapped)
+                ? MongoRequestContentInjector.inject(http)
                 : attacheBsonContent;
     }
 
@@ -1264,7 +1264,7 @@ public class MongoRequest extends BsonRequest {
     public InputStream fileInputStream() throws BadRequestException, IOException {
         if (!isContentInjected()) {
             LOGGER.debug("fileInputStream() called but content has not been injected yet. Let's inject it.");
-            MongoRequestContentInjector.inject(wrapped); // inject calls request.setFileInputStream(fileInputStream);
+            MongoRequestContentInjector.inject(http); // inject calls request.setFileInputStream(fileInputStream);
         }
 
         return fileInputStream;

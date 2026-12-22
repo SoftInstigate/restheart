@@ -27,7 +27,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.server.RequestTooBigException;
+import org.restheart.http.BodyTooLargeException;
 
 /**
  * Base class for Request implementations that handle service-based HTTP requests.
@@ -232,9 +232,9 @@ public abstract class ServiceRequest<T> extends Request<T> {
                 this.inError(true);
                 Response.of(http).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
-            } catch (RequestTooBigException rtbe) {
+            } catch (BodyTooLargeException tooLarge) {
                 // the body exceeds MAX_ENTITY_SIZE or MULTIPART_MAX_ENTITY_SIZE: a client error, not a server fault
-                var bre = new BadRequestException("request exceeds the maximum size of %d bytes".formatted(wrapped.getMaxEntitySize()), HttpStatus.SC_REQUEST_TOO_LONG, rtbe);
+                var bre = new BadRequestException(tooLarge.getMessage(), HttpStatus.SC_REQUEST_TOO_LONG, tooLarge);
                 this.inError(true);
                 Response.of(http).error(bre.status(), bre.getMessage(), bre);
                 throw bre;

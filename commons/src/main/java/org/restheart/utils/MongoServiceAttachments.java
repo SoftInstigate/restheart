@@ -22,7 +22,7 @@ package org.restheart.utils;
 
 import org.bson.BsonValue;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 
 /**
  * Utility class for managing HTTP server exchange attachments related to MongoDB services.
@@ -46,8 +46,8 @@ public class MongoServiceAttachments {
      * @param exchange the HTTP server exchange to retrieve BSON content from
      * @return the BsonValue attached to the exchange, or null if no content is attached
      */
-    public static BsonValue attachedBsonContent(HttpServerExchange exchange) {
-        return ((BsonValue) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(MONGO_REQUEST_CONTENT_KEY));
+    public static BsonValue attachedBsonContent(HttpExchange exchange) {
+        return ((BsonValue) exchange.attachments().get(MONGO_REQUEST_CONTENT_KEY));
     }
 
     /**
@@ -58,7 +58,7 @@ public class MongoServiceAttachments {
      * @param exchange the HTTP server exchange to attach BSON content to
      * @param value the BsonValue to attach to the exchange
      */
-    public static void attachBsonContent(HttpServerExchange exchange, BsonValue value) {
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MONGO_REQUEST_CONTENT_KEY, value);
+    public static void attachBsonContent(HttpExchange exchange, BsonValue value) {
+        exchange.attachments().put(MONGO_REQUEST_CONTENT_KEY, value);
     }
 }

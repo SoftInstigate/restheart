@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.bson.BsonDocument;
 import org.junit.jupiter.api.Test;
 
-import io.undertow.server.handlers.form.FormData;
+import org.restheart.http.MultipartForm;
 
 /**
  *
@@ -48,11 +48,11 @@ public class BodyInjectorHandlerTest {
      */
     @Test
     public void test_extractProperties()
-            throws NoSuchFieldException, SecurityException, IllegalArgumentException, IllegalAccessException {
+            throws NoSuchFieldException, SecurityException, IllegalArgumentException, IllegalAccessException, java.io.IOException {
         final String jsonString = "{\"key1\": \"value1\", \"key2\": \"value2\"}";
-        FormData formData = new FormData(1);
+        final var body = "--b\r\nContent-Disposition: form-data; name=\"properties\"\r\n\r\n" + jsonString + "\r\n--b--";
+        final var formData = MultipartForm.parse(new java.io.ByteArrayInputStream(body.getBytes()), "b", 0);
 
-        formData.add("properties", jsonString);
         BsonDocument result = MongoRequestContentInjector.extractMetadata(formData);
         BsonDocument expected = BsonDocument.parse(jsonString);
         assertEquals(expected, result);

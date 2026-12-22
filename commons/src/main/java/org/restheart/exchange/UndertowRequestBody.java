@@ -24,10 +24,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.lang.foreign.MemorySegment;
 
+import org.restheart.http.BodyTooLargeException;
 import org.restheart.http.RequestBody;
 import org.restheart.utils.ChannelReader;
 
+import io.undertow.UndertowOptions;
 import io.undertow.server.HttpServerExchange;
+import io.undertow.server.RequestTooBigException;
 
 /**
  * The {@link RequestBody} of a request received by Undertow. A body read before the pipeline, see
@@ -62,7 +65,13 @@ final class UndertowRequestBody implements RequestBody {
         if (!isPresent()) {
             return new byte[0];
         }
-        final var content = ChannelReader.readBytes(exchange);
+        limitMultipart();
+        final byte[] content;
+        try {
+            content = ChannelReader.readBytes(exchange);
+        } catch (RequestTooBigException e) {
+            throw new BodyTooLargeException(exchange.getMaxEntitySize(), e);
+        }
         return content == null ? new byte[0] : content;
     }
 
@@ -75,6 +84,44 @@ final class UndertowRequestBody implements RequestBody {
         if (!exchange.isBlocking()) {
             exchange.startBlocking();
         }
-        return exchange.getInputStream();
+        limitMultipart();
+        return new Limited(exchange.getInputStream());
+    }
+
+    /** A form with files has a limit of its own, MULTIPART_MAX_ENTITY_SIZE, where the server sets no other. */
+    private void limitMultipart() {
+        if (BufferedContent.get(exchange) == null && exchange.getMaxEntitySize() <= 0 && Exchange.isContentTypeMultipartFormData(exchange)) {
+            final long limit = exchange.getConnection().getUndertowOptions().get(UndertowOptions.MULTIPART_MAX_ENTITY_SIZE,
+                    UndertowOptions.DEFAULT_MULTIPART_MAX_ENTITY_SIZE);
+
+            if (limit > 0) {
+                exchange.setMaxEntitySize(limit);
+            }
+        }
+    }
+
+    /** Reports a body over the limit with the exception of RESTHeart. */
+    private final class Limited extends java.io.FilterInputStream {
+        Limited(final InputStream in) {
+            super(in);
+        }
+
+        @Override
+        public int read() throws IOException {
+            try {
+                return super.read();
+            } catch (RequestTooBigException e) {
+                throw new BodyTooLargeException(exchange.getMaxEntitySize(), e);
+            }
+        }
+
+        @Override
+        public int read(final byte[] bytes, final int from, final int length) throws IOException {
+            try {
+                return super.read(bytes, from, length);
+            } catch (RequestTooBigException e) {
+                throw new BodyTooLargeException(exchange.getMaxEntitySize(), e);
+            }
+        }
     }
 }

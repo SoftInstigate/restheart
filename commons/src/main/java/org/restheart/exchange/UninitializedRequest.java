@@ -25,7 +25,6 @@ import org.restheart.http.RequestBody;
 import java.io.IOException;
 import java.util.function.Consumer;
 
-import org.restheart.utils.ChannelReader;
 
 import io.undertow.server.HttpServerExchange;
 
@@ -155,7 +154,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      */
     public byte[] getRawContent() {
         try {
-            return ChannelReader.readBytes(wrapped);
+            return http.requestBody().bytes();
         } catch (IOException e) {
             throw new IllegalStateException("error getting raw request content", e);
         }
@@ -181,7 +180,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @throws IOException if there is an error writing the content to the request
      */
     public void setRawContent(byte[] data) throws IOException {
-        ByteArrayProxyRequest.of(http).writeContent(data);
+        BufferedContent.set(http, data);
     }
 
     /**

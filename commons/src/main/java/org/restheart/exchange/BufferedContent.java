@@ -49,6 +49,26 @@ public final class BufferedContent {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @param content  the body that the request has from now on, or null for the one received
+     */
+    public static void set(final org.restheart.http.HttpExchange exchange, final byte[] content) {
+        if (content == null) {
+            exchange.attachments().remove(KEY);
+        } else {
+            exchange.attachments().put(KEY, content);
+        }
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return the body already read or set, or null
+     */
+    public static byte[] get(final org.restheart.http.HttpExchange exchange) {
+        return (byte[]) exchange.attachments().get(KEY);
+    }
+
+    /**
      * Attaches the request body read in advance to the exchange.
      *
      * @param exchange the exchange

@@ -29,7 +29,6 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * ServiceRequest implementation for handling GraphQL queries and operations.
@@ -110,7 +109,13 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange, String)}
      */
     public static GraphQLRequest init(final org.restheart.http.HttpExchange exchange, String appUri) throws IOException, JsonSyntaxException, BadRequestException {
-        return init(UndertowHttpExchange.undertow(exchange), appUri);
+        var method = exchange.method();
+
+        if (!"OPTIONS".equals(method) && !"POST".equals(method)) {
+            throw new BadRequestException("Method not allowed", 405);
+        }
+
+        return new GraphQLRequest(exchange, appUri);
     }
 
     /**
@@ -129,13 +134,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @throws BadRequestException if the HTTP method is not allowed (returns 405 Method Not Allowed)
      */
     public static GraphQLRequest init(HttpServerExchange exchange, String appUri) throws IOException, JsonSyntaxException, BadRequestException {
-        var method = exchange.getRequestMethod();
-
-        if (!method.equalToString("OPTIONS") && !method.equalToString("POST")) {
-            throw new BadRequestException("Method not allowed", 405);
-        }
-
-        return new GraphQLRequest(UndertowHttpExchange.of(exchange), appUri);
+        return init(UndertowHttpExchange.of(exchange), appUri);
     }
 
     /**
@@ -181,15 +180,14 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      */
     @Override
     public JsonElement parseContent(final RequestBody body) throws IOException, BadRequestException {
-        var exchange = getExchange();
         var rawBody = body.isPresent() ? body.text() : null;
 
-        if (isContentTypeGraphQL(exchange)) {
+        if (isContentTypeGraphQL()) {
             return _parseContentGraphQL(rawBody);
-        } else if (isContentTypeJson(exchange)) {
+        } else if (isContentTypeJson()) {
             return _parseContentJson(rawBody);
-        } else if (!exchange.getRequestMethod().equalToString("OPTIONS")) {
-            var error = "Bad request: " + Headers.CONTENT_TYPE + " must be either " + GRAPHQL_CONTENT_TYPE + " or application/json";
+        } else if (!isOptions()) {
+            var error = "Bad request: Content-Type must be either " + GRAPHQL_CONTENT_TYPE + " or application/json";
             throw new BadRequestException(error);
         }
 
@@ -345,11 +343,10 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * "application/graphql" (allowing for additional parameters like charset).
      * </p>
      *
-     * @param exchange the HTTP server exchange to check
      * @return true if the content type is GraphQL, false otherwise
      */
-    private static boolean isContentTypeGraphQL(HttpServerExchange exchange) {
-        var contentType = contentType(exchange);
+    private boolean isContentTypeGraphQL() {
+        var contentType = contentType();
         return GRAPHQL_CONTENT_TYPE.equals(contentType) || (contentType != null && contentType.startsWith(GRAPHQL_CONTENT_TYPE));
     }
 }

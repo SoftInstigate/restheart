@@ -19,31 +19,18 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.MultipartForm;
 import org.restheart.http.RequestBody;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.FileChannel;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.form.FormData;
-import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
-import io.undertow.util.MalformedMessageException;
-import io.undertow.util.MultipartParser;
 
 /**
  * Request with a {@code multipart/form-data} body, parsed into Undertow's {@link FormData}.
  *
- * <p>The body is parsed by Undertow's {@link MultipartParser}. Parts are kept in
+ * <p>The body is parsed by {@link MultipartForm}. Parts are kept in
  * memory with bulk copies up to {@link #DEFAULT_MEMORY_THRESHOLD} bytes; larger
  * file parts are written to a temporary file with bulk writes, deleted when the
  * exchange completes. Undertow's {@code MultiPartParserDefinition} is not used:
@@ -62,18 +49,13 @@ import io.undertow.util.MultipartParser;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  * @since 9.15.0
  */
-public class MultipartRequest extends ServiceRequest<FormData> {
+public class MultipartRequest extends ServiceRequest<MultipartForm> {
 
     /** Parts up to this size, in bytes, are kept in memory. */
-    public static final long DEFAULT_MEMORY_THRESHOLD = 1024 * 1024;
+    public static final long DEFAULT_MEMORY_THRESHOLD = MultipartForm.MEMORY_THRESHOLD;
 
     /** RFC 2046: a boundary is 1 to 70 characters long. */
     private static final int MAX_BOUNDARY_LENGTH = 70;
-
-    /** Same default as Undertow's form parsers. */
-    private static final int MAX_VALUES = 1000;
-
-    private static final int READ_BUFFER_SIZE = 16 * 1024;
 
     private final long memoryThreshold;
 
@@ -124,67 +106,28 @@ public class MultipartRequest extends ServiceRequest<FormData> {
     }
 
     /**
-     * @param exchange the exchange
-     * @return the MultipartRequest bound to the exchange
-     */
-    public static MultipartRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
-    }
-
-    @Override
-    public FormData parseContent(final RequestBody body) throws IOException, BadRequestException {
-        return parse(getExchange(), body.stream());
-    }
-
-    /**
-     * Parses a multipart/form-data body.
+     * Parses the body as it is received, without buffering it.
      *
-     * @param exchange the exchange, for the Content-Type, the buffer pool and the cleanup of temporary files
-     * @param body the request body
-     * @return the parsed form data
-     * @throws BadRequestException if the boundary is missing or invalid, or the body is malformed or incomplete
-     * @throws IOException if reading the body or writing a temporary file fails
+     * @param body the body of the request
+     * @return the fields and the files of the form
+     * @throws IOException if the body cannot be read
+     * @throws BadRequestException if the body is not a well-formed form
      */
-    protected FormData parse(HttpServerExchange exchange, InputStream body) throws BadRequestException, IOException {
-        final var boundary = boundary(exchange.getRequestHeaders().getFirst(Headers.CONTENT_TYPE));
+    @Override
+    public MultipartForm parseContent(final RequestBody body) throws IOException, BadRequestException {
+        final var boundary = boundary(contentType());
 
         if (boundary == null) {
             throw new BadRequestException("missing or invalid multipart boundary");
         }
 
-        final var parts = new Parts(memoryThreshold);
-
-        exchange.addExchangeCompleteListener((ex, next) -> {
-            parts.deleteFiles();
-            next.proceed();
-        });
-
-        final var parser = MultipartParser.beginParse(exchange.getConnection().getByteBufferPool(), parts,
-                boundary.getBytes(StandardCharsets.US_ASCII), StandardCharsets.UTF_8.name());
-
-        final var buffer = new byte[READ_BUFFER_SIZE];
-
         try {
-            int read;
-            while ((read = body.read(buffer)) != -1) {
-                if (read > 0) {
-                    parser.parse(ByteBuffer.wrap(buffer, 0, read));
-                }
-            }
-        } catch (MalformedMessageException mme) {
-            throw new BadRequestException("malformed multipart body", mme);
-        } catch (UncheckedIOException uioe) {
-            throw uioe.getCause();
-        } catch (RuntimeException re) {
-            // a part header that cannot be parsed
-            throw new BadRequestException("malformed multipart body", re);
+            final var form = MultipartForm.parse(body.stream(), boundary, memoryThreshold);
+            http.onComplete(form::close);
+            return form;
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage(), e);
         }
-
-        if (!parser.isComplete()) {
-            throw new BadRequestException("incomplete multipart body");
-        }
-
-        return parts.data;
     }
 
     /**
@@ -261,107 +204,5 @@ public class MultipartRequest extends ServiceRequest<FormData> {
         }
 
         return true;
-    }
-
-    /**
-     * Collects each part and adds it to {@link FormData} as Undertow does:
-     * parts with a {@code filename} become file items, the others text values.
-     */
-    private static final class Parts implements MultipartParser.PartHandler {
-        final FormData data = new FormData(MAX_VALUES);
-
-        private final long threshold;
-        private final List<Path> files = new ArrayList<>();
-
-        private HeaderMap headers;
-        private String name;
-        private String fileName;
-        private byte[] content = new byte[READ_BUFFER_SIZE];
-        private int size;
-        private Path file;
-        private FileChannel channel;
-
-        Parts(long threshold) {
-            this.threshold = threshold;
-        }
-
-        @Override
-        public void beginPart(HeaderMap headers) {
-            this.headers = headers;
-            this.name = null;
-            this.fileName = null;
-            this.size = 0;
-            this.file = null;
-            this.channel = null;
-
-            final var disposition = headers.getFirst(Headers.CONTENT_DISPOSITION);
-
-            if (disposition != null && disposition.startsWith("form-data")) {
-                this.name = Headers.extractQuotedValueFromHeader(disposition, "name");
-                this.fileName = Headers.extractQuotedValueFromHeaderWithEncoding(disposition, "filename");
-            }
-        }
-
-        @Override
-        public void data(ByteBuffer buffer) throws IOException {
-            if (channel == null && fileName != null && (long) size + buffer.remaining() > threshold) {
-                // spill: move what is in memory to a temporary file, then append to it
-                file = Files.createTempFile("restheart", "upload");
-                files.add(file);
-                channel = FileChannel.open(file, StandardOpenOption.WRITE);
-                writeFully(ByteBuffer.wrap(content, 0, size));
-                size = 0;
-            }
-
-            if (channel != null) {
-                writeFully(buffer);
-                return;
-            }
-
-            final int n = buffer.remaining();
-
-            if (size + n > content.length) {
-                content = Arrays.copyOf(content, Math.max(content.length * 2, size + n));
-            }
-
-            buffer.get(content, size, n);
-            size += n;
-        }
-
-        private void writeFully(ByteBuffer buffer) throws IOException {
-            while (buffer.hasRemaining()) {
-                channel.write(buffer);
-            }
-        }
-
-        @Override
-        public void endPart() {
-            if (name == null) {
-                return; // not a form-data part
-            }
-
-            if (channel != null) {
-                try {
-                    channel.close();
-                } catch (IOException ioe) {
-                    throw new UncheckedIOException(ioe);
-                }
-                data.add(name, file, fileName, headers);
-            } else if (fileName != null) {
-                data.add(name, Arrays.copyOf(content, size), fileName, headers);
-            } else {
-                data.add(name, new String(content, 0, size, StandardCharsets.UTF_8), StandardCharsets.UTF_8.name(), headers);
-            }
-        }
-
-        void deleteFiles() {
-            for (var f : files) {
-                try {
-                    Files.deleteIfExists(f);
-                } catch (IOException ioe) {
-                    // best effort, the file is in the temporary directory
-                }
-            }
-        }
     }
 }

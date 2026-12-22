@@ -19,13 +19,17 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.HeaderParameters;
+import org.restheart.http.HttpExchange;
+import org.restheart.http.MultipartForm;
+import org.restheart.http.UrlEncodedForm;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import com.google.common.net.HttpHeaders;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Deque;
-import java.util.stream.StreamSupport;
 
 import org.bson.BsonDocument;
 import org.bson.BsonNull;
@@ -36,17 +40,11 @@ import static org.restheart.exchange.ExchangeKeys.FILE_METADATA;
 import static org.restheart.exchange.ExchangeKeys.PROPERTIES;
 import static org.restheart.exchange.ExchangeKeys._ID;
 import org.restheart.utils.BsonUtils;
-import org.restheart.utils.ChannelReader;
 import org.restheart.utils.HttpStatus;
-import org.restheart.utils.LambdaUtils;
-import org.restheart.utils.Pair;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.form.FormData;
-import io.undertow.server.handlers.form.FormDataParser;
-import io.undertow.server.handlers.form.FormParserFactory;
 
 /**
  * Utility class for injecting and processing request content for MongoDB operations.
@@ -135,12 +133,9 @@ public class MongoRequestContentInjector {
      * @return the parsed BsonDocument containing file metadata, or an empty BsonDocument if no metadata provided
      * @throws BadRequestException if the metadata field contains invalid JSON or is not a JSON object
      */
-    protected static BsonDocument extractMetadata(final FormData formData) throws BadRequestException {
-        var metadataString = formData.getFirst(FILE_METADATA) != null
-                ? formData.getFirst(FILE_METADATA).getValue()
-                : formData.getFirst(PROPERTIES) != null
-                ? formData.getFirst(PROPERTIES).getValue()
-                : null;
+    protected static BsonDocument extractMetadata(final MultipartForm form) throws BadRequestException, IOException {
+        final var part = form.first(FILE_METADATA) != null ? form.first(FILE_METADATA) : form.first(PROPERTIES);
+        final var metadataString = part == null ? null : part.text();
 
         if (metadataString != null) {
             var parsed = BsonUtils.parse(metadataString);
@@ -168,18 +163,9 @@ public class MongoRequestContentInjector {
      * @param formData the parsed multipart form data from the request
      * @return the name of the first file field found, or null if no file fields are present
      */
-    private static String extractFileField(final FormData formData) {
-        String fileField = null;
-        for (var f : formData) {
-            if (formData.getFirst(f) != null && formData.getFirst(f).isFileItem()) {
-                fileField = f;
-                break;
-            }
-        }
-        return fileField;
+    private static MultipartForm.Part extractFile(final MultipartForm form) {
+        return form.names().stream().map(form::first).filter(MultipartForm.Part::isFile).findFirst().orElse(null);
     }
-
-    private static final FormParserFactory FORM_PARSER = FormParserFactory.builder().withDefaultCharset(StandardCharsets.UTF_8.name()).build();
 
     /**
      * Injects request content into a MongoRequest based on the Content-Type header.
@@ -207,7 +193,7 @@ public class MongoRequestContentInjector {
      * @throws BadRequestException if the content is invalid, has wrong content type, or violates MongoDB rules
      * @throws IOException if there is an error reading the request content
      */
-    public static BsonValue inject(final HttpServerExchange exchange) throws BadRequestException, IOException {
+    public static BsonValue inject(final HttpExchange exchange) throws BadRequestException, IOException {
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 
@@ -296,20 +282,12 @@ public class MongoRequestContentInjector {
      * @throws BadRequestException if the JSON is malformed or contains unsupported data types
      * @throws IOException if there is an error reading the request content
      */
-    private static BsonValue injectBson(HttpServerExchange exchange) throws BadRequestException, IOException {
+    private static BsonValue injectBson(HttpExchange exchange) throws BadRequestException, IOException {
         BsonValue content;
         final String rawBody;
 
-        var bar = ByteArrayProxyRequest.of(exchange);
-
-        if (bar.isContentAvailable()) {
-            // if content has been already injected
-            // get it from MongoRequest.readContent()
-            rawBody = new String(bar.readContent(), StandardCharsets.UTF_8);
-        } else {
-            // otherwise use ChannelReader
-            rawBody = ChannelReader.readString(exchange);
-        }
+        final var body = exchange.requestBody();
+        rawBody = body.isPresent() ? body.text() : null;
 
         MongoRequest.of(exchange).setRawBody(rawBody);
 
@@ -331,21 +309,46 @@ public class MongoRequestContentInjector {
         return content;
     }
 
-    /**
-     * Creates a form data parser for the given HTTP exchange.
-     * <p>
-     * This method creates a FormDataParser configured with UTF-8 encoding for processing
-     * multipart form data or URL-encoded form data. The parser requires the exchange to
-     * be in blocking mode, which should be handled by the WorkingThreadsPoolDispatcher.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange to create a parser for
-     * @return a FormDataParser instance configured for the exchange, or null if no suitable parser exists
-     */
-    private static FormDataParser parser(HttpServerExchange exchange) {
-        // form data requires exchange.startBlocking(); called by WorkingThreadsPoolDispatcher
+    /** Reads a multipart form; its temporary files are deleted when the exchange ends. */
+    private static MultipartForm multipart(final HttpExchange exchange) throws BadRequestException, IOException {
+        final var contentType = exchange.requestHeaders().first(HttpHeaders.CONTENT_TYPE);
+        final var boundary = contentType.startsWith(Exchange.MULTIPART) ? HeaderParameters.get(contentType, "boundary") : null;
 
-        return FORM_PARSER.createParser(exchange);
+        if (boundary == null || boundary.isEmpty()) {
+            throw new BadRequestException("There is no form parser registered for the request content type", HttpStatus.SC_BAD_REQUEST);
+        }
+
+        try {
+            final var form = MultipartForm.parse(exchange.requestBody().stream(), boundary, MultipartForm.MEMORY_THRESHOLD);
+            exchange.onComplete(form::close);
+            return form;
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage(), e);
+        }
+    }
+
+    /** The fields of a form, multipart or URL-encoded: the first value of each. */
+    private static Map<String, String> fields(final HttpExchange exchange) throws BadRequestException, IOException {
+        final var contentType = exchange.requestHeaders().first(HttpHeaders.CONTENT_TYPE);
+        final var fields = new LinkedHashMap<String, String>();
+
+        try {
+            if (contentType.startsWith(Exchange.FORM_URLENCODED)) {
+                UrlEncodedForm.parse(exchange.requestBody().bytes(), contentType, StandardCharsets.UTF_8)
+                        .fields().forEach((name, values) -> fields.put(name, values.getFirst()));
+            } else {
+                final var form = multipart(exchange);
+                for (var name : form.names()) {
+                    if (!form.first(name).isFile()) {
+                        fields.put(name, form.first(name).text());
+                    }
+                }
+            }
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage(), e);
+        }
+
+        return fields;
     }
 
     /**
@@ -373,52 +376,34 @@ public class MongoRequestContentInjector {
      * @throws BadRequestException if no form parser is available or JSON parsing fails
      * @throws IOException if there is an error reading the form data
      */
-    private static BsonValue injectMultipart(HttpServerExchange exchange, MongoRequest request, MongoResponse response) throws BadRequestException, IOException {
-        // form data requires exchange.startBlocking(); called by WorkingThreadsPoolDispatcher
-
+    private static BsonValue injectMultipart(HttpExchange exchange, MongoRequest request, MongoResponse response) throws BadRequestException, IOException {
         if (request.isWriteDocument() && (request.isFile() || request.isFilesBucket())) {
             return injectMultipartForFiles(exchange, request, response);
         }
 
-        var parser = parser(exchange);
+        var ret = new BsonDocument();
 
-        if (parser == null) {
-            throw new BadRequestException("There is no form parser registered for the request content type", HttpStatus.SC_BAD_REQUEST);
+        for (var field : fields(exchange).entrySet()) {
+            final var value = field.getValue();
+
+            if (value.isBlank()) {
+                ret.put(field.getKey(), new BsonString(value));
+                continue;
+            }
+
+            try {
+                final var parsed = BsonUtils.parse(value);
+                ret.put(field.getKey(), parsed == null ? BsonNull.VALUE : parsed);
+            } catch (JsonParseException jpe) {
+                final var stripped = value.strip();
+                if (stripped.startsWith("{") || stripped.startsWith("[")) {
+                    throw new BadRequestException("Invalid JSON. " + jpe.getMessage(), jpe);
+                }
+                ret.put(field.getKey(), new BsonString(value));
+            }
         }
 
-        var formData = parser.parseBlocking();
-
-        var ret = new BsonDocument();
-        boolean[] errored = {false};
-
-        StreamSupport.stream(formData.spliterator(), false)
-                .map(partName -> new Pair<String, Deque<FormData.FormValue>>(partName, formData.get(partName)))
-                .filter(part -> !part.getValue().isEmpty())
-                .map(part -> new Pair<String, FormData.FormValue>(part.getKey(), part.getValue().getFirst()))
-                .filter(part -> !part.getValue().isFileItem())
-                .forEach(part -> {
-                    try {
-                        var value = part.getValue().getValue();
-
-                        if (value == null) {
-                            ret.put(part.getKey(), BsonNull.VALUE);
-                        } else if (value.isBlank()) {
-                            ret.put(part.getKey(), new BsonString(value));
-                        } else {
-                            ret.put(part.getKey(), BsonUtils.parse(part.getValue().getValue()));
-                        }
-                    } catch (JsonParseException jpe) {
-                        var strippedValue = part.getValue().getValue().strip();
-                        if (strippedValue.startsWith("{") || strippedValue.startsWith("[")) {
-                            LambdaUtils.throwsSneakyException(new BadRequestException("Invalid JSON. " + jpe.getMessage(), jpe));
-                            errored[0] = true;
-                        } else {
-                            ret.put(part.getKey(), new BsonString(part.getValue().getValue()));
-                        }
-                    }
-                });
-
-        return errored[0] ? null : ret;
+        return ret;
     }
 
     /**
@@ -445,16 +430,10 @@ public class MongoRequestContentInjector {
      * @throws BadRequestException if no form parser is available, metadata is invalid, or no file is present
      * @throws IOException if there is an error accessing the file input stream
      */
-    private static BsonValue injectMultipartForFiles(HttpServerExchange exchange, MongoRequest request, MongoResponse response) throws BadRequestException, IOException {
+    private static BsonValue injectMultipartForFiles(HttpExchange exchange, MongoRequest request, MongoResponse response) throws BadRequestException, IOException {
         BsonValue content;
 
-        var parser = parser(exchange);
-
-        if (parser == null) {
-            throw new BadRequestException("There is no form parser registered for the request content type", HttpStatus.SC_BAD_REQUEST);
-        }
-
-        var formData = parser.parseBlocking();
+        final var formData = multipart(exchange);
 
         try {
             content = extractMetadata(formData);
@@ -462,16 +441,16 @@ public class MongoRequestContentInjector {
             throw new BadRequestException("Invalid data: 'metadata' field is not a valid JSON object", ex);
         }
 
-        final var fileField = extractFileField(formData);
+        final var file = extractFile(formData);
 
-        if (fileField == null) {
+        if (file == null) {
             throw new BadRequestException("This request does not contain any binary file");
         }
 
         final InputStream fileInputStream;
 
         try {
-            fileInputStream = formData.getFirst(fileField).getFileItem().getInputStream();
+            fileInputStream = file.stream();
             request.fileInputStream(fileInputStream);
         } catch (IOException ioe) {
             response.addWarning("error getting binary field from request");
