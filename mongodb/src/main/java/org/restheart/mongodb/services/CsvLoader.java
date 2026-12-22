@@ -43,7 +43,6 @@ import org.restheart.utils.HttpStatus;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.model.FindOneAndUpdateOptions;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * service to upload a csv file in a MongoDB collection
@@ -98,7 +97,7 @@ public class CsvLoader implements Service<BsonFromCsvRequest, BsonResponse> {
      */
     @Override
     public void handle(BsonFromCsvRequest request, BsonResponse response) throws Exception {
-        var exchange = request.getExchange();
+        var exchange = request.http();
 
         if (request.isOptions()) {
             handleOptions(request);
@@ -248,16 +247,16 @@ class CsvRequestParams {
     public final Deque<String> props;
     public final Deque<String> values;
 
-    CsvRequestParams(HttpServerExchange exchange) {
-        Deque<String> _db = exchange.getQueryParameters().get(DB_QPARAM_NAME);
-        Deque<String> _coll = exchange.getQueryParameters().get(COLL_QPARAM_NAME);
-        Deque<String> _sep = exchange.getQueryParameters().get(SEPARATOR_QPARAM_NAME);
-        Deque<String> _id = exchange.getQueryParameters().get(ID_IDX_QPARAM_NAME);
-        Deque<String> _update = exchange.getQueryParameters().get(UPDATE_QPARAM_NAME);
-        Deque<String> _upsert = exchange.getQueryParameters().get(UPSERT_QPARAM_NAME);
+    CsvRequestParams(HttpExchange exchange) {
+        Deque<String> _db = exchange.queryParameters().get(DB_QPARAM_NAME);
+        Deque<String> _coll = exchange.queryParameters().get(COLL_QPARAM_NAME);
+        Deque<String> _sep = exchange.queryParameters().get(SEPARATOR_QPARAM_NAME);
+        Deque<String> _id = exchange.queryParameters().get(ID_IDX_QPARAM_NAME);
+        Deque<String> _update = exchange.queryParameters().get(UPDATE_QPARAM_NAME);
+        Deque<String> _upsert = exchange.queryParameters().get(UPSERT_QPARAM_NAME);
 
-        this.props = exchange.getQueryParameters().get(PROP_KEYS_NAME);
-        this.values = exchange.getQueryParameters().get(PROP_VALUES_NAME);
+        this.props = exchange.queryParameters().get(PROP_KEYS_NAME);
+        this.values = exchange.queryParameters().get(PROP_VALUES_NAME);
 
         db = _db != null ? _db.size() > 0 ? _db.getFirst() : null : null;
         coll = _coll != null ? _coll.size() > 0 ? _coll.getFirst() : null : null;

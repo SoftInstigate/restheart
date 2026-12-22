@@ -20,6 +20,8 @@
 
 package org.restheart.exchange;
 
+import org.restheart.handlers.PathTemplateRouter;
+import org.restheart.http.InMemoryExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -255,10 +257,8 @@ public class MongoRequestTest {
 
         var tmm = templateMongoMounts.match(requestPath);
 
-        HttpServerExchange ex = mock(HttpServerExchange.class);
-        when(ex.getRequestPath()).thenReturn(requestPath);
-        when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
-        when(ex.getAttachment(org.restheart.handlers.PathTemplateRouter.PATH_TEMPLATE_MATCH)).thenReturn(tmm);
+        var ex = new InMemoryExchange("", requestPath, null);
+        ex.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
@@ -283,10 +283,8 @@ public class MongoRequestTest {
 
         var tmm = templateMongoMounts.match(requestPath);
 
-        HttpServerExchange ex = mock(HttpServerExchange.class);
-        when(ex.getRequestPath()).thenReturn(requestPath);
-        when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
-        when(ex.getAttachment(org.restheart.handlers.PathTemplateRouter.PATH_TEMPLATE_MATCH)).thenReturn(tmm);
+        var ex = new InMemoryExchange("", requestPath, null);
+        ex.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
@@ -402,15 +400,13 @@ public class MongoRequestTest {
     }
 
     private MongoRequest request(String path, String where, String what) {
-        var ex = mock(HttpServerExchange.class);
-        when(ex.getRequestPath()).thenReturn(path);
-        when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
+        var ex = new InMemoryExchange("", path, null);
 
         var ptm = new PathTemplateMatcher<String>();
         ptm.add(PathTemplate.create(where), "");
 
         var match = ptm.match(path);
-        when(ex.getAttachment(org.restheart.handlers.PathTemplateRouter.PATH_TEMPLATE_MATCH)).thenReturn(match);
+        ex.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, match);
 
         return MongoRequest.init(ex, where, what);
     }

@@ -23,7 +23,7 @@ package org.restheart.security.authorizers;
 import static com.google.common.collect.Sets.newHashSet;
 import org.restheart.predicate.Predicate;
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.io.FileNotFoundException;
 import java.security.Principal;
 import java.util.ArrayList;
@@ -140,7 +140,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
             return true;
         }
 
-        var exchange = request.getExchange();
+        var exchange = request.http();
 
         // the predicate context exists before the rules are evaluated
         // (it was a workaround of https://issues.jboss.org/browse/UNDERTOW-377)
@@ -149,7 +149,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
         // Predicate.resolve() uses getRelativePath() that is the path relative to
         // the last PathHandler we want to check against the full request path
         // see https://issues.jboss.org/browse/UNDERTOW-1317
-        exchange.setRelativePath(exchange.getRequestPath());
+        exchange.relativePath(exchange.path());
 
         final ArrayList<FileAclPermission> machedPermissions = new ArrayList<>();
 
@@ -224,7 +224,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
                 return false;
             }
 
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MATCHING_ACL_PERMISSION, effective);
+            exchange.attachments().put(MATCHING_ACL_PERMISSION, effective);
             return true;
         }
     }
@@ -236,7 +236,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
             return false;
         }
 
-        var exchange = request.getExchange();
+        var exchange = request.http();
 
         var ps = rolePermissions($UNAUTHENTICATED);
 
@@ -248,7 +248,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
             // Predicate.resolve() uses getRelativePath() that is the path relative to
             // the last PathHandler we want to check against the full request path
             // see https://issues.jboss.org/browse/UNDERTOW-1317
-            exchange.setRelativePath(request.path());
+            exchange.relativePath(request.path());
 
             return !ps.stream().anyMatch(r -> r.allow(request));
         } else {
@@ -256,7 +256,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
         }
     }
 
-    private Stream<String> roles(HttpServerExchange exchange) {
+    private Stream<String> roles(HttpExchange exchange) {
         return account(exchange).roles().stream();
     }
 
@@ -268,7 +268,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
      */
     @Override
     public Set<BaseAclPermission> permissions(Request<?> req) {
-        var exchange = req.getExchange();
+        var exchange = req.http();
 
         if (exchange == null) {
             return Set.of();
@@ -292,7 +292,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
         return ret;
     }
 
-    private Account account(HttpServerExchange exchange) {
+    private Account account(HttpExchange exchange) {
         final Account account = org.restheart.exchange.Exchange.securityContext(exchange)
                 .account();
         return isAuthenticated(account) ? account : new NotAuthenticatedAccount();

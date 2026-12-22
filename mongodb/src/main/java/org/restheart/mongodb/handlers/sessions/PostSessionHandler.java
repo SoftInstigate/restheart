@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.sessions;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import com.mongodb.MongoClientException;
 import java.util.UUID;
@@ -71,7 +70,6 @@ public class PostSessionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -85,7 +83,7 @@ public class PostSessionHandler extends PipelinedHandler {
 
             response.headers().add("Location",
                     RepresentationUtils.getReferenceLink(
-                            MongoURLUtils.getRemappedRequestURL(exchange),
+                            MongoURLUtils.getRemappedRequestURL(httpExchange),
                             new BsonString(sid.toString())));
 
             response.contentTypeAsJson();

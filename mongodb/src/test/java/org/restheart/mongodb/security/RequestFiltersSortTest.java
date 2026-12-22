@@ -43,15 +43,15 @@ public class RequestFiltersSortTest {
 
     private static MongoRequest requestWith(Map<String, String> qparams) {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var queryParams = new HashMap<String, Deque<String>>();
         qparams.forEach((k, v) -> {
             var d = new ArrayDeque<String>();
             d.add(v);
             queryParams.put(k, d);
         });
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(queryParams);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(queryParams);
         return request;
     }
 

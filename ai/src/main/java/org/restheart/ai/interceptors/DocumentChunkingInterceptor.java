@@ -219,8 +219,8 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
             ThreadsUtils.virtualThreadsExecutor().execute(this::resumeLoop);
         }
         // the chunker's writes go through whatever the uploader may do on the chunks collection
-        aclRegistry.registerAllow(r -> Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(r.getExchange()).attachments().get(CHUNKER_WRITE)))
-                && Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(r.getExchange()).attachments().get(InProcessDispatcher.IN_PROCESS))));
+        aclRegistry.registerAllow(r -> Boolean.TRUE.equals(((Boolean) r.http().attachments().get(CHUNKER_WRITE)))
+                && Boolean.TRUE.equals(((Boolean) r.http().attachments().get(InProcessDispatcher.IN_PROCESS))));
     }
 
     @Override
@@ -269,8 +269,8 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     /** Who uploaded, and where: what the chunker's own requests carry, captured while the exchange is there. */
     record Caller(String host, Account principal, Map<String, Object> attached, String base) {
         static Caller of(MongoRequest request) {
-            Map<String, Object> attached = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(Request.ATTACHED_PARAMS_KEY));
-            return new Caller(request.getExchange().getRequestHeaders().getFirst(Headers.HOST), request.account(),
+            Map<String, Object> attached = ((Map<String, Object>) request.http().attachments().get(Request.ATTACHED_PARAMS_KEY));
+            return new Caller(request.headers().first("Host"), request.account(),
                     attached == null ? Map.of() : java.util.Collections.unmodifiableMap(new HashMap<>(attached)), baseOf(request));
         }
     }

@@ -96,7 +96,7 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
         }
 
         // ByteArrayInterceptors are offered every ByteArrayService's response; only /mcp's is ours.
-        var pipeline = Request.pipelineInfo(request.getExchange());
+        var pipeline = Request.pipelineInfo(request.http());
 
         return pipeline != null && MCP_SERVICE.equals(pipeline.getName());
     }
@@ -130,7 +130,7 @@ public class McpCatalogFilterInterceptor implements ByteArrayInterceptor {
             return;
         }
 
-        var visible = McpService.catalogVisibility(request.getExchange());
+        var visible = McpService.catalogVisibility(request.http());
         var entries = result.getAsJsonArray(listed.getKey());
 
         var kept = new JsonArray();

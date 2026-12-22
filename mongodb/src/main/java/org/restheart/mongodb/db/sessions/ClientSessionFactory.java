@@ -20,10 +20,10 @@
  */
 package org.restheart.mongodb.db.sessions;
 
+import org.restheart.http.HttpExchange;
 import com.mongodb.ClientSessionOptions;
 import com.mongodb.client.MongoClient;
 import com.mongodb.session.ServerSession;
-import io.undertow.server.HttpServerExchange;
 import java.util.UUID;
 import org.bson.BsonBinary;
 import org.bson.BsonDocument;
@@ -85,8 +85,8 @@ public class ClientSessionFactory {
      * @return
      * @throws IllegalArgumentException
      */
-    public ClientSessionImpl getClientSession(HttpServerExchange exchange) throws IllegalArgumentException {
-        var _sid = exchange.getQueryParameters().get(CLIENT_SESSION_KEY).getFirst();
+    public ClientSessionImpl getClientSession(HttpExchange exchange) throws IllegalArgumentException {
+        var _sid = exchange.queryParameters().get(CLIENT_SESSION_KEY).getFirst();
 
         UUID sid;
 

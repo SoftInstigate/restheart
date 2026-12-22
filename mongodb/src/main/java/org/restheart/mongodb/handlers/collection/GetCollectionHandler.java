@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.collection;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Optional;
 
@@ -38,7 +37,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.util.HttpString;
 
 /**
  *

@@ -550,12 +550,12 @@ final class BuiltInVarResolvers {
                 return BsonNull.VALUE;
             }
 
-            var exchange = request.getExchange();
+            var exchange = request.http();
             if (exchange == null) {
                 return BsonNull.VALUE;
             }
 
-            var queryParams = exchange.getQueryParameters();
+            var queryParams = exchange.queryParameters();
 
             if (queryParams != null && queryParams.containsKey(paramName)) {
                 var values = queryParams.get(paramName);

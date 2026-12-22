@@ -103,7 +103,7 @@ public class OAuthResourceChallengeMechanism implements AuthMechanism {
             return new Challenge(true, 200);
         }
 
-        var url = t.get().metadata().metadataUrl(request.getExchange(), t.get().mcpUri());
+        var url = t.get().metadata().metadataUrl(request.http(), t.get().mcpUri());
         response.headers().add("WWW-Authenticate", "Bearer resource_metadata=\"" + url + "\"");
 
         return new Challenge(true, 401);

@@ -20,9 +20,9 @@
  */
 package org.restheart.mongodb.utils;
 
+import org.restheart.http.InMemoryExchange;
+import org.restheart.http.HttpExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,9 +32,6 @@ import org.restheart.exchange.Request;
 import org.restheart.mongodb.MongoServiceConfigurationKeys;
 import org.restheart.utils.URLUtils;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HeaderMap;
-import io.undertow.util.HttpString;
 
 /**
  * The URL a {@code Location} header names (#749): behind a TLS-terminating proxy the exchange is
@@ -42,18 +39,13 @@ import io.undertow.util.HttpString;
  */
 public class MongoURLUtilsRemappedRequestURLTest {
 
-    /** A POST to /db/coll as it reaches the node, with these headers. This module's stub fixes its own. */
-    private static HttpServerExchange post(String... headers) {
-        var exchange = spy(new HttpServerExchange());
-        exchange.setRequestScheme("http");
-        exchange.setRequestURI("/db/coll");
-        exchange.setRelativePath("/coll");
-
-        var map = new HeaderMap();
+    /** A POST to /db/coll as it reaches the node, with these headers. */
+    private static HttpExchange post(String... headers) {
+        var exchange = new InMemoryExchange("POST", "/db/coll", null);
+        exchange.relativePath("/coll");
         for (int i = 0;i < headers.length;i += 2) {
-            map.put(HttpString.tryFromString(headers[i]), headers[i + 1]);
+            exchange.requestHeaders().set(headers[i], headers[i + 1]);
         }
-        when(exchange.getRequestHeaders()).thenReturn(map);
 
         return exchange;
     }
@@ -74,7 +66,7 @@ public class MongoURLUtilsRemappedRequestURLTest {
     public void theInstanceBaseUrlAttachedForTheTenantWinsOverTheConfiguredOne() {
         // a shared node: the proxy's headers name the node, the deployment knows the tenant
         var exchange = post("Host", "node.internal");
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoServiceConfigurationKeys.INSTANCE_BASE_URL_OVERRIDE, "https://t1.example.com/")));
+        exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoServiceConfigurationKeys.INSTANCE_BASE_URL_OVERRIDE, "https://t1.example.com/")));
 
         assertEquals("https://t1.example.com/coll", MongoURLUtils.remappedRequestURL("https://configured.example.com/api", exchange));
     }
@@ -83,7 +75,7 @@ public class MongoURLUtilsRemappedRequestURLTest {
     public void theMcpBaseUrlIsNotTheMongoServices() {
         // the MCP server's own override names the tenant for MCP; the Location follows the mongo one
         var exchange = post("Host", "localhost:8080");
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
+        exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
 
         assertEquals("http://localhost:8080/db/coll", MongoURLUtils.remappedRequestURL(null, exchange));
     }
@@ -97,6 +89,6 @@ public class MongoURLUtilsRemappedRequestURLTest {
     @Test
     public void withNoHostTheExchangeKnowsWhereItWasReached() {
         var exchange = post();
-        assertEquals("http://connection-address/db/coll", MongoURLUtils.remappedRequestURL(null, exchange));
+        assertEquals("http://localhost/db/coll", MongoURLUtils.remappedRequestURL(null, exchange));
     }
 }

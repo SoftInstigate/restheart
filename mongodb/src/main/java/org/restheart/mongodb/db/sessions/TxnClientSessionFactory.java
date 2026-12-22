@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb.db.sessions;
 
+import org.restheart.http.HttpExchange;
 import com.mongodb.ClientSessionOptions;
 import com.mongodb.ConnectionString;
 import com.mongodb.ReadConcern;
@@ -27,7 +28,6 @@ import com.mongodb.ReadPreference;
 import com.mongodb.TransactionOptions;
 import com.mongodb.WriteConcern;
 
-import io.undertow.server.HttpServerExchange;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -83,8 +83,8 @@ public class TxnClientSessionFactory extends ClientSessionFactory {
      * @throws IllegalArgumentException
      */
     @Override
-    public ClientSessionImpl getClientSession(HttpServerExchange exchange) throws IllegalArgumentException {
-        var _sid = exchange.getQueryParameters().get(CLIENT_SESSION_KEY).getFirst();
+    public ClientSessionImpl getClientSession(HttpExchange exchange) throws IllegalArgumentException {
+        var _sid = exchange.queryParameters().get(CLIENT_SESSION_KEY).getFirst();
 
         UUID sid;
 
@@ -94,8 +94,8 @@ public class TxnClientSessionFactory extends ClientSessionFactory {
             throw new IllegalArgumentException("Invalid session id");
         }
 
-        if (exchange.getQueryParameters().containsKey(TXNID_KEY)) {
-            var _txnId = exchange.getQueryParameters().get(TXNID_KEY).getFirst();
+        if (exchange.queryParameters().containsKey(TXNID_KEY)) {
+            var _txnId = exchange.queryParameters().get(TXNID_KEY).getFirst();
 
             long txnId = -1;
 

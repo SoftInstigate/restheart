@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.collection;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Optional;
 
@@ -35,7 +34,6 @@ import org.restheart.mongodb.utils.ResponseHelper;
 import org.restheart.utils.HttpStatus;
 import org.restheart.utils.RepresentationUtils;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -67,7 +65,6 @@ public class PostCollectionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -129,7 +126,7 @@ public class PostCollectionHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
+            response.error(HttpStatus.SC_CONFLICT, "The document's ETag must be provided using the 'If-Match' header.");
             next(httpExchange);
             return;
         }
@@ -153,7 +150,7 @@ public class PostCollectionHandler extends PipelinedHandler {
         // insert the Location handler for new documents
         // note, next handlers might change the status code
         if (result.getHttpCode() == HttpStatus.SC_CREATED) {
-            response.headers().add("Location", RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(exchange), result.getNewId()));
+            response.headers().add("Location", RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(httpExchange), result.getNewId()));
         }
 
         next(httpExchange);

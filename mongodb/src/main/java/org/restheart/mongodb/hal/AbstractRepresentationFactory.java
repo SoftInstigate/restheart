@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.hal;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import static java.lang.Math.toIntExact;
 import java.util.TreeMap;
 import org.bson.BsonArray;
@@ -45,7 +45,7 @@ abstract class AbstractRepresentationFactory {
      * @throws IllegalQueryParameterException
      */
     public abstract Resource getRepresentation(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             BsonArray embeddedData,
             long size)
             throws IllegalQueryParameterException;
@@ -106,15 +106,15 @@ abstract class AbstractRepresentationFactory {
      * @return
      */
     protected Resource createRepresentation(
-            final HttpServerExchange exchange,
+            final HttpExchange exchange,
             final String requestPath) {
         var request = MongoRequest.of(exchange);
         String queryString
-                = exchange.getQueryString() == null
-                || exchange.getQueryString().isEmpty()
+                = exchange.queryString() == null
+                || exchange.queryString().isEmpty()
                 ? ""
                 : "?" + MongoURLUtils.decodeQueryString(
-                exchange.getQueryString());
+                exchange.queryString());
 
         Resource rep;
 
@@ -132,9 +132,9 @@ abstract class AbstractRepresentationFactory {
      * @param exchange
      * @return
      */
-    protected String buildRequestPath(final HttpServerExchange exchange) {
+    protected String buildRequestPath(final HttpExchange exchange) {
         String requestPath = MongoURLUtils.removeTrailingSlashes(
-                exchange.getRequestPath());
+                exchange.path());
         return requestPath;
     }
 
@@ -146,7 +146,7 @@ abstract class AbstractRepresentationFactory {
      * @throws IllegalQueryParameterException
      */
     protected void addPaginationLinks(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             long size,
             final Resource rep)
             throws IllegalQueryParameterException {

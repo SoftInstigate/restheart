@@ -19,9 +19,9 @@
  */
 package org.restheart.utils;
 
+import org.restheart.http.InMemoryExchange;
+import org.restheart.http.HttpExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,9 +36,6 @@ import org.slf4j.LoggerFactory;
 
 import org.restheart.exchange.Request;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HeaderMap;
-import io.undertow.util.HttpString;
 
 /**
  *
@@ -101,24 +98,20 @@ public class URLUtilsTest {
 
     @Test
     public void testGetQueryStringRemovingParams() {
-        HttpServerExchange exchange = new HttpServerExchange();
-        exchange.setQueryString("a=1&b=2&c=3");
-        exchange.addQueryParam("a", "1").addQueryParam("b", "2").addQueryParam("c", "3");
+        var exchange = new InMemoryExchange("GET", "/?a=1&b=2&c=3", null);
         String expResult = "a=1&c=3";
         String result = URLUtils.getQueryStringRemovingParams(exchange, "b");
         assertEquals(expResult, result);
     }
 
-    /** An exchange that says what it was called with: this module's stub fixes its own headers. */
-    private static HttpServerExchange calledWith(String scheme, String... headers) {
-        var exchange = spy(new HttpServerExchange());
-        exchange.setRequestScheme(scheme);
-
-        var map = new HeaderMap();
+    /** An exchange that says what it was called with. */
+    private static HttpExchange calledWith(String scheme, String... headers) {
+        // InMemoryExchange is http, the only scheme these tests start from
+        assertEquals("http", scheme);
+        var exchange = new InMemoryExchange("GET", "/", null);
         for (int i = 0;i < headers.length;i += 2) {
-            map.put(HttpString.tryFromString(headers[i]), headers[i + 1]);
+            exchange.requestHeaders().set(headers[i], headers[i + 1]);
         }
-        when(exchange.getRequestHeaders()).thenReturn(map);
 
         return exchange;
     }
@@ -166,7 +159,7 @@ public class URLUtilsTest {
     public void publicBaseUrl_theAttachedOverrideWinsOverEverything() {
         // the tenant's own name, attached by a multi-tenant deployment before authentication
         var exchange = calledWith("http", "Host", "node.internal", "X-Forwarded-Proto", "http");
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
+        exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
 
         assertEquals("https://t1.example.com", URLUtils.publicBaseUrl("https://configured.example.com", exchange));
     }

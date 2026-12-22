@@ -543,7 +543,7 @@ public class Metrics {
      * @see #getMetricLabels(Request)
      */
     public static void attachMetricLabels(Request<?> request, List<MetricLabel> labels) {
-        org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().put(CUSTOM_METRIC_LABELS, labels);
+        request.http().attachments().put(CUSTOM_METRIC_LABELS, labels);
     }
 
     /**
@@ -571,7 +571,7 @@ public class Metrics {
     public static void attachMetricLabel(Request<?> request, MetricLabel label) {
         var labels = new ArrayList<MetricLabel>();
         labels.add(label);
-        org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().put(CUSTOM_METRIC_LABELS, labels);
+        request.http().attachments().put(CUSTOM_METRIC_LABELS, labels);
     }
 
     /**
@@ -598,7 +598,7 @@ public class Metrics {
      * @see #attachMetricLabel(Request, MetricLabel)
      */
     public static List<MetricLabel> getMetricLabels(Request<?> request) {
-        return ((List<MetricLabel>) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(CUSTOM_METRIC_LABELS));
+        return ((List<MetricLabel>) request.http().attachments().get(CUSTOM_METRIC_LABELS));
     }
 
     // ========== Custom Metrics ==========

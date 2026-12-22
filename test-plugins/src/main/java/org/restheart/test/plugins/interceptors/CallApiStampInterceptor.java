@@ -28,7 +28,6 @@ import org.restheart.exchange.ServiceResponse;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.WildcardInterceptor;
 
-import io.undertow.util.HttpString;
 
 /**
  * Stamps every response under {@code /test-mcp-callapi} with a header saying whether the
@@ -40,11 +39,11 @@ import io.undertow.util.HttpString;
         description = "stamps responses under /test-mcp-callapi, for McpCallApiIT",
         interceptPoint = RESPONSE)
 public class CallApiStampInterceptor implements WildcardInterceptor {
-    public static final HttpString STAMP = HttpString.tryFromString("X-Test-Interceptor");
+    public static final String STAMP = "X-Test-Interceptor";
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.headers().set(STAMP.toString(), Exchange.isInProcess(request.getExchange()) ? "in-process" : "listener");
+        response.headers().set(STAMP, Exchange.isInProcess(request.http()) ? "in-process" : "listener");
     }
 
     @Override

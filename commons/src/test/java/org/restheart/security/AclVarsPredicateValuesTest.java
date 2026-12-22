@@ -44,13 +44,13 @@ public class AclVarsPredicateValuesTest {
             "x\"), true, (\"", "$1", "\\$0"})
     public void aQueryParameterNeverChangesThePredicate(String value) {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var params = new HashMap<String, Deque<String>>();
         var values = new ArrayDeque<String>();
         values.add(value);
         params.put("a", values);
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(params);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(params);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(request, PREDICATE, getClass().getClassLoader()).toString();
 

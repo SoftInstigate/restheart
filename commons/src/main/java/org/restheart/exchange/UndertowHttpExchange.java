@@ -280,6 +280,22 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public java.io.OutputStream responseStream() {
+        return exchange.getOutputStream();
+    }
+
+    @Override
+    public void onComplete(final Runnable action) {
+        exchange.addExchangeCompleteListener((ex, next) -> {
+            try {
+                action.run();
+            } finally {
+                next.proceed();
+            }
+        });
+    }
+
+    @Override
     public String requestId() {
         return exchange.getRequestId();
     }

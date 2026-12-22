@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.bson.BSONException;
 import org.restheart.exchange.BadRequestException;
@@ -37,7 +36,6 @@ import com.mongodb.MongoException;
 import com.mongodb.MongoExecutionTimeoutException;
 import com.mongodb.MongoTimeoutException;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -77,7 +75,6 @@ public class ErrorHandler extends org.restheart.handlers.PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var response = MongoResponse.of(httpExchange);
 
         try {
@@ -87,7 +84,7 @@ public class ErrorHandler extends org.restheart.handlers.PipelinedHandler {
         } catch (final MongoExecutionTimeoutException mete) {
             response.error(HttpStatus.SC_REQUEST_TIMEOUT, "Operation exceeded time limit");
         } catch (final MongoBulkWriteException mce) {
-            generateBulkWriteErrorResponse(exchange, response, mce);
+            generateBulkWriteErrorResponse(httpExchange, response, mce);
         } catch (final MongoException mce) {
             mapMongoExceptionToHttpCode(response, mce);
         } catch (final BSONException be) {
@@ -99,7 +96,7 @@ public class ErrorHandler extends org.restheart.handlers.PipelinedHandler {
         }
     }
 
-    private void generateBulkWriteErrorResponse(final HttpServerExchange exchange, final MongoResponse response, final MongoBulkWriteException mce) {
+    private void generateBulkWriteErrorResponse(final HttpExchange exchange, final MongoResponse response, final MongoBulkWriteException mce) {
         response.inError(true);
         final var error = new BulkResultRepresentationFactory().getRepresentation(MongoRequest.of(exchange).path(), mce);
 

@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.files;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
@@ -29,7 +28,6 @@ import com.mongodb.client.gridfs.GridFSBuckets;
 import com.mongodb.client.gridfs.model.GridFSFile;
 import static com.mongodb.client.model.Filters.and;
 import static com.mongodb.client.model.Filters.eq;
-import io.undertow.server.HttpServerExchange;
 import java.io.IOException;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
@@ -87,7 +85,6 @@ public class GetFileBinaryHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -114,15 +111,15 @@ public class GetFileBinaryHandler extends PipelinedHandler {
         var dbsfile = gridFSBucket.find(filter).limit(1).iterator().tryNext();
 
         if (dbsfile == null) {
-            fileNotFound(request, exchange);
-        } else if (!checkEtag(exchange, dbsfile)) {
-            sendBinaryContent(request, response, gridFSBucket, dbsfile, exchange);
+            fileNotFound(request, httpExchange);
+        } else if (!checkEtag(httpExchange, dbsfile)) {
+            sendBinaryContent(request, response, gridFSBucket, dbsfile, httpExchange);
         }
 
         next(httpExchange);
     }
 
-    private boolean checkEtag(HttpServerExchange exchange, GridFSFile dbsfile) {
+    private boolean checkEtag(HttpExchange exchange, GridFSFile dbsfile) {
         if (dbsfile != null) {
             Object etag;
 
@@ -139,9 +136,9 @@ public class GetFileBinaryHandler extends PipelinedHandler {
 
                 // in case the request contains the IF_NONE_MATCH header with the current etag value,
                 // just return 304 NOT_MODIFIED code
-                if (RequestHelper.checkReadEtag(org.restheart.exchange.UndertowHttpExchange.of(exchange), __etag)) {
-                    exchange.setStatusCode(HttpStatus.SC_NOT_MODIFIED);
-                    exchange.endExchange();
+                if (RequestHelper.checkReadEtag(exchange, __etag)) {
+                    exchange.status(HttpStatus.SC_NOT_MODIFIED);
+                    exchange.end();
                     return true;
                 }
             }
@@ -152,7 +149,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
 
     private void fileNotFound(
             MongoRequest request,
-            HttpServerExchange exchange) throws Exception {
+            HttpExchange exchange) throws Exception {
         final String errMsg = String.format(
                 "File with ID <%s> not found", request.documentId());
         LOGGER.trace(errMsg);
@@ -165,7 +162,7 @@ public class GetFileBinaryHandler extends PipelinedHandler {
             final MongoResponse response,
             final GridFSBucket gridFSBucket,
             final GridFSFile file,
-            final HttpServerExchange exchange)
+            final HttpExchange exchange)
             throws IOException {
         LOGGER.trace("Filename = {}", file.getFilename());
         LOGGER.trace("Content length = {}", file.getLength());
@@ -182,15 +179,15 @@ public class GetFileBinaryHandler extends PipelinedHandler {
 
         response.headers().set("Content-Transfer-Encoding", CONTENT_TRANSFER_ENCODING_BINARY);
 
-        ResponseHelper.injectEtagHeader(org.restheart.exchange.UndertowHttpExchange.of(exchange), file.getMetadata());
+        ResponseHelper.injectEtagHeader(exchange, file.getMetadata());
 
         response.status(HttpStatus.SC_OK);
 
         response.customSender(() -> {
             if (request.clientSession() != null) {
-                gridFSBucket.downloadToStream(request.clientSession(), file.getId(), exchange.getOutputStream());
+                gridFSBucket.downloadToStream(request.clientSession(), file.getId(), exchange.responseStream());
             } else {
-                gridFSBucket.downloadToStream(file.getId(), exchange.getOutputStream());
+                gridFSBucket.downloadToStream(file.getId(), exchange.responseStream());
             }
         });
     }

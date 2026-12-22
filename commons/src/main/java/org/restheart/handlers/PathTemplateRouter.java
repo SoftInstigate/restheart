@@ -42,7 +42,7 @@ import io.undertow.util.StatusCodes;
  */
 public class PathTemplateRouter extends PipelinedHandler {
     /** Where the match of the template is left in the exchange. */
-    public static final AttachmentKey<PathTemplateMatch> PATH_TEMPLATE_MATCH = AttachmentKey.create(PathTemplateMatch.class);
+    public static final String PATH_TEMPLATE_MATCH = "restheart.path-template-match";
 
     private final PathTemplateMatcher<PipelinedHandler> matcher = new PathTemplateMatcher<>();
 
@@ -55,7 +55,7 @@ public class PathTemplateRouter extends PipelinedHandler {
             return;
         }
 
-        UndertowHttpExchange.undertow(httpExchange).putAttachment(PATH_TEMPLATE_MATCH, new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters()));
+        httpExchange.attachments().put(PATH_TEMPLATE_MATCH, new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters()));
 
         match.getValue().handleRequest(httpExchange);
     }

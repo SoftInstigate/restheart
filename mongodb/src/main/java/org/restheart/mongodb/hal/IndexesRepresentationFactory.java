@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb.hal;
 
+import org.restheart.http.HttpExchange;
 import static java.lang.Math.toIntExact;
 
 import org.bson.BsonArray;
@@ -34,7 +35,6 @@ import org.restheart.mongodb.utils.MongoURLUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -58,7 +58,7 @@ class IndexesRepresentationFactory extends AbstractRepresentationFactory {
      */
     @Override
     public Resource getRepresentation(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             BsonArray embeddedData,
             long size)
             throws IllegalQueryParameterException {
@@ -66,10 +66,10 @@ class IndexesRepresentationFactory extends AbstractRepresentationFactory {
 
         String requestPath = MongoURLUtils.removeTrailingSlashes(request.mongoResourceUri());
 
-        String queryString = exchange.getQueryString() == null
-                || exchange.getQueryString().isEmpty()
+        String queryString = exchange.queryString() == null
+                || exchange.queryString().isEmpty()
                 ? ""
-                : "?" + MongoURLUtils.decodeQueryString(exchange.getQueryString());
+                : "?" + MongoURLUtils.decodeQueryString(exchange.queryString());
 
         Resource rep;
 

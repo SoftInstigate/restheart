@@ -227,14 +227,14 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQparamsVariableSingleQuotes() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var queryParams = new HashMap<String, Deque<String>>();
         var otpDeque = new ArrayDeque<String>();
         otpDeque.add("abc123");
         queryParams.put("otp", otpDeque);
 
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(queryParams);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(queryParams);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "otp", "@qparams['otp']");
 
@@ -245,14 +245,14 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQparamsVariableDoubleQuotes() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var queryParams = new HashMap<String, Deque<String>>();
         var tokenDeque = new ArrayDeque<String>();
         tokenDeque.add("xyz789");
         queryParams.put("token", tokenDeque);
 
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(queryParams);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(queryParams);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "token", "@qparams[\"token\"]");
 
@@ -263,9 +263,9 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQparamsVariableMissing() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(new HashMap<>());
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(new HashMap<>());
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "otp", "@qparams['otp']");
 
@@ -275,14 +275,14 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQparamsVariableEmpty() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var queryParams = new HashMap<String, Deque<String>>();
         var otpDeque = new ArrayDeque<String>();
         otpDeque.add("");
         queryParams.put("otp", otpDeque);
 
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(queryParams);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(queryParams);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "otp", "@qparams['otp']");
 
@@ -293,7 +293,7 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQparamsVariableMultipleValues() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var queryParams = new HashMap<String, Deque<String>>();
         var tagDeque = new ArrayDeque<String>();
         tagDeque.add("first");
@@ -301,8 +301,8 @@ public class AclVarsInterpolatorTest {
         tagDeque.add("third");
         queryParams.put("tag", tagDeque);
 
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(queryParams);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(queryParams);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "tag", "@qparams['tag']");
 
@@ -314,9 +314,9 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQparamsVariableNullQueryParams() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(null);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(null);
 
         var result = AclVarsInterpolator.interpolatePropValue(request, "otp", "@qparams['otp']");
 
@@ -326,14 +326,14 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testInterpolateBsonWithRndAndQparams() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
         var queryParams = new HashMap<String, Deque<String>>();
         var otpDeque = new ArrayDeque<String>();
         otpDeque.add("user-provided-otp");
         queryParams.put("otp", otpDeque);
 
-        when(request.getExchange()).thenReturn(exchange);
-        when(exchange.getQueryParameters()).thenReturn(queryParams);
+        when(request.http()).thenReturn(exchange);
+        when(exchange.queryParameters()).thenReturn(queryParams);
 
         var doc = new BsonDocument()
                 .append("apiKey", new BsonString("@rnd(256)"))
@@ -399,8 +399,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testCustomResolverThroughInterpolatePredicate() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("customrole");
 
@@ -602,8 +602,8 @@ public class AclVarsInterpolatorTest {
         // Same real-world pattern as above, but through interpolatePredicate — the OLD
         // flatten-based @user. mechanism, untouched by this refactor. Verifies no regression.
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
         var properties = new BsonDocument()
                 .append("_id", new BsonString("alice@example.com"))
                 .append("team", new BsonDocument()
@@ -639,8 +639,8 @@ public class AclVarsInterpolatorTest {
         // captures multi-level dot paths (".a.b"), not just a single property, for any
         // resolver other than @user/@request.body.
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("nested");
         AclVarsRegistryImpl.getInstance().register(new VarResolver() {
@@ -706,8 +706,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testMongoPermissionsVariableBareAndProperty() {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var bare = AclVarsInterpolator.interpolatePropValue(request, "k", "@mongoPermissions");
         assertTrue(bare.isDocument());
@@ -737,8 +737,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testNowVariableWorksInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "not(equals(@now, '0'))", getClass().getClassLoader());
@@ -749,8 +749,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testRndVariableWorksInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "not(equals(@rnd(32), 'not-gonna-match'))", getClass().getClassLoader());
@@ -761,8 +761,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testMongoPermissionsVariableWorksInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
                 request, "equals(@mongoPermissions.allowWriteMode, 'false')", getClass().getClassLoader());
@@ -780,8 +780,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testBooleanResolvedValueIsFormattedAsPlainTrueFalseInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("boolvar");
         AclVarsRegistryImpl.getInstance().register(new VarResolver() {
@@ -807,8 +807,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testQuotedLiteralResemblingAVariableIsNotSubstituted() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("fakevar");
         AclVarsRegistryImpl.getInstance().register(new VarResolver() {
@@ -838,8 +838,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testResolverNameDoesNotMatchAsAPrefixOfALongerName() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var shortName = uniqueVarName("short");
         var longName = shortName + "suffix"; // shares the short name as a literal prefix
@@ -882,8 +882,8 @@ public class AclVarsInterpolatorTest {
     @Test
     public void testThrowingResolverInPredicateDeniesTheRequest() throws Exception {
         var request = mock(MongoRequest.class);
-        var exchange = mock(io.undertow.server.HttpServerExchange.class);
-        when(request.getExchange()).thenReturn(exchange);
+        var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("boom");
         AclVarsRegistryImpl.getInstance().register(new VarResolver() {

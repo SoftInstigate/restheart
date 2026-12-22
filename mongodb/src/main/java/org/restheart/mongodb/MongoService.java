@@ -21,8 +21,6 @@
 package org.restheart.mongodb;
 
 import org.restheart.http.HttpExchange;
-import static io.undertow.util.Headers.ETAG_STRING;
-import static io.undertow.util.Headers.LOCATION_STRING;
 import static org.restheart.mongodb.MongoServiceConfigurationKeys.MONGO_MOUNT_WHAT_KEY;
 import static org.restheart.mongodb.MongoServiceConfigurationKeys.MONGO_MOUNT_WHERE_KEY;
 
@@ -36,7 +34,6 @@ import java.util.function.Function;
 import org.restheart.configuration.ConfigurationException;
 import org.restheart.exchange.BadRequestException;
 import org.restheart.exchange.MongoRequest;
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.exchange.Request;
 import org.restheart.handlers.PipelinedHandler;
@@ -66,7 +63,6 @@ import org.slf4j.LoggerFactory;
 
 import com.mongodb.client.MongoClient;
 
-import io.undertow.server.HttpServerExchange;
 import org.restheart.handlers.PathRouter;
 import org.restheart.handlers.PathTemplateRouter;
 import org.restheart.path.PathMatcher;
@@ -159,7 +155,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
         resetRelativePath(request);
 
         if (mclient != null) {
-            this.pipeline.handleRequest(request.getExchange());
+            this.pipeline.handleRequest(request.http());
         } else {
             final var error = "MongoDB is not available";
 
@@ -249,7 +245,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
         return e -> {
             var path = e.path();
 
-            var mm = mongoMountsMatch(UndertowHttpExchange.undertow(e), path);
+            var mm = mongoMountsMatch(e, path);
 
             if (mm != null) {
                 MongoRequest.init(e, mm.uri, mm.resource);
@@ -262,7 +258,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
         };
     }
 
-    private MongoMount mongoMountsMatch(HttpServerExchange exchange, String path) {
+    private MongoMount mongoMountsMatch(HttpExchange exchange, String path) {
         if (mongoMounts != null) {
             var mm = mongoMounts.match(path);
             return mm != null
@@ -270,7 +266,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
                     : null;
         } else if (templateMongoMounts != null) {
             var tmm = templateMongoMounts.match(path);
-            exchange.putAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
+            exchange.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
             return tmm != null
                     ? tmm.getValue()
                     : null;
@@ -288,7 +284,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
             // that both MongoRequest and MongoResponse are initialized
             // so we need to inject propertis here
 
-            MongoRequestPropsInjector.inject(UndertowHttpExchange.undertow(e));
+            MongoRequestPropsInjector.inject(e);
         };
     }
 
@@ -392,13 +388,14 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
      */
     @SuppressWarnings("rawtypes")
     private void resetRelativePath(Request request) {
-        request.getExchange().setRelativePath(request.path());
+        request.http().relativePath(request.path());
     }
 
-    private final static String LOCATION_ETAG = LOCATION_STRING + ", " + ETAG_STRING;
+    private final static String ETAG = "ETag";
+    private final static String LOCATION_ETAG = "Location, ETag";
     // an aggregation may answer with Warning: 299 when a plugin bounded what its stage asked for
     // ($vectorScan's max-candidates-cap, restheart/#755); a browser reads it only if exposed
-    private final static String ETAG_WARNING = ETAG_STRING + ", Warning";
+    private final static String ETAG_WARNING = ETAG + ", Warning";
 
     // Optimized: only non-CORS-safelisted headers
     // Note: Content-Type is safelisted only for form values, not for application/json
@@ -436,11 +433,11 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
             case ROOT -> "";
 
             case COLLECTION, FILES_BUCKET, SCHEMA_STORE, SESSIONS, TRANSACTIONS ->
-                mr.isPost() ? LOCATION_ETAG : ETAG_STRING;
+                mr.isPost() ? LOCATION_ETAG : ETAG;
 
             case AGGREGATION -> ETAG_WARNING;
 
-            default -> ETAG_STRING;
+            default -> ETAG;
         };
     }
 

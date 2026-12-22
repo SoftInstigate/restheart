@@ -34,7 +34,7 @@ import static org.restheart.utils.GsonUtils.object;
 import org.restheart.utils.HttpStatus;
 import org.restheart.utils.URLUtils;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 
 /**
  * OAuth 2.0 Protected Resource Metadata endpoint per RFC 9728.
@@ -83,7 +83,7 @@ public class OAuthProtectedResourceMetadataService implements JsonService {
     public void handle(JsonRequest request, JsonResponse response) throws Exception {
         switch (request.method()) {
             case GET -> {
-                var base = baseUrl(request.getExchange());
+                var base = baseUrl(request.http());
                 var resourcePath = extractResourcePath(request.path());
                 var resourceUrl = resourcePath.isEmpty() ? base : base + resourcePath;
 
@@ -111,7 +111,7 @@ public class OAuthProtectedResourceMetadataService implements JsonService {
      *
      * @see URLUtils#publicBaseUrl(String, HttpServerExchange)
      */
-    public String baseUrl(HttpServerExchange exchange) {
+    public String baseUrl(HttpExchange exchange) {
         return URLUtils.publicBaseUrl(serverUrl, exchange);
     }
 
@@ -121,7 +121,7 @@ public class OAuthProtectedResourceMetadataService implements JsonService {
      *
      * @param resourcePath the path of the protected resource, e.g. {@code /mcp}
      */
-    public String metadataUrl(HttpServerExchange exchange, String resourcePath) {
+    public String metadataUrl(HttpExchange exchange, String resourcePath) {
         return baseUrl(exchange) + WELL_KNOWN_PREFIX + (resourcePath == null || "/".equals(resourcePath) ? "" : resourcePath);
     }
 

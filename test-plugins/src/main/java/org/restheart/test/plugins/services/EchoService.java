@@ -53,12 +53,11 @@ public class EchoService implements ByteArrayService {
             return;
         }
 
-        var exchange = request.getExchange();
         JsonObject resp = new JsonObject();
         response.contentTypeAsJson();
 
-        resp.addProperty("method", exchange.getRequestMethod().toString());
-        resp.addProperty("URL", exchange.getRequestURL());
+        resp.addProperty("method", request.methodName());
+        resp.addProperty("URL", request.url());
 
         if (request.isContentTypeJson()) {
             try {
@@ -85,7 +84,7 @@ public class EchoService implements ByteArrayService {
         var qparams = new JsonObject();
         resp.add("qparams", qparams);
 
-        exchange.getQueryParameters().forEach((name, values) -> {
+        request.qparams().forEach((name, values) -> {
             var _values = new JsonArray();
 
             qparams.add(name, _values);

@@ -38,7 +38,6 @@ import com.codahale.metrics.SharedMetricRegistries;
 import com.codahale.metrics.Slf4jReporter;
 import com.codahale.metrics.Slf4jReporter.LoggingLevel;
 
-import io.undertow.server.HttpServerExchange;
 
 
 /**

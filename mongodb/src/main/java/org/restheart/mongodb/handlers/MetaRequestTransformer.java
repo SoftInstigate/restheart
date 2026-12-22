@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.bson.BsonString;
 import static org.restheart.exchange.ExchangeKeys._META;

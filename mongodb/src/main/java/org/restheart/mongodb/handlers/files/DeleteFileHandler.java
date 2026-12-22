@@ -20,9 +20,7 @@
  */
 package org.restheart.mongodb.handlers.files;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.util.Headers;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.handlers.PipelinedHandler;
@@ -87,7 +85,7 @@ public class DeleteFileHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.error(HttpStatus.SC_CONFLICT, "The file's ETag must be provided using the '" + Headers.IF_MATCH + "' header");
+            response.error(HttpStatus.SC_CONFLICT, "The file's ETag must be provided using the 'If-Match' header");
             next(httpExchange);
             return;
         }

@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.files;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;

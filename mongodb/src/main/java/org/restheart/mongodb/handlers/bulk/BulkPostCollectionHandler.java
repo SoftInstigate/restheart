@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.bulk;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Optional;
 
@@ -34,7 +33,6 @@ import org.restheart.mongodb.db.Documents;
 import org.restheart.mongodb.utils.ResponseHelper;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -67,7 +65,6 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -85,8 +82,8 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
 
         var content = _content.asArray();
 
-        if (!checkIds(exchange, content)) {
-            // if check fails, exchange has been closed
+        if (!checkIds(httpExchange, content)) {
+            // if check fails, httpExchange has been closed
             return;
         }
 
@@ -115,7 +112,7 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
         next(httpExchange);
     }
 
-    private boolean checkIds(HttpServerExchange exchange, BsonArray documents) throws Exception {
+    private boolean checkIds(HttpExchange exchange, BsonArray documents) throws Exception {
         boolean ret = true;
 
         for (var document : documents) {
@@ -128,7 +125,7 @@ public class BulkPostCollectionHandler extends PipelinedHandler {
         return ret;
     }
 
-    private boolean checkId(HttpServerExchange exchange, BsonValue document) throws Exception {
+    private boolean checkId(HttpExchange exchange, BsonValue document) throws Exception {
         var request = MongoRequest.of(exchange);
 
         if (document.isDocument()

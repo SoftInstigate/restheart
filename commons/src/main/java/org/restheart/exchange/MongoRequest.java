@@ -244,8 +244,8 @@ public class MongoRequest extends BsonRequest {
                 : whatUri.startsWith("/") || "*".equals(whatUri) ? whatUri
                 : "/" + whatUri);
 
-        if (UndertowHttpExchange.undertow(exchange).getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH) != null) {
-            this.pathTemplateMatch = UndertowHttpExchange.undertow(exchange).getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
+        if (exchange.attachments().get(PathTemplateRouter.PATH_TEMPLATE_MATCH) instanceof PathTemplateMatch match) {
+            this.pathTemplateMatch = match;
 
             // add the host variables
             var params = this.pathTemplateMatch.getParameters();
@@ -732,8 +732,8 @@ public class MongoRequest extends BsonRequest {
      */
     public boolean isParentAccessible() {
         return type() == TYPE.DB
-                ? getExchange().getRequestPath().split(SLASH).length > 1
-                : getExchange().getRequestPath().split(SLASH).length > 2;
+                ? http.path().split(SLASH).length > 1
+                : http.path().split(SLASH).length > 2;
     }
 
     /**

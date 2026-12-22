@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.exchange;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
@@ -72,7 +72,7 @@ public class MongoRequestPropsInjector {
      *
      * @param exchange the exchange to inject the properties to
      */
-    public static void inject(HttpServerExchange exchange) {
+    public static void inject(HttpExchange exchange) {
         var request = MongoRequest.of(exchange);
         var response = MongoResponse.of(exchange);
 
@@ -84,7 +84,7 @@ public class MongoRequestPropsInjector {
         }
 
         // get and check rep parameter (representation format)
-        var __rep = exchange.getQueryParameters().get(REPRESENTATION_FORMAT_KEY);
+        var __rep = exchange.queryParameters().get(REPRESENTATION_FORMAT_KEY);
 
         // default value
         var rep = MongoServiceConfiguration.get().getDefaultRepresentationFormat();
@@ -131,7 +131,7 @@ public class MongoRequestPropsInjector {
             return;
         }
 
-        var __pagesize = exchange.getQueryParameters().get(PAGESIZE_QPARAM_KEY);
+        var __pagesize = exchange.queryParameters().get(PAGESIZE_QPARAM_KEY);
 
         int page = 1; // default page
 
@@ -153,7 +153,7 @@ public class MongoRequestPropsInjector {
             request.pagesize(pagesize);
         }
 
-        var __page = exchange.getQueryParameters().get(PAGE_QPARAM_KEY);
+        var __page = exchange.queryParameters().get(PAGE_QPARAM_KEY);
 
         if (__page != null && !(__page.isEmpty())) {
             try {
@@ -171,7 +171,7 @@ public class MongoRequestPropsInjector {
             request.page(page);
         }
 
-        var __count = exchange.getQueryParameters().get("count");
+        var __count = exchange.queryParameters().get("count");
 
         if (__count != null) {
             request.count(true);
@@ -183,11 +183,11 @@ public class MongoRequestPropsInjector {
         // get and check sort_by parameter
         Deque<String> sort_by = null;
 
-        if (exchange.getQueryParameters().containsKey(SORT_BY_QPARAM_KEY)) {
-            sort_by = exchange.getQueryParameters().get(SORT_BY_QPARAM_KEY);
+        if (exchange.queryParameters().containsKey(SORT_BY_QPARAM_KEY)) {
+            sort_by = exchange.queryParameters().get(SORT_BY_QPARAM_KEY);
 
-        } else if (exchange.getQueryParameters().containsKey(SORT_QPARAM_KEY)) {
-            sort_by = exchange.getQueryParameters().get(SORT_QPARAM_KEY);
+        } else if (exchange.queryParameters().containsKey(SORT_QPARAM_KEY)) {
+            sort_by = exchange.queryParameters().get(SORT_QPARAM_KEY);
         }
 
         if (sort_by != null) {
@@ -210,8 +210,8 @@ public class MongoRequestPropsInjector {
         // get and check hint parameter
         Deque<String> hint = null;
 
-        if (exchange.getQueryParameters().containsKey(HINT_QPARAM_KEY)) {
-            hint = exchange.getQueryParameters().get(HINT_QPARAM_KEY);
+        if (exchange.queryParameters().containsKey(HINT_QPARAM_KEY)) {
+            hint = exchange.queryParameters().get(HINT_QPARAM_KEY);
         }
 
         if (hint != null) {
@@ -223,7 +223,7 @@ public class MongoRequestPropsInjector {
             request.hint(hint);
         }
 
-        var keys = exchange.getQueryParameters().get(KEYS_QPARAM_KEY);
+        var keys = exchange.queryParameters().get(KEYS_QPARAM_KEY);
 
         if (keys != null) {
             if (keys.stream().anyMatch(f -> {
@@ -248,11 +248,11 @@ public class MongoRequestPropsInjector {
             })) {
                 return; // an error occurred
             }
-            request.keys(exchange.getQueryParameters().get(KEYS_QPARAM_KEY));
+            request.keys(exchange.queryParameters().get(KEYS_QPARAM_KEY));
         }
 
         // get and check filter parameter
-        var filters = exchange.getQueryParameters().get(FILTER_QPARAM_KEY);
+        var filters = exchange.queryParameters().get(FILTER_QPARAM_KEY);
 
         if (filters != null) {
             if (filters.stream().anyMatch(f -> {
@@ -282,7 +282,7 @@ public class MongoRequestPropsInjector {
                 return; // an error occurred
             }
 
-            request.filter(exchange.getQueryParameters().get(FILTER_QPARAM_KEY));
+            request.filter(exchange.queryParameters().get(FILTER_QPARAM_KEY));
         }
 
         // filter qparam is mandatory for bulk DELETE and PATCH
@@ -292,7 +292,7 @@ public class MongoRequestPropsInjector {
         }
 
         // get and check avars parameter
-        var avars = exchange.getQueryParameters().get(AGGREGATION_VARIABLES_QPARAM_KEY);
+        var avars = exchange.queryParameters().get(AGGREGATION_VARIABLES_QPARAM_KEY);
 
         var qvars = new BsonDocument();
 
@@ -329,7 +329,7 @@ public class MongoRequestPropsInjector {
         // wins over a same-named flat qparam
         var operatorParams = new HashSet<String>();
 
-        for (var entry : exchange.getQueryParameters().entrySet()) {
+        for (var entry : exchange.queryParameters().entrySet()) {
             var key = entry.getKey();
             if (!RESERVED_QPARAM_KEYS.contains(key) && !qvars.containsKey(key) && !entry.getValue().isEmpty()) {
                 var raw = entry.getValue().getFirst();
@@ -370,11 +370,11 @@ public class MongoRequestPropsInjector {
         }
 
         if (!operatorParams.isEmpty()) {
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(VarsInterpolator.OPERATOR_QUERY_PARAMETERS, operatorParams);
+            exchange.attachments().put(VarsInterpolator.OPERATOR_QUERY_PARAMETERS, operatorParams);
         }
 
         // get and check the doc id type parameter
-        var __docIdType = exchange.getQueryParameters().get(DOC_ID_TYPE_QPARAM_KEY);
+        var __docIdType = exchange.queryParameters().get(DOC_ID_TYPE_QPARAM_KEY);
 
         // default value
         var docIdType = DOC_ID_TYPE.STRING_OID;
@@ -408,7 +408,7 @@ public class MongoRequestPropsInjector {
         }
 
         // get the HAL query parameter
-        var __halMode = exchange.getQueryParameters().get(HAL_QPARAM_KEY);
+        var __halMode = exchange.queryParameters().get(HAL_QPARAM_KEY);
 
         if (__halMode == null || __halMode.isEmpty()) {
             // default is compact mode
@@ -424,7 +424,7 @@ public class MongoRequestPropsInjector {
             }
 
             // if representation has not been set explicitly, set to default
-            if (exchange.getQueryParameters().get(REPRESENTATION_FORMAT_KEY) == null) {
+            if (exchange.queryParameters().get(REPRESENTATION_FORMAT_KEY) == null) {
 
                 request.representationFormat(MongoServiceConfiguration.get().getDefaultRepresentationFormat());
             }
@@ -432,7 +432,7 @@ public class MongoRequestPropsInjector {
 
         // get the shardkey query parameter
         // get and check shardKeys parameter
-        var shardKeys = exchange.getQueryParameters().get(SHARDKEY_QPARAM_KEY);
+        var shardKeys = exchange.queryParameters().get(SHARDKEY_QPARAM_KEY);
 
         if (shardKeys != null) {
             if (shardKeys.stream().anyMatch(f -> {
@@ -461,7 +461,7 @@ public class MongoRequestPropsInjector {
                 return; // an error occurred
             }
 
-            request.filter(exchange.getQueryParameters().get(FILTER_QPARAM_KEY));
+            request.filter(exchange.queryParameters().get(FILTER_QPARAM_KEY));
         }
     }
 }

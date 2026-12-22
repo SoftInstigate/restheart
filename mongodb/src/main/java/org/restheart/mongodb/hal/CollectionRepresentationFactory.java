@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.hal;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.time.Instant;
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
@@ -107,7 +107,7 @@ class CollectionRepresentationFactory
      */
     @Override
     public Resource getRepresentation(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             BsonArray embeddedData,
             long size)
             throws IllegalQueryParameterException {
@@ -157,7 +157,7 @@ class CollectionRepresentationFactory
             BsonArray embeddedData,
             final Resource rep,
             final String requestPath,
-            final HttpServerExchange exchange)
+            final HttpExchange exchange)
             throws IllegalQueryParameterException {
         if (embeddedData != null) {
             addReturnedProperty(embeddedData, rep);
@@ -283,7 +283,7 @@ class CollectionRepresentationFactory
     private void embeddedDocuments(
             BsonArray embeddedData,
             String requestPath,
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             Resource rep)
             throws IllegalQueryParameterException {
         var request = MongoRequest.of(exchange);

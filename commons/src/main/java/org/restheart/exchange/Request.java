@@ -232,7 +232,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the match, or null if the request was not routed by a path template
      */
     public PathTemplateMatch pathTemplateMatch() {
-        return wrapped.getAttachment(PathTemplateRouter.PATH_TEMPLATE_MATCH);
+        return (PathTemplateMatch) http.attachments().get(PathTemplateRouter.PATH_TEMPLATE_MATCH);
     }
 
     /**

@@ -91,7 +91,7 @@ import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.TextContent;
 import io.modelcontextprotocol.spec.McpSchema.ToolAnnotations;
 import io.modelcontextprotocol.spec.McpSchema.TextResourceContents;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 
 /**
  * RESTHeart's MCP server: exposes exactly three tools — {@code list_apis} (what exists),
@@ -1532,7 +1532,7 @@ public class McpService implements ByteArrayService {
             // arrived first switch initialisation off for every other, leaving the second caller a
             // registry that is never populated.
             if (publicBaseUrl != null && scoped.resourcesInitialized().compareAndSet(false, true)) {
-                syncResourceRegistry(scoped, effectiveBaseUrl(req.getExchange()));
+                syncResourceRegistry(scoped, effectiveBaseUrl(req.http()));
             }
 
             if (req.isPost()) {
@@ -1628,7 +1628,7 @@ public class McpService implements ByteArrayService {
      * resources} primitive off entirely.
      */
     private String resolveBaseUrl(ByteArrayRequest req) {
-        return URLUtils.externalBaseUrl(publicBaseUrl, req.getExchange());
+        return URLUtils.externalBaseUrl(publicBaseUrl, req.http());
     }
 
     private static BaseAccount principal(McpTransportContext ctx) {
@@ -1657,7 +1657,7 @@ public class McpService implements ByteArrayService {
      * transport context. Resolving with the wrong base would fail to identify the resource the URI
      * names.
      */
-    private String effectiveBaseUrl(HttpServerExchange exchange) {
+    private String effectiveBaseUrl(HttpExchange exchange) {
         try {
             return RequestOverrides.str(Request.of(exchange), RequestOverrides.MCP_PUBLIC_BASE_URL, publicBaseUrl);
         } catch (final Exception e) {
@@ -1703,7 +1703,7 @@ public class McpService implements ByteArrayService {
      * resources belonging to someone else. In practice this branch is unreachable: the interceptor
      * that calls it only runs on a response {@code mcpService} itself produced.
      */
-    static Predicate<String> catalogVisibility(HttpServerExchange exchange) {
+    static Predicate<String> catalogVisibility(HttpExchange exchange) {
         var self = instance;
 
         if (self == null || self.resourceLookup == null || self.publicBaseUrl == null || self.permissions == null) {

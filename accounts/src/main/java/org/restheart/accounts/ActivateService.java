@@ -236,13 +236,12 @@ public class ActivateService implements JsonService {
      */
     private static String extractRemoteIp(JsonRequest req) {
         try {
-            var exchange = req.getExchange();
-            var xff = exchange.getRequestHeaders().getFirst("X-Forwarded-For");
+            var xff = req.headers().first("X-Forwarded-For");
             if (xff != null && !xff.isBlank()) {
                 int comma = xff.indexOf(',');
                 return (comma > 0 ? xff.substring(0, comma) : xff).trim();
             }
-            var addr = exchange.getSourceAddress();
+            var addr = req.remoteAddress();
             return addr != null && addr.getAddress() != null
                     ? addr.getAddress().getHostAddress()
                     : "";

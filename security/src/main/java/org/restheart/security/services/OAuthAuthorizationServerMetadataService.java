@@ -126,6 +126,6 @@ public class OAuthAuthorizationServerMetadataService implements JsonService {
      * @see URLUtils#publicBaseUrl(String, io.undertow.server.HttpServerExchange)
      */
     private String resolveBaseUrl(JsonRequest request) {
-        return URLUtils.publicBaseUrl(baseUrl, request.getExchange());
+        return URLUtils.publicBaseUrl(baseUrl, request.http());
     }
 }

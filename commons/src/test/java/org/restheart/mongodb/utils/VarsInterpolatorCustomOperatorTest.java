@@ -165,7 +165,7 @@ class VarsInterpolatorCustomOperatorTest {
 
     private static MongoRequest jwtRequest() {
         var request = mock(MongoRequest.class);
-        when(request.getExchange()).thenReturn(mock(HttpServerExchange.class));
+        when(request.http()).thenReturn(mock(org.restheart.http.HttpExchange.class));
         // a JWT account carries the token's claims: it has a sub, it has no _id
         when(request.account())
                 .thenReturn(new JwtAccount("alice", Set.of("user"), "{\"sub\":\"alice\"}"));

@@ -27,19 +27,19 @@ import org.bson.BsonValue;
 import org.restheart.exchange.Request;
 import org.restheart.exchange.UninitializedRequest;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.server.ServerConnection;
+import org.restheart.http.HttpExchange;
+import org.restheart.http.InMemoryExchange;
 
 /**
- * Helper class to create a void HttpServerExchange with a BsonValue attachment
+ * Helper class to create a void HttpExchange with a BsonValue attachment
  * and retrieve the document from it
  *
- * Needed to make the undertow's predicates work with BsonValue
+ * Needed to make the predicates, which decide on a request, work with BsonValue
  */
 public class ExchangeWithBsonValue {
-    public static HttpServerExchange exchange(BsonValue value) {
-        var e = new HttpServerExchange((ServerConnection) null);
-        org.restheart.exchange.UndertowHttpExchange.of(e).attachments().put(DOC_KEY, value);
+    public static HttpExchange exchange(BsonValue value) {
+        var e = new InMemoryExchange("GET", "/", null);
+        e.attachments().put(DOC_KEY, value);
         return e;
     }
 
@@ -51,8 +51,8 @@ public class ExchangeWithBsonValue {
         return UninitializedRequest.of(exchange(value));
     }
 
-    public static BsonValue value(HttpServerExchange exchange) {
-        return ((BsonValue) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(DOC_KEY));
+    public static BsonValue value(HttpExchange exchange) {
+        return ((BsonValue) exchange.attachments().get(DOC_KEY));
     }
 
     /**
@@ -65,12 +65,12 @@ public class ExchangeWithBsonValue {
      * @param exchange The exchange containing the BsonValue from which the JXPathContext is constructed.
      * @return The JXPathContext built from the BsonValue attached to the exchange.
      */
-    public static JXPathContext jxPathCtx(HttpServerExchange exchange) {
-        var ctx = ((JXPathContext) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(JX_PATH_CTX_KEY));
+    public static JXPathContext jxPathCtx(HttpExchange exchange) {
+        var ctx = ((JXPathContext) exchange.attachments().get(JX_PATH_CTX_KEY));
 
         if (ctx == null) {
             ctx = JXPathContext.newContext(value(exchange));
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(JX_PATH_CTX_KEY, ctx);
+            exchange.attachments().put(JX_PATH_CTX_KEY, ctx);
         }
 
         return ctx;

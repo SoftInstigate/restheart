@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.injectors;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import static org.restheart.exchange.ExchangeKeys.CLIENT_SESSION_KEY;
 import org.restheart.exchange.MongoRequest;
@@ -86,7 +85,7 @@ public class ClientSessionInjector extends PipelinedHandler {
      * therefore this server's to commit
      */
     public static boolean serverStartedTxn(MongoRequest request) {
-        return Boolean.TRUE.equals(((Boolean) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(SERVER_STARTED_TXN)));
+        return Boolean.TRUE.equals(((Boolean) request.http().attachments().get(SERVER_STARTED_TXN)));
     }
 
     private ClientSessionFactory clientSessionFactory = ClientSessionFactory.getInstance();
@@ -116,7 +115,6 @@ public class ClientSessionInjector extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
 
         if (request.isInError()) {
@@ -126,7 +124,7 @@ public class ClientSessionInjector extends PipelinedHandler {
 
         if (httpExchange.queryParameters().containsKey(CLIENT_SESSION_KEY)) {
             try {
-                request.clientSession(getClientSessionFactory().getClientSession(exchange));
+                request.clientSession(getClientSessionFactory().getClientSession(httpExchange));
             } catch (IllegalArgumentException ex) {
                 MongoResponse.of(httpExchange).error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
                 next(httpExchange);
@@ -170,22 +168,18 @@ public class ClientSessionInjector extends PipelinedHandler {
         }
 
         request.clientSession(cs);
-        org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().put(SERVER_STARTED_TXN, Boolean.TRUE);
+        request.http().attachments().put(SERVER_STARTED_TXN, Boolean.TRUE);
 
         // Safety net for the one path that skips txnCloser: a RESPONSE interceptor that throws
         // stops the executor's loop, so the interceptors after it — txnCloser included — never run.
         // close() aborts a transaction still in progress and swallows its own errors, so a request
         // that blew up leaves nothing open and nothing committed. On every normal request the
         // transaction is already closed by then and this is a no-op.
-        request.getExchange().addExchangeCompleteListener((exchange, nextListener) -> {
-            try {
-                if (cs.hasActiveTransaction()) {
-                    LOGGER.warn("Transaction still open when the request ended, aborting it: "
-                            + "the write was not committed");
-                    cs.close();
-                }
-            } finally {
-                nextListener.proceed();
+        request.http().onComplete(() -> {
+            if (cs.hasActiveTransaction()) {
+                LOGGER.warn("Transaction still open when the request ended, aborting it: "
+                        + "the write was not committed");
+                cs.close();
             }
         });
 

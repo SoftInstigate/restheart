@@ -535,8 +535,8 @@ public class MongoResponse extends BsonResponse {
      * @throws UnsupportedOperationException if called on bulk update operations
      */
     public void rollback(MongoClient mclient) throws Exception {
-        var request = MongoRequest.of(getExchange());
-        var response = MongoResponse.of(getExchange());
+        var request = MongoRequest.of(http);
+        var response = MongoResponse.of(http);
 
         // The request runs in a transaction, so there is nothing to compensate for: the write is
         // not visible to anyone yet and undoing it means not committing it. Marked rather than

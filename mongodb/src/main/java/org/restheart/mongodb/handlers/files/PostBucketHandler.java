@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.files;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;
@@ -62,7 +61,6 @@ public class PostBucketHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = MongoRequest.of(httpExchange);
         var response = MongoResponse.of(httpExchange);
 
@@ -99,7 +97,7 @@ public class PostBucketHandler extends PipelinedHandler {
 
         // insert the Location handler
         response.headers().add("Location",
-                RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(exchange), result.getNewId()));
+                RepresentationUtils.getReferenceLink(MongoURLUtils.getRemappedRequestURL(httpExchange), result.getNewId()));
 
         response.status(result.getHttpCode());
 

@@ -105,7 +105,7 @@ public abstract class BaseAclPermission {
      *         was attached (e.g., if the request was not subject to ACL authorization)
      */
     public static BaseAclPermission of(Request<?> request) {
-        return ((BaseAclPermission) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(MATCHING_ACL_PERMISSION));
+        return ((BaseAclPermission) request.http().attachments().get(MATCHING_ACL_PERMISSION));
     }
 
     /**

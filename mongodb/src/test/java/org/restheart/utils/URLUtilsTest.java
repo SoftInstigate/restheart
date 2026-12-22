@@ -20,6 +20,7 @@
  */
 package org.restheart.utils;
 
+import org.restheart.http.InMemoryExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -310,9 +311,7 @@ public class URLUtilsTest {
      */
     @Test
     public void testGetQueryStringRemovingParams() {
-        HttpServerExchange exchange = new HttpServerExchange();
-        exchange.setQueryString("a=1&b=2&c=3");
-        exchange.addQueryParam("a", "1").addQueryParam("b", "2").addQueryParam("c", "3");
+        var exchange = new InMemoryExchange("GET", "/?a=1&b=2&c=3", null);
         String expResult = "a=1&c=3";
         String result = MongoURLUtils.getQueryStringRemovingParams(exchange, "b");
         assertEquals(expResult, result);

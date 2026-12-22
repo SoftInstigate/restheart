@@ -28,15 +28,13 @@ import org.restheart.exchange.ByteArrayRequest;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;
 import org.restheart.exchange.UninitializedRequest;
+import org.restheart.http.UrlEncodedForm;
 import org.restheart.plugins.InterceptPoint;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.WildcardInterceptor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.handlers.form.FormData;
-import io.undertow.server.handlers.form.FormParserFactory;
-import io.undertow.util.Headers;
 
 /**
  * Converts OAuth 2.0 form data (application/x-www-form-urlencoded) to Basic Auth header
@@ -65,7 +63,6 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
     private static final String GRANT_TYPE_CLIENT_CREDENTIALS = "client_credentials";
     private static final String GRANT_TYPE_AUTHORIZATION_CODE = "authorization_code";
     private static final String GRANT_TYPE_REFRESH_TOKEN = "refresh_token";
-    private static final FormParserFactory FORM_PARSER = FormParserFactory.builder().build();
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
@@ -93,43 +90,35 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
 
         // Set custom request initializer to parse form data
         // This is needed even if auth header exists, to properly consume the form data body
-        uninitReq.setCustomRequestInitializer(he -> {
-            // the form parser of Undertow still reads the Undertow exchange, until #864 replaces it
-            var e = org.restheart.exchange.UndertowHttpExchange.undertow(he);
+        uninitReq.setCustomRequestInitializer(e -> {
             try {
-                // Parse form data using Undertow's FormParserFactory
-                var parser = FORM_PARSER.createParser(e);
-
-                if (parser == null) {
-                    LOGGER.debug("Could not create form parser for {}", path);
-                    throw new IllegalArgumentException("Invalid form data");
-                }
-
-                FormData formData = parser.parseBlocking();
+                // the body is consumed here: the form is left to AuthTokenService
+                var formData = UrlEncodedForm.parse(e.requestBody().bytes(), contentType);
+                e.attachments().put(UrlEncodedForm.ATTACHMENT, formData);
 
                 // POST /authorize: extract username+password, inject Basic Auth, mark attachment
                 if (AUTHORIZE_ENDPOINT.equals(path)) {
-                    org.restheart.exchange.UndertowHttpExchange.of(e).attachments().put(FORM_CREDENTIALS_FOR_AUTHORIZE, Boolean.TRUE);
+                    e.attachments().put(FORM_CREDENTIALS_FOR_AUTHORIZE, Boolean.TRUE);
 
                     // A person who signed in with a social provider has a token, not a password:
                     // the callback delivered it to the sign-in page, which puts it in the form
                     // because completing the flow must be a browser navigation (the response is a
                     // 302 the browser has to follow), and a navigation cannot carry a header.
-                    var accessToken = getFormValue(formData, "access_token");
+                    var accessToken = formData.first("access_token");
 
                     if (accessToken != null && !accessToken.isEmpty()) {
-                        e.getRequestHeaders().put(Headers.AUTHORIZATION, "Bearer " + accessToken);
+                        e.requestHeaders().set(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken);
                         LOGGER.debug("Converted the form's access_token to a Bearer header for /authorize");
                         ByteArrayRequest.init(e);
                         return;
                     }
 
-                    var username = getFormValue(formData, "username");
-                    var password = getFormValue(formData, "password");
+                    var username = formData.first("username");
+                    var password = formData.first("password");
                     if (username != null && !username.isEmpty() && password != null && !password.isEmpty()) {
                         var encoded = Base64.getEncoder()
                                 .encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
-                        e.getRequestHeaders().put(Headers.AUTHORIZATION, "Basic " + encoded);
+                        e.requestHeaders().set(HttpHeaders.AUTHORIZATION, "Basic " + encoded);
                         LOGGER.debug("Converted form credentials to Basic Auth for /authorize, user '{}'", username);
                     } else {
                         LOGGER.debug("Missing username or password in form body for /authorize");
@@ -141,7 +130,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
                 // Only convert to Basic Auth if no auth header exists
                 if (!hasAuthHeader) {
                     // Extract form parameters
-                    var grantType = getFormValue(formData, "grant_type");
+                    var grantType = formData.first("grant_type");
 
                     // Validate grant_type
                     if (grantType == null || (!GRANT_TYPE_PASSWORD.equals(grantType) && !GRANT_TYPE_CLIENT_CREDENTIALS.equals(grantType)
@@ -152,7 +141,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
                     }
 
                     // authorization_code grant: no Basic Auth conversion needed.
-                    // FormData attachment is already stored by the parser; AuthTokenService will read it.
+                    // The form is already attached; AuthTokenService will read it.
                     // Neither grant carries user credentials: one presents an authorization code,
                     // the other the token being renewed. Both are read from the form by AuthTokenService.
                     if (GRANT_TYPE_AUTHORIZATION_CODE.equals(grantType) || GRANT_TYPE_REFRESH_TOKEN.equals(grantType)) {
@@ -166,8 +155,8 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
 
                     if (GRANT_TYPE_CLIENT_CREDENTIALS.equals(grantType)) {
                         // client_credentials: use client_id and client_secret
-                        username = getFormValue(formData, "client_id");
-                        password = getFormValue(formData, "client_secret");
+                        username = formData.first("client_id");
+                        password = formData.first("client_secret");
 
                         if (username == null || username.isEmpty()) {
                             LOGGER.debug("Missing client_id parameter for {} with grant_type=client_credentials", path);
@@ -180,8 +169,8 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
                         }
                     } else {
                         // password grant: use username and password
-                        username = getFormValue(formData, "username");
-                        password = getFormValue(formData, "password");
+                        username = formData.first("username");
+                        password = formData.first("password");
 
                         if (username == null || username.isEmpty()) {
                             LOGGER.debug("Missing username parameter for {}", path);
@@ -201,7 +190,7 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
                     var authHeader = "Basic " + encodedCredentials;
 
                     // Inject Authorization header
-                    e.getRequestHeaders().put(Headers.AUTHORIZATION, authHeader);
+                    e.requestHeaders().set(HttpHeaders.AUTHORIZATION, authHeader);
 
                     LOGGER.debug("Converted OAuth 2.0 form data (grant_type={}) to Basic Auth for user '{}' on {}",
                             grantType, username, path);
@@ -219,16 +208,6 @@ public class FormDataToBasicAuthInterceptor implements WildcardInterceptor {
         });
     }
 
-    /**
-     * Get first value from FormData for a given field name
-     */
-    private String getFormValue(FormData formData, String fieldName) {
-        var field = formData.getFirst(fieldName);
-        if (field != null && !field.isFileItem()) {
-            return field.getValue();
-        }
-        return null;
-    }
 
     @Override
     public boolean resolve(ServiceRequest<?> req, ServiceResponse<?> res) {

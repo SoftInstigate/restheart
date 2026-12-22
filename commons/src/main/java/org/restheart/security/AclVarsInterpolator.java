@@ -353,8 +353,8 @@ public class AclVarsInterpolator {
             return interpolatePropValue(request, null, name);
         }
 
-        var exchange = request == null ? null : request.getExchange();
-        var params = exchange == null ? null : exchange.getQueryParameters();
+        var exchange = request == null ? null : request.http();
+        var params = exchange == null ? null : exchange.queryParameters();
         if (params == null || params.get(name) == null || params.get(name).isEmpty()) {
             return BsonNull.VALUE;
         }

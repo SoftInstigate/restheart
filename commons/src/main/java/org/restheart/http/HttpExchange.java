@@ -154,6 +154,22 @@ public interface HttpExchange {
     /** @return true once the whole response has been sent */
     boolean isResponseComplete();
 
+    /**
+     * The body of the response as a stream, for a content that is produced while it is sent, such as
+     * a file. The status and the headers are sent with the first bytes.
+     *
+     * @return the stream, written with blocking calls
+     */
+    java.io.OutputStream responseStream();
+
+    /**
+     * Runs an action once the exchange has ended, whatever way it did: the response sent, an error,
+     * the client gone. An exception it throws does not reach the client.
+     *
+     * @param action what to run
+     */
+    void onComplete(Runnable action);
+
     /** @return an identifier of the request, for logs and traces */
     String requestId();
 

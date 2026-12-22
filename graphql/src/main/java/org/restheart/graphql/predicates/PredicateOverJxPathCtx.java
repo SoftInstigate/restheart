@@ -29,7 +29,7 @@ import org.restheart.predicate.Predicate;
 public interface PredicateOverJxPathCtx extends Predicate {
     @Override
     default boolean resolve(Request<?> request) {
-        return resolve(ExchangeWithBsonValue.jxPathCtx(request.getExchange()));
+        return resolve(ExchangeWithBsonValue.jxPathCtx(request.http()));
     }
 
     boolean resolve(JXPathContext doc);

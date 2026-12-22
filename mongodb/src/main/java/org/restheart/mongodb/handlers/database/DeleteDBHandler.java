@@ -20,9 +20,7 @@
  */
 package org.restheart.mongodb.handlers.database;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.util.Headers;
 
 import java.util.Optional;
 
@@ -95,7 +93,7 @@ public class DeleteDBHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
+            response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the 'If-Match' header.");
             next(httpExchange);
             return;
         }

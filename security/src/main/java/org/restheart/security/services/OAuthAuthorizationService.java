@@ -480,7 +480,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
     private void handlePost(ByteArrayRequest request, ByteArrayResponse response) {
         if (request.account() == null) {
             // If credentials came from form body (browser login UI), redirect back to login with error
-            var fromForm = ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE));
+            var fromForm = ((Boolean) request.http().attachments().get(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE));
             var loginUrl = loginUrl(request);
             if (Boolean.TRUE.equals(fromForm) && loginUrl != null && !loginUrl.isBlank()) {
                 var queryString = request.queryString();
@@ -656,7 +656,7 @@ public class OAuthAuthorizationService implements ByteArrayService {
      */
     private void refuse(ByteArrayRequest request, ByteArrayResponse response, String redirectUri,
                         String state, OAuthTokenIssuer.Refusal refusal) {
-        var fromForm = ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE));
+        var fromForm = ((Boolean) request.http().attachments().get(FormDataToBasicAuthInterceptor.FORM_CREDENTIALS_FOR_AUTHORIZE));
         var loginUrl = loginUrl(request);
 
         if (Boolean.TRUE.equals(fromForm) && loginUrl != null && !loginUrl.isBlank()) {

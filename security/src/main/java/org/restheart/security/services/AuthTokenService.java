@@ -26,7 +26,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
 import org.restheart.exchange.ByteArrayRequest;
 import org.restheart.exchange.ByteArrayResponse;
 import org.restheart.exchange.Request;
@@ -40,7 +39,7 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.handlers.form.FormDataParser;
+import org.restheart.http.UrlEncodedForm;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -641,20 +640,14 @@ public class AuthTokenService implements ByteArrayService {
 
     /**
      * Parses form parameters from a request into a key→value map.
-     * First checks Undertow's FormData attachment (set by {@code FormDataToBasicAuthInterceptor},
-     * which consumes the body), then falls back to parsing the raw body bytes.
+     * First checks the form attached by {@code FormDataToBasicAuthInterceptor}, which consumes the
+     * body, then falls back to parsing the raw body bytes.
      */
     private Map<String, String> parseFormBody(ByteArrayRequest request) {
         // FormDataToBasicAuthInterceptor may have already parsed the body and stored it as an attachment
-        var formData = request.getExchange().getAttachment(FormDataParser.FORM_DATA);
-        if (formData != null) {
+        if (request.http().attachments().get(UrlEncodedForm.ATTACHMENT) instanceof UrlEncodedForm form) {
             var result = new HashMap<String, String>();
-            for (var name : formData) {
-                var field = formData.getFirst(name);
-                if (field != null && !field.isFileItem()) {
-                    result.put(name, field.getValue());
-                }
-            }
+            form.fields().keySet().forEach(name -> result.put(name, form.first(name)));
             return result;
         }
         // Fall back: parse raw body bytes (no FormDataToBasicAuthInterceptor in the pipeline)
@@ -822,7 +815,7 @@ public class AuthTokenService implements ByteArrayService {
         );
 
         invalidate(account);
-        removeAuthTokens(request.getExchange());
+        removeAuthTokens(response);
 
         LOGGER.debug("Token invalidated for user '{}'", account.principal().getName());
         response.status(HttpStatus.SC_NO_CONTENT);
@@ -901,10 +894,10 @@ public class AuthTokenService implements ByteArrayService {
     /**
      * Remove auth token headers from response
      */
-    private void removeAuthTokens(HttpServerExchange exchange) {
-        exchange.getResponseHeaders().remove(AUTH_TOKEN_HEADER);
-        exchange.getResponseHeaders().remove(AUTH_TOKEN_VALID_HEADER);
-        exchange.getResponseHeaders().remove(AUTH_TOKEN_LOCATION_HEADER);
+    private void removeAuthTokens(ByteArrayResponse response) {
+        response.headers().remove(AUTH_TOKEN_HEADER);
+        response.headers().remove(AUTH_TOKEN_VALID_HEADER);
+        response.headers().remove(AUTH_TOKEN_LOCATION_HEADER);
     }
 
     private static final String ACCESS_CONTROL_EXPOSE_HEADERS =

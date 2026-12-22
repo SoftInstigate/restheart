@@ -245,14 +245,14 @@ public interface Service<R extends ServiceRequest<?>, S extends ServiceResponse<
      * @param request the service request for the OPTIONS method
      */
     default void handleOptions(final R request) {
-        var exchange = request.getExchange();
+        var exchange = request.http();
         var response = Response.of(exchange);
 
         response.headers().set(ACCESS_CONTROL_ALLOW_METHODS, accessControlAllowMethods(request))
                 .set(ACCESS_CONTROL_ALLOW_HEADERS, accessControlAllowHeaders(request));
 
         response.status(HttpStatus.SC_OK);
-        exchange.endExchange();
+        exchange.end();
     }
 
     /**

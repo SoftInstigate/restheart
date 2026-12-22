@@ -42,7 +42,7 @@ import org.restheart.mongodb.MongoServiceConfigurationKeys;
 import org.restheart.utils.BsonUtils;
 import org.restheart.utils.URLUtils;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 
 /**
  *
@@ -142,12 +142,12 @@ public class MongoURLUtils extends URLUtils {
 
     /**
      * The URL a client reaches this request at, for a {@code Location} header: see
-     * {@link #remappedRequestURL(String, HttpServerExchange)}.
+     * {@link #remappedRequestURL(String, HttpExchange)}.
      *
      * @param exchange the request being served
      * @return the request URL as a client outside the proxy would write it
      */
-    public static String getRemappedRequestURL(final HttpServerExchange exchange) {
+    public static String getRemappedRequestURL(final HttpExchange exchange) {
         return remappedRequestURL(MongoServiceConfiguration.get().getInstanceBaseURL(), exchange);
     }
 
@@ -166,7 +166,7 @@ public class MongoURLUtils extends URLUtils {
      *   <li>{@code instance-base-url} as configured;</li>
      *   <li>the forwarded scheme and host, each when present, else the request's own — the same
      *       resolution the OAuth metadata and the MCP catalogue use, through
-     *       {@link URLUtils#externalBaseUrl(String, HttpServerExchange)}.</li>
+     *       {@link URLUtils#externalBaseUrl(String, HttpExchange)}.</li>
      * </ol>
      *
      * <p>An {@code instance-base-url}, attached or configured, names this service's own mount, so
@@ -176,21 +176,21 @@ public class MongoURLUtils extends URLUtils {
      * @param exchange the request being served
      * @return the request URL as a client outside the proxy would write it, without the query
      */
-    public static String remappedRequestURL(final String instanceBaseUrl, final HttpServerExchange exchange) {
-        var attached = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(Request.ATTACHED_PARAMS_KEY));
+    public static String remappedRequestURL(final String instanceBaseUrl, final HttpExchange exchange) {
+        var attached = ((Map<String, Object>) exchange.attachments().get(Request.ATTACHED_PARAMS_KEY));
 
         var ibu = attached != null && attached.get(INSTANCE_BASE_URL_OVERRIDE) instanceof String override && !override.isBlank()
                 ? override
                 : instanceBaseUrl;
 
         if (ibu != null) {
-            return removeTrailingSlashes(ibu).concat(exchange.getRelativePath());
+            return removeTrailingSlashes(ibu).concat(exchange.relativePath());
         }
 
         var base = externalBaseUrl(null, exchange);
 
         // no Host at all: the exchange still knows the address it was reached on
-        return base.isEmpty() ? exchange.getRequestURL() : base.concat(exchange.getRequestURI());
+        return base.isEmpty() ? exchange.url() : base.concat(exchange.uri());
     }
 
     /**

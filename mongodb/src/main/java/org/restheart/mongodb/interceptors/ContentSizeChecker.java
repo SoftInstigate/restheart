@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.interceptors;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.plugins.InterceptPoint;
@@ -80,8 +80,8 @@ public class ContentSizeChecker implements MongoInterceptor {
                 : null;
 
         var check = (min == null
-                ? checkSize(request.getExchange(), -1, max)
-                : checkSize(request.getExchange(), min, max));
+                ? checkSize(request.http(), -1, max)
+                : checkSize(request.http(), min, max));
 
         if (!check) {
             var errorMsg = "Request violates content length constraints: ";
@@ -100,10 +100,10 @@ public class ContentSizeChecker implements MongoInterceptor {
     }
 
     private boolean checkSize(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             int minSize,
             int maxSize) {
-        long requestLenght = exchange.getRequestContentLength();
+        long requestLenght = exchange.requestContentLength();
 
         boolean ret = (minSize < 0
                 ? requestLenght <= maxSize

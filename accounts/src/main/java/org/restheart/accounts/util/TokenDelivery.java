@@ -2,7 +2,6 @@ package org.restheart.accounts.util;
 
 import com.google.gson.JsonObject;
 
-import io.undertow.util.HttpString;
 import org.restheart.plugins.accounts.AccountsConfigData;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;
@@ -33,8 +32,8 @@ public final class TokenDelivery {
     /** Token delivery mechanism. */
     public enum Mode {COOKIE, BODY, FRAGMENT}
 
-    private static final HttpString SET_COOKIE = HttpString.tryFromString("Set-Cookie");
-    private static final HttpString AUTH_TOKEN = HttpString.tryFromString("Auth-Token");
+    private static final String SET_COOKIE = "Set-Cookie";
+    private static final String AUTH_TOKEN = "Auth-Token";
 
     private TokenDelivery() {
         // utility class — no instances
@@ -93,7 +92,7 @@ public final class TokenDelivery {
                 RequestOverrides.cookieDomain(req, conf),
                 conf.jwtTtl(),
                 RequestOverrides.cookieSecure(req, conf));
-        res.headers().add(SET_COOKIE.toString(), header);
+        res.headers().add(SET_COOKIE, header);
     }
 
     /**
@@ -103,7 +102,7 @@ public final class TokenDelivery {
      * @param responseBody the JSON object the caller will set as the response content
      */
     public static void body(ServiceResponse<?> res, JsonObject responseBody, AccountsConfigData conf, String jwt) {
-        res.headers().set(AUTH_TOKEN.toString(), jwt);
+        res.headers().set(AUTH_TOKEN, jwt);
         responseBody.addProperty("access_token", jwt);
         responseBody.addProperty("token_type", "Bearer");
         if (conf.jwtTtl() > 0) {

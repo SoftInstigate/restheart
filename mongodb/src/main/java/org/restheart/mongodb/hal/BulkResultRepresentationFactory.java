@@ -20,10 +20,10 @@
  */
 package org.restheart.mongodb.hal;
 
+import org.restheart.http.HttpExchange;
 import com.mongodb.MongoBulkWriteException;
 import com.mongodb.bulk.BulkWriteError;
 import com.mongodb.bulk.BulkWriteResult;
-import io.undertow.server.HttpServerExchange;
 import java.util.List;
 import org.bson.BsonArray;
 import org.bson.BsonInt32;
@@ -54,7 +54,7 @@ class BulkResultRepresentationFactory extends AbstractRepresentationFactory {
      * @return
      * @throws IllegalQueryParameterException
      */
-    public Resource getRepresentation(HttpServerExchange exchange, BulkOperationResult result)
+    public Resource getRepresentation(HttpExchange exchange, BulkOperationResult result)
             throws IllegalQueryParameterException {
         final String requestPath = buildRequestPath(exchange);
         final Resource rep = createRepresentation(exchange, null);
@@ -71,10 +71,10 @@ class BulkResultRepresentationFactory extends AbstractRepresentationFactory {
      * @return
      * @throws IllegalQueryParameterException
      */
-    public Resource getRepresentation(HttpServerExchange exchange, MongoBulkWriteException mbwe)
+    public Resource getRepresentation(HttpExchange exchange, MongoBulkWriteException mbwe)
             throws IllegalQueryParameterException {
         final String requestPath = buildRequestPath(exchange);
-        final Resource rep = createRepresentation(exchange, exchange.getRequestPath());
+        final Resource rep = createRepresentation(exchange, exchange.path());
 
         addWriteResult(mbwe.getWriteResult(), rep, requestPath);
 
@@ -218,7 +218,7 @@ class BulkResultRepresentationFactory extends AbstractRepresentationFactory {
      * @throws IllegalQueryParameterException
      */
     @Override
-    public Resource getRepresentation(HttpServerExchange exchange,
+    public Resource getRepresentation(HttpExchange exchange,
                                       BsonArray embeddedData, long size)
             throws IllegalQueryParameterException {
         throw new UnsupportedOperationException("Not supported."); //To change body of generated methods, choose Tools | Templates.

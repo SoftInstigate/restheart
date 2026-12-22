@@ -27,12 +27,12 @@ import org.restheart.configuration.Configuration;
 import org.restheart.exchange.BsonRequest;
 import org.restheart.exchange.BsonResponse;
 import org.restheart.plugins.BsonService;
+import org.restheart.security.AuthCookie;
 import org.restheart.plugins.Inject;
 import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.handlers.CookieImpl;
 
 /**
  * unsets the rh_auth_token cookie
@@ -88,12 +88,7 @@ public class AuthCookieRemover implements BsonService {
     }
 
     private void unsetAuthTokenCookie(BsonResponse res) {
-        res.getExchange().setResponseCookie(new CookieImpl(this.name, null)
-                .setSecure(this.secure)
-                .setHttpOnly(this.httpOnly)
-                .setDomain(this.domain)
-                .setPath(this.path)
-                .setSameSite(this.sameSite)
-                .setSameSiteMode(this.sameSiteMode));
+        res.headers().add("Set-Cookie", AuthCookie.header(this.name, "", this.domain, this.path,
+                this.secure, this.httpOnly, this.sameSite, this.sameSiteMode, 0));
     }
 }

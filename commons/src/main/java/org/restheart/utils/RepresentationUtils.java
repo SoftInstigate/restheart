@@ -19,7 +19,7 @@
  */
 package org.restheart.utils;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.util.Date;
 import java.util.TreeMap;
 import org.bson.BsonBoolean;
@@ -78,12 +78,12 @@ public class RepresentationUtils {
      * @throws IllegalQueryParameterException if the request contains invalid query parameters
      */
     public static TreeMap<String, String> getPaginationLinks(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             long size) throws IllegalQueryParameterException {
         var request = MongoRequest.of(exchange);
 
-        String requestPath = URLUtils.removeTrailingSlashes(exchange.getRequestPath());
-        String queryString = URLUtils.decodeQueryString(exchange.getQueryString());
+        String requestPath = URLUtils.removeTrailingSlashes(exchange.path());
+        String queryString = URLUtils.decodeQueryString(exchange.queryString());
 
         int page = request.page();
         int pagesize = request.pagesize();

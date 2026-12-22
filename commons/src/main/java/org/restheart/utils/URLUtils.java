@@ -29,9 +29,7 @@ import org.bson.BsonValue;
 import org.restheart.exchange.Request;
 import org.restheart.exchange.UnsupportedDocumentIdException;
 
-import io.undertow.UndertowOptions;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.QueryParameterUtils;
+import org.restheart.http.HttpExchange;
 
 /**
  * Utility class for URL manipulation and processing operations.
@@ -79,23 +77,23 @@ public class URLUtils {
      * @param configured the operator's own value, or {@code null}/blank when unset
      * @param exchange the request being served
      */
-    public static String externalBaseUrl(String configured, HttpServerExchange exchange) {
+    public static String externalBaseUrl(String configured, HttpExchange exchange) {
         if (configured != null && !configured.isBlank()) {
             return configured;
         }
 
-        var headers = exchange.getRequestHeaders();
-        var forwardedHost = headers.getFirst("X-Forwarded-Host");
-        var host = forwardedHost != null && !forwardedHost.isBlank() ? forwardedHost.strip() : headers.getFirst("Host");
+        var headers = exchange.requestHeaders();
+        var forwardedHost = headers.first("X-Forwarded-Host");
+        var host = forwardedHost != null && !forwardedHost.isBlank() ? forwardedHost.strip() : headers.first("Host");
 
         if (host == null || host.isBlank()) {
             return "";
         }
 
-        var forwardedProto = headers.getFirst("X-Forwarded-Proto");
+        var forwardedProto = headers.first("X-Forwarded-Proto");
         var scheme = forwardedProto != null && !forwardedProto.isBlank()
                 ? forwardedProto.split(",")[0].strip()
-                : exchange.getRequestScheme();
+                : exchange.scheme();
 
         return scheme + "://" + host;
     }
@@ -113,8 +111,8 @@ public class URLUtils {
      * @param configured the operator's own value, or {@code null}/blank when unset
      * @param exchange the request being served
      */
-    public static String publicBaseUrl(String configured, HttpServerExchange exchange) {
-        var attached = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(Request.ATTACHED_PARAMS_KEY));
+    public static String publicBaseUrl(String configured, HttpExchange exchange) {
+        var attached = ((Map<String, Object>) exchange.attachments().get(Request.ATTACHED_PARAMS_KEY));
 
         if (attached != null && attached.get(PUBLIC_BASE_URL_OVERRIDE) instanceof String override && !override.isBlank()) {
             return override;
@@ -178,19 +176,6 @@ public class URLUtils {
     }
 
     /**
-     * Decodes the percent-encoded query string from an HTTP server exchange.
-     * Uses the encoding specified in the exchange, or falls back to UTF-8.
-     *
-     * @param exchange the HTTP server exchange containing the query string
-     * @return the decoded query string
-     */
-    public static String decodeQueryString(HttpServerExchange exchange) {
-        var enc = QueryParameterUtils.getQueryParamEncoding(exchange);
-        enc = enc == null ? exchange.getConnection().getUndertowOptions().get(UndertowOptions.URL_CHARSET, StandardCharsets.UTF_8.name()) : enc;
-        return decodeQueryString(exchange.getQueryString(), enc);
-    }
-
-    /**
      * Gets the parent path of the given path by removing the last path segment.
      * For example, "/a/b/c" returns "/a/b", and "/a" returns "/".
      *
@@ -220,8 +205,8 @@ public class URLUtils {
      * @param exchange the HTTP server exchange
      * @return the prefix URL (scheme, host, port, and context path)
      */
-    public static String getPrefixUrl(HttpServerExchange exchange) {
-        return exchange.getRequestURL().replaceAll(Pattern.quote(exchange.getRelativePath()), "");
+    public static String getPrefixUrl(HttpExchange exchange) {
+        return exchange.url().replaceAll(Pattern.quote(exchange.relativePath()), "");
     }
 
     /**
@@ -233,15 +218,15 @@ public class URLUtils {
      * @param paramsToRemove array of parameter names to remove from the query string
      * @return the query string with specified parameters removed
      */
-    public static String getQueryStringRemovingParams(HttpServerExchange exchange, String... paramsToRemove) {
-        var ret = exchange.getQueryString();
+    public static String getQueryStringRemovingParams(HttpExchange exchange, String... paramsToRemove) {
+        var ret = exchange.queryString();
 
         if (ret == null || ret.isEmpty() || paramsToRemove == null) {
             return ret;
         }
 
         for (var key : paramsToRemove) {
-            var values = exchange.getQueryParameters().get(key);
+            var values = exchange.queryParameters().get(key);
 
             if (values != null) {
                 for (String value : values) {

@@ -27,7 +27,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import java.util.Collection;
@@ -45,8 +44,7 @@ import com.mongodb.client.MongoClient;
 
 import org.restheart.security.SecurityContext;
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Methods;
+import org.restheart.http.InMemoryExchange;
 
 class MongoAclAuthorizerTest {
     @Test
@@ -94,19 +92,17 @@ class MongoAclAuthorizerTest {
     }
 
     private static Request<?> request(List<String> roles) {
-        var exchange = spy(new HttpServerExchange());
-        exchange.setRequestPath("/db/collection/doc-1");
-        exchange.setRequestMethod(Methods.PATCH);
+        var exchange = new InMemoryExchange("PATCH", "/db/collection/doc-1", null);
         var context = mock(SecurityContext.class);
         var account = mock(Account.class);
         when(account.roles()).thenReturn(new LinkedHashSet<>(roles));
         when(context.account()).thenReturn(account);
-        when(exchange.getAttachment(org.restheart.exchange.Exchange.SECURITY_CONTEXT)).thenReturn(context);
+        org.restheart.exchange.Exchange.securityContext(exchange, context);
         var request = mock(Request.class);
-        when(request.getExchange()).thenReturn(exchange);
+        when(request.http()).thenReturn(exchange);
         // the predicates read the request: a real one takes these values from its exchange
-        final var path = exchange.getRequestPath();
-        final var method = exchange.getRequestMethod().toString();
+        final var path = exchange.path();
+        final var method = exchange.method();
         when(request.path()).thenReturn(path);
         when(request.methodName()).thenReturn(method);
         return request;

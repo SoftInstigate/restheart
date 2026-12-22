@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.database;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Optional;
 
@@ -33,7 +32,6 @@ import org.restheart.mongodb.interceptors.MetadataCachesSingleton;
 import org.restheart.mongodb.utils.ResponseHelper;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -115,7 +113,7 @@ public class PatchDBHandler extends PipelinedHandler {
         }
 
         if (result.getHttpCode() == HttpStatus.SC_CONFLICT) {
-            response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the '" + Headers.IF_MATCH + "' header.");
+            response.error(HttpStatus.SC_CONFLICT, "The database's ETag must be provided using the 'If-Match' header.");
             next(httpExchange);
             return;
         }

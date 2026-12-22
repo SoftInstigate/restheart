@@ -174,14 +174,14 @@ public abstract class Exchange<T> {
      * Where the security context of a request is kept, until the exchange of RESTHeart replaces
      * Undertow's (#864).
      */
-    public static final io.undertow.util.AttachmentKey<SecurityContext> SECURITY_CONTEXT = io.undertow.util.AttachmentKey.create(SecurityContext.class);
+    public static final String SECURITY_CONTEXT = "restheart.security-context";
 
     /**
      * @param exchange the exchange of the request
      * @return the security context of the request, or null before the security handlers ran
      */
     public static void securityContext(final org.restheart.http.HttpExchange exchange, final SecurityContext securityContext) {
-        securityContext(UndertowHttpExchange.undertow(exchange), securityContext);
+        exchange.attachments().put(SECURITY_CONTEXT, securityContext);
     }
 
     /**
@@ -189,7 +189,7 @@ public abstract class Exchange<T> {
      * @return the security context of the request, or null before the security handlers ran
      */
     public static SecurityContext securityContext(final org.restheart.http.HttpExchange exchange) {
-        return securityContext(UndertowHttpExchange.undertow(exchange));
+        return (SecurityContext) exchange.attachments().get(SECURITY_CONTEXT);
     }
 
     /**
@@ -197,7 +197,7 @@ public abstract class Exchange<T> {
      * @return the security context of the request, or null before the security handlers ran
      */
     public static SecurityContext securityContext(final HttpServerExchange exchange) {
-        return exchange.getAttachment(SECURITY_CONTEXT);
+        return securityContext(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -205,7 +205,7 @@ public abstract class Exchange<T> {
      * @param securityContext the security context of the request
      */
     public static void securityContext(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        exchange.putAttachment(SECURITY_CONTEXT, securityContext);
+        securityContext(UndertowHttpExchange.of(exchange), securityContext);
     }
 
     /**

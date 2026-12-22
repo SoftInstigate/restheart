@@ -204,11 +204,11 @@ public class VarsInterpolator {
      *         of (dot notation), is one of {@link #OPERATOR_QUERY_PARAMETERS}
      */
     public static void checkOperatorQueryParameters(String name, Request<?> request) throws IllegalQueryVariableException {
-        if (name == null || request == null || request.getExchange() == null) {
+        if (name == null || request == null || request.http() == null) {
             return;
         }
 
-        var params = ((Set<String>) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(OPERATOR_QUERY_PARAMETERS));
+        var params = ((Set<String>) request.http().attachments().get(OPERATOR_QUERY_PARAMETERS));
 
         if (params == null || params.isEmpty()) {
             return;

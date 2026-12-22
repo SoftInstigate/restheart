@@ -50,6 +50,8 @@ public final class InMemoryExchange implements HttpExchange {
     private int status = 200;
     private byte[] responseBody;
     private boolean complete;
+    private java.io.ByteArrayOutputStream stream;
+    private final java.util.List<Runnable> onComplete = new java.util.ArrayList<>();
 
     /**
      * @param method the method, such as GET
@@ -75,7 +77,7 @@ public final class InMemoryExchange implements HttpExchange {
 
     /** @return the body of the response, or null if none was sent */
     public byte[] responseBody() {
-        return responseBody;
+        return responseBody == null && stream != null ? stream.toByteArray() : responseBody;
     }
 
     @Override public String method() { return method; }
@@ -132,10 +134,32 @@ public final class InMemoryExchange implements HttpExchange {
             pos += n;
         }
         this.responseBody = out;
-        this.complete = true;
+        end();
     }
 
-    @Override public void end() { this.complete = true; }
+
+    @Override
+    public void end() {
+        if (!complete) {
+            complete = true;
+            onComplete.forEach(Runnable::run);
+        }
+    }
+
+    @Override
+    public java.io.OutputStream responseStream() {
+        if (stream == null) {
+            stream = new java.io.ByteArrayOutputStream();
+        }
+
+        return stream;
+    }
+
+    @Override
+    public void onComplete(final Runnable action) {
+        onComplete.add(action);
+    }
+
     @Override public boolean isComplete() { return complete; }
     @Override public boolean isResponseComplete() { return complete; }
     @Override public String requestId() { return "in-memory"; }

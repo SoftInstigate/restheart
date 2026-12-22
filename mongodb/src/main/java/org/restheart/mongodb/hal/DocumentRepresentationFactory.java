@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.hal;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.time.Instant;
 import java.util.List;
 import org.bson.BsonDocument;
@@ -81,7 +81,7 @@ class DocumentRepresentationFactory {
     }
 
     private static void addRelationshipsLinks(Resource rep,
-                                              HttpServerExchange exchange,
+                                              HttpExchange exchange,
                                               BsonDocument data) {
         var request = MongoRequest.of(exchange);
 
@@ -130,7 +130,7 @@ class DocumentRepresentationFactory {
      * @throws IllegalQueryParameterException
      */
     public Resource getRepresentation(String href,
-                                      HttpServerExchange exchange,
+                                      HttpExchange exchange,
                                       BsonDocument data)
             throws IllegalQueryParameterException {
         var request = MongoRequest.of(exchange);
@@ -151,7 +151,7 @@ class DocumentRepresentationFactory {
         }
 
         // link templates and curies
-        String requestPath = MongoURLUtils.removeTrailingSlashes(exchange.getRequestPath());
+        String requestPath = MongoURLUtils.removeTrailingSlashes(exchange.path());
 
         String parentPath;
 

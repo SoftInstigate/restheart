@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.hal;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import java.time.Instant;
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
@@ -85,7 +85,7 @@ class DBRepresentationFactory extends AbstractRepresentationFactory {
      */
     @Override
     public Resource getRepresentation(
-            HttpServerExchange exchange,
+            HttpExchange exchange,
             BsonArray embeddedData,
             long size)
             throws IllegalQueryParameterException {

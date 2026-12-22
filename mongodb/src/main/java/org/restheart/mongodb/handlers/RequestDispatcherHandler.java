@@ -29,7 +29,6 @@ import org.restheart.mongodb.handlers.schema.JsonMetaSchemaChecker;
 import org.restheart.mongodb.handlers.schema.JsonSchemaTransformer;
 import org.restheart.mongodb.handlers.sessions.DeleteSessionHandler;
 import org.restheart.mongodb.handlers.sessions.PostSessionHandler;
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.HashMap;
 import java.util.Map;
@@ -69,7 +68,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  *
@@ -118,7 +116,6 @@ public class RequestDispatcherHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var request = MongoRequest.of(httpExchange);
 
         if (request.method() == METHOD.OTHER || request.type() == TYPE.INVALID) {
@@ -133,9 +130,9 @@ public class RequestDispatcherHandler extends PipelinedHandler {
         final PipelinedHandler httpHandler = getPipedHttpHandler(request.type(), request.method());
 
         if (httpHandler != null) {
-            before(exchange);
+            before(httpExchange);
             httpHandler.handleRequest(httpExchange);
-            after(exchange);
+            after(httpExchange);
         } else {
             LOGGER.debug("Can't find PipelinedHandler({}, {})", request.type(), request.method());
             MongoResponse.of(httpExchange).error(HttpStatus.SC_METHOD_NOT_ALLOWED,
@@ -376,7 +373,7 @@ public class RequestDispatcherHandler extends PipelinedHandler {
      *
      * @param exchange the HttpServerExchange
      */
-    void before(final HttpServerExchange exchange) {
+    void before(final HttpExchange exchange) {
     }
 
     /**
@@ -384,7 +381,7 @@ public class RequestDispatcherHandler extends PipelinedHandler {
      *
      * @param exchange the HttpServerExchange
      */
-    void after(final HttpServerExchange exchange) {
+    void after(final HttpExchange exchange) {
     }
 
     private static class RequestDispatcherHandlerHolder {

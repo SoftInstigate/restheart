@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.root;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.ArrayList;
 import java.util.Collections;

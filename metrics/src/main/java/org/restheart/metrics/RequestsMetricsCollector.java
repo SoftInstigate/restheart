@@ -96,7 +96,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        var exchange = request.getExchange();
+        var exchange = request.http();
 
         if (!exchange.isComplete()) {
             final var startTime = System.currentTimeMillis();
@@ -113,10 +113,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
             LOGGER.debug("Matched path templates {}", matchedTemplates.stream().map(t -> t.getMatchedTemplate()).collect(Collectors.toList()));
 
             try {
-                exchange.addExchangeCompleteListener((httpServerExchange, nextListener) -> {
-                    matchedTemplates.forEach(mt -> addMetrics(mt, startTime, request, response));
-                    nextListener.proceed();
-                });
+                exchange.onComplete(() -> matchedTemplates.forEach(mt -> addMetrics(mt, startTime, request, response)));
             } catch (Throwable t) {
                 LOGGER.warn("Error adding metric collector to request {} {}", request.method(), request.path(), t);
             }
@@ -130,7 +127,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         // whole chain in-process, and the /mcp request that asked for it is already counted.
         // Timing both makes one agent call look like two, which is what a deployment bills on.
         // Same condition RequestLogger uses to keep one log line per operation.
-        if (Exchange.isInProcess(request.getExchange())) {
+        if (Exchange.isInProcess(request.http())) {
             return false;
         }
 

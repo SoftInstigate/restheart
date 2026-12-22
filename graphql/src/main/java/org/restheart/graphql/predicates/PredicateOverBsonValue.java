@@ -29,7 +29,7 @@ import org.restheart.predicate.Predicate;
 public interface PredicateOverBsonValue extends Predicate {
     @Override
     default boolean resolve(Request<?> request) {
-        return resolve(ExchangeWithBsonValue.value(request.getExchange()));
+        return resolve(ExchangeWithBsonValue.value(request.http()));
     }
 
     boolean resolve(BsonValue doc);

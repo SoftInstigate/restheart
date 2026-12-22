@@ -20,9 +20,9 @@
  */
 package org.restheart.mongodb.interceptors;
 
+import org.restheart.http.HttpExchange;
 import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
-import io.undertow.server.HttpServerExchange;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Objects;
@@ -113,7 +113,7 @@ public class AddRequestProperties implements MongoInterceptor {
             BsonDocument _args = propNames.asDocument();
 
             HashMap<String, BsonValue> propValues
-                    = getPropsValues(request.getExchange());
+                    = getPropsValues(request.http());
 
             String firstKey = _args.keySet().iterator().next();
 
@@ -143,7 +143,7 @@ public class AddRequestProperties implements MongoInterceptor {
                         + _args.toJson());
             }
         } else if (propNames.isArray()) {
-            HashMap<String, BsonValue> properties = getPropsValues(request.getExchange());
+            HashMap<String, BsonValue> properties = getPropsValues(request.http());
 
             BsonArray toinject = propNames.asArray();
 
@@ -169,7 +169,7 @@ public class AddRequestProperties implements MongoInterceptor {
     }
 
     private HashMap<String, BsonValue> getPropsValues(
-            final HttpServerExchange exchange) {
+            final HttpExchange exchange) {
         HashMap<String, BsonValue> properties = new HashMap<>();
         final var request = UninitializedRequest.of(exchange);
 
@@ -230,7 +230,7 @@ public class AddRequestProperties implements MongoInterceptor {
 
         // request relative path
         properties.put("relativePath", new BsonString(
-                exchange.getRelativePath()));
+                exchange.relativePath()));
 
         // remote ip
         properties.put("remoteIp", new BsonString(

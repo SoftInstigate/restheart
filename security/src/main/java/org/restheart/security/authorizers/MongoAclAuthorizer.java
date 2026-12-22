@@ -62,7 +62,7 @@ import static com.mongodb.client.model.Filters.eq;
 
 import org.restheart.predicate.Predicate;
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 
 /**
  *
@@ -151,7 +151,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             return true;
         }
 
-        var exchange = req.getExchange();
+        var exchange = req.http();
 
         if (this.rootRole != null
                 && org.restheart.exchange.Exchange.securityContext(exchange) != null
@@ -162,7 +162,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             // for root role add a mongo permissions that allows everything
             Set<String> roles = Sets.newHashSet();
             roles.add(this.rootRole);
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MATCHING_ACL_PERMISSION, new MongoAclPermission(new BsonObjectId(), "path-prefix('/')", roles, Integer.MAX_VALUE, new BsonDocument("mongo", ALLOW_ALL_MONGO_PERMISSIONS.asBson())));
+            exchange.attachments().put(MATCHING_ACL_PERMISSION, new MongoAclPermission(new BsonObjectId(), "path-prefix('/')", roles, Integer.MAX_VALUE, new BsonDocument("mongo", ALLOW_ALL_MONGO_PERMISSIONS.asBson())));
             return true;
         }
 
@@ -173,7 +173,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
         // Predicate.resolve() uses getRelativePath() that is the path relative to
         // the last PathHandler we want to check against the full request path
         // see https://issues.jboss.org/browse/UNDERTOW-1317
-        exchange.setRelativePath(exchange.getRequestPath());
+        exchange.relativePath(exchange.path());
 
         final ArrayList<MongoAclPermission> permissions = new ArrayList<>();
 
@@ -249,7 +249,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
                 return false;
             }
 
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(MATCHING_ACL_PERMISSION, effective);
+            exchange.attachments().put(MATCHING_ACL_PERMISSION, effective);
             return true;
         }
     }
@@ -262,7 +262,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             return false;
         }
 
-        var exchange = request.getExchange();
+        var exchange = request.http();
 
         var ps = rolePermissions(new CacheKey(UNAUTHENTICATED, aclDb(request)));
 
@@ -274,7 +274,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             // Predicate.resolve() uses getRelativePath() that is the path relative to
             // the last PathHandler we want to check against the full request path
             // see https://issues.jboss.org/browse/UNDERTOW-1317
-            exchange.setRelativePath(request.path());
+            exchange.relativePath(request.path());
 
             return !ps.stream().anyMatch(r -> r.allow(request));
         } else {
@@ -291,7 +291,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
      */
     @Override
     public Set<BaseAclPermission> permissions(Request<?> req) {
-        var exchange = req.getExchange();
+        var exchange = req.http();
 
         if (exchange == null) {
             return Set.of();
@@ -324,11 +324,11 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
         return this.aclCollection;
     }
 
-    private Stream<String> roles(HttpServerExchange exchange) {
+    private Stream<String> roles(HttpExchange exchange) {
         return account(exchange).roles().stream();
     }
 
-    private Account account(HttpServerExchange exchange) {
+    private Account account(HttpExchange exchange) {
         final Account account = org.restheart.exchange.Exchange.securityContext(exchange).account();
         return isAuthenticated(account) ? account : new NotAuthenticatedAccount();
     }

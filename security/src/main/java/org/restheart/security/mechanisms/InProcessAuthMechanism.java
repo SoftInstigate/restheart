@@ -49,11 +49,11 @@ public class InProcessAuthMechanism implements AuthMechanism {
 
     @Override
     public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
-        if (!Exchange.isInProcess(request.getExchange())) {
+        if (!Exchange.isInProcess(request.http())) {
             return Outcome.NOT_ATTEMPTED;
         }
 
-        var principal = ((org.restheart.security.Account) org.restheart.exchange.UndertowHttpExchange.of(request.getExchange()).attachments().get(InProcessDispatcher.PRINCIPAL));
+        var principal = ((org.restheart.security.Account) request.http().attachments().get(InProcessDispatcher.PRINCIPAL));
 
         if (principal == null) {
             // an in-process request with no identity: let the other mechanisms have their say,

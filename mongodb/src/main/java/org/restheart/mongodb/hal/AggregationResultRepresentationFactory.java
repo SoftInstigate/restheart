@@ -20,7 +20,7 @@
  */
 package org.restheart.mongodb.hal;
 
-import io.undertow.server.HttpServerExchange;
+import org.restheart.http.HttpExchange;
 import org.bson.BsonArray;
 import org.bson.BsonInt32;
 import org.restheart.exchange.IllegalQueryParameterException;
@@ -49,7 +49,7 @@ class AggregationResultRepresentationFactory
      * @throws IllegalQueryParameterException
      */
     @Override
-    public Resource getRepresentation(HttpServerExchange exchange,
+    public Resource getRepresentation(HttpExchange exchange,
                                       BsonArray embeddedData,
                                       long size)
             throws IllegalQueryParameterException {

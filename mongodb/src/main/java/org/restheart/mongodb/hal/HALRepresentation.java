@@ -118,7 +118,7 @@ public class HALRepresentation implements MongoInterceptor {
 
             try {
                 return factory
-                        .getRepresentation(MongoURLUtils.removeTrailingSlashes(request.path()), request.getExchange(), content == null ? null : content.asDocument())
+                        .getRepresentation(MongoURLUtils.removeTrailingSlashes(request.path()), request.http(), content == null ? null : content.asDocument())
                         .asBsonDocument();
             } catch (IllegalQueryParameterException iqpe) {
                 //shoudn't happen
@@ -133,7 +133,7 @@ public class HALRepresentation implements MongoInterceptor {
             var factory = new BulkResultRepresentationFactory();
 
             try {
-                return factory.getRepresentation(request.getExchange(),
+                return factory.getRepresentation(request.http(),
                         (BulkOperationResult) response.dbOperationResult()).asBsonDocument();
             } catch (IllegalQueryParameterException iqpe) {
                 // shoudn't happen
@@ -159,7 +159,7 @@ public class HALRepresentation implements MongoInterceptor {
 
             try {
                 return factory
-                        .getRepresentation(request.getExchange(), content == null ? null : content.asArray(), response.count())
+                        .getRepresentation(request.http(), content == null ? null : content.asArray(), response.count())
                         .asBsonDocument();
             } catch (IllegalQueryParameterException iqpe) {
                 // shoudn't happen

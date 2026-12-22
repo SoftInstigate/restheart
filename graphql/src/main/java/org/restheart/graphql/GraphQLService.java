@@ -100,7 +100,6 @@ import graphql.language.OperationDefinition;
 import graphql.language.OperationDefinition.Operation;
 import graphql.parser.InvalidSyntaxException;
 import graphql.parser.Parser;
-import io.undertow.server.HttpServerExchange;
 
 @RegisterPlugin(name = "graphql", description = "Service that handles GraphQL requests", secure = true, enabledByDefault = true, defaultURI = "/graphql")
 public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>, McpAware {
@@ -197,7 +196,7 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
             return;
         }
 
-        var graphQLApp = gqlApp(req.getExchange());
+        var graphQLApp = gqlApp(req.http());
 
         var dataLoaderRegistry = setDataloaderRegistry(graphQLApp.objectsMappings());
 
@@ -433,8 +432,8 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
         return e -> {
             try {
                 if (e.method().equals(ExchangeKeys.METHOD.POST.name()) || e.method().equals(ExchangeKeys.METHOD.OPTIONS.name())) {
-                    var appURI = appURI(org.restheart.exchange.UndertowHttpExchange.undertow(e));
-                    gqlApp(org.restheart.exchange.UndertowHttpExchange.undertow(e)); 					  // throws GraphQLAppDefNotFoundException when uri is not bound to an app definition
+                    var appURI = appURI(e);
+                    gqlApp(e); 					  // throws GraphQLAppDefNotFoundException when uri is not bound to an app definition
                     // throws GraphQLIllegalAppDefinitionException is app def is invalid
                     GraphQLRequest.init(e, appURI); // throws BadRequestException when content type is not valid or query field is missing
                     // throws JsonSyntaxException when content is not valid JSON
@@ -538,15 +537,15 @@ public class GraphQLService implements Service<GraphQLRequest, GraphQLResponse>,
         }
     }
 
-    private String appURI(HttpServerExchange e) {
-        var splitPath = e.getRequestPath().split("/");
+    private String appURI(HttpExchange e) {
+        var splitPath = e.path().split("/");
         return String.join("/", Arrays.copyOfRange(splitPath, 2, splitPath.length));
     }
 
-    private GraphQLApp gqlApp(HttpServerExchange e) throws GraphQLAppDefNotFoundException, GraphQLIllegalAppDefinitionException {
+    private GraphQLApp gqlApp(HttpExchange e) throws GraphQLAppDefNotFoundException, GraphQLIllegalAppDefinitionException {
         var appURI = appURI(e);
 
-        Map<String, Object> attachedParams = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(e).attachments().get(Request.ATTACHED_PARAMS_KEY));
+        Map<String, Object> attachedParams = ((Map<String, Object>) e.attachments().get(Request.ATTACHED_PARAMS_KEY));
         var overrideGQLAppsDb = (String) attachedParams.get("override-gql-apps-db");
 
         return overrideGQLAppsDb == null
