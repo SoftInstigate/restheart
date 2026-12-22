@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Deque;
@@ -32,7 +33,6 @@ import org.bson.json.JsonParseException;
 import org.bson.types.ObjectId;
 import org.restheart.utils.BsonUtils;
 import static org.restheart.utils.BsonUtils.document;
-import org.restheart.utils.ChannelReader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -148,9 +148,9 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @throws BadRequestException if the CSV data is malformed or cannot be processed
      */
     @Override
-    public BsonArray parseContent() throws IOException, BadRequestException {
+    public BsonArray parseContent(final RequestBody body) throws IOException, BadRequestException {
         final var params = new CsvRequestParams(wrapped);
-        final var csv = ChannelReader.readString(wrapped);
+        final var csv = body.isPresent() ? body.text() : null;
 
         return parseCsv(params, csv);
     }

@@ -19,9 +19,9 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 
-import org.restheart.utils.ChannelReader;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -79,7 +79,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * Factory method to create a new JsonRequest instance.
      * <p>
      * This method creates a fresh JsonRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent()} is called.
+     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
      * </p>
      *
      * @param exchange the HTTP server exchange containing the JSON request
@@ -130,11 +130,10 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @throws BadRequestException if the JSON content is malformed or cannot be parsed
      */
     @Override
-    public JsonElement parseContent() throws IOException, BadRequestException {
-        // no Content-Length does not mean no body: chunked requests have none (#793)
-        if (BufferedContent.get(wrapped) != null || BufferedContent.hasBody(wrapped)) {
+    public JsonElement parseContent(final RequestBody body) throws IOException, BadRequestException {
+        if (body.isPresent()) {
             try {
-                rawBody = ChannelReader.readString(wrapped);
+                rawBody = body.text();
                 return rawBody == null ? null : JsonParser.parseString(rawBody);
             } catch (JsonSyntaxException jse) {
                 throw new BadRequestException(jse.getMessage(), jse);
@@ -148,7 +147,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * Returns the raw JSON content from the request body before parsing.
      * <p>
      * This method provides access to the original JSON string that was received
-     * in the request body. The raw content is available after {@link #parseContent()}
+     * in the request body. The raw content is available after {@link #parseContent(RequestBody)}
      * has been called. This can be useful for logging, debugging, caching, or
      * when the original JSON format needs to be preserved.
      * </p>

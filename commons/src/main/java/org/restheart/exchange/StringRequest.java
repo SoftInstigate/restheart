@@ -19,9 +19,9 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 
-import org.restheart.utils.ChannelReader;
 
 import io.undertow.server.HttpServerExchange;
 
@@ -74,7 +74,7 @@ public class StringRequest extends ServiceRequest<String> {
      * Factory method to create a new StringRequest instance.
      * <p>
      * This method creates a fresh StringRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent()} is called.
+     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
      * </p>
      *
      * @param exchange the HTTP server exchange containing the string request
@@ -126,12 +126,7 @@ public class StringRequest extends ServiceRequest<String> {
      * @throws BadRequestException if the request content is malformed or cannot be processed
      */
     @Override
-    public String parseContent() throws IOException, BadRequestException {
-        // no Content-Length does not mean no body: chunked requests have none (#793)
-        if (BufferedContent.get(wrapped) != null || BufferedContent.hasBody(wrapped)) {
-            return ChannelReader.readString(wrapped);
-        } else {
-            return null;
-        }
+    public String parseContent(final RequestBody body) throws IOException, BadRequestException {
+        return body.isPresent() ? body.text() : null;
     }
 }

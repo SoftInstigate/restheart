@@ -19,12 +19,12 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 
 import org.bson.BsonValue;
 import org.bson.json.JsonParseException;
 import org.restheart.utils.BsonUtils;
-import org.restheart.utils.ChannelReader;
 
 import io.undertow.server.HttpServerExchange;
 
@@ -71,7 +71,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * Factory method to create a new BsonRequest instance.
      * <p>
      * This method creates a fresh BsonRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent()} is called.
+     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
      * </p>
      *
      * @param exchange the HTTP server exchange containing the JSON request
@@ -117,9 +117,9 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @throws BadRequestException if the JSON content is malformed or cannot be parsed
      */
     @Override
-    public BsonValue parseContent() throws IOException, BadRequestException {
+    public BsonValue parseContent(final RequestBody body) throws IOException, BadRequestException {
         try {
-            rawBody = ChannelReader.readString(wrapped);
+            rawBody = body.isPresent() ? body.text() : null;
             setRawBody(rawBody);
             return BsonUtils.parse(rawBody);
         } catch (JsonParseException jpe) {
@@ -131,7 +131,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * Returns the raw JSON content from the request body before BSON parsing.
      * <p>
      * This method provides access to the original JSON string that was received
-     * in the request body. The raw content is available after {@link #parseContent()}
+     * in the request body. The raw content is available after {@link #parseContent(RequestBody)}
      * has been called. This can be useful for logging, debugging, or when the
      * original format needs to be preserved.
      * </p>

@@ -92,7 +92,7 @@ class FormRequest extends ServiceRequest<FormData> {
     private static final FormParserFactory builder = FormParserFactory.builder().build();
 
     @Override
-    public FormData parseContent() throws IOException, BadRequestException {
+    public FormData parseContent(org.restheart.http.RequestBody body) throws IOException, BadRequestException {
         var parser = builder.createParser(getExchange());
 
         if (parser == null) {

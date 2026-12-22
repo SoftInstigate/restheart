@@ -19,9 +19,9 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 
-import org.restheart.utils.ChannelReader;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -164,9 +164,9 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @throws BadRequestException if the content type is not supported or the content is malformed
      */
     @Override
-    public JsonElement parseContent() throws IOException, BadRequestException {
+    public JsonElement parseContent(final RequestBody body) throws IOException, BadRequestException {
         var exchange = getExchange();
-        var rawBody = ChannelReader.readString(exchange);
+        var rawBody = body.isPresent() ? body.text() : null;
 
         if (isContentTypeGraphQL(exchange)) {
             return _parseContentGraphQL(rawBody);

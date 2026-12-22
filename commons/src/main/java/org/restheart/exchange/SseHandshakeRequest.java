@@ -20,6 +20,7 @@
 
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -93,7 +94,7 @@ public class SseHandshakeRequest extends ServiceRequest<Object> {
      * @return this method never returns normally
      */
     @Override
-    public Object parseContent() {
+    public Object parseContent(final RequestBody body) {
         throw new IllegalStateException("the SSE handshake request has no content");
     }
 }

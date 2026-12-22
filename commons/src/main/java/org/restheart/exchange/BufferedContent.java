@@ -36,7 +36,7 @@ import io.undertow.util.Headers;
  *       it in memory and never waits for the client.</li>
  * </ul>
  *
- * <p>{@link org.restheart.utils.ChannelReader} and the {@code parseContent()}
+ * <p>{@link org.restheart.utils.ChannelReader} and the {@code parseContent(RequestBody)}
  * of the request types read it from here when it is available. Once read in
  * advance, the request channel is at its end.</p>
  *

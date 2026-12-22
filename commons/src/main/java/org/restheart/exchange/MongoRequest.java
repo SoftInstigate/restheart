@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import com.google.common.net.HttpHeaders;
 import static org.restheart.exchange.ExchangeKeys.*;
 import org.restheart.utils.BsonUtils;
@@ -1228,7 +1229,7 @@ public class MongoRequest extends BsonRequest {
     }
 
     @Override
-    public BsonValue parseContent() throws BadRequestException, IOException {
+    public BsonValue parseContent(final RequestBody body) throws BadRequestException, IOException {
         // the MongoRequest content can have been already attached to the exchange
         // with MongoServiceAttachments.attachBsonContent()
         // for instance, by an Interceptor at interceptPoint=BEFORE_EXCHANGE_INIT

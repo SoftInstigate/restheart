@@ -20,6 +20,7 @@
 
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 import java.util.function.Consumer;
 
@@ -225,7 +226,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @throws IllegalStateException always thrown to indicate the request is not initialized
      */
     @Override
-    public Object parseContent() throws IOException, BadRequestException {
+    public Object parseContent(final RequestBody body) throws IOException, BadRequestException {
         throw new IllegalStateException("the request is not initialized");
     }
 }

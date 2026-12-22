@@ -144,7 +144,8 @@ public class RequestContentBuffer extends PipelinedHandler {
     private final class Reader {
         private final HttpServerExchange exchange;
         private final StreamSourceChannel channel;
-        private final ByteBuffer buffer = ByteBuffer.allocate(CHUNK_SIZE);
+        // what was read past the limit, given back to the service with the rest
+        private ByteBuffer overflow;
         private byte[] content;
         private int size = 0;
 
@@ -161,27 +162,29 @@ public class RequestContentBuffer extends PipelinedHandler {
         State read() {
             try {
                 while (true) {
-                    buffer.clear();
-                    final int r = channel.read(buffer);
-
+                    if (size == content.length) {
+                        if (content.length >= limit || size == exchange.getRequestContentLength()) {
+                            // the body is as long as declared, or as the limit: one more read tells the end
+                            // of the body from what goes past the limit
+                            final var probe = ByteBuffer.allocate(size >= limit ? CHUNK_SIZE : 64);
+                            final int r = channel.read(probe);
+                            if (r == -1) {
+                                return State.COMPLETE;
+                            } else if (r == 0) {
+                                return State.PENDING;
+                            }
+                            overflow = probe.flip();
+                            return State.OVERFLOW;
+                        }
+                        content = Arrays.copyOf(content, Math.min(limit, Math.max(content.length * 2, CHUNK_SIZE)));
+                    }
+                    // read straight into the body, with no buffer in between
+                    final int r = channel.read(ByteBuffer.wrap(content, size, content.length - size));
                     if (r == -1) {
                         return State.COMPLETE;
                     } else if (r == 0) {
                         return State.PENDING;
                     }
-
-                    if (size + r > limit) {
-                        // the chunk just read stays in the buffer, putBack() returns it too
-                        buffer.flip();
-                        return State.OVERFLOW;
-                    }
-
-                    if (size + r > content.length) {
-                        content = Arrays.copyOf(content, Math.min(limit, Math.max(content.length * 2, size + r)));
-                    }
-
-                    buffer.flip();
-                    buffer.get(content, size, r);
                     size += r;
                 }
             } catch (IOException ioe) {
@@ -232,15 +235,15 @@ public class RequestContentBuffer extends PipelinedHandler {
          * attaching it, so that the service reads the whole body from the request.
          */
         void putBack() {
-            final var overflow = new byte[buffer.remaining()];
-            buffer.get(overflow);
+            final var extra = new byte[overflow.remaining()];
+            overflow.get(extra);
 
             if (size > 0) {
                 Connectors.ungetRequestBytes(exchange,
                         new ImmediatePooledByteBuffer(ByteBuffer.wrap(content, 0, size)),
-                        new ImmediatePooledByteBuffer(ByteBuffer.wrap(overflow)));
+                        new ImmediatePooledByteBuffer(ByteBuffer.wrap(extra)));
             } else {
-                Connectors.ungetRequestBytes(exchange, new ImmediatePooledByteBuffer(ByteBuffer.wrap(overflow)));
+                Connectors.ungetRequestBytes(exchange, new ImmediatePooledByteBuffer(ByteBuffer.wrap(extra)));
             }
 
             Connectors.resetRequestChannel(exchange);

@@ -19,10 +19,10 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-import org.restheart.utils.ChannelReader;
 
 import io.undertow.server.HttpServerExchange;
 
@@ -71,7 +71,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * Factory method to create a new ByteArrayRequest instance.
      * <p>
      * This method creates a fresh ByteArrayRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent()} is called.
+     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
      * </p>
      *
      * @param exchange the HTTP server exchange containing the binary request
@@ -121,14 +121,8 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * @throws BadRequestException if the request content is malformed or cannot be processed
      */
     @Override
-    public byte[] parseContent() throws IOException, BadRequestException {
-        // no Content-Length does not mean no body: chunked requests have none (#793)
-        if (BufferedContent.get(wrapped) != null || BufferedContent.hasBody(wrapped)) {
-            final var content = ChannelReader.readBytes(wrapped);
-            return content == null ? new byte[0] : content;
-        } else {
-            return new byte[0];
-        }
+    public byte[] parseContent(final RequestBody body) throws IOException, BadRequestException {
+        return body.bytes();
     }
 
     /**

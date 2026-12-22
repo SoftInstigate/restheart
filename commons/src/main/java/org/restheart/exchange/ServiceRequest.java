@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 
 import org.restheart.utils.HttpStatus;
@@ -183,7 +184,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * Retrieves the content of the request, triggering parsing if not already done.
      * <p>
      * This method implements lazy content loading by checking if content has been previously
-     * injected. If not, it invokes {@link #parseContent()} to parse the request body and
+     * injected. If not, it invokes {@link #parseContent(RequestBody)} to parse the request body and
      * attach the content to the request. This approach optimizes performance by only parsing
      * content when it's actually needed.
      * </p>
@@ -209,7 +210,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
             LOGGER.trace("content() called but content has not been injected yet. Let's inject it.");
 
             try {
-                content(parseContent());
+                content(parseContent(new UndertowRequestBody(wrapped)));
             } catch (BadRequestException bre) {
                 this.inError(true);
                 Response.of(wrapped).error(bre.status(), bre.getMessage(), bre);
@@ -274,7 +275,18 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @throws IOException if an IO error occurs while reading the request body
      * @throws BadRequestException if the content does not match the expected format or is malformed
      */
-    public abstract T parseContent() throws IOException, BadRequestException;
+    /**
+     * Parses the body of the request into the content of this type of request.
+     *
+     * <p>Called once, the first time {@link #content()} is read. The body is the memory the server
+     * received it in: a body read before the pipeline is not copied.</p>
+     *
+     * @param body the body of the request
+     * @return the content, or null for a request with no content
+     * @throws IOException if the body cannot be read
+     * @throws BadRequestException if the body is not valid for this type of request
+     */
+    public abstract T parseContent(RequestBody body) throws IOException, BadRequestException;
 
     /**
      * Checks if this request is being handled by the specified service.

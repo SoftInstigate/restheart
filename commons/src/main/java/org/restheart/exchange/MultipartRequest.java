@@ -19,7 +19,7 @@
  */
 package org.restheart.exchange;
 
-import java.io.ByteArrayInputStream;
+import org.restheart.http.RequestBody;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -108,12 +108,8 @@ public class MultipartRequest extends ServiceRequest<FormData> {
     }
 
     @Override
-    public FormData parseContent() throws IOException, BadRequestException {
-        final var exchange = getExchange();
-        final var buffered = BufferedContent.get(exchange);
-        final InputStream body = buffered != null ? new ByteArrayInputStream(buffered) : exchange.getInputStream();
-
-        return parse(exchange, body);
+    public FormData parseContent(final RequestBody body) throws IOException, BadRequestException {
+        return parse(getExchange(), body.stream());
     }
 
     /**
