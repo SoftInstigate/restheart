@@ -1,0 +1,49 @@
+/*-
+ * ========================LICENSE_START=================================
+ * restheart-vtserver
+ * %%
+ * Copyright (C) 2026 SoftInstigate
+ * %%
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * =========================LICENSE_END==================================
+ */
+package org.restheart.vtserver;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+public class NativeLibraryTest {
+    @Test
+    public void isLoadedFromTheChosenDirectory(@TempDir final Path dir) throws Exception {
+        assertTrue(NativeLibrary.open(dir).find("rh_h1_head").isPresent());
+        try (var files = Files.list(dir)) {
+            assertEquals(0, files.count(), "the copy is deleted");
+        }
+    }
+
+    @Test
+    public void theErrorNamesTheDirectoryAndTheOption(@TempDir final Path dir) {
+        final var missing = dir.resolve("missing");
+        final var e = assertThrows(IllegalStateException.class, () -> NativeLibrary.open(missing));
+        assertTrue(e.getMessage().contains(missing.toString()), e.getMessage());
+        assertTrue(e.getMessage().contains("/vtServer/native-library-directory"), e.getMessage());
+    }
+}

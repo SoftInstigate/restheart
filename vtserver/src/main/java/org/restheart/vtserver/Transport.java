@@ -38,6 +38,12 @@ interface Transport extends AutoCloseable {
 
     boolean isSecure();
 
+    /** @return true if a read gives something without waiting for the socket */
+    boolean hasInput();
+
+    /** Runs the task on a new thread when bytes arrive, or the connection closes. */
+    void onReadable(Runnable task);
+
     /** @return the protocol chosen with ALPN, or null */
     default String protocol() {
         return null;
@@ -55,23 +61,42 @@ interface Transport extends AutoCloseable {
         private final SocketChannel channel;
         private final InetSocketAddress peer;
         private final InetSocketAddress local;
+        private final Readiness.Entry readiness;
 
-        Plain(final SocketChannel channel) throws IOException {
+        Plain(final SocketChannel channel, final Readiness readiness) throws IOException {
             this.channel = channel;
             this.peer = (InetSocketAddress) channel.getRemoteAddress();
             this.local = (InetSocketAddress) channel.getLocalAddress();
+            channel.configureBlocking(false);
+            this.readiness = readiness.add(channel);
         }
 
         @Override
         public int read(final ByteBuffer dst) throws IOException {
-            return channel.read(dst);
+            int n;
+            while ((n = channel.read(dst)) == 0 && dst.hasRemaining()) {
+                readiness.awaitReadable();
+            }
+            return n;
+        }
+
+        @Override
+        public boolean hasInput() {
+            return false;
+        }
+
+        @Override
+        public void onReadable(final Runnable task) {
+            readiness.onReadable(task);
         }
 
         @Override
         public void write(final ByteBuffer... src) throws IOException {
             if (src.length == 1) {
                 while (src[0].hasRemaining()) {
-                    channel.write(src[0]);
+                    if (channel.write(src[0]) == 0) {
+                        readiness.awaitWritable();
+                    }
                 }
                 return;
             }
@@ -83,7 +108,9 @@ interface Transport extends AutoCloseable {
                 if (first == src.length) {
                     return;
                 }
-                channel.write(src, first, src.length - first);
+                if (channel.write(src, first, src.length - first) == 0) {
+                    readiness.awaitWritable();
+                }
             }
         }
 
@@ -109,6 +136,7 @@ interface Transport extends AutoCloseable {
             } catch (final IOException e) {
                 // there is nothing else to do with it
             }
+            readiness.closed();
         }
     }
 }

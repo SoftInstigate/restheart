@@ -94,15 +94,20 @@ final class Http1Connection {
         in = memory.asByteBuffer();
     }
 
-    void run() throws Throwable {
+    /** Serves the requests that have arrived. @return true if the connection stays open, waiting for another one */
+    boolean serve() throws Throwable {
         while (true) {
             final var exchange = next();
             if (exchange == null) {
-                return;
+                return false;
             }
             server.handle(exchange);
             if (!exchange.discardBody()) {
-                return;
+                return false;
+            }
+            if (!in.hasRemaining() && !transport.hasInput()) {
+                deadline.in(settings.noRequestTimeout());
+                return true;
             }
         }
     }

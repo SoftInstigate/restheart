@@ -22,6 +22,7 @@ package org.restheart.vtserver;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Map;
 
 import org.restheart.configuration.Configuration;
@@ -37,6 +38,13 @@ record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int max
         return configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("non-blocking-content-limit") instanceof Number limit
                 ? limit.intValue()
                 : 1024 * 1024;
+    }
+
+    /** @return the directory the native library is copied to before it is loaded, or null for the temporary one */
+    static Path nativeLibraryDirectory(final Configuration configuration) {
+        return configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("native-library-directory") instanceof String directory
+                ? Path.of(directory)
+                : null;
     }
 
     static Settings of(final Configuration configuration) {

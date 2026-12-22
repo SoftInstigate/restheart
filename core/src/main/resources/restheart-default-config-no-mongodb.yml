@@ -843,6 +843,11 @@ http-options:
 vtServer:
   enabled: false
 
+  # At startup the native library of the server is copied to this directory, and loaded from there. The directory must
+  # be writable, and not mounted with noexec, as the temporary directory of a container may be.
+  # If null, use the temporary directory of the JVM (java.io.tmpdir).
+  native-library-directory: null
+
   # The body of a request for a non-blocking service (blocking = false) is read up to this size, in bytes,
   # before the service is invoked. Larger bodies are left in the request, and the service reads them by itself.
   non-blocking-content-limit: 1048576

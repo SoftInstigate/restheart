@@ -20,8 +20,6 @@
  */
 package org.restheart.vtserver;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -29,8 +27,6 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
-import java.nio.file.Files;
-import java.nio.file.StandardCopyOption;
 
 /**
  * The native library of the server, called through the Foreign Function and Memory API: llhttp, with the
@@ -58,7 +54,7 @@ final class Native {
         }
     }
 
-    private static final SymbolLookup LIBRARY = load();
+    private static final SymbolLookup LIBRARY = NativeLibrary.open();
 
     static final MemorySegment H1_SIZE = LIBRARY.findOrThrow("rh_h1_size");
     static final MemorySegment H1_RESET = LIBRARY.findOrThrow("rh_h1_reset");
@@ -66,28 +62,5 @@ final class Native {
     static final MemorySegment H1_CHUNKS = LIBRARY.findOrThrow("rh_h1_chunks");
 
     private Native() {
-    }
-
-    private static SymbolLookup load() {
-        final var os = System.getProperty("os.name").toLowerCase(java.util.Locale.ROOT);
-        final var arch = switch (System.getProperty("os.arch")) {
-            case "amd64", "x86_64" -> "x86_64";
-            case "aarch64", "arm64" -> "aarch64";
-            default -> System.getProperty("os.arch");
-        };
-        final var resource = "/native/" + (os.startsWith("linux") ? "linux" : os) + "-" + arch + "/librhhttp.so";
-
-        try (var in = Native.class.getResourceAsStream(resource)) {
-            if (in == null) {
-                throw new IllegalStateException("The vtServer has no native library for this platform: " + resource + " is missing. Use the undertowServer");
-            }
-            final var file = Files.createTempFile("librhhttp", ".so");
-            Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
-            final var ret = SymbolLookup.libraryLookup(file, Arena.global());
-            Files.delete(file); // it stays mapped
-            return ret;
-        } catch (final IOException e) {
-            throw new UncheckedIOException("Cannot load the native library of the vtServer", e);
-        }
     }
 }

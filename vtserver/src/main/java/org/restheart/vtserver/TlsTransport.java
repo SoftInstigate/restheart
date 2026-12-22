@@ -44,8 +44,8 @@ final class TlsTransport implements Transport {
     // a read may have to write, to answer to a change of keys
     private final ReentrantLock writing = new ReentrantLock();
 
-    TlsTransport(final SocketChannel channel, final SSLContext context, final String... protocols) throws IOException {
-        this.socket = new Plain(channel);
+    TlsTransport(final SocketChannel channel, final Readiness readiness, final SSLContext context, final String... protocols) throws IOException {
+        this.socket = new Plain(channel, readiness);
         this.engine = context.createSSLEngine();
         engine.setUseClientMode(false);
         final var parameters = engine.getSSLParameters();
@@ -167,6 +167,17 @@ final class TlsTransport implements Transport {
         } finally {
             writing.unlock();
         }
+    }
+
+    @Override
+    public boolean hasInput() {
+        // what is not decrypted may be a piece of a record: then the thread waits for the rest
+        return appIn.hasRemaining() || netIn.hasRemaining();
+    }
+
+    @Override
+    public void onReadable(final Runnable task) {
+        socket.onReadable(task);
     }
 
     @Override

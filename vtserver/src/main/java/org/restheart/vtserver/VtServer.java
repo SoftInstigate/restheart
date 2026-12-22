@@ -56,9 +56,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The HTTP server of RESTHeart on virtual threads. Each connection has its own, that reads a request, runs
- * the pipeline and writes the response with blocking calls. The protocols come from libraries that only
- * work on bytes, see {@link Native}.
+ * The HTTP server of RESTHeart on virtual threads. When a request arrives, one starts that reads it, runs the
+ * pipeline and writes the response with blocking calls; an idle connection has none, see {@link Readiness}.
+ * The protocols come from libraries that only work on bytes, see {@link Native}.
  */
 @RegisterPlugin(name = "vtServer",
         description = "the HTTP server of RESTHeart on virtual threads",
@@ -81,13 +81,17 @@ public final class VtServer implements HttpServer {
     private volatile Settings settings;
     private volatile PipelinedHandler root;
     private volatile boolean stopping;
+    private volatile Readiness readiness;
 
     @Override
     public void start(final PipelinedHandler root, final Configuration configuration) throws Exception {
         prepareVirtualThreads(configuration);
         this.root = root;
         this.settings = Settings.of(configuration);
+        // now, not at the first request: a server that cannot read a request must not start
+        NativeLibrary.load(Settings.nativeLibraryDirectory(configuration));
         deadlines.start();
+        readiness = new Readiness();
 
         final var https = configuration.httpsListener();
         if (https.enabled()) {
@@ -105,11 +109,6 @@ public final class VtServer implements HttpServer {
         System.setProperty("jdk.virtualThreadScheduler.parallelism",
                 String.valueOf(parallelism <= 0 ? Runtime.getRuntime().availableProcessors() : parallelism));
         System.setProperty("jdk.virtualThreadScheduler.maxPoolSize", String.valueOf(configuration.coreModule().workersSchedulerMaxPoolSize()));
-        // By default the threads that wait for the sockets are virtual too. With all the cores busy they do not
-        // get their turn, and some connections wait for seconds while others are served (#872).
-        if (System.getProperty("jdk.pollerMode") == null) {
-            System.setProperty("jdk.pollerMode", "1");
-        }
     }
 
     private void listen(final String name, final String host, final int port, final SSLContext tls) throws IOException {
@@ -130,7 +129,7 @@ public final class VtServer implements HttpServer {
         while (listener.isOpen()) {
             try {
                 final var channel = listener.accept();
-                ThreadsUtils.virtualThreadsExecutor().execute(() -> connection(channel, tls));
+                connection(channel, tls);
             } catch (final IOException e) {
                 if (listener.isOpen()) {
                     // for instance too many open files: other connections have to close first
@@ -150,26 +149,60 @@ public final class VtServer implements HttpServer {
     }
 
     private void connection(final SocketChannel channel, final SSLContext tls) {
-        Deadline deadline = null;
-        try (channel) {
+        try {
             channel.setOption(StandardSocketOptions.TCP_NODELAY, true);
-            final Transport transport = tls == null ? new Transport.Plain(channel) : new TlsTransport(channel, tls, "http/1.1");
-            deadline = deadlines.add(transport);
-            try (transport) {
-                if (transport instanceof TlsTransport t) {
-                    deadline.in(settings.parseTimeout());
-                    t.handshake();
-                }
-                new Http1Connection(this, transport, deadline).run();
-            }
-        } catch (final IOException e) {
-            LOGGER.debug("A connection ended: {}", e.toString());
+            final Transport transport = tls == null ? new Transport.Plain(channel, readiness) : new TlsTransport(channel, readiness, tls, "http/1.1");
+            final var deadline = deadlines.add(transport);
+            deadline.in(settings.noRequestTimeout());
+            transport.onReadable(() -> open(transport, deadline));
         } catch (final Throwable t) {
-            LOGGER.error("Error on a connection", t);
-        } finally {
-            if (deadline != null) {
-                deadlines.remove(deadline);
+            LOGGER.debug("Cannot serve a connection", t);
+            try {
+                channel.close();
+            } catch (final IOException e) {
+                // the client is gone
             }
+        }
+    }
+
+    /** The first bytes of the connection have arrived. */
+    private void open(final Transport transport, final Deadline deadline) {
+        final Http1Connection connection;
+        try {
+            if (transport instanceof TlsTransport t) {
+                deadline.in(settings.parseTimeout());
+                t.handshake();
+            }
+            connection = new Http1Connection(this, transport, deadline);
+        } catch (final Throwable t) {
+            ended(transport, deadline, t);
+            return;
+        }
+        serve(connection, transport, deadline);
+    }
+
+    private void serve(final Http1Connection connection, final Transport transport, final Deadline deadline) {
+        final boolean open;
+        try {
+            open = connection.serve();
+        } catch (final Throwable t) {
+            ended(transport, deadline, t);
+            return;
+        }
+        if (open) {
+            transport.onReadable(() -> serve(connection, transport, deadline));
+        } else {
+            ended(transport, deadline, null);
+        }
+    }
+
+    private void ended(final Transport transport, final Deadline deadline, final Throwable error) {
+        deadlines.remove(deadline);
+        transport.close();
+        if (error instanceof IOException) {
+            LOGGER.debug("A connection ended: {}", error.toString());
+        } else if (error != null) {
+            LOGGER.error("Error on a connection", error);
         }
     }
 
@@ -247,6 +280,9 @@ public final class VtServer implements HttpServer {
         }
         listeners.clear();
         deadlines.stop();
+        if (readiness != null) {
+            readiness.stop();
+        }
     }
 
     /** @return the port of each listener, in the order they were opened */
