@@ -22,7 +22,6 @@
 package org.restheart.test.plugins.interceptors;
 
 import com.google.gson.JsonParser;
-import io.undertow.util.HttpString;
 import java.nio.charset.Charset;
 import org.restheart.exchange.ByteArrayProxyRequest;
 import org.restheart.exchange.ByteArrayProxyResponse;

@@ -33,7 +33,6 @@ import com.google.common.net.HttpHeaders;
 import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * Example interceptor that logs failed authentication and authorization attempts.

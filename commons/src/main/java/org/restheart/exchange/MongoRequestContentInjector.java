@@ -47,8 +47,6 @@ import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.form.FormData;
 import io.undertow.server.handlers.form.FormDataParser;
 import io.undertow.server.handlers.form.FormParserFactory;
-import io.undertow.util.HeaderValues;
-import io.undertow.util.Headers;
 
 /**
  * Utility class for injecting and processing request content for MongoDB operations.

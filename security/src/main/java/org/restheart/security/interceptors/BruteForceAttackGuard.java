@@ -38,7 +38,6 @@ import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.PredicateParser;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 import static org.restheart.metrics.Metrics.collectFailedAuthBy;
 import static org.restheart.metrics.Metrics.xffValue;

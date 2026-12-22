@@ -1,7 +1,6 @@
 package org.restheart.accounts.oauth;
 
 import com.google.common.net.HttpHeaders;
-import io.undertow.util.Headers;
 import org.restheart.accounts.util.RequestOverrides;
 import org.restheart.exchange.StringRequest;
 import org.restheart.exchange.StringResponse;

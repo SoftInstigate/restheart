@@ -36,7 +36,6 @@ import org.restheart.plugins.WildcardInterceptor;
 import org.restheart.security.AuthCookie;
 import static org.restheart.security.authenticators.AuthCookieHandler.enabled;
 
-import io.undertow.util.Headers;
 
 
 /**

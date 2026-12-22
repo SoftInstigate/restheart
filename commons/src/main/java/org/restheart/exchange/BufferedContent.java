@@ -20,7 +20,6 @@
 package org.restheart.exchange;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
 
 /**

@@ -19,7 +19,6 @@
  */
 package org.restheart.handlers;
 
-import io.undertow.server.HttpServerExchange;
 import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.ServiceRequest;

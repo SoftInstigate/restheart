@@ -27,7 +27,6 @@ import org.restheart.utils.HttpStatus;
 import io.undertow.connector.PooledByteBuffer;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
-import io.undertow.util.Headers;
 
 /**
  * Base class for Response implementations that support content buffering for proxy operations.

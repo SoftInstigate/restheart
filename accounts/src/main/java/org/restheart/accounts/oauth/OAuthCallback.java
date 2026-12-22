@@ -3,8 +3,6 @@ package org.restheart.accounts.oauth;
 import com.google.common.net.HttpHeaders;
 import org.restheart.accounts.util.Emails;
 import com.mongodb.client.MongoClient;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 import org.bson.BsonArray;
 import org.bson.BsonDateTime;
 import org.bson.BsonDocument;

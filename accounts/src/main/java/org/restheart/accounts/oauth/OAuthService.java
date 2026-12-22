@@ -22,7 +22,6 @@ import org.restheart.plugins.accounts.OAuthProviderRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.util.Headers;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
