@@ -92,6 +92,26 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public String relativePath() {
+        return exchange.getRelativePath();
+    }
+
+    @Override
+    public void relativePath(final String relativePath) {
+        exchange.setRelativePath(relativePath);
+    }
+
+    @Override
+    public String resolvedPath() {
+        return exchange.getResolvedPath();
+    }
+
+    @Override
+    public void resolvedPath(final String resolvedPath) {
+        exchange.setResolvedPath(resolvedPath);
+    }
+
+    @Override
     public String queryString() {
         return exchange.getQueryString();
     }

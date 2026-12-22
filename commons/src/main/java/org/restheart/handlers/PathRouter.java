@@ -42,21 +42,20 @@ public class PathRouter extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        final var match = pathMatcher.match(exchange.getRelativePath());
+        final var match = pathMatcher.match(httpExchange.relativePath());
 
         if (match.getValue() == null) {
             httpExchange.status(StatusCodes.NOT_FOUND);
             return;
         }
 
-        exchange.setRelativePath(match.getRemaining());
+        httpExchange.relativePath(match.getRemaining());
 
-        if (exchange.getResolvedPath().isEmpty()) {
+        if (httpExchange.resolvedPath().isEmpty()) {
             // first router: the resolved path is the matched part
-            exchange.setResolvedPath(match.getMatched());
+            httpExchange.resolvedPath(match.getMatched());
         } else {
-            exchange.setResolvedPath(exchange.getResolvedPath() + match.getMatched());
+            httpExchange.resolvedPath(httpExchange.resolvedPath() + match.getMatched());
         }
 
         match.getValue().handleRequest(httpExchange);

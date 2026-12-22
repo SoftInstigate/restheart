@@ -42,6 +42,20 @@ public interface HttpExchange {
     /** @return the path of the request, decoded, without the query string */
     String path();
 
+    /**
+     * @return the part of the path not yet matched by the routers; the whole path before routing
+     */
+    String relativePath();
+
+    /** @param relativePath the part of the path not yet matched by the routers */
+    void relativePath(String relativePath);
+
+    /** @return the part of the path matched by the routers so far; empty before routing */
+    String resolvedPath();
+
+    /** @param resolvedPath the part of the path matched by the routers so far */
+    void resolvedPath(String resolvedPath);
+
     /** @return the query string, not decoded, without the {@code ?}; empty if there is none */
     String queryString();
 

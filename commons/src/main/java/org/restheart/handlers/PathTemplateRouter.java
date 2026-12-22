@@ -48,15 +48,14 @@ public class PathTemplateRouter extends PipelinedHandler {
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        final var match = matcher.match(exchange.getRelativePath());
+        final var match = matcher.match(httpExchange.relativePath());
 
         if (match == null) {
             httpExchange.status(StatusCodes.NOT_FOUND);
             return;
         }
 
-        exchange.putAttachment(PATH_TEMPLATE_MATCH, new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters()));
+        UndertowHttpExchange.undertow(httpExchange).putAttachment(PATH_TEMPLATE_MATCH, new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters()));
 
         match.getValue().handleRequest(httpExchange);
     }
