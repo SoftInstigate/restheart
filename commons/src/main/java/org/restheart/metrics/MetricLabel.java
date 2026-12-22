@@ -100,8 +100,8 @@ public record MetricLabel(String name, String value) {
             throw new IllegalArgumentException("value cannot be null");
         }
 
-        this.name = name.replaceAll("=", "_").replaceAll("\\.", "_");
-        this.value = value.replaceAll("\\.", "_");
+        this.name = name.replace('=', '_').replace('.', '_');
+        this.value = value.replace('.', '_');
     }
 
 

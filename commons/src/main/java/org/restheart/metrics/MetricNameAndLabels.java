@@ -103,7 +103,7 @@ public record MetricNameAndLabels(String name, List<MetricLabel> labels) {
             throw new IllegalArgumentException("labels cannot be null");
         }
 
-        this.name = name.replaceAll(SEPARATOR_REGEX, "_");
+        this.name = name.replace('.', '_');
         this.labels = labels;
     }
 

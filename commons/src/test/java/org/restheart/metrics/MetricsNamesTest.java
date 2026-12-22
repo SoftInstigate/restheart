@@ -59,4 +59,13 @@ public class MetricsNamesTest {
 
         assertEquals(nameAndLabelsFromConstructor, nameAndLabelsFromString);
     }
+
+    @Test
+    public void testSeparatorsAreReplaced() {
+        var label = new MetricLabel("a=b.c", "1.2=3.4");
+
+        assertEquals("a_b_c", label.name());
+        assertEquals("1_2=3_4", label.value());
+        assertEquals("foo_bar", new MetricNameAndLabels("foo.bar", new ArrayList<>()).name());
+    }
 }
