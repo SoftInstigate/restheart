@@ -20,6 +20,9 @@
 
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
+import org.restheart.http.Utf8Writer;
 import com.google.gson.JsonObject;
 
 import io.undertow.server.HttpServerExchange;
@@ -66,16 +69,13 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
         return new SseHandshakeResponse(exchange);
     }
 
-    /**
-     * Returns the string representation of the content set via
-     * {@link #error(int, String, Throwable)}, or {@code null} if no
-     * content has been set.
-     *
-     * @return the content as a string, or {@code null}
-     */
     @Override
-    public String readContent() {
-        return content == null ? null : content.toString();
+    public void sendContent(final ResponseBody out) throws IOException {
+        if (content != null) {
+            try (var writer = new Utf8Writer(out)) {
+                writer.write(content.toString());
+            }
+        }
     }
 
     /**

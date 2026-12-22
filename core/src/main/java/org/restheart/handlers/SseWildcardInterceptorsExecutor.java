@@ -214,9 +214,10 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
 
             exchange.setStatusCode(response.status());
 
-            var content = response.readContent();
-            if (content != null) {
-                exchange.getResponseSender().send(content);
+            var body = new org.restheart.exchange.BufferedResponseBody();
+            response.sendContent(body);
+            if (body.size() > 0) {
+                exchange.getResponseSender().send(body.buffers());
             } else {
                 exchange.endExchange();
             }

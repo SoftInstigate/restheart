@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
 
@@ -201,26 +203,34 @@ public abstract class ServiceResponse<T> extends Response<T> {
     }
 
     /**
-     * Reads the content as a String for transmission to the client.
-     * <p>
-     * This abstract method must be implemented by subclasses to convert their
-     * specific content type T into a string representation suitable for HTTP
-     * transmission. The method is used by ResponseSender to generate the final
-     * response content that will be sent to the client.
-     * </p>
-     * <p>
-     * Implementations should handle:
-     * <ul>
-     *   <li>Proper serialization of the content type to string format</li>
-     *   <li>Character encoding considerations (typically UTF-8)</li>
-     *   <li>Null content scenarios</li>
-     *   <li>Error handling during content conversion</li>
-     * </ul>
-     * </p>
+     * Writes the content of the response into the body that the server sends.
      *
-     * @return the content as a string ready for HTTP transmission, or null if no content is available
+     * <p>Each type of response writes its content in its own format, straight into the memory of
+     * the body: JSON is encoded as UTF-8 while it is produced, with no String in between. Nothing is
+     * written when there is no content.</p>
+     *
+     * @param out the body of the response
+     * @throws IOException if the body cannot be written
      */
-    public abstract String readContent();
+    public abstract void sendContent(ResponseBody out) throws IOException;
+
+    /**
+     * Returns the content as the text that {@link #sendContent(ResponseBody)} writes.
+     *
+     * <p>A convenience for interceptors and tests: the response itself is sent with
+     * {@code sendContent}, which does not build this String.</p>
+     *
+     * @return the content as UTF-8 text, or null if there is no content
+     */
+    public String readContent() {
+        final var body = new BufferedResponseBody();
+        try {
+            sendContent(body);
+        } catch (IOException ioe) {
+            throw new java.io.UncheckedIOException(ioe);
+        }
+        return body.size() == 0 && content() == null ? null : body.toUtf8String();
+    }
 
     /**
      * Sets a custom sender for specialized response delivery.

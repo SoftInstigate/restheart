@@ -19,6 +19,9 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
+import org.restheart.http.Utf8Writer;
 import io.undertow.server.HttpServerExchange;
 import org.bson.BsonValue;
 import static org.restheart.utils.BsonUtils.ArrayBuilder;
@@ -90,23 +93,12 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
         return BsonResponse.of(exchange, BsonResponse.class);
     }
 
-    /**
-     * Converts the BSON content to a JSON string for HTTP transmission.
-     * <p>
-     * This method serializes the internal BSON content to a JSON string format
-     * that can be sent over HTTP. If no content has been set, returns null.
-     * The conversion uses RESTHeart's BsonUtils to ensure proper JSON formatting
-     * and MongoDB extended JSON support.
-     * </p>
-     *
-     * @return the JSON string representation of the BSON content, or null if no content is set
-     */
     @Override
-    public String readContent() {
+    public void sendContent(final ResponseBody out) throws IOException {
         if (content != null) {
-            return toJson(content);
-        } else {
-            return null;
+            try (var writer = new Utf8Writer(out)) {
+                org.restheart.utils.BsonUtils.toJson(content, null, writer);
+            }
         }
     }
 

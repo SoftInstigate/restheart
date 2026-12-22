@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
 import io.undertow.server.HttpServerExchange;
 
@@ -97,23 +99,11 @@ public class StringResponse extends ServiceResponse<String> {
         return of(exchange, StringResponse.class);
     }
 
-    /**
-     * Returns the string content for HTTP transmission.
-     * <p>
-     * This method provides direct access to the string content that will be
-     * sent to the client. Unlike other response types that may require
-     * serialization or transformation, StringResponse simply returns the
-     * content as-is, making it very efficient for plain text responses.
-     * </p>
-     *
-     * @return the string content ready for HTTP transmission, or null if no content is set
-     */
     @Override
-    public String readContent() {
+    public void sendContent(final ResponseBody out) throws IOException {
         if (content != null) {
-            return content;
-        } else {
-            return null;
+            // String.getBytes is vectorized by the JDK: one encoding, then one copy into the body
+            out.write(content.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         }
     }
 

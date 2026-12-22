@@ -20,6 +20,8 @@
 
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import java.util.function.Consumer;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
@@ -123,19 +125,8 @@ public class UninitializedResponse extends ServiceResponse<Object> {
         throw new IllegalStateException("the response is not initialized");
     }
 
-    /**
-     * Throws IllegalStateException as content reading is not available in uninitialized state.
-     * <p>
-     * This method is intentionally disabled for UninitializedResponse to maintain
-     * the uninitialized state contract. Content operations are not allowed before
-     * proper service-specific response initialization has occurred.
-     * </p>
-     *
-     * @return this method never returns normally
-     * @throws IllegalStateException always thrown to indicate the response is not initialized
-     */
     @Override
-    public String readContent() {
+    public void sendContent(final ResponseBody out) throws IOException {
         throw new IllegalStateException("the response is not initialized");
     }
 

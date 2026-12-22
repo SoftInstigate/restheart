@@ -106,10 +106,11 @@ public class ResponseSender extends PipelinedHandler {
                     // use the custom sender if it has been set
                     response.customSender().run();
                 } else {
-                    var content = response.readContent();
-                    if (content != null) {
-                        // send the content via default exchange response sender
-                        exchange.getResponseSender().send(content);
+                    // the response writes its content straight into the body, which is sent as it is
+                    var body = new org.restheart.exchange.BufferedResponseBody();
+                    response.sendContent(body);
+                    if (body.size() > 0) {
+                        exchange.getResponseSender().send(body.buffers());
                     }
                 }
             }

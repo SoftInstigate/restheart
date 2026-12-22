@@ -19,6 +19,9 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
+import org.restheart.http.Utf8Writer;
 import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
 import com.mongodb.MongoCommandException;
@@ -138,23 +141,8 @@ public class MongoResponse extends BsonResponse {
         return of(exchange, MongoResponse.class);
     }
 
-    /**
-     * Converts the BSON content to a JSON string for HTTP transmission.
-     * <p>
-     * This method serializes the internal BSON content to JSON format, applying
-     * MongoDB-specific formatting rules and including warning messages when appropriate.
-     * The JSON mode is determined from the request context if available.
-     * </p>
-     * <p>
-     * For non-GET requests with document content, warning messages are automatically
-     * included in the response. The JSON serialization respects the request's
-     * preferred JSON mode (strict, relaxed, etc.) for proper MongoDB extended JSON formatting.
-     * </p>
-     *
-     * @return the JSON string representation of the response content, or null if no content is set
-     */
     @Override
-    public String readContent() {
+    public void sendContent(final ResponseBody out) throws IOException {
         var request = Request.of(wrapped);
         BsonValue tosend;
 
@@ -165,13 +153,9 @@ public class MongoResponse extends BsonResponse {
         }
 
         if (tosend != null) {
-            if (request instanceof MongoRequest) {
-                return BsonUtils.toJson(tosend, ((MongoRequest) request).jsonMode());
-            } else {
-                return BsonUtils.toJson(tosend);
+            try (var writer = new Utf8Writer(out)) {
+                BsonUtils.toJson(tosend, request instanceof MongoRequest mr ? mr.jsonMode() : null, writer);
             }
-        } else {
-            return null;
         }
     }
 

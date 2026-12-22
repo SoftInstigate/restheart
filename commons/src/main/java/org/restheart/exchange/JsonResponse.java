@@ -19,6 +19,9 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
+import org.restheart.http.Utf8Writer;
 import org.restheart.utils.GsonUtils.ObjectBuilder;
 import org.restheart.utils.GsonUtils.ArrayBuilder;
 import com.google.gson.JsonElement;
@@ -100,22 +103,16 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
         return JsonResponse.of(exchange, JsonResponse.class);
     }
 
-    /**
-     * Converts the JSON content to its string representation.
-     * <p>
-     * This method serializes the internal JsonElement content to a JSON string
-     * that can be sent over HTTP. The conversion uses Gson's default JSON
-     * formatting. If no content has been set, returns null.
-     * </p>
-     *
-     * @return the JSON string representation of the content, or null if no content is set
-     */
     @Override
-    public String readContent() {
+    public void sendContent(final ResponseBody out) throws IOException {
         if (content != null) {
-            return content.toString();
-        } else {
-            return null;
+            // as JsonElement.toString() does, written straight into the body
+            try (var writer = new Utf8Writer(out)) {
+                var json = new com.google.gson.stream.JsonWriter(writer);
+                json.setStrictness(com.google.gson.Strictness.LENIENT);
+                com.google.gson.internal.Streams.write(content, json);
+                json.flush();
+            }
         }
     }
 

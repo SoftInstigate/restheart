@@ -156,6 +156,12 @@ public class HttpServerExchange extends AbstractAttachable {
         return new ByteArrayInputStream("FAKE_STREAM".getBytes());
     }
 
+    private final HeaderMap responseHeaders = new HeaderMap();
+
+    public HeaderMap getResponseHeaders() {
+        return responseHeaders;
+    }
+
     public HeaderMap getRequestHeaders() {
         var ret = new HeaderMap();
         ret.put(HttpString.tryFromString("header"), "value");

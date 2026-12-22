@@ -19,6 +19,8 @@
  */
 package org.restheart.exchange;
 
+import java.io.IOException;
+import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
 import io.undertow.server.HttpServerExchange;
 import java.nio.charset.StandardCharsets;
@@ -92,28 +94,10 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
         return of(exchange, ByteArrayResponse.class);
     }
 
-    /**
-     * Converts the binary content to a UTF-8 string representation.
-     * <p>
-     * This method interprets the byte array content as UTF-8 encoded text
-     * and returns it as a String. This is useful for debugging, logging,
-     * or when the binary content contains text data that needs to be
-     * transmitted as a string response.
-     * </p>
-     * <p>
-     * <strong>Note:</strong> This method assumes the binary content represents
-     * valid UTF-8 text. If the content contains non-text binary data, the
-     * resulting string may contain invalid characters or be unreadable.
-     * </p>
-     *
-     * @return the binary content interpreted as a UTF-8 string, or null if no content is set
-     */
     @Override
-    public String readContent() {
+    public void sendContent(final ResponseBody out) throws IOException {
         if (content != null) {
-            return new String(content, StandardCharsets.UTF_8);
-        } else {
-            return null;
+            out.write(content);
         }
     }
 
