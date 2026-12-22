@@ -227,21 +227,21 @@ public abstract class ServiceRequest<T> extends Request<T> {
             LOGGER.trace("content() called but content has not been injected yet. Let's inject it.");
 
             try {
-                content(parseContent(new UndertowRequestBody(wrapped)));
+                content(parseContent(http.requestBody()));
             } catch (BadRequestException bre) {
                 this.inError(true);
-                Response.of(wrapped).error(bre.status(), bre.getMessage(), bre);
+                Response.of(http).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (RequestTooBigException rtbe) {
                 // the body exceeds MAX_ENTITY_SIZE or MULTIPART_MAX_ENTITY_SIZE: a client error, not a server fault
                 var bre = new BadRequestException("request exceeds the maximum size of %d bytes".formatted(wrapped.getMaxEntitySize()), HttpStatus.SC_REQUEST_TOO_LONG, rtbe);
                 this.inError(true);
-                Response.of(wrapped).error(bre.status(), bre.getMessage(), bre);
+                Response.of(http).error(bre.status(), bre.getMessage(), bre);
                 throw bre;
             } catch (IOException ioe) {
                 if (!isInError()) { // parseContent() might have already marked the request as errored
                     this.inError(true);
-                    Response.of(wrapped).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "error reading request content", ioe);
+                    Response.of(http).error(HttpStatus.SC_INTERNAL_SERVER_ERROR, "error reading request content", ioe);
                 }
                 // wrap ioe in unchecked exception
                 throw new RuntimeException(ioe);
@@ -347,7 +347,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @return true if content has been injected, false if content parsing is still needed
      */
     public final boolean isContentInjected() {
-        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CONTENT_INJECTED));
+        return ((Boolean) http.attachments().get(CONTENT_INJECTED));
     }
 
     /**
@@ -361,6 +361,6 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @param value true to mark content as injected, false to mark as not injected
      */
     public final void contentInjected(boolean value) {
-        org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().put(CONTENT_INJECTED, value);
+        http.attachments().put(CONTENT_INJECTED, value);
     }
 }

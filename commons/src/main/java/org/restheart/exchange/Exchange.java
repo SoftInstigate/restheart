@@ -363,8 +363,8 @@ public abstract class Exchange<T> {
      * @return true if the exchange is in an error state, false otherwise
      */
     public boolean isInError() {
-        return ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(IN_ERROR_KEY)) != null
-                && (boolean) ((Boolean) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(IN_ERROR_KEY));
+        return ((Boolean) http.attachments().get(IN_ERROR_KEY)) != null
+                && (boolean) ((Boolean) http.attachments().get(IN_ERROR_KEY));
     }
 
     /**
@@ -378,7 +378,7 @@ public abstract class Exchange<T> {
      * @param inError true to mark the exchange as errored, false to clear error state
      */
     public void inError(boolean inError) {
-        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(IN_ERROR_KEY, inError);
+        http.attachments().put(IN_ERROR_KEY, inError);
     }
 
     /**
@@ -606,8 +606,8 @@ public abstract class Exchange<T> {
      * @return true if the request is authenticated, false otherwise
      */
     public boolean isAuthenticated() {
-        return securityContext(getWrappedExchange()) != null
-                && securityContext(getWrappedExchange()).account() != null;
+        return securityContext(http) != null
+                && securityContext(http).account() != null;
     }
 
     /**
@@ -625,10 +625,10 @@ public abstract class Exchange<T> {
     public boolean isAccountInRole(String role) {
         if (!isAuthenticated()) {
             return false;
-        } else if (securityContext(getWrappedExchange()).account().roles() == null) {
+        } else if (securityContext(http).account().roles() == null) {
             return false;
         } else {
-            return securityContext(getWrappedExchange()).account().roles().contains(role);
+            return securityContext(http).account().roles().contains(role);
         }
     }
 }

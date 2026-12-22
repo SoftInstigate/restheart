@@ -296,7 +296,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the HTTP request method
      */
     public METHOD method() {
-        return selectMethod(getWrappedExchange().getRequestMethod());
+        return selectMethod(http.method());
     }
 
     /**
@@ -482,7 +482,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the request start time in milliseconds since epoch, or null if not set
      */
     public Long startTime() {
-        return ((Long) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(START_TIME_KEY));
+        return ((Long) http.attachments().get(START_TIME_KEY));
     }
 
     /**
@@ -491,7 +491,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param requestStartTime the request start time in milliseconds since epoch
      */
     public void startTime(final Long requestStartTime) {
-        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(START_TIME_KEY, requestStartTime);
+        http.attachments().put(START_TIME_KEY, requestStartTime);
     }
 
     /**
@@ -504,8 +504,8 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the authenticated account, or null if not authenticated
      */
     public Account account() {
-        return securityContext(getWrappedExchange()) != null
-                ? securityContext(getWrappedExchange()).account()
+        return securityContext(http) != null
+                ? securityContext(http).account()
                 : null;
     }
 
@@ -531,16 +531,16 @@ public abstract class Request<T> extends Exchange<T> {
      * @param value the header value to add
      */
     public void addXForwardedHeader(final String key, final String value) {
-        if (((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().get(XFORWARDED_HEADERS)) == null) {
-            org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().put(XFORWARDED_HEADERS, new LinkedHashMap<>());
+        if (((Map<String, List<String>>) http.attachments().get(XFORWARDED_HEADERS)) == null) {
+            http.attachments().put(XFORWARDED_HEADERS, new LinkedHashMap<>());
 
         }
 
-        var values = ((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().get(XFORWARDED_HEADERS)).get(key);
+        var values = ((Map<String, List<String>>) http.attachments().get(XFORWARDED_HEADERS)).get(key);
 
         if (values == null) {
             values = new ArrayList<>();
-            ((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(wrapped).attachments().get(XFORWARDED_HEADERS)).put(key, values);
+            ((Map<String, List<String>>) http.attachments().get(XFORWARDED_HEADERS)).put(key, values);
         }
 
         values.add(value);
@@ -552,7 +552,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a map of X-Forwarded header keys to their values, or null if none exist
      */
     public Map<String, List<String>> xForwardedHeaders() {
-        return ((Map<String, List<String>>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(XFORWARDED_HEADERS));
+        return ((Map<String, List<String>>) http.attachments().get(XFORWARDED_HEADERS));
     }
 
     /**
@@ -589,7 +589,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the PipelineInfo, or null if not set
      */
     public PipelineInfo pipelineInfo() {
-        return ((PipelineInfo) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(PIPELINE_INFO_KEY));
+        return ((PipelineInfo) http.attachments().get(PIPELINE_INFO_KEY));
     }
 
     /**
@@ -598,7 +598,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @param pipelineInfo the pipeline information to set
      */
     public void pipelineInfo(final PipelineInfo pipelineInfo) {
-        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
+        http.attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
     }
 
     /**
@@ -669,8 +669,8 @@ public abstract class Request<T> extends Exchange<T> {
      * @param _method the HttpString representation of the HTTP method
      * @return the corresponding METHOD enum value
      */
-    private static METHOD selectMethod(final HttpString _method) {
-        return switch (_method.toString()) {
+    private static METHOD selectMethod(final String _method) {
+        return switch (_method) {
             case "HEAD" -> METHOD.HEAD;
             case "GET" -> METHOD.GET;
             case "POST" -> METHOD.POST;
@@ -691,7 +691,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a non-null map containing the attached parameters.
      */
     public Map<String, Object> attachedParams() {
-        return ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(ATTACHED_PARAMS_KEY));
+        return ((Map<String, Object>) http.attachments().get(ATTACHED_PARAMS_KEY));
     }
 
     /**
@@ -707,7 +707,7 @@ public abstract class Request<T> extends Exchange<T> {
     @SuppressWarnings("unchecked")
     public <V> V attachedParam(final String key) {
         Objects.requireNonNull(key, "Key must not be null");
-        final var val = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(ATTACHED_PARAMS_KEY)).get(key);
+        final var val = ((Map<String, Object>) http.attachments().get(ATTACHED_PARAMS_KEY)).get(key);
 
         return val == null
                 ? null
@@ -726,7 +726,7 @@ public abstract class Request<T> extends Exchange<T> {
     public void attachParam(final String key, final Object value) {
         Objects.requireNonNull(key, "Key must not be null");
 
-        final var attachedParams = ((Map<String, Object>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(ATTACHED_PARAMS_KEY));
+        final var attachedParams = ((Map<String, Object>) http.attachments().get(ATTACHED_PARAMS_KEY));
 
         // Ensure the map is initialized if not already present
         if (attachedParams == null) {

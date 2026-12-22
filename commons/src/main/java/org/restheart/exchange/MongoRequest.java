@@ -249,7 +249,7 @@ public class MongoRequest extends BsonRequest {
 
             // add the host variables
             var params = this.pathTemplateMatch.getParameters();
-            var hostname = this.wrapped.getHostName();
+            var hostname = http.hostName();
             if (hostname != null) {
                 params.put("host", hostname);
                 final var parts = hostname.split("\\.");

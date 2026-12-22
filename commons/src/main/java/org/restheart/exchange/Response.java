@@ -220,13 +220,8 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the HTTP status code, or -1 if not explicitly set
      */
     public int status() {
-        var wrappedExchange = getWrappedExchange();
-
-        if (wrappedExchange == null || ((Integer) org.restheart.exchange.UndertowHttpExchange.of(wrappedExchange).attachments().get(STATUS_CODE)) == null) {
-            return -1;
-        } else {
-            return ((Integer) org.restheart.exchange.UndertowHttpExchange.of(wrappedExchange).attachments().get(STATUS_CODE));
-        }
+        final var status = http == null ? null : (Integer) http.attachments().get(STATUS_CODE);
+        return status == null ? -1 : status;
     }
 
     /**
@@ -240,7 +235,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param responseStatusCode the HTTP status code to set
      */
     public void status(int responseStatusCode) {
-        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(STATUS_CODE, responseStatusCode);
+        http.attachments().put(STATUS_CODE, responseStatusCode);
     }
 
     /**
@@ -304,7 +299,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the MDC context map, or null if no context has been set
      */
     public Map<String, String> mdcContext() {
-        return ((Map<String, String>) org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().get(MDC_CONTEXT_KEY));
+        return ((Map<String, String>) http.attachments().get(MDC_CONTEXT_KEY));
     }
 
     /**
@@ -319,7 +314,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param mdcCtx the MDC context map to store
      */
     public void mdcContext(Map<String, String> mdcCtx) {
-        org.restheart.exchange.UndertowHttpExchange.of(getWrappedExchange()).attachments().put(MDC_CONTEXT_KEY, mdcCtx);
+        http.attachments().put(MDC_CONTEXT_KEY, mdcCtx);
     }
 
     /**

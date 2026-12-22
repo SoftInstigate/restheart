@@ -181,7 +181,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @throws IOException if there is an error writing the content to the request
      */
     public void setRawContent(byte[] data) throws IOException {
-        ByteArrayProxyRequest.of(wrapped).writeContent(data);
+        ByteArrayProxyRequest.of(http).writeContent(data);
     }
 
     /**
@@ -205,7 +205,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @param customRequestInitializer the custom initializer function to use for request initialization
      */
     public void setCustomRequestInitializer(Consumer<HttpExchange> customRequestInitializer) {
-        org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().put(CUSTOM_REQUEST_INITIALIZER_KEY, customRequestInitializer);
+        http.attachments().put(CUSTOM_REQUEST_INITIALIZER_KEY, customRequestInitializer);
     }
 
     /**
@@ -219,7 +219,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @return the custom initializer function, or null if no custom initializer has been set
      */
     public Consumer<HttpExchange> customRequestInitializer() {
-        return ((Consumer<HttpExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_REQUEST_INITIALIZER_KEY));
+        return ((Consumer<HttpExchange>) http.attachments().get(CUSTOM_REQUEST_INITIALIZER_KEY));
     }
 
     /**

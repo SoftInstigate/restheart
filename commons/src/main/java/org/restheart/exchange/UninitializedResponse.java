@@ -177,7 +177,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @param customResponseInitializer the custom initializer function to use for response initialization
      */
     public void setCustomResponseInitializer(Consumer<HttpExchange> customResponseInitializer) {
-        org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().put(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
+        http.attachments().put(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
     }
 
     /**
@@ -191,6 +191,6 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @return the custom initializer function, or null if no custom initializer has been set
      */
     public Consumer<HttpExchange> customResponseInitializer() {
-        return ((Consumer<HttpExchange>) org.restheart.exchange.UndertowHttpExchange.of(this.wrapped).attachments().get(CUSTOM_RESPONSE_INITIALIZER_KEY));
+        return ((Consumer<HttpExchange>) http.attachments().get(CUSTOM_RESPONSE_INITIALIZER_KEY));
     }
 }

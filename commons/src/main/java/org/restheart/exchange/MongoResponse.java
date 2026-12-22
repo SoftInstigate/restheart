@@ -158,7 +158,7 @@ public class MongoResponse extends BsonResponse {
 
     @Override
     public void sendContent(final ResponseBody out) throws IOException {
-        var request = Request.of(wrapped);
+        var request = Request.of(http);
         BsonValue tosend;
 
         if (!request.isGet() && (content == null || content.isDocument())) {
