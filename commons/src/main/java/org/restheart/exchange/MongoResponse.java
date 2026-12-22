@@ -28,7 +28,6 @@ import com.mongodb.MongoCommandException;
 import com.mongodb.client.ClientSession;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.ReplaceOptions;
-import io.undertow.server.HttpServerExchange;
 import org.bson.conversions.Bson;
 import org.bson.json.JsonParseException;
 import org.restheart.utils.HttpStatus;
@@ -102,7 +101,7 @@ public class MongoResponse extends BsonResponse {
      * Constructs a new MongoResponse wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * or subclasses. Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -114,46 +113,18 @@ public class MongoResponse extends BsonResponse {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static MongoResponse init(final org.restheart.http.HttpExchange exchange) {
         return new MongoResponse(exchange);
     }
 
     /**
-     * Factory method to create a new MongoResponse instance.
-     * <p>
-     * This method creates a fresh MongoResponse instance for the given exchange
-     * with MongoDB-specific capabilities enabled.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange for the MongoDB response
-     * @return a new MongoResponse instance
-     */
-    public static MongoResponse init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static MongoResponse of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, MongoResponse.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a MongoResponse from an existing exchange.
-     * <p>
-     * This method retrieves an existing MongoResponse instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the MongoResponse associated with the exchange
-     */
-    public static MongoResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

@@ -38,7 +38,6 @@ import org.restheart.utils.HttpStatus;
 import com.eclipsesource.json.Json;
 import com.eclipsesource.json.JsonObject;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -62,26 +61,26 @@ public class PutIndexIT extends HttpClientAbstactIT {
 
         // *** PUT tmpdb
         resp = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put db", resp, HttpStatus.SC_CREATED);
 
         // *** PUT tmpcoll
         resp = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put coll1", resp, HttpStatus.SC_CREATED);
 
         // *** PUT wrong index
         // resp = adminExecutor.execute(Request.Put(indexTmpUri).bodyString("{a:1}",
-        // halCT).addHeader(Headers.CONTENT_TYPE_STRING,
+        // halCT).addHeader("Content-Type",
         // Representation.HAL_JSON_MEDIA_TYPE));
         // check("check put wrong index", resp, HttpStatus.SC_BAD_REQUEST);
         resp = adminExecutor
                 .execute(Request.Put(indexTmpUri).bodyString("{ keys: {a:1,b:2}, ops: { name: \"ciao\"} }", halCT)
-                        .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                        .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put correct index", resp, HttpStatus.SC_CREATED);
 
         resp = adminExecutor.execute(
-                Request.Get(indexesTmpUri).addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                Request.Get(indexesTmpUri).addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
 
         HttpResponse httpResp = resp.returnResponse();
         assertNotNull(httpResp);

@@ -20,7 +20,6 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_CREDENTIAL;
 import static org.restheart.exchange.CORSHeaders.ACCESS_CONTROL_ALLOW_ORIGIN;

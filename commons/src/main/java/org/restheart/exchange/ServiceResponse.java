@@ -21,7 +21,6 @@ package org.restheart.exchange;
 
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Base class for Response implementations that handle service-based HTTP responses.
@@ -120,7 +119,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ServiceResponse<?> of(final org.restheart.http.HttpExchange exchange) {
         var ret = ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY));
@@ -130,23 +129,6 @@ public abstract class ServiceResponse<T> extends Response<T> {
         }
 
         return ret;
-    }
-
-    /**
-     * Retrieves the ServiceResponse instance attached to the given HTTP exchange.
-     * <p>
-     * This factory method returns the ServiceResponse that was previously attached
-     * to the exchange during initialization. It ensures that service handlers can
-     * access the response object without needing to pass it explicitly through
-     * the processing pipeline.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange to retrieve the response from
-     * @return the ServiceResponse attached to the exchange
-     * @throws IllegalStateException if no ServiceResponse has been attached to the exchange
-     */
-    public static ServiceResponse<?> of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -185,10 +167,6 @@ public abstract class ServiceResponse<T> extends Response<T> {
                     + " expected " + type.getSimpleName()
                     + " got " + ret.getClass().getSimpleName());
         }
-    }
-
-    public static <R extends ServiceResponse<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        return of(UndertowHttpExchange.of(exchange), type);
     }
 
     /**

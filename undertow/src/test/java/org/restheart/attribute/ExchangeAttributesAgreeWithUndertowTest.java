@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.undertow.UndertowHttpExchange;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -62,7 +63,7 @@ class ExchangeAttributesAgreeWithUndertowTest {
         "%Z", "%{UNKNOWN}", "%{q}");
 
     private static HttpServerExchange exchange(String method, String scheme) throws Exception {
-        var exchange = new HttpServerExchange();
+        var exchange = new HttpServerExchange(null);
         exchange.setRequestMethod(new HttpString(method));
         exchange.setRequestPath("/coll/doc one");
         // as the authorizers of RESTHeart do before they evaluate a rule
@@ -72,8 +73,10 @@ class ExchangeAttributesAgreeWithUndertowTest {
         exchange.addQueryParam("one", "1");
         exchange.addQueryParam("multi", "x");
         exchange.addQueryParam("multi", "y");
+        exchange.setProtocol(io.undertow.util.Protocols.HTTP_1_1);
+        exchange.setDestinationAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[] {10, 1, 2, 4}), 8443));
         exchange.setRequestScheme(scheme);
-        exchange.setHostAndPort("example.org:8443");
+        exchange.getRequestHeaders().put(io.undertow.util.Headers.HOST, "example.org:8443");
         exchange.setSourceAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[] {10, 1, 2, 3}), 4567));
         return exchange;
     }
@@ -93,13 +96,13 @@ class ExchangeAttributesAgreeWithUndertowTest {
     @Test
     void attributesReadTheRequestAsInUndertow() throws Exception {
         var exchange = exchange("GET", "https");
-        assertAgree(exchange, JsonProxyRequest.of(exchange));
+        assertAgree(exchange, JsonProxyRequest.of(UndertowHttpExchange.of(exchange)));
     }
 
     @Test
     void aMethodRestheartDoesNotHandleKeepsItsName() throws Exception {
         var exchange = exchange("PROPFIND", "http");
-        var request = JsonProxyRequest.of(exchange);
+        var request = JsonProxyRequest.of(UndertowHttpExchange.of(exchange));
         assertAgree(exchange, request);
         assertEquals("PROPFIND", ExchangeAttributes.parser().parse("%{METHOD}").readAttribute(request));
     }
@@ -107,7 +110,7 @@ class ExchangeAttributesAgreeWithUndertowTest {
     @Test
     void thePredicateContextIsReadAsInUndertow() throws Exception {
         var exchange = exchange("GET", "http");
-        var request = JsonProxyRequest.of(exchange);
+        var request = JsonProxyRequest.of(UndertowHttpExchange.of(exchange));
 
         Map<String, Object> context = new TreeMap<>();
         context.put("userid", "andrea");
@@ -135,7 +138,7 @@ class ExchangeAttributesAgreeWithUndertowTest {
     @Test
     void theDateHasTheCommonLogFormat() throws Exception {
         var exchange = exchange("GET", "http");
-        var date = ExchangeAttributes.parser().parse("%{DATE_TIME}").readAttribute(JsonProxyRequest.of(exchange));
+        var date = ExchangeAttributes.parser().parse("%{DATE_TIME}").readAttribute(JsonProxyRequest.of(UndertowHttpExchange.of(exchange)));
         assertTrue(date.matches("\\[\\d{2}/[A-Z][a-z]{2}/\\d{4}:\\d{2}:\\d{2}:\\d{2} [+-]\\d{4}\\]"), date);
         assertEquals("%{DATE_TIME}", ExchangeAttributes.parser().parse("%t").toString());
     }

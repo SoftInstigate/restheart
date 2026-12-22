@@ -22,6 +22,8 @@ package org.restheart.handlers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import org.restheart.undertow.UndertowHttpExchange;
+import org.restheart.undertow.UndertowHandlers;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -55,7 +57,7 @@ class RoutersAgreeWithUndertowTest {
     }
 
     private static HttpServerExchange exchange(String path) {
-        var exchange = new HttpServerExchange();
+        var exchange = new HttpServerExchange(null);
         exchange.setRequestPath(path);
         exchange.setRelativePath(path);
         return exchange;
@@ -76,16 +78,16 @@ class RoutersAgreeWithUndertowTest {
         var theirs = new PathHandler();
 
         for (var p : PREFIXES) {
-            ours.addPrefixPath(p, PipelinedHandler.of(recorder("prefix " + p, ourCalls)));
+            ours.addPrefixPath(p, UndertowHandlers.of(recorder("prefix " + p, ourCalls)));
             theirs.addPrefixPath(p, recorder("prefix " + p, theirCalls));
         }
         for (var p : EXACT) {
-            ours.addExactPath(p, PipelinedHandler.of(recorder("exact " + p, ourCalls)));
+            ours.addExactPath(p, UndertowHandlers.of(recorder("exact " + p, ourCalls)));
             theirs.addExactPath(p, recorder("exact " + p, theirCalls));
         }
 
         for (var path : PATHS) {
-            assertEquals(outcome(theirs, path, theirCalls), outcome(PipelinedHandler.undertow(ours), path, ourCalls), "request to " + path);
+            assertEquals(outcome(theirs, path, theirCalls), outcome(UndertowHandlers.undertow(ours), path, ourCalls), "request to " + path);
         }
 
         for (var p : PREFIXES) {
@@ -104,7 +106,7 @@ class RoutersAgreeWithUndertowTest {
         theirs.removeExactPath("/health");
 
         for (var path : PATHS) {
-            assertEquals(outcome(theirs, path, theirCalls), outcome(PipelinedHandler.undertow(ours), path, ourCalls), "request to " + path + " after unbinding");
+            assertEquals(outcome(theirs, path, theirCalls), outcome(UndertowHandlers.undertow(ours), path, ourCalls), "request to " + path + " after unbinding");
         }
     }
 
@@ -113,14 +115,14 @@ class RoutersAgreeWithUndertowTest {
         var ourCalls = new ArrayList<String>();
         var theirCalls = new ArrayList<String>();
 
-        var ourInner = new PathRouter().addPrefixPath("/coll", PipelinedHandler.of(recorder("coll", ourCalls))).addPrefixPath("/", PipelinedHandler.of(recorder("inner default", ourCalls)));
-        var ours = new PathRouter().addPrefixPath("/api", ourInner).addPrefixPath("/", PipelinedHandler.of(recorder("outer default", ourCalls)));
+        var ourInner = new PathRouter().addPrefixPath("/coll", UndertowHandlers.of(recorder("coll", ourCalls))).addPrefixPath("/", UndertowHandlers.of(recorder("inner default", ourCalls)));
+        var ours = new PathRouter().addPrefixPath("/api", ourInner).addPrefixPath("/", UndertowHandlers.of(recorder("outer default", ourCalls)));
 
         var theirInner = new PathHandler().addPrefixPath("/coll", recorder("coll", theirCalls)).addPrefixPath("/", recorder("inner default", theirCalls));
         var theirs = new PathHandler().addPrefixPath("/api", theirInner).addPrefixPath("/", recorder("outer default", theirCalls));
 
         for (var path : List.of("/api/coll/doc", "/api/coll", "/api/other", "/api", "/coll/doc", "/")) {
-            assertEquals(outcome(theirs, path, theirCalls), outcome(PipelinedHandler.undertow(ours), path, ourCalls), "request to " + path);
+            assertEquals(outcome(theirs, path, theirCalls), outcome(UndertowHandlers.undertow(ours), path, ourCalls), "request to " + path);
         }
     }
 
@@ -133,12 +135,12 @@ class RoutersAgreeWithUndertowTest {
         var theirs = new PathTemplateHandler(false);
 
         for (var t : TEMPLATES) {
-            ours.add(t, PipelinedHandler.of(recorder("template " + t, ourCalls)));
+            ours.add(t, UndertowHandlers.of(recorder("template " + t, ourCalls)));
             theirs.add(t, recorder("template " + t, theirCalls));
         }
 
         for (var path : PATHS) {
-            assertEquals(outcome(theirs, path, theirCalls), outcome(PipelinedHandler.undertow(ours), path, ourCalls), "request to " + path);
+            assertEquals(outcome(theirs, path, theirCalls), outcome(UndertowHandlers.undertow(ours), path, ourCalls), "request to " + path);
 
             // the match left in the exchange: the template and the values of its parameters
             var theirExchange = exchange(path);
@@ -146,8 +148,8 @@ class RoutersAgreeWithUndertowTest {
             var theirMatch = theirExchange.getAttachment(io.undertow.util.PathTemplateMatch.ATTACHMENT_KEY);
 
             var ourExchange = exchange(path);
-            ours.handleRequest(ourExchange);
-            var ourMatch = (org.restheart.path.PathTemplateMatch) org.restheart.exchange.UndertowHttpExchange.of(ourExchange).attachments().get(PathTemplateRouter.PATH_TEMPLATE_MATCH);
+            ours.handleRequest(UndertowHttpExchange.of(ourExchange));
+            var ourMatch = (org.restheart.path.PathTemplateMatch) UndertowHttpExchange.of(ourExchange).attachments().get(PathTemplateRouter.PATH_TEMPLATE_MATCH);
 
             assertEquals(theirMatch == null, ourMatch == null, "a match is left for " + path);
             if (theirMatch != null) {
@@ -158,7 +160,7 @@ class RoutersAgreeWithUndertowTest {
 
         ours.remove("/fixed/{id}");
         theirs.remove("/fixed/{id}");
-        assertEquals(outcome(theirs, "/fixed/7", theirCalls), outcome(PipelinedHandler.undertow(ours), "/fixed/7", ourCalls));
+        assertEquals(outcome(theirs, "/fixed/7", theirCalls), outcome(UndertowHandlers.undertow(ours), "/fixed/7", ourCalls));
     }
 
     @Test

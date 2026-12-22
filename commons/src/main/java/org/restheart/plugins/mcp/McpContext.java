@@ -27,7 +27,7 @@ import org.restheart.security.BaseAccount;
 /**
  * Passed to {@link McpAware#describeMcp(McpContext)} and {@link McpAware#execute}. Carries
  * everything a plugin needs to build its {@link McpResource}s, or to know who is calling one,
- * without depending on {@code HttpServerExchange} or any other transport-level type.
+ * without depending on {@code HttpExchange} or any other transport-level type.
  *
  * <p>It carries no authorization decision: an action runs through RESTHeart's handler chain
  * in-process, where the ACL judges it exactly as it judges the same call over REST.

@@ -25,7 +25,6 @@ import org.restheart.http.ResponseBody;
 import org.restheart.http.Utf8Writer;
 import com.google.gson.JsonObject;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * {@link ServiceResponse} implementation used to run {@code WildcardInterceptor}s
@@ -60,21 +59,10 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static SseHandshakeResponse of(final org.restheart.http.HttpExchange exchange) {
         return new SseHandshakeResponse(exchange);
-    }
-
-    /**
-     * Factory method to create an {@code SseHandshakeResponse} wrapping the
-     * given HTTP exchange.
-     *
-     * @param exchange the HTTP server exchange to wrap
-     * @return a new {@code SseHandshakeResponse} instance
-     */
-    public static SseHandshakeResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.PipelineInfo;
@@ -36,8 +37,6 @@ import org.restheart.security.AclVarsInterpolator;
 import org.restheart.security.utils.MongoUtils;
 import org.restheart.utils.BsonUtils;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * A bulk POST is authorized if every element of the array is, each read as the body (#847).
@@ -46,24 +45,21 @@ public class BulkPostPredicatesTest {
     private static final ClassLoader CL = MongoUtils.class.getClassLoader();
 
     /** What MongoAclPermission does: interpolate and resolve the predicate, per element on a bulk POST. */
-    private static boolean authorized(String predicate, HttpServerExchange exchange) {
+    private static boolean authorized(String predicate, InMemoryExchange exchange) {
         var request = Request.of(exchange);
         return AclBody.allElements(request,
                 r -> AclVarsInterpolator.interpolatePredicate(r, predicate, CL).resolve(r));
     }
 
-    private static HttpServerExchange request(String method, String path, String content) {
-        var exchange = new HttpServerExchange();
-        exchange.setRequestMethod(HttpString.tryFromString(method));
-        exchange.setRequestPath(path);
-        exchange.setRelativePath(path);
+    private static InMemoryExchange request(String method, String path, String content) {
+        var exchange = new InMemoryExchange(method, path, null);
         Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.PREFIX, "mongo"));
         var mreq = MongoRequest.init(exchange, "/", "*");
         mreq.content(BsonUtils.parse(content));
         return exchange;
     }
 
-    private static HttpServerExchange post(String content) {
+    private static InMemoryExchange post(String content) {
         return request("POST", "/db/comments", content);
     }
 

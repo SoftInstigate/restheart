@@ -17,7 +17,7 @@
  * limitations under the License.
  * =========================LICENSE_END==================================
  */
-package org.restheart.exchange;
+package org.restheart.undertow;
 
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicBoolean;

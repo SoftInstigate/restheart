@@ -22,23 +22,18 @@ package org.restheart.exchange;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.Test;
 
-import io.undertow.server.HttpServerExchange;
 
 public class RequestTest {
 
     @Test
     public void testGetPath() {
-        var ex = mock(HttpServerExchange.class);
         var path = "/foo/bar";
-        when(ex.getRequestPath()).thenReturn(path);
-        when(ex.getRequestContentLength()).thenReturn(0l);
 
-        var req = ByteArrayRequest.init(ex);
+        var req = ByteArrayRequest.init(new InMemoryExchange("GET", path, null));
 
         assertEquals(path, req.path());
         var params = req.pathParams("/{one}/{two}");

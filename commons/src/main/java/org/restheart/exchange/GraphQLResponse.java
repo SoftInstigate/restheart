@@ -19,7 +19,6 @@
  */
 package org.restheart.exchange;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceResponse implementation for handling GraphQL query results.
@@ -57,8 +56,8 @@ public class GraphQLResponse extends MongoResponse {
      * <p>
      * This constructor is protected and should only be called by factory methods
      * or subclasses. It automatically sets the response content type to the
-     * standard GraphQL response content type. Use {@link #init(HttpServerExchange)}
-     * or {@link #of(HttpServerExchange)} to create instances.
+     * standard GraphQL response content type. Use {@link #init(HttpExchange)}
+     * or {@link #of(HttpExchange)} to create instances.
      * </p>
      *
      * @param exchange the HTTP server exchange to wrap
@@ -71,48 +70,17 @@ public class GraphQLResponse extends MongoResponse {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static GraphQLResponse init(final org.restheart.http.HttpExchange exchange) {
         return new GraphQLResponse(exchange);
     }
 
     /**
-     * Factory method to create a new GraphQLResponse instance.
-     * <p>
-     * This method creates a fresh GraphQLResponse instance for the given exchange
-     * with the content type automatically set to the GraphQL response format.
-     * The response will be configured to handle GraphQL result data efficiently.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange for the GraphQL response
-     * @return a new GraphQLResponse instance
-     */
-    public static GraphQLResponse init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static GraphQLResponse of(final org.restheart.http.HttpExchange exchange) {
         return GraphQLResponse.of(exchange, GraphQLResponse.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a GraphQLResponse from an existing exchange.
-     * <p>
-     * This method retrieves an existing GraphQLResponse instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * This allows for efficient reuse of response objects within the same request
-     * processing pipeline.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the GraphQLResponse associated with the exchange
-     */
-    public static GraphQLResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 }

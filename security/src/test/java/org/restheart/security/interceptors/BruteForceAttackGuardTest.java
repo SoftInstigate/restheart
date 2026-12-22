@@ -22,6 +22,7 @@ package org.restheart.security.interceptors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.List;
 import java.util.Map;
 
@@ -29,8 +30,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.restheart.metrics.Metrics;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * The element of X-Forwarded-For the guard counts on: the documented key, the one read until
@@ -79,13 +78,13 @@ public class BruteForceAttackGuardTest {
         Metrics.xffOverrides(BruteForceAttackGuard.xffOverrides(TWO_ENTRIES, getClass().getClassLoader()));
 
         var xff = "6.6.6.6, 203.0.113.7, 10.0.1.5";
-        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(exchange("100a3f.ulabase.app")))));
-        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(exchange("100a3f.eu-central-1-free-1.restheart.com")))));
+        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(exchange("100a3f.ulabase.app"))));
+        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(exchange("100a3f.eu-central-1-free-1.restheart.com"))));
     }
 
     /**
      * An override on the path decides on the whole path of the request, also when the service is
-     * bound to a prefix: Undertow then leaves in the exchange a relative path without that prefix,
+     * bound to a prefix: the router then leaves in the exchange a relative path without that prefix,
      * and the rule used to read that one.
      */
     @Test
@@ -99,18 +98,16 @@ public class BruteForceAttackGuardTest {
         Metrics.xffValueRIndex(BruteForceAttackGuard.xffValueFromLast(config));
         Metrics.xffOverrides(BruteForceAttackGuard.xffOverrides(config, getClass().getClassLoader()));
 
-        var toPing = new HttpServerExchange();
-        toPing.setRequestPath("/ping/status");
-        // what Undertow's PathHandler leaves for a service bound to /ping
-        toPing.setRelativePath("/status");
+        var toPing = new InMemoryExchange("GET", "/ping/status", null);
+        // what PathRouter leaves for a service bound to /ping
+        toPing.relativePath("/status");
 
-        var elsewhere = new HttpServerExchange();
-        elsewhere.setRequestPath("/other/ping");
-        elsewhere.setRelativePath("/ping");
+        var elsewhere = new InMemoryExchange("GET", "/other/ping", null);
+        elsewhere.relativePath("/ping");
 
         var xff = "6.6.6.6, 203.0.113.7, 10.0.1.5";
-        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(toPing))));
-        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(org.restheart.exchange.UndertowHttpExchange.of(elsewhere))));
+        assertEquals("203.0.113.7", Metrics.xffValue(xff, Metrics.xffValueRIndex(toPing)));
+        assertEquals("10.0.1.5", Metrics.xffValue(xff, Metrics.xffValueRIndex(elsewhere)));
     }
 
     @Test
@@ -122,9 +119,9 @@ public class BruteForceAttackGuardTest {
         assertEquals(0, BruteForceAttackGuard.xffOverrides(config, getClass().getClassLoader()).size());
     }
 
-    private static HttpServerExchange exchange(String host) {
-        var exchange = new HttpServerExchange();
-        exchange.getRequestHeaders().put(Headers.HOST, host);
+    private static InMemoryExchange exchange(String host) {
+        var exchange = new InMemoryExchange("GET", "/", null);
+        exchange.requestHeaders().set("Host", host);
         return exchange;
     }
 

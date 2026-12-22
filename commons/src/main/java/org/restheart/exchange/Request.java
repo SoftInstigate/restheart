@@ -34,9 +34,6 @@ import org.restheart.handlers.PathTemplateRouter;
 import org.restheart.path.PathTemplateMatch;
 
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 import org.restheart.path.PathTemplate;
 import org.restheart.path.PathTemplateMatcher;
 
@@ -44,7 +41,7 @@ import org.restheart.path.PathTemplateMatcher;
  * The root class for implementing a Request providing the implementation for
  * common methods.
  * <p>
- * This abstract class wraps Undertow's HttpServerExchange to provide simplified
+ * This abstract class wraps HttpExchange to provide simplified
  * access to HTTP request elements such as headers, query parameters, path parameters,
  * cookies, and authentication information. It serves as the base class for all
  * specific request types in the RESTHeart framework.
@@ -79,12 +76,12 @@ public abstract class Request<T> extends Exchange<T> {
     private static final String XFORWARDED_HEADERS = "restheart.x-forwarded-headers";
 
     /**
-     * Constructs a Request wrapping the provided HttpServerExchange.
+     * Constructs a Request wrapping the provided HttpExchange.
      * <p>
      * Initializes the attached parameters map if it doesn't already exist.
      * </p>
      *
-     * @param exchange the HttpServerExchange to wrap
+     * @param exchange the HttpExchange to wrap
      */
     protected Request(final org.restheart.http.HttpExchange exchange) {
         super(exchange);
@@ -101,13 +98,13 @@ public abstract class Request<T> extends Exchange<T> {
      * for other pipeline types.
      * </p>
      *
-     * @param exchange the HttpServerExchange to create a Request for
+     * @param exchange the HttpExchange to create a Request for
      * @return a Request instance appropriate for the pipeline type
      */
     @SuppressWarnings("rawtypes")
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static Request of(final org.restheart.http.HttpExchange exchange) {
         final var pi = pipelineInfo(exchange);
@@ -117,20 +114,6 @@ public abstract class Request<T> extends Exchange<T> {
         } else {
             return ByteArrayProxyRequest.of(exchange);
         }
-    }
-
-    public static Request of(final HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
-     * Retrieves the Content-Type header from the HTTP request.
-     *
-     * @param exchange the HttpServerExchange to extract the content type from
-     * @return the Content-Type header value, or null if not present
-     */
-    public static String contentType(final HttpServerExchange exchange) {
-        return exchange.getRequestHeaders().getFirst(Headers.CONTENT_TYPE);
     }
 
     /**
@@ -448,7 +431,7 @@ public abstract class Request<T> extends Exchange<T> {
      */
     @Override
     public String contentType() {
-        return contentType(getWrappedExchange());
+        return http.requestHeaders().first("Content-Type");
     }
 
     /**
@@ -564,20 +547,6 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
-     * Retrieves the pipeline information for a given exchange.
-     * <p>
-     * Pipeline information identifies which type of pipeline (service, proxy,
-     * or static resource) is handling the request.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to get pipeline info for
-     * @return the PipelineInfo, or null if not set
-     */
-    public static PipelineInfo pipelineInfo(final HttpServerExchange exchange) {
-        return pipelineInfo(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
      * @return the PipelineInfo, or null if not set
      */
@@ -591,16 +560,6 @@ public abstract class Request<T> extends Exchange<T> {
      */
     public static void pipelineInfo(final org.restheart.http.HttpExchange exchange, final PipelineInfo pipelineInfo) {
         exchange.attachments().put(PIPELINE_INFO_KEY, pipelineInfo);
-    }
-
-    /**
-     * Sets the pipeline information for a given exchange.
-     *
-     * @param exchange the exchange to bind the pipeline info to
-     * @param pipelineInfo the pipeline information to set
-     */
-    public static void pipelineInfo(final HttpServerExchange exchange, final PipelineInfo pipelineInfo) {
-        pipelineInfo(UndertowHttpExchange.of(exchange), pipelineInfo);
     }
 
     /**
@@ -684,13 +643,13 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
-     * Converts an Undertow HttpString method to a RESTHeart METHOD enum.
+     * Converts the name of a method to a RESTHeart METHOD enum.
      * <p>
      * Maps standard HTTP methods to their corresponding METHOD enum values.
      * Unknown methods are mapped to METHOD.OTHER.
      * </p>
      *
-     * @param _method the HttpString representation of the HTTP method
+     * @param _method the name of the HTTP method
      * @return the corresponding METHOD enum value
      */
     private static METHOD selectMethod(final String _method) {

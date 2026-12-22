@@ -23,9 +23,9 @@ package org.restheart.security.mechanisms;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -42,10 +42,6 @@ import org.restheart.security.services.OAuthProtectedResourceMetadataService;
 import org.restheart.utils.URLUtils;
 
 import org.restheart.plugins.security.AuthMechanism.Outcome;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HeaderMap;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 public class OAuthResourceChallengeMechanismTest {
 
@@ -80,16 +76,11 @@ public class OAuthResourceChallengeMechanismTest {
         return m;
     }
 
-    private static HttpServerExchange request(String path, String... headers) {
-        var exchange = spy(new HttpServerExchange());
-        exchange.setRequestPath(path);
-
-        var map = new HeaderMap();
+    private static InMemoryExchange request(String path, String... headers) {
+        var exchange = new InMemoryExchange("GET", path, null);
         for (int i = 0;i < headers.length;i += 2) {
-            map.put(HttpString.tryFromString(headers[i]), headers[i + 1]);
+            exchange.requestHeaders().set(headers[i], headers[i + 1]);
         }
-        when(exchange.getRequestHeaders()).thenReturn(map);
-
         return exchange;
     }
 
@@ -108,19 +99,19 @@ public class OAuthResourceChallengeMechanismTest {
 
         assertEquals(401, result.status());
         assertEquals("Bearer resource_metadata=\"https://t1.example.com/.well-known/oauth-protected-resource/mcp\"",
-                exchange.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+                exchange.responseHeaders().first("WWW-Authenticate"));
     }
 
     @Test
     public void theTenantAttachedByTheDeploymentNamesTheMetadata() throws Exception {
         // on a shared node the proxy's headers can say http://node; the deployment knows the tenant
         var exchange = request("/mcp", "Host", "node.internal");
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
+        exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(URLUtils.PUBLIC_BASE_URL_OVERRIDE, "https://t1.example.com")));
 
         mechanism(true, true, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), null);
 
         assertEquals("Bearer resource_metadata=\"https://t1.example.com/.well-known/oauth-protected-resource/mcp\"",
-                exchange.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+                exchange.responseHeaders().first("WWW-Authenticate"));
     }
 
     @Test
@@ -136,7 +127,7 @@ public class OAuthResourceChallengeMechanismTest {
 
         assertEquals(401, m.sendChallenge(org.restheart.exchange.UninitializedRequest.of(mounted), org.restheart.exchange.UninitializedResponse.of(mounted), null).status());
         assertEquals("Bearer resource_metadata=\"http://t1.example.com/.well-known/oauth-protected-resource/agents\"",
-                mounted.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+                mounted.responseHeaders().first("WWW-Authenticate"));
 
         var old = request("/mcp", "Host", "t1.example.com");
         assertEquals(200, m.sendChallenge(org.restheart.exchange.UninitializedRequest.of(old), org.restheart.exchange.UninitializedResponse.of(old), null).status());
@@ -147,7 +138,7 @@ public class OAuthResourceChallengeMechanismTest {
         for (var path : new String[]{"/", "/coll", "/mcpx", "/.well-known/oauth-protected-resource/mcp"}) {
             var exchange = request(path, "Host", "t1.example.com");
             assertEquals(200, mechanism(true, true, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), null).status(), path);
-            assertNull(exchange.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE), path);
+            assertNull(exchange.responseHeaders().first("WWW-Authenticate"), path);
         }
     }
 
@@ -155,25 +146,24 @@ public class OAuthResourceChallengeMechanismTest {
     public void aClientThatAskedForNoChallengeGetsNone() throws Exception {
         var byHeader = request("/mcp", "Host", "t1.example.com", BasicAuthMechanism.SILENT_HEADER_KEY, "true");
         mechanism(true, true, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(byHeader), org.restheart.exchange.UninitializedResponse.of(byHeader), null);
-        assertNull(byHeader.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+        assertNull(byHeader.responseHeaders().first("WWW-Authenticate"));
 
-        var byParam = request("/mcp", "Host", "t1.example.com");
-        byParam.addQueryParam(BasicAuthMechanism.SILENT_QUERY_PARAM_KEY, "true");
+        var byParam = request("/mcp?" + BasicAuthMechanism.SILENT_QUERY_PARAM_KEY + "=true", "Host", "t1.example.com");
         mechanism(true, true, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(byParam), org.restheart.exchange.UninitializedResponse.of(byParam), null);
-        assertNull(byParam.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+        assertNull(byParam.responseHeaders().first("WWW-Authenticate"));
     }
 
     @Test
     public void withoutTheMetadataServiceThereIsNothingToPointAt() throws Exception {
         var exchange = request("/mcp", "Host", "t1.example.com");
         assertEquals(200, mechanism(false, true, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), null).status());
-        assertNull(exchange.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+        assertNull(exchange.responseHeaders().first("WWW-Authenticate"));
     }
 
     @Test
     public void withoutTheMcpServiceThereIsNothingToProtect() throws Exception {
         var exchange = request("/mcp", "Host", "t1.example.com");
         assertEquals(200, mechanism(true, false, Map.of()).sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), null).status());
-        assertNull(exchange.getResponseHeaders().getFirst(Headers.WWW_AUTHENTICATE));
+        assertNull(exchange.responseHeaders().first("WWW-Authenticate"));
     }
 }

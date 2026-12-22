@@ -19,8 +19,6 @@
  */
 package org.restheart.exchange;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * The request body read in advance by the core, attached to the exchange.
@@ -66,31 +64,5 @@ public final class BufferedContent {
      */
     public static byte[] get(final org.restheart.http.HttpExchange exchange) {
         return (byte[]) exchange.attachments().get(KEY);
-    }
-
-    /**
-     * Attaches the request body read in advance to the exchange.
-     *
-     * @param exchange the exchange
-     * @param content the whole request body
-     */
-    public static void set(HttpServerExchange exchange, byte[] content) {
-        UndertowHttpExchange.of(exchange).attachments().put(KEY, content);
-    }
-
-    /**
-     * @param exchange the exchange
-     * @return the request body read in advance, or null if it was not
-     */
-    public static byte[] get(HttpServerExchange exchange) {
-        return ((byte[]) UndertowHttpExchange.of(exchange).attachments().get(KEY));
-    }
-
-    /**
-     * @param exchange the exchange
-     * @return true if the request declares a body: a positive Content-Length or a Transfer-Encoding
-     */
-    public static boolean hasBody(HttpServerExchange exchange) {
-        return exchange.getRequestContentLength() > 0 || exchange.getRequestHeaders().contains(Headers.TRANSFER_ENCODING);
     }
 }

@@ -41,7 +41,6 @@ import org.restheart.plugins.RegisterPlugin.MATCH_POLICY;
 import org.restheart.plugins.Service;
 import org.restheart.plugins.security.Authorizer;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Utility class providing helper methods for plugin management and introspection.
@@ -351,30 +350,6 @@ public class PluginUtils {
 
     /**
      * @param registry the plugins registry
-     * @param exchange the Undertow exchange of the request
-     * @return the service handling the request, or null
-     */
-    public static Service<?, ?> handlingService(PluginsRegistry registry, HttpServerExchange exchange) {
-        var pr = handlingServicePluginRecord(registry, exchange);
-
-        return pr == null ? null : pr.instance();
-    }
-
-    /**
-     * Finds the plugin record of the service that is handling the given HTTP server exchange.
-     *
-     * @param registry the plugins registry containing all registered services
-     * @param exchange the HTTP server exchange to analyze
-     * @return the plugin record of the service handling the exchange, or null if
-     *         the request is not handled by a service
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static PluginRecord<Service<?, ?>> handlingServicePluginRecord(PluginsRegistry registry, HttpServerExchange exchange) {
-        return handlingServicePluginRecord(registry, org.restheart.exchange.UndertowHttpExchange.of(exchange));
-    }
-
-    /**
-     * @param registry the plugins registry
      * @param exchange the exchange of the request
      * @return the record of the service handling the request, or null
      */
@@ -408,20 +383,6 @@ public class PluginUtils {
     }
 
     private static final String HANDLING_SERVICE_KEY = "restheart.commons.PluginUtils.handling-service-key";
-
-    /**
-     * Retrieves the intercept points that should be excluded when processing
-     * the given HTTP server exchange.
-     *
-     * @param registry the plugins registry containing all registered services
-     * @param exchange the HTTP server exchange to analyze
-     * @return array of intercept points that must not be executed on this exchange
-     */
-    public static InterceptPoint[] dontIntercept(PluginsRegistry registry, HttpServerExchange exchange) {
-        var hs = handlingService(registry, exchange);
-
-        return hs == null ? new InterceptPoint[0] : dontIntercept(hs);
-    }
 
     /**
      * Cache for the @RegisterPlugin annotation of a plugin class, keyed by class.

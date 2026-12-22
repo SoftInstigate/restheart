@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.undertow.UndertowHttpExchange;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
@@ -97,7 +98,7 @@ class PredicatesAgreeWithUndertowTest {
         "contains(search=x)", "{ true }", "true; false");
 
     private static HttpServerExchange exchange(String method) throws Exception {
-        var exchange = new HttpServerExchange();
+        var exchange = new HttpServerExchange(null);
         exchange.setRequestMethod(new HttpString(method));
         exchange.setRequestPath("/coll/doc one");
         // as the authorizers of RESTHeart do before they evaluate a rule
@@ -160,7 +161,7 @@ class PredicatesAgreeWithUndertowTest {
         assertEquals(theirs.toString(), ours.toString(), "text of " + rule);
 
         var exchange = exchange(method);
-        var request = JsonProxyRequest.of(exchange);
+        var request = JsonProxyRequest.of(UndertowHttpExchange.of(exchange));
 
         boolean expected;
         try {
@@ -212,7 +213,7 @@ class PredicatesAgreeWithUndertowTest {
 
     @Test
     void thePredicateContextIsSharedWithTheAttributes() throws Exception {
-        var request = JsonProxyRequest.of(exchange("GET"));
+        var request = JsonProxyRequest.of(UndertowHttpExchange.of(exchange("GET")));
         var loader = getClass().getClassLoader();
 
         assertTrue(PredicateParser.parse("path-template('/coll/{doc}')", loader).resolve(request));

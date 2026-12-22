@@ -26,7 +26,6 @@ import org.bson.BsonValue;
 import org.bson.json.JsonParseException;
 import org.restheart.utils.BsonUtils;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceRequest implementation that handles BSON (Binary JSON) content.
@@ -57,7 +56,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * Constructs a new BsonRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * or subclasses. Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -69,46 +68,18 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static BsonRequest init(final org.restheart.http.HttpExchange exchange) {
         return new BsonRequest(exchange);
     }
 
     /**
-     * Factory method to create a new BsonRequest instance.
-     * <p>
-     * This method creates a fresh BsonRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the JSON request
-     * @return a new BsonRequest instance
-     */
-    public static BsonRequest init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static BsonRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, BsonRequest.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a BsonRequest from an existing exchange.
-     * <p>
-     * This method retrieves an existing BsonRequest instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the BsonRequest associated with the exchange
-     */
-    public static BsonRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

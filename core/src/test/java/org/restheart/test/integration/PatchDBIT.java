@@ -33,7 +33,6 @@ import org.restheart.utils.HttpStatus;
 import com.eclipsesource.json.Json;
 import com.eclipsesource.json.JsonObject;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -57,27 +56,27 @@ public class PatchDBIT extends HttpClientAbstactIT {
 
         // *** PUT tmpdb
         resp = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put db", resp, HttpStatus.SC_CREATED);
 
         // try to patch without etag forcing checkEtag
         resp = adminExecutor.execute(Request.Patch(addCheckEtag(dbTmpUri)).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check patch tmp db without etag forcing checkEtag", resp, HttpStatus.SC_CONFLICT);
 
         // try to patch without etag
         resp = adminExecutor.execute(Request.Patch(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check patch tmp db without etag", resp, HttpStatus.SC_OK);
 
         // try to patch with wrong etag
         resp = adminExecutor.execute(Request.Patch(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, "pippoetag"));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", "pippoetag"));
         check("check patch tmp db with wrong etag", resp, HttpStatus.SC_PRECONDITION_FAILED);
 
         resp = adminExecutor
-                .execute(Request.Get(dbTmpUri).addHeader(Headers.CONTENT_TYPE_STRING,
+                .execute(Request.Get(dbTmpUri).addHeader("Content-Type",
                         Exchange.HAL_JSON_MEDIA_TYPE));
 
         JsonObject content = Json.parse(resp.returnContent().asString()).asObject();
@@ -86,12 +85,12 @@ public class PatchDBIT extends HttpClientAbstactIT {
 
         // try to patch with correct etag
         resp = adminExecutor.execute(Request.Patch(dbTmpUri).bodyString("{b:2}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, etag));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", etag));
         check("check patch tmp db with correct etag", resp, HttpStatus.SC_OK);
 
         resp = adminExecutor
-                .execute(Request.Get(dbTmpUri).addHeader(Headers.CONTENT_TYPE_STRING,
+                .execute(Request.Get(dbTmpUri).addHeader("Content-Type",
                         Exchange.HAL_JSON_MEDIA_TYPE));
 
         content = Json.parse(resp.returnContent().asString()).asObject();

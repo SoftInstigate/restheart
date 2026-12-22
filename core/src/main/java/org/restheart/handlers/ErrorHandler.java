@@ -20,7 +20,6 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.Version;
 import org.restheart.exchange.BadRequestException;

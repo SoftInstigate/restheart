@@ -29,7 +29,7 @@ import java.util.Set;
  * Base concrete Account implementation providing core authentication account functionality.
  * 
  * <p>This class serves as the foundation for all account types in the RESTHeart security framework.
- * It implements the Undertow {@link Account} interface and provides a simple, immutable representation
+ * It implements the {@link Account} interface and provides a simple, immutable representation
  * of an authenticated user with their associated roles.</p>
  * 
  * <h2>Design Principles</h2>

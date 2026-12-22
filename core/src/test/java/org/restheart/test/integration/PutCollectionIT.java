@@ -33,7 +33,6 @@ import org.restheart.utils.HttpStatus;
 import com.eclipsesource.json.Json;
 import com.eclipsesource.json.JsonObject;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -57,32 +56,32 @@ public class PutCollectionIT extends HttpClientAbstactIT {
 
         // *** PUT tmpdb
         resp = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put db", resp, HttpStatus.SC_CREATED);
 
         // *** PUT tmpcoll
         resp = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put coll1", resp, HttpStatus.SC_CREATED);
 
         // try to put without etag forcing checkEtag
         resp = adminExecutor.execute(Request.Put(addCheckEtag(collectionTmpUri)).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp coll1 without etag forcing checkEtag", resp, HttpStatus.SC_CONFLICT);
 
         // try to put without etag
         resp = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp coll1 without etag", resp, HttpStatus.SC_OK);
 
         // try to put with wrong etag
         resp = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, "pippoetag"));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", "pippoetag"));
         check("check put tmp coll1 with wrong etag", resp, HttpStatus.SC_PRECONDITION_FAILED);
 
         resp = adminExecutor.execute(
-                Request.Get(collectionTmpUri).addHeader(Headers.CONTENT_TYPE_STRING,
+                Request.Get(collectionTmpUri).addHeader("Content-Type",
                         Exchange.HAL_JSON_MEDIA_TYPE));
 
         JsonObject content = Json.parse(resp.returnContent().asString()).asObject();
@@ -91,12 +90,12 @@ public class PutCollectionIT extends HttpClientAbstactIT {
 
         // try to put with correct etag
         resp = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{b:2}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, etag));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", etag));
         check("check put tmp coll1 with correct etag", resp, HttpStatus.SC_OK);
 
         resp = adminExecutor.execute(
-                Request.Get(collectionTmpUri).addHeader(Headers.CONTENT_TYPE_STRING,
+                Request.Get(collectionTmpUri).addHeader("Content-Type",
                         Exchange.HAL_JSON_MEDIA_TYPE));
 
         content = Json.parse(resp.returnContent().asString()).asObject();

@@ -40,7 +40,6 @@ import com.eclipsesource.json.JsonObject;
 import com.eclipsesource.json.JsonValue;
 import kong.unirest.Unirest;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -70,24 +69,24 @@ public class PostCollectionIT extends HttpClientAbstactIT {
 
         // *** PUT tmpdb
         response = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put db", response, HttpStatus.SC_CREATED);
 
         // *** PUT tmpcoll
         response = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put coll1", response, HttpStatus.SC_CREATED);
 
         response = adminExecutor.execute(Request.Post(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check post coll1", response, HttpStatus.SC_CREATED);
 
         // *** POST tmpcoll
         response = adminExecutor.execute(Request.Post(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         HttpResponse httpResp = check("check post coll1 again", response, HttpStatus.SC_CREATED);
 
-        Header[] headers = httpResp.getHeaders(Headers.LOCATION_STRING);
+        Header[] headers = httpResp.getHeaders("Location");
 
         assertNotNull(headers, "check loocation header");
         assertTrue(headers.length > 0, "check loocation header");
@@ -97,7 +96,7 @@ public class PostCollectionIT extends HttpClientAbstactIT {
 
         URI createdDocUri = URI.create(location);
 
-        response = adminExecutor.execute(Request.Get(createdDocUri).addHeader(Headers.CONTENT_TYPE_STRING,
+        response = adminExecutor.execute(Request.Get(createdDocUri).addHeader("Content-Type",
                 Exchange.HAL_JSON_MEDIA_TYPE));
 
         JsonObject content = Json.parse(response.returnContent().asString()).asObject();
@@ -112,27 +111,27 @@ public class PostCollectionIT extends HttpClientAbstactIT {
         // try to post with _id without etag forcing checkEtag
         response = adminExecutor.execute(Request.Post(addCheckEtag(collectionTmpUri))
                 .bodyString("{_id:{\"$oid\":\"" + _id + "\"}, a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check post created doc without etag forcing checkEtag", response, HttpStatus.SC_CONFLICT);
 
         // try to post with wrong etag
         response = adminExecutor.execute(Request.Post(collectionTmpUri)
                 .bodyString("{_id:{\"$oid\":\"" + _id + "\"}, a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, "pippoetag"));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", "pippoetag"));
         check("check put created doc with wrong etag", response, HttpStatus.SC_PRECONDITION_FAILED);
 
         // try to post with correct etag
         response = adminExecutor.execute(Request.Post(collectionTmpUri)
                 .bodyString("{_id:{\"$oid\":\"" + _id + "\"}, a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, _etag));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", _etag));
         check("check post created doc with correct etag", response, HttpStatus.SC_OK);
 
         // try to post with _id without etag
         response = adminExecutor.execute(Request.Post(collectionTmpUri)
                 .bodyString("{_id:{\"$oid\":\"" + _id + "\"}, a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check post created doc without etag", response, HttpStatus.SC_OK);
     }
 

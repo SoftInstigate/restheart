@@ -22,7 +22,6 @@ package org.restheart.exchange;
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import org.restheart.http.Utf8Writer;
-import io.undertow.server.HttpServerExchange;
 import org.bson.BsonValue;
 import static org.restheart.utils.BsonUtils.ArrayBuilder;
 import static org.restheart.utils.BsonUtils.DocumentBuilder;
@@ -54,7 +53,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * <p>
      * This constructor is protected and should only be called by factory methods
      * or subclasses. It automatically sets the response content type to JSON.
-     * Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -67,46 +66,18 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static BsonResponse init(final org.restheart.http.HttpExchange exchange) {
         return new BsonResponse(exchange);
     }
 
     /**
-     * Factory method to create a new BsonResponse instance.
-     * <p>
-     * This method creates a fresh BsonResponse instance for the given exchange
-     * with the content type automatically set to JSON.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange for the response
-     * @return a new BsonResponse instance
-     */
-    public static BsonResponse init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static BsonResponse of(final org.restheart.http.HttpExchange exchange) {
         return BsonResponse.of(exchange, BsonResponse.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a BsonResponse from an existing exchange.
-     * <p>
-     * This method retrieves an existing BsonResponse instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the BsonResponse associated with the exchange
-     */
-    public static BsonResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

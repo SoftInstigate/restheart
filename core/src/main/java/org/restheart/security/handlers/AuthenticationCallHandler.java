@@ -21,7 +21,6 @@
 package org.restheart.security.handlers;
 
 import org.restheart.http.HttpExchange;
-import java.io.IOException;
 
 import org.restheart.exchange.Response;
 import org.restheart.handlers.CORSHandler;

@@ -19,8 +19,7 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -68,16 +67,12 @@ public class JsonRequestTest {
 
     @Test
     public void testSelectRequestMethod() {
-        var exchange = new HttpServerExchange();
-        var request = JsonProxyRequest.of(exchange);
+        assertEquals(METHOD.OTHER, request("UNKNOWN").method());
+        assertEquals(METHOD.GET, request("GET").method());
+        assertEquals(METHOD.PATCH, request("PATCH").method());
+    }
 
-        exchange.setRequestMethod(new HttpString("UNKNOWN"));
-        assertEquals(METHOD.OTHER, request.method());
-
-        exchange.setRequestMethod(new HttpString("GET"));
-        assertEquals(METHOD.GET, request.method());
-
-        exchange.setRequestMethod(new HttpString("PATCH"));
-        assertEquals(METHOD.PATCH, request.method());
+    private static JsonProxyRequest request(final String method) {
+        return JsonProxyRequest.of(new InMemoryExchange(method, "/", null));
     }
 }

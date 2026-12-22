@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import org.restheart.http.InMemoryExchange;
 import java.lang.reflect.Field;
 
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +20,6 @@ import org.restheart.exchange.PipelineInfo.PIPELINE_TYPE;
 import org.restheart.exchange.Request;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * Unit tests for MqttStatsService.
@@ -61,8 +60,7 @@ class MqttStatsServiceTest {
      * does not NPE.
      */
     private Exchange exchangeFor(METHOD method) {
-        var exchange = new HttpServerExchange();
-        exchange.setRequestMethod(HttpString.tryFromString(method.name()));
+        var exchange = new InMemoryExchange(method.name(), "/mqtt/stats", null);
         Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/mqtt/stats", "mqtt-stats"));
 
         var request = JsonRequest.init(exchange);

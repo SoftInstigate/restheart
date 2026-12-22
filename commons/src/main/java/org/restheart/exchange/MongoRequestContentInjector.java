@@ -44,7 +44,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Utility class for injecting and processing request content for MongoDB operations.
@@ -174,8 +173,8 @@ public class MongoRequestContentInjector {
      * Content-Type header and delegates to the appropriate parsing method:
      * </p>
      * <ul>
-     *   <li>JSON/HAL+JSON content is parsed by {@link #injectBson(HttpServerExchange)}</li>
-     *   <li>Form/multipart content is parsed by {@link #injectMultipart(HttpServerExchange, MongoRequest, MongoResponse)}</li>
+     *   <li>JSON/HAL+JSON content is parsed by {@link #injectBson(HttpExchange)}</li>
+     *   <li>Form/multipart content is parsed by {@link #injectMultipart(HttpExchange, MongoRequest, MongoResponse)}</li>
      *   <li>No content type defaults to JSON parsing</li>
      * </ul>
      * <p>
@@ -356,7 +355,7 @@ public class MongoRequestContentInjector {
      * <p>
      * This method handles multipart form data by determining if it's a file upload operation
      * (for GridFS) or a regular document operation with form fields. For file operations,
-     * it delegates to {@link #injectMultipartForFiles(HttpServerExchange, MongoRequest, MongoResponse)}.
+     * it delegates to {@link #injectMultipartForFiles(HttpExchange, MongoRequest, MongoResponse)}.
      * For regular operations, it processes form fields and attempts to parse them as JSON.
      * </p>
      * <p>

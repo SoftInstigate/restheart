@@ -30,7 +30,7 @@ import org.graalvm.polyglot.proxy.ProxyObject;
 import org.restheart.http.Headers;
 
 /**
- * An Undertow {@link HeaderMap} seen by the guest as a native object with case-insensitive
+ * The {@link Headers} of a request or a response, seen by the guest as a native object with case-insensitive
  * keys: {@code req.headers["content-type"]} and {@code req.headers["Content-Type"]} are the
  * same header, as HTTP says. A header is read as its first value; {@code undefined} when absent.
  *

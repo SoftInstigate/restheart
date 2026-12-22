@@ -26,7 +26,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
 import org.restheart.http.BodyTooLargeException;
 
 /**
@@ -126,7 +125,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ServiceRequest<?> of(final org.restheart.http.HttpExchange exchange) {
         var ret = ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY));
@@ -136,23 +135,6 @@ public abstract class ServiceRequest<T> extends Request<T> {
         }
 
         return ret;
-    }
-
-    /**
-     * Retrieves the ServiceRequest instance attached to the given HTTP exchange.
-     * <p>
-     * This factory method returns the ServiceRequest that was previously attached
-     * to the exchange during initialization. It ensures that service handlers can
-     * access the request object without needing to pass it explicitly through
-     * the processing pipeline.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange to retrieve the request from
-     * @return the ServiceRequest attached to the exchange
-     * @throws IllegalStateException if no ServiceRequest has been attached to the exchange
-     */
-    public static ServiceRequest<?> of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -191,10 +173,6 @@ public abstract class ServiceRequest<T> extends Request<T> {
                     + " expected " + type.getSimpleName()
                     + " got " + ret.getClass().getSimpleName());
         }
-    }
-
-    public static <R extends ServiceRequest<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        return of(UndertowHttpExchange.of(exchange), type);
     }
 
     /**

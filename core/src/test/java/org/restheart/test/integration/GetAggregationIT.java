@@ -45,7 +45,6 @@ import com.eclipsesource.json.Json;
 import com.eclipsesource.json.JsonArray;
 import com.eclipsesource.json.JsonObject;
 
-import io.undertow.util.Headers;
 
 /**
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
@@ -221,12 +220,12 @@ public class GetAggregationIT extends HttpClientAbstactIT {
     }
 
     private void createTmpCollection() throws Exception {
-        Response resp = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT).addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+        Response resp = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT).addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp db", resp, HttpStatus.SC_CREATED);
 
         resp = adminExecutor.execute(Request.Put(collectionTmpUri)
                 .bodyString("{descr:\"temp coll\"}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp coll", resp, HttpStatus.SC_CREATED);
     }
 
@@ -254,7 +253,7 @@ public class GetAggregationIT extends HttpClientAbstactIT {
             Response resp = adminExecutor
                     .execute(Request.Post(collectionTmpUri)
                             .bodyString(datum, halCT)
-                            .addHeader(Headers.CONTENT_TYPE_STRING,
+                            .addHeader("Content-Type",
                                     Exchange.HAL_JSON_MEDIA_TYPE));
 
             check("check aggregation create test data",
@@ -264,8 +263,8 @@ public class GetAggregationIT extends HttpClientAbstactIT {
         Response resp = adminExecutor
                 .execute(Request.Patch(collectionTmpUri)
                         .bodyString(aggregationsMetadata, halCT)
-                        .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                        .addHeader(Headers.IF_MATCH_STRING, etag));
+                        .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                        .addHeader("If-Match", etag));
 
         check("check update collection with aggregations metadata", resp, HttpStatus.SC_OK);
     }

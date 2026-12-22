@@ -1,6 +1,6 @@
 /*-
  * ========================LICENSE_START=================================
- * restheart-core
+ * restheart-undertow
  * %%
  * Copyright (C) 2014 - 2026 SoftInstigate
  * %%
@@ -18,7 +18,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * =========================LICENSE_END==================================
  */
-package org.restheart.handlers;
+package org.restheart.undertow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,7 +29,7 @@ import io.undertow.Version;
 
 /**
  * Guards the copy of Undertow's {@code io.undertow.server.protocol.http.HttpReadListener} in
- * restheart-core (#879).
+ * restheart-undertow (#879).
  *
  * <p>The copy is Undertow 2.4.4.Final's class with reads resumed after the request state is
  * released in {@code exchangeComplete()}. When Undertow is upgraded this test fails: compare the
@@ -41,7 +41,7 @@ public class HttpReadListenerShadowTest {
     @Test
     public void undertowVersionMatchesTheShadowedClass() {
         assertEquals(SHADOWED_UNDERTOW_VERSION, Version.getVersionString(),
-                "Undertow was upgraded: align core/src/main/java/io/undertow/server/protocol/http/HttpReadListener.java "
+                "Undertow was upgraded: align undertow/src/main/java/io/undertow/server/protocol/http/HttpReadListener.java "
                         + "with the new upstream class, or remove it if upstream resumes reads after releasing the state");
     }
 

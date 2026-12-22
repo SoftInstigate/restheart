@@ -22,7 +22,6 @@ package org.restheart.exchange;
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceResponse implementation that handles plain text content as strings.
@@ -59,7 +58,7 @@ public class StringResponse extends ServiceResponse<String> {
      * Constructs a new StringResponse wrapping the given HTTP exchange.
      * <p>
      * This constructor is private and should only be called by factory methods.
-     * Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -71,48 +70,18 @@ public class StringResponse extends ServiceResponse<String> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static StringResponse init(final org.restheart.http.HttpExchange exchange) {
         return new StringResponse(exchange);
     }
 
     /**
-     * Factory method to create a new StringResponse instance.
-     * <p>
-     * This method creates a fresh StringResponse instance for the given exchange.
-     * The response will be configured to handle string content efficiently.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange for the string response
-     * @return a new StringResponse instance
-     */
-    public static StringResponse init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static StringResponse of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, StringResponse.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a StringResponse from an existing exchange.
-     * <p>
-     * This method retrieves an existing StringResponse instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * This allows for efficient reuse of response objects within the same request
-     * processing pipeline.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the StringResponse associated with the exchange
-     */
-    public static StringResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

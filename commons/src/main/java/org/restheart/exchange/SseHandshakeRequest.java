@@ -21,7 +21,6 @@
 package org.restheart.exchange;
 
 import org.restheart.http.RequestBody;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * {@link ServiceRequest} implementation used to run {@code WildcardInterceptor}s
@@ -56,21 +55,10 @@ public class SseHandshakeRequest extends ServiceRequest<Object> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static SseHandshakeRequest of(final org.restheart.http.HttpExchange exchange) {
         return new SseHandshakeRequest(exchange);
-    }
-
-    /**
-     * Factory method to create an {@code SseHandshakeRequest} wrapping the given
-     * HTTP exchange.
-     *
-     * @param exchange the HTTP server exchange to wrap
-     * @return a new {@code SseHandshakeRequest} instance
-     */
-    public static SseHandshakeRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

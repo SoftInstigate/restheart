@@ -48,10 +48,10 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * Provides the default request initializer for string requests.
      * 
      * This method returns a Consumer that initializes a StringRequest from the
-     * HttpServerExchange. The initialization prepares the exchange for string
+     * HttpExchange. The initialization prepares the exchange for string
      * request processing.
      * 
-     * @return a Consumer that initializes StringRequest from HttpServerExchange
+     * @return a Consumer that initializes StringRequest from HttpExchange
      */
     @Override
     default Consumer<HttpExchange> requestInitializer() {
@@ -62,10 +62,10 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * Provides the default response initializer for string responses.
      * 
      * This method returns a Consumer that initializes a StringResponse from the
-     * HttpServerExchange. The initialization prepares the exchange for string
+     * HttpExchange. The initialization prepares the exchange for string
      * response processing.
      * 
-     * @return a Consumer that initializes StringResponse from HttpServerExchange
+     * @return a Consumer that initializes StringResponse from HttpExchange
      */
     @Override
     default Consumer<HttpExchange> responseInitializer() {
@@ -76,10 +76,10 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * Provides the default request factory for string requests.
      * 
      * This method returns a Function that creates a StringRequest instance from
-     * an HttpServerExchange. The returned StringRequest can be used to access
+     * an HttpExchange. The returned StringRequest can be used to access
      * and manipulate string request data.
      * 
-     * @return a Function that creates StringRequest from HttpServerExchange
+     * @return a Function that creates StringRequest from HttpExchange
      */
     @Override
     default Function<HttpExchange, StringRequest> request() {
@@ -90,10 +90,10 @@ public interface StringService extends Service<StringRequest, StringResponse> {
      * Provides the default response factory for string responses.
      * 
      * This method returns a Function that creates a StringResponse instance from
-     * an HttpServerExchange. The returned StringResponse can be used to set
+     * an HttpExchange. The returned StringResponse can be used to set
      * and manipulate string response data.
      * 
-     * @return a Function that creates StringResponse from HttpServerExchange
+     * @return a Function that creates StringResponse from HttpExchange
      */
     @Override
     default Function<HttpExchange, StringResponse> response() {

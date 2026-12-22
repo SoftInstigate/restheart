@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -36,7 +37,6 @@ import org.restheart.exchange.UninitializedRequest;
 import org.restheart.exchange.UninitializedResponse;
 import org.restheart.plugins.security.AuthMechanism;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * RESTHeart's SecurityContext keeps the behaviour of Undertow's SecurityContextImpl: the order of
@@ -77,7 +77,7 @@ class SecurityContextTest {
     private record Ctx(SecurityContext sc, Status response) {}
 
     private static Ctx context(AuthMechanism... mechanisms) {
-        var exchange = new HttpServerExchange();
+        var exchange = new InMemoryExchange("GET", "/", null);
         var response = new Status();
         var sc = new SecurityContext(UninitializedRequest.of(exchange), UninitializedResponse.of(exchange), code -> response.code = code, () -> false);
         for (var m : mechanisms) {

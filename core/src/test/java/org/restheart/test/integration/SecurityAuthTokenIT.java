@@ -37,7 +37,6 @@ import org.apache.http.auth.Credentials;
 import org.apache.http.client.fluent.Request;
 import org.apache.http.client.fluent.Response;
 import org.apache.http.util.EntityUtils;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.Exchange;
 import org.restheart.utils.HttpStatus;
@@ -45,7 +44,6 @@ import org.restheart.utils.HttpStatus;
 import com.eclipsesource.json.Json;
 import com.eclipsesource.json.JsonObject;
 
-import io.undertow.util.HttpString;
 
 /**
  *
@@ -53,9 +51,9 @@ import io.undertow.util.HttpString;
  */
 public class SecurityAuthTokenIT extends HttpClientAbstactIT {
 
-    static final HttpString AUTH_TOKEN_HEADER = HttpString.tryFromString("Auth-Token");
-    static final HttpString AUTH_TOKEN_VALID_HEADER = HttpString.tryFromString("Auth-Token-Valid-Until");
-    static final HttpString AUTH_TOKEN_LOCATION_HEADER = HttpString.tryFromString("Auth-Token-Location");
+    static final String AUTH_TOKEN_HEADER = "Auth-Token";
+    static final String AUTH_TOKEN_VALID_HEADER = "Auth-Token-Valid-Until";
+    static final String AUTH_TOKEN_LOCATION_HEADER = "Auth-Token-Location";
 
     /**
      *
@@ -81,9 +79,9 @@ public class SecurityAuthTokenIT extends HttpClientAbstactIT {
 
         assertEquals(HttpStatus.SC_OK, statusLine.getStatusCode(), "check authorized");
 
-        Header[] _authToken = httpResp.getHeaders(AUTH_TOKEN_HEADER.toString());
-        Header[] _authTokenValid = httpResp.getHeaders(AUTH_TOKEN_VALID_HEADER.toString());
-        Header[] _authTokenLocation = httpResp.getHeaders(AUTH_TOKEN_LOCATION_HEADER.toString());
+        Header[] _authToken = httpResp.getHeaders(AUTH_TOKEN_HEADER);
+        Header[] _authTokenValid = httpResp.getHeaders(AUTH_TOKEN_VALID_HEADER);
+        Header[] _authTokenLocation = httpResp.getHeaders(AUTH_TOKEN_LOCATION_HEADER);
 
         assertNotNull(_authToken, "check not null auth token header");
         assertNotNull(_authTokenValid, "check not null auth token valid header");
@@ -134,9 +132,9 @@ public class SecurityAuthTokenIT extends HttpClientAbstactIT {
 
         assertEquals(HttpStatus.SC_OK, statusLine.getStatusCode(), "check authorized");
 
-        Header[] _authToken = httpResp.getHeaders(AUTH_TOKEN_HEADER.toString());
-        Header[] _authTokenValid = httpResp.getHeaders(AUTH_TOKEN_VALID_HEADER.toString());
-        Header[] _authTokenLocation = httpResp.getHeaders(AUTH_TOKEN_LOCATION_HEADER.toString());
+        Header[] _authToken = httpResp.getHeaders(AUTH_TOKEN_HEADER);
+        Header[] _authTokenValid = httpResp.getHeaders(AUTH_TOKEN_VALID_HEADER);
+        Header[] _authTokenLocation = httpResp.getHeaders(AUTH_TOKEN_LOCATION_HEADER);
 
         assertNotNull(_authToken, "check not null auth token header");
         assertNotNull(_authTokenValid, "check not null auth token valid header");
@@ -171,7 +169,7 @@ public class SecurityAuthTokenIT extends HttpClientAbstactIT {
         HttpEntity entity = httpResp2.getEntity();
         assertNotNull(entity);
 
-        Header[] _authTokenValid2 = httpResp2.getHeaders(AUTH_TOKEN_VALID_HEADER.toString());
+        Header[] _authTokenValid2 = httpResp2.getHeaders(AUTH_TOKEN_VALID_HEADER);
 
         assertEquals(HttpStatus.SC_OK, statusLine2.getStatusCode(), "check auth token resource URI");
 
@@ -234,9 +232,9 @@ public class SecurityAuthTokenIT extends HttpClientAbstactIT {
 
         assertEquals(HttpStatus.SC_OK, statusLine.getStatusCode(), "check authorized");
 
-        Header[] _authToken = httpResp.getHeaders(AUTH_TOKEN_HEADER.toString());
-        Header[] _authTokenValid = httpResp.getHeaders(AUTH_TOKEN_VALID_HEADER.toString());
-        Header[] _authTokenLocation = httpResp.getHeaders(AUTH_TOKEN_LOCATION_HEADER.toString());
+        Header[] _authToken = httpResp.getHeaders(AUTH_TOKEN_HEADER);
+        Header[] _authTokenValid = httpResp.getHeaders(AUTH_TOKEN_VALID_HEADER);
+        Header[] _authTokenLocation = httpResp.getHeaders(AUTH_TOKEN_LOCATION_HEADER);
 
         assertNotNull(_authToken, "check not null auth token header");
         assertNotNull(_authTokenValid, "check not null auth token valid header");

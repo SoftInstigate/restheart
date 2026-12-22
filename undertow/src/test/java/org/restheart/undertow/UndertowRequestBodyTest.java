@@ -17,7 +17,9 @@
  * limitations under the License.
  * =========================LICENSE_END==================================
  */
-package org.restheart.exchange;
+package org.restheart.undertow;
+
+import org.restheart.exchange.*;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,10 +38,10 @@ import io.undertow.server.HttpServerExchange;
  * A body read before the pipeline reaches parseContent(RequestBody) with no copy, and the request
  * types read their content from it as they did from the exchange.
  */
-class RequestBodyTest {
+class UndertowRequestBodyTest {
     private static HttpServerExchange withBody(byte[] body) {
-        var exchange = new HttpServerExchange();
-        BufferedContent.set(exchange, body);
+        var exchange = new HttpServerExchange(null);
+        BufferedContent.set(UndertowHttpExchange.of(exchange), body);
         return exchange;
     }
 
@@ -58,7 +60,7 @@ class RequestBodyTest {
 
     @Test
     void noBodyIsEmpty() throws Exception {
-        var rb = new UndertowRequestBody(new HttpServerExchange());
+        var rb = new UndertowRequestBody(new HttpServerExchange(null));
 
         assertFalse(rb.isPresent());
         assertEquals(0, rb.bytes().length);
@@ -70,12 +72,12 @@ class RequestBodyTest {
         var json = "{\"a\": 1, \"b\": \"è\"}";
         var bytes = json.getBytes(StandardCharsets.UTF_8);
 
-        assertSame(bytes, ByteArrayRequest.init(withBody(bytes)).content());
-        assertEquals(json, StringRequest.init(withBody(bytes)).content());
-        assertEquals(com.google.gson.JsonParser.parseString(json), JsonRequest.init(withBody(bytes)).content());
-        assertEquals(org.restheart.utils.BsonUtils.parse(json), BsonRequest.init(withBody(bytes)).content());
+        assertSame(bytes, ByteArrayRequest.init(UndertowHttpExchange.of(withBody(bytes))).content());
+        assertEquals(json, StringRequest.init(UndertowHttpExchange.of(withBody(bytes))).content());
+        assertEquals(com.google.gson.JsonParser.parseString(json), JsonRequest.init(UndertowHttpExchange.of(withBody(bytes))).content());
+        assertEquals(org.restheart.utils.BsonUtils.parse(json), BsonRequest.init(UndertowHttpExchange.of(withBody(bytes))).content());
 
-        assertNull(StringRequest.init(new HttpServerExchange()).content(), "no body, no content");
-        assertEquals(0, ByteArrayRequest.init(new HttpServerExchange()).content().length);
+        assertNull(StringRequest.init(UndertowHttpExchange.of(new HttpServerExchange(null))).content(), "no body, no content");
+        assertEquals(0, ByteArrayRequest.init(UndertowHttpExchange.of(new HttpServerExchange(null))).content().length);
     }
 }

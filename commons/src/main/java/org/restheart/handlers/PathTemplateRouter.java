@@ -19,15 +19,13 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Objects;
 
 import org.restheart.path.PathTemplateMatch;
 import org.restheart.path.PathTemplateMatcher;
 
-import io.undertow.util.AttachmentKey;
-import io.undertow.util.StatusCodes;
+import org.restheart.utils.HttpStatus;
 
 /**
  * Routes a request to the handler bound to the path template its relative path matches, such as
@@ -51,7 +49,7 @@ public class PathTemplateRouter extends PipelinedHandler {
         final var match = matcher.match(httpExchange.relativePath());
 
         if (match == null) {
-            httpExchange.status(StatusCodes.NOT_FOUND);
+            httpExchange.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
 

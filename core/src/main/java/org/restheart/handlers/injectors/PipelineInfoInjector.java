@@ -20,7 +20,6 @@
  */
 package org.restheart.handlers.injectors;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.PipelineInfo;
 import org.restheart.exchange.Request;

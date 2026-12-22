@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.restheart.exchange.ExchangeWithRequestFactory.withBson;
 
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.Request;
 import org.restheart.security.AclVarsInterpolator;
@@ -31,8 +32,6 @@ import org.restheart.security.utils.MongoUtils;
 import org.restheart.utils.BsonUtils;
 
 import org.restheart.predicate.PredicateParser;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 public class BsonRequestPredicatesTest {
     @Test
@@ -215,13 +214,9 @@ public class BsonRequestPredicatesTest {
                 "status final does not equal \"draft\"");
     }
 
-    private HttpServerExchange exchangeWithBsonContent(final String content) {
-        final var exchange = new HttpServerExchange();
+    private InMemoryExchange exchangeWithBsonContent(final String content) {
+        final var exchange = new InMemoryExchange("GET", "/softinstigate/coll", null);
         final var bsonContent = BsonUtils.parse(content);
-
-        exchange.setRequestMethod(HttpString.tryFromString("GET"));
-        exchange.setRequestPath("http://127.0.0.1/softinstigate/coll");
-        exchange.setRelativePath("/softinstigate/coll");
 
         return withBson(exchange, bsonContent);
     }
@@ -412,7 +407,7 @@ public class BsonRequestPredicatesTest {
     }
 
     /** The request of an exchange: the one a test bound to it, otherwise a new one. */
-    private static org.restheart.exchange.Request<?> req(io.undertow.server.HttpServerExchange exchange) {
+    private static org.restheart.exchange.Request<?> req(InMemoryExchange exchange) {
         try {
             return org.restheart.exchange.ServiceRequest.of(exchange);
         } catch (IllegalStateException | NullPointerException notBound) {

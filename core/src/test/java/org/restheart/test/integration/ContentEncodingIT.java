@@ -42,7 +42,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -81,7 +80,7 @@ public class ContentEncodingIT extends HttpClientAbstactIT {
     public void testGzipAcceptEncoding() throws Exception {
         Response resp = notDecompressingExecutor.execute(
                 Request.Get(rootUri).addHeader(
-                        Headers.ACCEPT_ENCODING_STRING, Headers.GZIP.toString()));
+                        "Accept-Encoding", "gzip".toString()));
 
         HttpResponse httpResp = resp.returnResponse();
         assertNotNull(httpResp);
@@ -95,7 +94,7 @@ public class ContentEncodingIT extends HttpClientAbstactIT {
         Header h = httpResp.getFirstHeader("Content-Encoding");
 
         assertNotNull(h, "check accept encoding header not null");
-        assertEquals(Headers.GZIP.toString(), h.getValue(), "check accept encoding header value");
+        assertEquals("gzip".toString(), h.getValue(), "check accept encoding header value");
 
         assertEquals(HttpStatus.SC_OK, statusLine.getStatusCode(), "check status code");
 

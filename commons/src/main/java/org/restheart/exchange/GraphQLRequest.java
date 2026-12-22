@@ -28,7 +28,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceRequest implementation for handling GraphQL queries and operations.
@@ -93,7 +92,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * Constructs a new GraphQLRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is private and should only be called by the factory method.
-     * Use {@link #init(HttpServerExchange, String)} to create instances.
+     * Use {@link #init(HttpExchange, String)} to create instances.
      * </p>
      *
      * @param exchange the HTTP server exchange to wrap
@@ -106,7 +105,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange, String)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange, String)}
      */
     public static GraphQLRequest init(final org.restheart.http.HttpExchange exchange, String appUri) throws IOException, JsonSyntaxException, BadRequestException {
         var method = exchange.method();
@@ -119,44 +118,11 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
     }
 
     /**
-     * Factory method to create and validate a GraphQLRequest.
-     * <p>
-     * This method creates a new GraphQLRequest instance and validates that the HTTP method
-     * is either POST (for GraphQL operations) or OPTIONS (for CORS preflight requests).
-     * GraphQL typically uses POST for all operations, including queries.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the GraphQL request
-     * @param appUri the URI of the GraphQL application endpoint
-     * @return a new GraphQLRequest instance
-     * @throws IOException if there is an error reading the request
-     * @throws JsonSyntaxException if the JSON content is malformed
-     * @throws BadRequestException if the HTTP method is not allowed (returns 405 Method Not Allowed)
-     */
-    public static GraphQLRequest init(HttpServerExchange exchange, String appUri) throws IOException, JsonSyntaxException, BadRequestException {
-        return init(UndertowHttpExchange.of(exchange), appUri);
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static GraphQLRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, GraphQLRequest.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a GraphQLRequest from an existing exchange.
-     * <p>
-     * This method retrieves an existing GraphQLRequest instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the GraphQLRequest associated with the exchange
-     */
-    public static GraphQLRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

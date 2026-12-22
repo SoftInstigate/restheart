@@ -123,7 +123,7 @@ public class OAuthAuthorizationServerMetadataService implements JsonService {
      * document and the MCP catalogue use: the per-tenant override, then the configured value, then
      * the forwarded headers, then the request itself.
      *
-     * @see URLUtils#publicBaseUrl(String, io.undertow.server.HttpServerExchange)
+     * @see URLUtils#publicBaseUrl(String, org.restheart.http.HttpExchange)
      */
     private String resolveBaseUrl(JsonRequest request) {
         return URLUtils.publicBaseUrl(baseUrl, request.http());

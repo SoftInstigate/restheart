@@ -17,7 +17,7 @@
  * limitations under the License.
  * =========================LICENSE_END==================================
  */
-package org.restheart.exchange;
+package org.restheart.undertow;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -26,7 +26,9 @@ import java.lang.foreign.MemorySegment;
 
 import org.restheart.http.BodyTooLargeException;
 import org.restheart.http.RequestBody;
-import org.restheart.utils.ChannelReader;
+import org.restheart.exchange.BufferedContent;
+import org.restheart.exchange.Exchange;
+import io.undertow.util.Headers;
 
 import io.undertow.UndertowOptions;
 import io.undertow.server.HttpServerExchange;
@@ -46,12 +48,12 @@ final class UndertowRequestBody implements RequestBody {
     @Override
     public boolean isPresent() {
         // no Content-Length does not mean no body: chunked requests have none (#793)
-        return BufferedContent.get(exchange) != null || BufferedContent.hasBody(exchange);
+        return BufferedContent.get(UndertowHttpExchange.of(exchange)) != null || hasBody(exchange);
     }
 
     @Override
     public long length() {
-        final var buffered = BufferedContent.get(exchange);
+        final var buffered = BufferedContent.get(UndertowHttpExchange.of(exchange));
         return buffered != null ? buffered.length : exchange.getRequestContentLength();
     }
 
@@ -66,18 +68,26 @@ final class UndertowRequestBody implements RequestBody {
             return new byte[0];
         }
         limitMultipart();
-        final byte[] content;
-        try {
-            content = ChannelReader.readBytes(exchange);
-        } catch (RequestTooBigException e) {
-            throw new BodyTooLargeException(exchange.getMaxEntitySize(), e);
+        final var buffered = BufferedContent.get(UndertowHttpExchange.of(exchange));
+        if (buffered != null) {
+            return buffered;
         }
-        return content == null ? new byte[0] : content;
+        final var received = new byte[1][];
+        final var failure = new IOException[1];
+        exchange.getRequestReceiver().receiveFullBytes(
+                (ex, data) -> received[0] = data,
+                (ex, ioe) -> failure[0] = ioe);
+        if (failure[0] instanceof RequestTooBigException e) {
+            throw new BodyTooLargeException(exchange.getMaxEntitySize(), e);
+        } else if (failure[0] != null) {
+            throw failure[0];
+        }
+        return received[0] == null ? new byte[0] : received[0];
     }
 
     @Override
     public InputStream stream() throws IOException {
-        final var buffered = BufferedContent.get(exchange);
+        final var buffered = BufferedContent.get(UndertowHttpExchange.of(exchange));
         if (buffered != null) {
             return new ByteArrayInputStream(buffered);
         }
@@ -88,9 +98,14 @@ final class UndertowRequestBody implements RequestBody {
         return new Limited(exchange.getInputStream());
     }
 
+    /** Whether the request declares a body: a positive Content-Length or a Transfer-Encoding. */
+    static boolean hasBody(final HttpServerExchange exchange) {
+        return exchange.getRequestContentLength() > 0 || exchange.getRequestHeaders().contains(Headers.TRANSFER_ENCODING);
+    }
+
     /** A form with files has a limit of its own, MULTIPART_MAX_ENTITY_SIZE, where the server sets no other. */
     private void limitMultipart() {
-        if (BufferedContent.get(exchange) == null && exchange.getMaxEntitySize() <= 0 && Exchange.isContentTypeMultipartFormData(exchange)) {
+        if (BufferedContent.get(UndertowHttpExchange.of(exchange)) == null && exchange.getMaxEntitySize() <= 0 && Exchange.isContentTypeMultipartFormData(UndertowHttpExchange.of(exchange))) {
             final long limit = exchange.getConnection().getUndertowOptions().get(UndertowOptions.MULTIPART_MAX_ENTITY_SIZE,
                     UndertowOptions.DEFAULT_MULTIPART_MAX_ENTITY_SIZE);
 

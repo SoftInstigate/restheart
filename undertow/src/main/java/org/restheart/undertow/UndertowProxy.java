@@ -19,8 +19,8 @@
  */
 package org.restheart.undertow;
 
+import java.lang.foreign.MemorySegment;
 import java.net.URI;
-import java.nio.ByteBuffer;
 import java.security.GeneralSecurityException;
 import java.util.List;
 
@@ -30,8 +30,6 @@ import org.restheart.configuration.ProxiedResource;
 import org.restheart.exchange.ByteArrayProxyResponse;
 import org.restheart.exchange.ProxyRequest;
 import org.restheart.exchange.Response;
-import org.restheart.exchange.UndertowHttpExchange;
-import org.restheart.handlers.ConfigurableEncodingHandler;
 import org.restheart.handlers.PipelinedHandler;
 import org.restheart.http.HttpExchange;
 import org.slf4j.MDC;
@@ -118,20 +116,20 @@ final class UndertowProxy extends PipelinedHandler {
     }
 
     /** What was read of the request, and maybe changed, goes to the backend instead of what arrived. */
-    private static void putBack(final HttpServerExchange exchange, final byte[] content) {
+    private static void putBack(final HttpServerExchange exchange, final MemorySegment content) {
         if (content == null) {
             return;
         }
 
         final var headers = exchange.getRequestHeaders();
-        if (content.length > 0 || headers.contains(Headers.CONTENT_LENGTH) || headers.contains(Headers.TRANSFER_ENCODING)) {
+        if (content.byteSize() > 0 || headers.contains(Headers.CONTENT_LENGTH) || headers.contains(Headers.TRANSFER_ENCODING)) {
             // the length is known by now, even if the client did not declare it
             headers.remove(Headers.TRANSFER_ENCODING);
-            headers.put(Headers.CONTENT_LENGTH, content.length);
+            headers.put(Headers.CONTENT_LENGTH, content.byteSize());
         }
 
-        if (content.length > 0) {
-            Connectors.ungetRequestBytes(exchange, new ImmediatePooledByteBuffer(ByteBuffer.wrap(content)));
+        if (content.byteSize() > 0) {
+            Connectors.ungetRequestBytes(exchange, new ImmediatePooledByteBuffer(content.asByteBuffer()));
         }
         Connectors.resetRequestChannel(exchange);
     }

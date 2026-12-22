@@ -26,7 +26,6 @@ import java.io.IOException;
 import java.util.function.Consumer;
 
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceRequest implementation that represents an uninitialized request state.
@@ -81,26 +80,10 @@ public class UninitializedRequest extends ServiceRequest<Object> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static UninitializedRequest of(final org.restheart.http.HttpExchange exchange) {
         return new UninitializedRequest(exchange);
-    }
-
-    /**
-     * Factory method to create an UninitializedRequest from an HTTP exchange.
-     * <p>
-     * This method creates a new UninitializedRequest instance that wraps the
-     * exchange without performing any service-specific initialization. The
-     * resulting request provides limited access appropriate for early-stage
-     * request processing.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange to wrap
-     * @return a new UninitializedRequest instance
-     */
-    public static UninitializedRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

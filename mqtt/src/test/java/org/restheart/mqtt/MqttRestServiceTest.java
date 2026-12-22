@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
+import org.restheart.http.InMemoryExchange;
 import java.lang.reflect.Field;
 import java.time.Instant;
 import java.util.Base64;
@@ -52,8 +53,6 @@ import org.restheart.utils.HttpStatus;
 
 import com.hivemq.client.mqtt.MqttClient;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * Unit tests for MqttRestService.
@@ -123,10 +122,9 @@ class MqttRestServiceTest {
      * {@code Service#handleOptions} method (which looks it up) does not NPE.
      */
     private Exchange exchangeFor(METHOD method, String rawTopicQueryValue) {
-        var exchange = new HttpServerExchange();
-        exchange.setRequestMethod(HttpString.tryFromString(method.name()));
+        var exchange = new InMemoryExchange(method.name(), "/mqtt", null);
         if (rawTopicQueryValue != null) {
-            exchange.addQueryParam("topic", rawTopicQueryValue);
+            exchange.queryParameters().computeIfAbsent("topic", k -> new java.util.ArrayDeque<>()).add(rawTopicQueryValue);
         }
         Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, "/mqtt", "mqtt-rest"));
 

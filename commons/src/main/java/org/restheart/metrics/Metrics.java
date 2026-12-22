@@ -47,8 +47,6 @@ import org.restheart.plugins.security.Authenticator;
 import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.predicate.Predicate;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 /**
  * Utility class for metrics collection and management in RESTHeart.
@@ -92,7 +90,6 @@ public class Metrics {
      * HTTP header constant for X-Forwarded-For, used when tracking failed authentications
      * through proxy chains.
      */
-    private static final HttpString _X_FORWARDED_FOR = HttpString.tryFromString(HttpHeaders.X_FORWARDED_FOR);
 
     /**
      * Enumeration of available strategies for collecting failed authentication metrics.

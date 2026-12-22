@@ -27,7 +27,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceRequest implementation that handles JSON content using Google's Gson library.
@@ -65,7 +64,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * Constructs a new JsonRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * or subclasses. Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -77,46 +76,18 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static JsonRequest init(final org.restheart.http.HttpExchange exchange) {
         return new JsonRequest(exchange);
     }
 
     /**
-     * Factory method to create a new JsonRequest instance.
-     * <p>
-     * This method creates a fresh JsonRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the JSON request
-     * @return a new JsonRequest instance
-     */
-    public static JsonRequest init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static JsonRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, JsonRequest.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a JsonRequest from an existing exchange.
-     * <p>
-     * This method retrieves an existing JsonRequest instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the JsonRequest associated with the exchange
-     */
-    public static JsonRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

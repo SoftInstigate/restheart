@@ -29,7 +29,7 @@ import org.restheart.http.HttpExchange;
  * This class provides methods to attach and retrieve BSON content from HTTP server exchanges,
  * enabling efficient sharing of parsed MongoDB request data across request processing components.
  *
- * <p>The class uses Undertow's attachment mechanism to store BSON values that can be
+ * <p>The class uses the attachments of the exchange to store BSON values that can be
  * accessed by different parts of the request processing pipeline without re-parsing.</p>
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}

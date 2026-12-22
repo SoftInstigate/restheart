@@ -23,12 +23,11 @@ package org.restheart.security.predicates;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.Test;
 import org.restheart.security.utils.MongoUtils;
 
 import org.restheart.predicate.PredicateParser;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 public class QParamsPredicatesTest {
     @Test
@@ -96,38 +95,13 @@ public class QParamsPredicatesTest {
         assertFalse(predicate.resolve(req(exchangeF2)), "check negative predicate");
     }
 
-    private HttpServerExchange exchangeWithQParams(String... qparams) {
-        var exchange = new HttpServerExchange();
-        exchange.setRequestMethod(HttpString.tryFromString("GET"));
-
-        for (var qparam : qparams) {
-            exchange.addQueryParam(qparam, "foo");
-        }
-
-        String queryString;
-
-        if (qparams == null || qparams.length == 0) {
-            queryString = "";
-        } else if (qparams.length == 1) {
-            queryString = "?".concat(qparams[0]).concat("=foo");
-            ;
-        } else {
-            queryString = "?".concat(qparams[0]).concat("=foo");
-
-            for (var idx = 1;idx < qparams.length;idx++) {
-                queryString = queryString.concat("&").concat(qparams[idx]).concat("=foo");
-            }
-        }
-
-        exchange.setRequestPath("http://127.0.0.1/softinstigate/coll".concat(queryString));
-        exchange.setRelativePath("/softinstigate/coll".concat(queryString));
-        exchange.setQueryString(queryString);
-
-        return exchange;
+    private InMemoryExchange exchangeWithQParams(String... qparams) {
+        var queryString = String.join("&", java.util.Arrays.stream(qparams).map(p -> p + "=foo").toList());
+        return new InMemoryExchange("GET", "/softinstigate/coll?" + queryString, null);
     }
 
     /** The request of an exchange: the one a test bound to it, otherwise a new one. */
-    private static org.restheart.exchange.Request<?> req(io.undertow.server.HttpServerExchange exchange) {
+    private static org.restheart.exchange.Request<?> req(InMemoryExchange exchange) {
         try {
             return org.restheart.exchange.ServiceRequest.of(exchange);
         } catch (IllegalStateException | NullPointerException notBound) {

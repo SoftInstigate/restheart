@@ -21,6 +21,7 @@
 
 package org.restheart.handlers;
 
+import org.restheart.http.InMemoryExchange;
 import org.restheart.http.HttpExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,8 +53,6 @@ import org.restheart.plugins.PluginsRegistryImpl;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.Service;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  * Proves that {@link RequestInterceptorsExecutor} defers, rather than drops, a denial raised
@@ -72,20 +71,13 @@ import io.undertow.util.HttpString;
  * <p>The scenario is driven on the SERVICE pipeline (a fake {@link Service} plus
  * {@link StringRequest}/{@link StringResponse}) rather than the PROXY pipeline: the PROXY
  * response type ({@code ByteArrayProxyResponse}) buffers its content in pooled, connection-backed
- * buffers that this test's fake {@code HttpServerExchange} has no connection for, whereas
+ * buffers that this test's fake {@code InMemoryExchange} has no connection for, whereas
  * {@code StringResponse} keeps its content in a plain field. This is purely a test-construction
  * choice; it exercises the exact same {@code handlingService != null} branch, and the same
  * terminal deny-and-send/next decision, that {@link RequestInterceptorsExecutor} runs on the
  * SERVICE pipeline in production.
  *
- * <p>{@code HttpServerExchange} is exercised via the module's existing test-only shadow class at
- * {@code io.undertow.server.HttpServerExchange} (same fully-qualified name as Undertow's real,
- * final class; this test source root takes precedence over the dependency jar for that name, both
- * at compile time and at test runtime, so production code under test binds to the very same fake
- * instance this test constructs). It was extended here with {@code isResponseStarted()}, the one
- * method {@link ResponseSender} (invoked from the terminal deny branch) needs that the
- * pre-existing shadow class did not yet provide; the fake always reports {@code false}, matching
- * its existing behavior of never actually starting a response.
+ * <p>The exchange is an {@link org.restheart.http.InMemoryExchange}: no server is involved.
  *
  * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}
  */
@@ -171,8 +163,7 @@ public class RequestInterceptorsExecutorTest {
         }
 
         @Override
-        public void handleRequest(final org.restheart.http.HttpExchange httpExchange) throws Exception {
-            final var exchange = org.restheart.exchange.UndertowHttpExchange.undertow(httpExchange);
+        public void handleRequest(final org.restheart.http.HttpExchange exchange) throws Exception {
             calls.add(label);
             next(exchange);
         }
@@ -191,10 +182,8 @@ public class RequestInterceptorsExecutorTest {
      * mirroring what {@code ServiceExchangeInitializer} does in production before either
      * {@code RequestInterceptorsExecutor} invocation runs.
      */
-    private static HttpServerExchange fakeServiceExchange() {
-        var exchange = new HttpServerExchange();
-        exchange.setRequestPath(PATH);
-        exchange.setRequestMethod(new HttpString("GET"));
+    private static InMemoryExchange fakeServiceExchange() {
+        var exchange = new InMemoryExchange("GET", PATH, null);
 
         Request.pipelineInfo(exchange, new PipelineInfo(PIPELINE_TYPE.SERVICE, PATH, SERVICE_NAME));
         StringRequest.init(exchange);
@@ -269,8 +258,8 @@ public class RequestInterceptorsExecutorTest {
             assertEquals(List.of("denyingBeforeAuth"), calls,
                     "the pipeline must stop at REQUEST_BEFORE_AUTH: neither the security handler nor the final next handler runs");
             assertTrue(Exchange.isInError(exchange), "the exchange must be flagged in error");
-            assertEquals(403, exchange.getStatusCode(), "the status code set by the denial must be the one sent");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied before auth"),
+            assertEquals(403, exchange.status(), "the status code set by the denial must be the one sent");
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied before auth"),
                     "the body set by the denial must be the one sent, not lost");
         }
     }
@@ -300,8 +289,8 @@ public class RequestInterceptorsExecutorTest {
 
             assertEquals(List.of("denyingBeforeAuth"), calls,
                     "the pipeline must stop at REQUEST_BEFORE_AUTH: the REQUEST_AFTER_AUTH interceptor is never reached");
-            assertEquals(403, exchange.getStatusCode(), "the denial's status code must be sent");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied before auth"),
+            assertEquals(403, exchange.status(), "the denial's status code must be sent");
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied before auth"),
                     "the denial's body must be sent");
         }
     }

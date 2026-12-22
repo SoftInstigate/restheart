@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceRequest implementation that handles binary content as byte arrays.
@@ -57,7 +56,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * Constructs a new ByteArrayRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * or subclasses. Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -69,46 +68,18 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static ByteArrayRequest init(final org.restheart.http.HttpExchange exchange) {
         return new ByteArrayRequest(exchange);
     }
 
     /**
-     * Factory method to create a new ByteArrayRequest instance.
-     * <p>
-     * This method creates a fresh ByteArrayRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the binary request
-     * @return a new ByteArrayRequest instance
-     */
-    public static ByteArrayRequest init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ByteArrayRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, ByteArrayRequest.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a ByteArrayRequest from an existing exchange.
-     * <p>
-     * This method retrieves an existing ByteArrayRequest instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the ByteArrayRequest associated with the exchange
-     */
-    public static ByteArrayRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

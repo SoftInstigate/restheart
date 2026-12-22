@@ -21,14 +21,12 @@ package org.restheart.exchange;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import io.undertow.connector.PooledByteBuffer;
-import io.undertow.server.HttpServerExchange;
 import java.io.IOException;
+import java.lang.foreign.MemorySegment;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -44,7 +42,7 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
      * Constructs a new JsonProxyResponse wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #of(HttpServerExchange)} to create instances.
+     * or subclasses. Use {@link #of(HttpExchange)} to create instances.
      * </p>
      *
      * @param exchange the HTTP server exchange to wrap
@@ -55,25 +53,10 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static JsonProxyResponse of(final org.restheart.http.HttpExchange exchange) {
         return new JsonProxyResponse(exchange);
-    }
-
-    /**
-     * Factory method to create a JsonProxyResponse from an HTTP exchange.
-     * <p>
-     * This method creates a new JsonProxyResponse instance for handling
-     * JSON content in proxy response scenarios. The response will be configured
-     * to handle JsonElement content efficiently with proper buffering support.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange for the JSON response
-     * @return a new JsonProxyResponse instance
-     */
-    public static JsonProxyResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -102,7 +85,7 @@ public class JsonProxyResponse extends ProxyResponse<JsonElement> {
     @Override
     public void writeContent(JsonElement content) throws IOException {
         contentTypeAsJson();
-        content(http, content == null ? null : content.toString().getBytes(StandardCharsets.UTF_8));
+        content(http, content == null ? null : MemorySegment.ofArray(content.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
     /**

@@ -23,7 +23,6 @@ import org.restheart.http.RequestBody;
 import java.io.IOException;
 
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceRequest implementation that handles plain text content as strings.
@@ -60,7 +59,7 @@ public class StringRequest extends ServiceRequest<String> {
      * Constructs a new StringRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is private and should only be called by factory methods.
-     * Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -72,46 +71,18 @@ public class StringRequest extends ServiceRequest<String> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static StringRequest init(final org.restheart.http.HttpExchange exchange) {
         return new StringRequest(exchange);
     }
 
     /**
-     * Factory method to create a new StringRequest instance.
-     * <p>
-     * This method creates a fresh StringRequest instance for the given exchange.
-     * The content will be parsed when {@link #parseContent(RequestBody)} is called.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the string request
-     * @return a new StringRequest instance
-     */
-    public static StringRequest init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static StringRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, StringRequest.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a StringRequest from an existing exchange.
-     * <p>
-     * This method retrieves an existing StringRequest instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the StringRequest associated with the exchange
-     */
-    public static StringRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

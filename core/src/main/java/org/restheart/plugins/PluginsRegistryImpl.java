@@ -47,7 +47,6 @@ import static org.restheart.exchange.PipelineInfo.PIPELINE_TYPE.SERVICE;
 import org.restheart.graal.ImageInfo;
 import org.restheart.handlers.BeforeExchangeInitInterceptorsExecutor;
 import org.restheart.handlers.CORSHandler;
-import org.restheart.handlers.ConfigurableEncodingHandler;
 import org.restheart.handlers.ErrorHandler;
 import org.restheart.handlers.PipelinedHandler;
 import static org.restheart.handlers.PipelinedHandler.pipe;
@@ -61,8 +60,6 @@ import org.restheart.handlers.ServiceExchangeInitializer;
 import org.restheart.http.HttpExchange;
 import org.restheart.handlers.SseWildcardInterceptorsExecutor;
 import org.restheart.handlers.TracingInstrumentationHandler;
-import org.restheart.handlers.WorkingThreadsPoolDispatcher;
-import org.restheart.handlers.RequestContentBuffer;
 import org.restheart.handlers.injectors.PipelineInfoInjector;
 import static org.restheart.plugins.InterceptPoint.REQUEST_AFTER_AUTH;
 import static org.restheart.plugins.InterceptPoint.REQUEST_BEFORE_AUTH;
@@ -634,7 +631,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * than {@link RequestInterceptorsExecutor}, and why this pipeline does not include a
      * {@code QueryStringRebuilder}: {@code WildcardInterceptor}s mutate query parameters via
      * {@code Request#qparams()}, which is backed by the same live map that
-     * Undertow's {@code SseConnection#qparams()} exposes to the SSE
+     * {@code SseConnection#qparams()} exposes to the SSE
      * service, so any such mutation is visible downstream without rebuilding the raw query
      * string.
      *

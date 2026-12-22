@@ -22,6 +22,7 @@ package org.restheart.mongodb.handlers.injectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.ExchangeKeys.METHOD;
 import org.restheart.exchange.ExchangeKeys.TYPE;
@@ -30,8 +31,6 @@ import org.restheart.mongodb.interceptors.CollectionPropsInjector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  *
@@ -89,9 +88,7 @@ public class CollectionPropsInjectorHandlerTest {
     }
 
     private MongoRequest createRequest(String requestPath, String httpMethod) {
-        HttpServerExchange exchange = new HttpServerExchange();
-        exchange.setRequestPath(requestPath);
-        exchange.setRequestMethod(new HttpString(httpMethod));
+        var exchange = new InMemoryExchange(httpMethod, requestPath, null);
         return MongoRequest.init(exchange, "/", "*");
     }
 

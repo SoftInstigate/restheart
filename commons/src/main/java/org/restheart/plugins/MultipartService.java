@@ -27,7 +27,7 @@ import org.restheart.exchange.MultipartRequest;
 
 /**
  * Service that receives a {@code multipart/form-data} request, parsed into
- * Undertow's {@link io.undertow.server.handlers.form.FormData}, and replies with JSON.
+ * a {@link org.restheart.http.MultipartForm}, and replies with JSON.
  *
  * <p>Register it with {@code blocking = true}: request bodies larger than
  * {@code blocking-content-prebuffer-limit} are read from the blocking input stream.</p>

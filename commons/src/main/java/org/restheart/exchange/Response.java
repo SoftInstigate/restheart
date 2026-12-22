@@ -22,14 +22,12 @@ package org.restheart.exchange;
 import com.google.common.net.HttpHeaders;
 import java.util.Map;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * The root class for implementing HTTP responses in the RESTHeart framework.
  * <p>
  * This abstract class provides a foundation for all response implementations by wrapping
- * Undertow's HttpServerExchange and offering simplified access to response elements
+ * HttpExchange and offering simplified access to response elements
  * such as headers, status codes, and content. It serves as the base class for all
  * specific response types in RESTHeart.
  * </p>
@@ -93,7 +91,7 @@ public abstract class Response<T> extends Exchange<T> {
     @SuppressWarnings("rawtypes")
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static Response of(final org.restheart.http.HttpExchange exchange) {
         var pi = Request.pipelineInfo(exchange);
@@ -103,24 +101,6 @@ public abstract class Response<T> extends Exchange<T> {
         } else {
             return ByteArrayProxyResponse.of(exchange);
         }
-    }
-
-    public static Response of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
-     * Retrieves the Content-Type header from the HTTP response.
-     * <p>
-     * This static utility method provides direct access to the response's
-     * Content-Type header without requiring a Response instance.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange to extract the content type from
-     * @return the Content-Type header value, or null if not present
-     */
-    public static String contentType(HttpServerExchange exchange) {
-        return exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE);
     }
 
     /**

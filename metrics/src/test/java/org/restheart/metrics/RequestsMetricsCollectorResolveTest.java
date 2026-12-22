@@ -23,13 +23,13 @@ package org.restheart.metrics;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.ByteArrayRequest;
 import org.restheart.utils.InProcessDispatcher;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * One operation of an agent must cost one counted request. {@code call_api} and
@@ -51,11 +51,9 @@ public class RequestsMetricsCollectorResolveTest {
     }
 
     private static ByteArrayRequest requestOn(String path, boolean inProcess) {
-        var exchange = new HttpServerExchange(null);
-        exchange.setRequestPath(path);
-        exchange.setRelativePath(path);
+        var exchange = new InMemoryExchange("GET", path, null);
         if (inProcess) {
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+            exchange.attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
         }
         return ByteArrayRequest.init(exchange);
     }

@@ -19,13 +19,12 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Objects;
 
 import org.restheart.path.PathMatcher;
 
-import io.undertow.util.StatusCodes;
+import org.restheart.utils.HttpStatus;
 
 /**
  * Routes a request to the handler bound to its path: the one bound to exactly that path, else
@@ -45,7 +44,7 @@ public class PathRouter extends PipelinedHandler {
         final var match = pathMatcher.match(httpExchange.relativePath());
 
         if (match.getValue() == null) {
-            httpExchange.status(StatusCodes.NOT_FOUND);
+            httpExchange.status(HttpStatus.SC_NOT_FOUND);
             return;
         }
 

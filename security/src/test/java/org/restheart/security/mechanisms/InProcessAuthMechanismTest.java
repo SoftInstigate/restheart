@@ -28,6 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,6 @@ import org.restheart.utils.InProcessDispatcher;
 import org.restheart.plugins.security.AuthMechanism.Outcome;
 import org.restheart.security.SecurityContext;
 import org.restheart.security.Account;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * The in-process mechanism signs in exactly one kind of request: one that the dispatcher marked
@@ -51,8 +51,8 @@ public class InProcessAuthMechanismTest {
     public void aRequestFromAListener_isNotAttempted_evenWithAPrincipalAttached() {
         // the principal alone is not enough: without the marker the exchange did not come from
         // the dispatcher, and a principal attached by anything else must count for nothing
-        var exchange = new HttpServerExchange();
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, agent);
+        var exchange = new InMemoryExchange("GET", "/", null);
+        exchange.attachments().put(InProcessDispatcher.PRINCIPAL, agent);
         var sc = mock(SecurityContext.class);
 
         assertEquals(Outcome.NOT_ATTEMPTED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
@@ -61,8 +61,8 @@ public class InProcessAuthMechanismTest {
 
     @Test
     public void anInProcessRequestWithoutAnIdentity_isNotAttempted() {
-        var exchange = new HttpServerExchange();
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+        var exchange = new InMemoryExchange("GET", "/", null);
+        exchange.attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
         var sc = mock(SecurityContext.class);
 
         assertEquals(Outcome.NOT_ATTEMPTED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
@@ -71,9 +71,9 @@ public class InProcessAuthMechanismTest {
 
     @Test
     public void anInProcessRequestWithAnIdentity_isSignedInAsThatIdentity() {
-        var exchange = new HttpServerExchange();
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(InProcessDispatcher.PRINCIPAL, agent);
+        var exchange = new InMemoryExchange("GET", "/", null);
+        exchange.attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+        exchange.attachments().put(InProcessDispatcher.PRINCIPAL, agent);
         var sc = mock(SecurityContext.class);
 
         assertEquals(Outcome.AUTHENTICATED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
@@ -82,7 +82,7 @@ public class InProcessAuthMechanismTest {
 
     @Test
     public void itNeverChallenges() {
-        var result = mechanism.sendChallenge(org.restheart.exchange.UninitializedRequest.of(new HttpServerExchange()), org.restheart.exchange.UninitializedResponse.of(new HttpServerExchange()), mock(SecurityContext.class));
+        var result = mechanism.sendChallenge(org.restheart.exchange.UninitializedRequest.of(new InMemoryExchange("GET", "/", null)), org.restheart.exchange.UninitializedResponse.of(new InMemoryExchange("GET", "/", null)), mock(SecurityContext.class));
 
         assertEquals(false, result.sent());
     }

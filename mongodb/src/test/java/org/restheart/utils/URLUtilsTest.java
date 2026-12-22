@@ -37,8 +37,6 @@ import org.restheart.mongodb.utils.MongoURLUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 
 /**
  *
@@ -318,9 +316,7 @@ public class URLUtilsTest {
     }
 
     private MongoRequest prepareRequest() {
-        HttpServerExchange exchange = new HttpServerExchange();
-        exchange.setRequestPath("");
-        exchange.setRequestMethod(HttpString.EMPTY);
+        var exchange = new InMemoryExchange("", "", null);
         return MongoRequest.init(exchange, "", "");
     }
 

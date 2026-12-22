@@ -19,14 +19,10 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.QueryParameterUtils;
 import java.net.URLEncoder;
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.Map;
+import java.nio.charset.StandardCharsets;
+import java.util.StringJoiner;
 import java.util.TreeMap;
 
 /**
@@ -41,7 +37,7 @@ import java.util.TreeMap;
  * </ul>
  * 
  * <p>The handler is particularly useful when request interceptors need to modify query
- * parameters, as Undertow's {@code HttpServerExchange.getQueryParameters()} returns
+ * parameters, as {@code HttpExchange.queryParameters()} returns
  * a mutable map that can be modified but doesn't automatically update the query string.</p>
  * 
  * <p>Example usage in a pipeline:</p>
@@ -61,7 +57,7 @@ import java.util.TreeMap;
  * </ul>
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
- * @see #getOriginalQueryString(HttpServerExchange)
+ * @see #originalQueryString(HttpExchange)
  */
 public class QueryStringRebuilder extends PipelinedHandler {
 
@@ -94,91 +90,33 @@ public class QueryStringRebuilder extends PipelinedHandler {
     }
 
     /**
-     * Handles the request by rebuilding and encoding the query string.
-     * 
-     * <p>This method performs the following operations:</p>
-     * <ol>
-     *   <li>Saves the original query string as an exchange attachment (on first invocation)</li>
-     *   <li>Retrieves the current query parameters from the exchange</li>
-     *   <li>URL-encodes each parameter value using the exchange's character encoding</li>
-     *   <li>Rebuilds the query string with the encoded parameters</li>
-     *   <li>Updates the exchange with the new query string</li>
-     *   <li>Forwards the request to the next handler</li>
-     * </ol>
-     * 
-     * <p>The encoding used for URL-encoding is determined by Undertow's
-     * {@link QueryParameterUtils#getQueryParamEncoding(HttpServerExchange)} method,
-     * which typically uses UTF-8 or the encoding specified in the request.</p>
-     * 
-     * <p>Parameter ordering is preserved using a {@link TreeMap}, ensuring
-     * consistent query string generation.</p>
+     * Rebuilds the query string from the parameters, that interceptors may have changed: parameters in
+     * alphabetical order, values encoded.
      *
-     * @param exchange the HTTP server exchange containing the request to process
-     * @throws Exception if an error occurs during processing or in the next handler
+     * @param exchange the exchange of the request
+     * @throws Exception if the next handler throws it
      */
     @Override
-    public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        // save the original request URI
-        setOriginalQueryString(exchange);
+    public void handleRequest(final HttpExchange exchange) throws Exception {
+        exchange.attachments().putIfAbsent(ORIGINAL_QUERY_STRING, exchange.queryString());
 
-        Map<String, Deque<String>> qps = httpExchange.queryParameters();
-
-        var decodedQueryParameters = new TreeMap<String, Deque<String>>();
-
-        final var encoding = QueryParameterUtils.getQueryParamEncoding(exchange);
-
-        for (var k : qps.keySet()) {
-            var values = qps.get(k);
-
-            var nvalues = new ArrayDeque<String>(values.size());
-
-            for (var value : values) {
-                nvalues.add(URLEncoder.encode(value, encoding));
+        final var rebuilt = new StringJoiner("&");
+        new TreeMap<>(exchange.queryParameters()).forEach((name, values) -> {
+            if (values.isEmpty()) {
+                rebuilt.add(name + "=");
             }
+            values.forEach(value -> rebuilt.add(name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8)));
+        });
+        exchange.queryString(rebuilt.toString());
 
-            decodedQueryParameters.put(k, nvalues);
-        }
-
-        var newqs = QueryParameterUtils.buildQueryString(decodedQueryParameters);
-
-        exchange.setQueryString(newqs);
-
-        next(httpExchange);
+        next(exchange);
     }
 
     /**
-     * Stores the original query string as an exchange attachment.
-     * 
-     * <p>This method captures the query string before any modifications
-     * are made by this or subsequent handlers. It only stores the value
-     * on the first invocation to ensure the truly original value is preserved
-     * even if this handler is invoked multiple times.</p>
-     * 
-     * @param exchange the exchange on which to store the original query string
+     * @param exchange the exchange of the request
+     * @return the query string the client sent
      */
-    private void setOriginalQueryString(HttpServerExchange exchange) {
-        if (((String) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ORIGINAL_QUERY_STRING)) == null) {
-            org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(ORIGINAL_QUERY_STRING, exchange.getQueryString());
-        }
-    }
-
-    /**
-     * Retrieves the original query string from before any modifications were made.
-     * 
-     * <p>This static utility method allows any handler in the pipeline to access
-     * the query string as it was when the request first entered the system,
-     * regardless of any modifications made by interceptors or other handlers.</p>
-     * 
-     * <p>If the QueryStringRebuilder hasn't processed the exchange yet,
-     * this method returns the current query string from the exchange.</p>
-     * 
-     * @param exchange the exchange from which to retrieve the original query string
-     * @return the original query string if available, otherwise the current query string
-     */
-    public static String getOriginalQueryString(HttpServerExchange exchange) {
-        var oqs = ((String) org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().get(ORIGINAL_QUERY_STRING));
-
-        return oqs == null ? exchange.getQueryString() : oqs;
+    public static String originalQueryString(final HttpExchange exchange) {
+        return (String) exchange.attachments().getOrDefault(ORIGINAL_QUERY_STRING, exchange.queryString());
     }
 }

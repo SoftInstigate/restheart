@@ -39,7 +39,7 @@ import java.util.Map;
 public final class InMemoryExchange implements HttpExchange {
     private final String method;
     private final String path;
-    private final String queryString;
+    private String queryString;
     private final Map<String, Deque<String>> queryParameters = new LinkedHashMap<>();
     private final Headers requestHeaders = new SimpleHeaders();
     private final Headers responseHeaders = new SimpleHeaders();
@@ -87,21 +87,34 @@ public final class InMemoryExchange implements HttpExchange {
     @Override public String resolvedPath() { return resolvedPath; }
     @Override public void resolvedPath(final String resolvedPath) { this.resolvedPath = resolvedPath; }
     @Override public String queryString() { return queryString; }
+    @Override public void queryString(final String queryString) { this.queryString = queryString; }
     @Override public String decodedQueryString() { return URLDecoder.decode(queryString, StandardCharsets.UTF_8); }
     @Override public Map<String, Deque<String>> queryParameters() { return queryParameters; }
     @Override public String uri() { return queryString.isEmpty() ? path : path + "?" + queryString; }
-    @Override public String url() { return "http://localhost" + path; }
+    @Override public String url() { return "http://" + hostAndPort() + path; }
     @Override public String scheme() { return "http"; }
     @Override public String protocol() { return "HTTP/1.1"; }
-    @Override public String hostName() { return "localhost"; }
-    @Override public String hostAndPort() { return "localhost"; }
+    @Override public String hostName() { return hostAndPort().replaceFirst(":\\d+$", ""); }
+    @Override public String hostAndPort() { return requestHeaders.contains("Host") ? requestHeaders.first("Host") : "localhost"; }
     @Override public boolean isSecure() { return false; }
     @Override public boolean isConnectionSecure() { return false; }
     @Override public InetSocketAddress remoteAddress() { return new InetSocketAddress("127.0.0.1", 0); }
     @Override public InetSocketAddress peerAddress() { return remoteAddress(); }
     @Override public InetSocketAddress localAddress() { return new InetSocketAddress("127.0.0.1", 0); }
     @Override public Headers requestHeaders() { return requestHeaders; }
-    @Override public String requestCookie(final String name) { return null; }
+
+    @Override
+    public String requestCookie(final String name) {
+        for (final var header : requestHeaders.all("Cookie")) {
+            for (final var cookie : header.split(";")) {
+                if (cookie.strip().startsWith(name + "=")) {
+                    return cookie.strip().substring(name.length() + 1);
+                }
+            }
+        }
+        return null;
+    }
+
     @Override public long requestContentLength() { return requestBody.length; }
 
     @Override

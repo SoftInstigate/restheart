@@ -36,9 +36,6 @@ import static org.restheart.utils.BsonUtils.document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HeaderValues;
-import io.undertow.util.Headers;
 
 /**
  * ServiceRequest implementation that converts CSV data to BSON array format.
@@ -78,7 +75,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * Constructs a new BsonFromCsvRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * or subclasses. Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -90,7 +87,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static BsonFromCsvRequest init(final org.restheart.http.HttpExchange exchange) {
         var ret = new BsonFromCsvRequest(exchange);
@@ -104,40 +101,11 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
     }
 
     /**
-     * Factory method to create and initialize a BsonFromCsvRequest.
-     * <p>
-     * This method creates a new instance and validates that the request has the
-     * correct Content-Type header for CSV data. If the content type is invalid,
-     * the request is marked as being in error state.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the CSV request
-     * @return a new BsonFromCsvRequest instance, potentially in error state if content type is invalid
-     */
-    public static BsonFromCsvRequest init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static BsonFromCsvRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, BsonFromCsvRequest.class);
-    }
-
-    /**
-     * Factory method to create a BsonFromCsvRequest from an existing exchange.
-     * <p>
-     * This method retrieves an existing BsonFromCsvRequest instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the BsonFromCsvRequest associated with the exchange
-     */
-    public static BsonFromCsvRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

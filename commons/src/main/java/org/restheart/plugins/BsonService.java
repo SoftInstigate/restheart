@@ -46,10 +46,10 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * Provides the default request initializer for BSON requests.
      * 
      * This method returns a Consumer that initializes a BsonRequest from the
-     * HttpServerExchange. The initialization prepares the exchange for BSON
+     * HttpExchange. The initialization prepares the exchange for BSON
      * request processing.
      * 
-     * @return a Consumer that initializes BsonRequest from HttpServerExchange
+     * @return a Consumer that initializes BsonRequest from HttpExchange
      */
     @Override
     default Consumer<HttpExchange> requestInitializer() {
@@ -60,10 +60,10 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * Provides the default response initializer for BSON responses.
      * 
      * This method returns a Consumer that initializes a BsonResponse from the
-     * HttpServerExchange. The initialization prepares the exchange for BSON
+     * HttpExchange. The initialization prepares the exchange for BSON
      * response processing.
      * 
-     * @return a Consumer that initializes BsonResponse from HttpServerExchange
+     * @return a Consumer that initializes BsonResponse from HttpExchange
      */
     @Override
     default Consumer<HttpExchange> responseInitializer() {
@@ -74,10 +74,10 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * Provides the default request factory for BSON requests.
      * 
      * This method returns a Function that creates a BsonRequest instance from
-     * an HttpServerExchange. The returned BsonRequest can be used to access
+     * an HttpExchange. The returned BsonRequest can be used to access
      * and manipulate BSON request data.
      * 
-     * @return a Function that creates BsonRequest from HttpServerExchange
+     * @return a Function that creates BsonRequest from HttpExchange
      */
     @Override
     default Function<HttpExchange, BsonRequest> request() {
@@ -88,10 +88,10 @@ public interface BsonService extends Service<BsonRequest, BsonResponse> {
      * Provides the default response factory for BSON responses.
      * 
      * This method returns a Function that creates a BsonResponse instance from
-     * an HttpServerExchange. The returned BsonResponse can be used to set
+     * an HttpExchange. The returned BsonResponse can be used to set
      * and manipulate BSON response data.
      * 
-     * @return a Function that creates BsonResponse from HttpServerExchange
+     * @return a Function that creates BsonResponse from HttpExchange
      */
     @Override
     default Function<HttpExchange, BsonResponse> response() {

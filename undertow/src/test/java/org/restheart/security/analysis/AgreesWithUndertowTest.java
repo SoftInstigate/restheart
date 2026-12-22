@@ -46,7 +46,7 @@ class AgreesWithUndertowTest {
 
     /** A request Undertow can answer about: a path and a method, which is all these predicates read. */
     private static HttpServerExchange exchange(String path, String method) {
-        var exchange = new HttpServerExchange();
+        var exchange = new HttpServerExchange(null);
         exchange.setRequestPath(path);
         exchange.setRelativePath(path);
         exchange.setRequestMethod(new HttpString(method));

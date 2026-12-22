@@ -24,10 +24,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import org.junit.jupiter.api.Test;
 
 import org.restheart.predicate.PredicateParser;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Covers {@code gte} / {@code lte}, used to compare a {@code @}-variable carrying a computed
@@ -36,10 +36,9 @@ import io.undertow.server.HttpServerExchange;
 public class NumericComparisonPredicatesTest {
 
     private static boolean resolve(String predicate) {
-        // io.undertow.server.HttpServerExchange is stubbed under src/test/java in this
-        // module; both operands here are constants, so the exchange is never read.
+        // both operands here are constants, so the exchange is never read
         return PredicateParser.parse(predicate, NumericComparisonPredicatesTest.class.getClassLoader())
-                .resolve(req(new HttpServerExchange()));
+                .resolve(req(new InMemoryExchange("GET", "/", null)));
     }
 
     @Test
@@ -97,7 +96,7 @@ public class NumericComparisonPredicatesTest {
     }
 
     /** The request of an exchange: the one a test bound to it, otherwise a new one. */
-    private static org.restheart.exchange.Request<?> req(io.undertow.server.HttpServerExchange exchange) {
+    private static org.restheart.exchange.Request<?> req(InMemoryExchange exchange) {
         try {
             return org.restheart.exchange.ServiceRequest.of(exchange);
         } catch (IllegalStateException | NullPointerException notBound) {

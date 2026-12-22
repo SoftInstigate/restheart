@@ -25,8 +25,6 @@ import org.restheart.http.InMemoryExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -36,10 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HttpString;
 import org.restheart.path.PathTemplate;
-import org.restheart.path.PathTemplateMatch;
 import org.restheart.path.PathTemplateMatcher;
 
 /**
@@ -154,56 +149,52 @@ public class MongoRequestTest {
      */
     @Test
     public void testGetMappedRequestUri() {
-        HttpServerExchange ex = mock(HttpServerExchange.class);
-        when(ex.getRequestPath()).thenReturn("/");
-        when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
-
         String whatUri = "/db/mycollection";
         String whereUri = "/";
 
-        MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
+        MongoRequest request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/db/mycollection", request.mongoResourceUri());
 
         whatUri = "*";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/", request.mongoResourceUri());
 
         whatUri = "*";
         whereUri = "/data";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/", request.mongoResourceUri());
 
         whatUri = "/data";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/data", request.mongoResourceUri());
 
         whatUri = "/db/coll";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/db/coll", request.mongoResourceUri());
 
         whatUri = "/db/coll/doc";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/db/coll/doc", request.mongoResourceUri());
 
         whatUri = "/db/coll/";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/db/coll", request.mongoResourceUri());
 
         whatUri = "/db/coll////";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/", null), whereUri, whatUri);
         assertEquals("/db/coll", request.mongoResourceUri());
     }
 
@@ -212,32 +203,28 @@ public class MongoRequestTest {
      */
     @Test
     public void testGetMappedRequestUri2() {
-        HttpServerExchange ex = mock(HttpServerExchange.class);
-        when(ex.getRequestPath()).thenReturn("/x");
-        when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
-
         String whatUri = "/db/mycollection";
         String whereUri = "/";
 
-        MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
+        MongoRequest request = MongoRequest.init(new InMemoryExchange("", "/x", null), whereUri, whatUri);
         assertEquals("/db/mycollection/x", request.mongoResourceUri());
 
         whatUri = "*";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/x", null), whereUri, whatUri);
         assertEquals("/x", request.mongoResourceUri());
 
         whatUri = "db";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/x", null), whereUri, whatUri);
         assertEquals("/db/x", request.mongoResourceUri());
 
         whatUri = "db/coll";
         whereUri = "/";
 
-        request = MongoRequest.init(ex, whereUri, whatUri);
+        request = MongoRequest.init(new InMemoryExchange("", "/x", null), whereUri, whatUri);
         assertEquals("/db/coll/x", request.mongoResourceUri());
     }
 
@@ -384,9 +371,7 @@ public class MongoRequestTest {
      */
     @Test
     public void testEstimatedCountFlag() {
-        HttpServerExchange ex = mock(HttpServerExchange.class);
-        when(ex.getRequestPath()).thenReturn("/db/coll");
-        when(ex.getRequestMethod()).thenReturn(HttpString.EMPTY);
+        var ex = new InMemoryExchange("", "/db/coll", null);
 
         MongoRequest request = MongoRequest.init(ex, "/", "/db/coll");
 

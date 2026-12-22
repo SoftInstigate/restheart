@@ -18,9 +18,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * =========================LICENSE_END==================================
  */
-package org.restheart.handlers;
+package org.restheart.undertow;
 
-import org.restheart.exchange.UndertowHttpExchange;
+import org.restheart.handlers.PipelinedHandler;
+
 import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -98,7 +99,7 @@ public class RequestContentBuffer extends PipelinedHandler {
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        if (!BufferedContent.hasBody(exchange) || BufferedContent.get(exchange) != null) {
+        if (!UndertowRequestBody.hasBody(exchange) || BufferedContent.get(httpExchange) != null) {
             next(httpExchange);
             return;
         }
@@ -210,10 +211,10 @@ public class RequestContentBuffer extends PipelinedHandler {
 
             if (state == State.COMPLETE) {
                 attach();
-                Connectors.executeRootHandler(PipelinedHandler.undertow(getNext()), exchange);
+                Connectors.executeRootHandler(UndertowHandlers.undertow(getNext()), exchange);
             } else if (state == State.OVERFLOW) {
                 putBack();
-                Connectors.executeRootHandler(PipelinedHandler.undertow(getNext()), exchange);
+                Connectors.executeRootHandler(UndertowHandlers.undertow(getNext()), exchange);
             }
         }
 
@@ -224,7 +225,7 @@ public class RequestContentBuffer extends PipelinedHandler {
          */
         void attach() {
             final var body = size == content.length ? content : Arrays.copyOf(content, size);
-            BufferedContent.set(exchange, body);
+            BufferedContent.set(UndertowHttpExchange.of(exchange), body);
 
             if (body.length > 0) {
                 Connectors.ungetRequestBytes(exchange, new ImmediatePooledByteBuffer(ByteBuffer.wrap(body)));

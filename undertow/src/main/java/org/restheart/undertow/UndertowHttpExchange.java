@@ -17,7 +17,7 @@
  * limitations under the License.
  * =========================LICENSE_END==================================
  */
-package org.restheart.exchange;
+package org.restheart.undertow;
 
 import java.net.InetSocketAddress;
 import java.util.Deque;
@@ -109,6 +109,11 @@ public final class UndertowHttpExchange implements HttpExchange {
     @Override
     public void resolvedPath(final String resolvedPath) {
         exchange.setResolvedPath(resolvedPath);
+    }
+
+    @Override
+    public void queryString(final String queryString) {
+        exchange.setQueryString(queryString);
     }
 
     @Override

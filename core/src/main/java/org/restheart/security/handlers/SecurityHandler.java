@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import java.util.Set;
 import org.restheart.handlers.PipelinedHandler;

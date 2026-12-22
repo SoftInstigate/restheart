@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,10 +46,6 @@ import org.restheart.polyglot.spi.PluginDefinition.Kind;
 
 import com.google.gson.JsonParser;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
-import io.undertow.util.Methods;
 
 /**
  * A plugin written against {@code restheart:sdk}, loaded and run the way the deployer does it,
@@ -65,13 +62,8 @@ class SdkPluginTest {
         return path;
     }
 
-    private static HttpServerExchange exchange(String method, String path) {
-        var exchange = new HttpServerExchange(null);
-        exchange.setRequestMethod(new HttpString(method));
-        exchange.setRequestPath(path);
-        exchange.setRelativePath(path);
-        exchange.setRequestURI(path);
-        return exchange;
+    private static InMemoryExchange exchange(String method, String path) {
+        return new InMemoryExchange(method, path, null);
     }
 
     // ---- declaration
@@ -203,11 +195,9 @@ class SdkPluginTest {
                 });
                 """);
 
-        var exchange = exchange("GET", "/svc/42");
-        exchange.addQueryParam("limit", "10");
-        exchange.addQueryParam("tag", "a");
-        exchange.addQueryParam("tag", "b");
-        exchange.getRequestHeaders().put(Headers.CONTENT_TYPE, "text/plain");
+        var exchange = exchange("GET", "/svc/42?limit=10&tag=a&tag=b");
+        
+        exchange.requestHeaders().set("Content-Type", "text/plain");
         var request = StringRequest.init(exchange);
         request.content("hello");
         var response = StringResponse.init(exchange);
@@ -315,8 +305,7 @@ class SdkPluginTest {
                 """);
 
         for (var kind : new String[][]{{"bad", "400", "wrong limit"}, {"nf", "404", "Not Found"}, {"teapot", "418", "short and stout"}}) {
-            var exchange = exchange("GET", "/svc");
-            exchange.addQueryParam("kind", kind[0]);
+            var exchange = exchange("GET", "/svc?kind=" + kind[0]);
             var response = StringResponse.init(exchange);
 
             srv.handle(StringRequest.init(exchange), response);
@@ -353,8 +342,7 @@ class SdkPluginTest {
         var skip = exchange("GET", "/x");
         assertFalse(interceptor.resolve(StringRequest.init(skip), StringResponse.init(skip)));
 
-        var go = exchange("GET", "/x");
-        go.addQueryParam("go", "1");
+        var go = exchange("GET", "/x?go=1");
         var request = StringRequest.init(go);
         var response = StringResponse.init(go);
         response.content("hello");
@@ -393,7 +381,6 @@ class SdkPluginTest {
         var srv = service(dir, "res.json({ m: req.method, post: req.isPost() });");
 
         var exchange = exchange("POST", "/svc");
-        exchange.setRequestMethod(Methods.POST);
         var response = StringResponse.init(exchange);
         srv.handle(StringRequest.init(exchange), response);
 

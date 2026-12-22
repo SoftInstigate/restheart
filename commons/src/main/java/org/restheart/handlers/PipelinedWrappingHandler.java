@@ -19,7 +19,6 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;
@@ -30,17 +29,15 @@ import org.restheart.utils.PluginUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpHandler;
 
 /**
- * A specialized PipelinedHandler that wraps standard HttpHandler or Service instances
+ * A specialized PipelinedHandler that wraps PipelinedHandler or Service instances
  * to integrate them into a handler pipeline.
  *
- * <p>This class acts as an adapter, allowing non-pipelined handlers (standard Undertow
- * {@link HttpHandler} implementations or RESTHeart {@link Service} implementations)
+ * <p>This class acts as an adapter, allowing a handler that does not call the next one, or a {@link Service},
  * to be used within a {@link PipelinedHandler} chain. This is particularly useful when:</p>
  * <ul>
- *   <li>Integrating existing HttpHandler implementations into a pipeline</li>
+ *   <li>Integrating existing handlers into a pipeline</li>
  *   <li>Using RESTHeart services as part of a processing chain</li>
  *   <li>Mixing pipelined and non-pipelined handlers in the same flow</li>
  * </ul>
@@ -51,10 +48,12 @@ import io.undertow.server.HttpHandler;
  *
  * <p>Example usage:</p>
  * <pre>{@code
- * // Wrap a standard HttpHandler
- * HttpHandler standardHandler = exchange -> {
- *     exchange.getResponseHeaders().add(Headers.CONTENT_TYPE, "text/plain");
- *     exchange.getResponseSender().send("Hello");
+ * // Wrap a handler
+ * PipelinedHandler standardHandler = new PipelinedHandler() {
+ *     public void handleRequest(HttpExchange exchange) {
+ *         exchange.responseHeaders().set("Content-Type", "text/plain");
+ *         exchange.send(new ByteBuffer[] { StandardCharsets.UTF_8.encode("Hello") });
+ *     }
  * };
  *
  * PipelinedHandler pipeline = PipelinedHandler.pipe(
@@ -66,7 +65,6 @@ import io.undertow.server.HttpHandler;
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  * @see PipelinedHandler
- * @see HttpHandler
  * @see Service
  */
 public class PipelinedWrappingHandler extends PipelinedHandler {
@@ -77,25 +75,11 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
     private final PipelinedHandler wrapped;
 
     /**
-     * Creates a new instance of PipelinedWrappingHandler with a specified next handler.
-     *
-     * <p>This constructor wraps an HttpHandler and links it to the next handler
-     * in the pipeline chain.</p>
-     *
-     * @param next the next handler in the pipeline to execute after the wrapped handler
-     * @param handler the HttpHandler to wrap and integrate into the pipeline
-     */
-    private PipelinedWrappingHandler(PipelinedHandler next, HttpHandler handler) {
-        super(next);
-        wrapped = PipelinedHandler.of(handler);
-    }
-
-    /**
      * Creates a new instance of PipelinedWrappingHandler that wraps a Service.
      *
      * <p>This constructor wraps a RESTHeart Service implementation and links it
      * to the next handler in the pipeline chain. The Service is internally
-     * wrapped in a ServiceWrapper that adapts it to the HttpHandler interface.</p>
+     * wrapped in a ServiceWrapper that adapts it to a handler.</p>
      *
      * @param <R> the type of ServiceRequest the service handles
      * @param <S> the type of ServiceResponse the service produces
@@ -105,19 +89,6 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
     private <R extends ServiceRequest<?>, S extends ServiceResponse<?>> PipelinedWrappingHandler(PipelinedHandler next, Service<R, S> service) {
         super(next);
         wrapped = new ServiceWrapper<>(service);
-    }
-
-    /**
-     * Creates a new instance of PipelinedWrappingHandler without a next handler.
-     *
-     * <p>This constructor creates a terminal wrapper that doesn't forward
-     * requests to any subsequent handler after the wrapped handler completes.</p>
-     *
-     * @param handler the HttpHandler to wrap
-     */
-    private PipelinedWrappingHandler(HttpHandler handler) {
-        super(null);
-        wrapped = PipelinedHandler.of(handler);
     }
 
     private PipelinedWrappingHandler(final PipelinedHandler next, final PipelinedHandler handler, final boolean ofRestHeart) {
@@ -143,24 +114,11 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
     }
 
     /**
-     * Creates a PipelinedWrappingHandler that wraps an HttpHandler.
-     *
-     * <p>This factory method creates a wrapper with no next handler,
-     * making it suitable as the last handler in a pipeline.</p>
-     *
-     * @param handler the HttpHandler to wrap
-     * @return a new PipelinedWrappingHandler wrapping the provided handler
-     */
-    public static PipelinedWrappingHandler wrap(HttpHandler handler) {
-        return wrap(null, handler);
-    }
-
-    /**
      * Creates a PipelinedWrappingHandler that wraps a Service.
      *
      * <p>This factory method creates a wrapper with no next handler,
      * making it suitable as the last handler in a pipeline. The Service
-     * is adapted to work within the HttpHandler interface.</p>
+     * is adapted to work as a handler.</p>
      *
      * @param <R> the type of ServiceRequest the service handles
      * @param <S> the type of ServiceResponse the service produces
@@ -172,27 +130,12 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
     }
 
     /**
-     * Creates a PipelinedWrappingHandler that wraps an HttpHandler with a specified next handler.
-     *
-     * <p>This factory method creates a wrapper that will forward requests to the
-     * specified next handler after the wrapped handler completes (unless the
-     * response is already complete).</p>
-     *
-     * @param next the next handler in the pipeline
-     * @param handler the HttpHandler to wrap
-     * @return a new PipelinedWrappingHandler wrapping the provided handler
-     */
-    public static PipelinedWrappingHandler wrap(PipelinedHandler next, HttpHandler handler) {
-        return new PipelinedWrappingHandler(next, handler);
-    }
-
-    /**
      * Creates a PipelinedWrappingHandler that wraps a Service with a specified next handler.
      *
      * <p>This factory method creates a wrapper that will forward requests to the
      * specified next handler after the service completes (unless the response
      * is already complete). The Service is adapted to work within the
-     * HttpHandler interface.</p>
+     * handler interface.</p>
      *
      * @param <R> the type of ServiceRequest the service handles
      * @param <S> the type of ServiceResponse the service produces
@@ -253,8 +196,8 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
  * Internal adapter class that wraps a RESTHeart Service as a PipelinedHandler.
  *
  * <p>This class bridges the gap between the Service interface (which uses
- * typed request/response objects) and the HttpHandler interface (which uses
- * HttpServerExchange). It applies the service's request and response
+ * typed request/response objects) and a handler (which uses
+ * HttpExchange). It applies the service's request and response
  * transformers to convert between the two models.</p>
  *
  * @param <R> the type of ServiceRequest the service handles

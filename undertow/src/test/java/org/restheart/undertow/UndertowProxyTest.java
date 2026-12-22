@@ -145,10 +145,10 @@ class UndertowProxyTest {
         final var pipe = onRequest == null
                 ? PipelinedHandler.pipe(entry, proxy)
                 : PipelinedHandler.pipe(entry, handler(e -> {
-                    ProxyRequest.content(e, e.requestBody().bytes());
+                    ProxyRequest.content(e, e.requestBody().content());
                     onRequest.on(e);
                 }), proxy);
-        front = Undertow.builder().addHttpListener(0, "localhost").setHandler(PipelinedHandler.undertow(pipe)).build();
+        front = Undertow.builder().addHttpListener(0, "localhost").setHandler(UndertowHandlers.undertow(pipe)).build();
         front.start();
     }
 

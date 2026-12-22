@@ -17,7 +17,7 @@
  * limitations under the License.
  * =========================LICENSE_END==================================
  */
-package org.restheart.exchange;
+package org.restheart.undertow;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

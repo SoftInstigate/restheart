@@ -32,7 +32,7 @@ import org.restheart.http.ResponseBody;
  * up to 64 KB, or the room asked for when that is larger. The server sends the chunks as they are,
  * with {@link #buffers()}, in a single gathering write.
  *
- * <p>It is the implementation of {@link ResponseBody} on Undertow, where the body is sent once the
+ * <p>It is the implementation of {@link ResponseBody} for a server that sends the body once the
  * service has written it all. A server that streams writes the regions into its own buffers.</p>
  */
 public final class BufferedResponseBody implements ResponseBody {

@@ -23,11 +23,12 @@ package org.restheart.security;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.restheart.http.InMemoryExchange;
 import org.bson.BsonDocument;
 import org.junit.jupiter.api.Test;
 
-import io.undertow.predicate.PredicateParser;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.ByteArrayRequest;
+import org.restheart.predicate.PredicateParser;
 
 public class TestVariablesInPredicate {
     @Test
@@ -40,16 +41,12 @@ public class TestVariablesInPredicate {
 
         var p = PredicateParser.parse(interpolated, this.getClass().getClassLoader());
 
-        var exchange = new HttpServerExchange();
-        exchange.setRequestPath("http://127.0.0.1/softinstigate/coll");
-        exchange.setRelativePath("/softinstigate/coll");
+        var exchange = ByteArrayRequest.init(new InMemoryExchange("GET", "/softinstigate/coll", null));
         var result = p.resolve(exchange);
 
         assertTrue(result, "predicate must resolve path /softinstigate/coll");
 
-        var exchange2 = new HttpServerExchange();
-        exchange2.setRequestPath("http://127.0.0.1/foo/coll");
-        exchange2.setRelativePath("/foo/coll");
+        var exchange2 = ByteArrayRequest.init(new InMemoryExchange("GET", "/foo/coll", null));
         var result2 = p.resolve(exchange2);
 
         assertFalse(result2, "predicate must not resolve path /foo/coll");

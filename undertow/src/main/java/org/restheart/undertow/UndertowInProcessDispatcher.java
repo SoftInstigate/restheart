@@ -38,7 +38,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.Headers;
 import org.restheart.http.HttpExchange;
 import org.restheart.http.SimpleHeaders;

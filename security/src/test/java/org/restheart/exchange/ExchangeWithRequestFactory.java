@@ -20,17 +20,17 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.http.InMemoryExchange;
 import com.google.gson.JsonElement;
 
 import org.bson.BsonValue;
 import org.restheart.exchange.PipelineInfo.PIPELINE_TYPE;
 import org.restheart.plugins.RegisterPlugin.MATCH_POLICY;
 
-import io.undertow.server.HttpServerExchange;
 
 public class ExchangeWithRequestFactory {
-    public static HttpServerExchange withBson(HttpServerExchange exchange, BsonValue content) {
-        var br = new BsonRequest(org.restheart.exchange.UndertowHttpExchange.of(exchange));
+    public static InMemoryExchange withBson(InMemoryExchange exchange, BsonValue content) {
+        var br = new BsonRequest(exchange);
         br.content(content);
         var pipelineInfo = new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.EXACT, "foo");
         Request.pipelineInfo(exchange, pipelineInfo);
@@ -38,8 +38,8 @@ public class ExchangeWithRequestFactory {
         return exchange;
     }
 
-    public static HttpServerExchange withJson(HttpServerExchange exchange, JsonElement content) {
-        var br = new JsonRequest(org.restheart.exchange.UndertowHttpExchange.of(exchange));
+    public static InMemoryExchange withJson(InMemoryExchange exchange, JsonElement content) {
+        var br = new JsonRequest(exchange);
         br.content(content);
         var pipelineInfo = new PipelineInfo(PIPELINE_TYPE.SERVICE, "/", MATCH_POLICY.EXACT, "foo");
         Request.pipelineInfo(exchange, pipelineInfo);

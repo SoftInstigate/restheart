@@ -28,6 +28,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashSet;
@@ -44,9 +45,6 @@ import org.restheart.plugins.PluginsRegistryImpl;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.WildcardInterceptor;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
-import io.undertow.util.HttpString;
 
 /**
  * Proves that {@link SseWildcardInterceptorsExecutor} wires {@link WildcardInterceptor}s
@@ -63,13 +61,7 @@ import io.undertow.util.HttpString;
  * {@code mockStatic(PluginsRegistryImpl.class)} to substitute a mock registry for the duration of
  * each test, rather than mutating the real singleton (which is shared across the whole JVM).
  *
- * <p>{@code HttpServerExchange} is exercised via the module's existing test-only shadow class at
- * {@code io.undertow.server.HttpServerExchange} (same fully-qualified name as Undertow's real,
- * final class; this test source root takes precedence over the dependency jar for that name, both
- * at compile time and at test runtime, so production code under test binds to the very same fake
- * instance this test constructs). It was extended here with {@code getResponseHeaders()} and a
- * recording {@code getResponseSender()}, the two methods this executor needs that the pre-existing
- * shadow class did not yet provide.
+ * <p>The exchange is an {@link org.restheart.http.InMemoryExchange}: no server is involved.
  *
  * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}
  */
@@ -160,8 +152,7 @@ public class SseWildcardInterceptorsExecutorTest {
         }
 
         @Override
-        public void handleRequest(final org.restheart.http.HttpExchange httpExchange) throws Exception {
-            final var exchange = org.restheart.exchange.UndertowHttpExchange.undertow(httpExchange);
+        public void handleRequest(final org.restheart.http.HttpExchange exchange) throws Exception {
             calls.add(label);
             next(exchange);
         }
@@ -171,10 +162,8 @@ public class SseWildcardInterceptorsExecutorTest {
     // Test helpers
     // -----------------------------------------------------------------------
 
-    private static HttpServerExchange fakeExchange() {
-        var exchange = new HttpServerExchange();
-        exchange.setRequestPath("/sse/clock");
-        exchange.setRequestMethod(new HttpString("GET"));
+    private static InMemoryExchange fakeExchange() {
+        var exchange = new InMemoryExchange("GET", "/sse/clock", null);
         return exchange;
     }
 
@@ -222,11 +211,11 @@ public class SseWildcardInterceptorsExecutorTest {
             assertEquals(List.of("afterAuthWildcard"), calls,
                     "the interceptor must have run, and the pipeline must stop there (next must not run)");
             assertTrue(Exchange.isInError(exchange), "the exchange must be flagged in error");
-            assertEquals(403, exchange.getStatusCode(), "the denial status code must be written to the exchange");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied by test interceptor"),
+            assertEquals(403, exchange.status(), "the denial status code must be written to the exchange");
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied by test interceptor"),
                     "the denial body must be sent to the client");
-            assertTrue(exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE) != null
-                    && exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE).contains("application/json"),
+            assertTrue(exchange.responseHeaders().first("Content-Type") != null
+                    && exchange.responseHeaders().first("Content-Type").contains("application/json"),
                     "the denial body must be sent with an application/json content type");
         }
     }
@@ -248,8 +237,8 @@ public class SseWildcardInterceptorsExecutorTest {
             assertEquals(List.of("beforeAuthWildcard"), calls,
                     "the interceptor must run and the pipeline must stop: the security handler never runs");
             assertTrue(Exchange.isInError(exchange), "the denial must flag the exchange as in error");
-            assertEquals(403, exchange.getStatusCode(), "the denial's status code must be written to the exchange");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied before auth"),
+            assertEquals(403, exchange.status(), "the denial's status code must be written to the exchange");
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied before auth"),
                     "the denial body must be sent at once");
         }
     }
@@ -278,12 +267,12 @@ public class SseWildcardInterceptorsExecutorTest {
             assertEquals(List.of("beforeAuthWildcard"), calls,
                     "the pipeline must stop at REQUEST_BEFORE_AUTH: neither the security handler nor the final next handler runs");
             assertTrue(Exchange.isInError(exchange), "the exchange must be flagged in error");
-            assertEquals(403, exchange.getStatusCode(),
+            assertEquals(403, exchange.status(),
                     "the status code set by the REQUEST_BEFORE_AUTH denial must be the one sent");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied before auth"),
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied before auth"),
                     "the body set by the REQUEST_BEFORE_AUTH denial must be the one sent, not lost");
-            assertTrue(exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE) != null
-                    && exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE).contains("application/json"),
+            assertTrue(exchange.responseHeaders().first("Content-Type") != null
+                    && exchange.responseHeaders().first("Content-Type").contains("application/json"),
                     "the denial body must be sent with an application/json content type");
         }
     }
@@ -312,12 +301,12 @@ public class SseWildcardInterceptorsExecutorTest {
                     "the pipeline must stop at REQUEST_BEFORE_AUTH, with nothing registered at REQUEST_AFTER_AUTH: "
                             + "neither the security handler nor the final next handler runs");
             assertTrue(Exchange.isInError(exchange), "the exchange must be flagged in error");
-            assertEquals(403, exchange.getStatusCode(),
+            assertEquals(403, exchange.status(),
                     "the status code set by the REQUEST_BEFORE_AUTH denial must be the one sent");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied before auth"),
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied before auth"),
                     "the body set by the REQUEST_BEFORE_AUTH denial must be the one sent, not lost");
-            assertTrue(exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE) != null
-                    && exchange.getResponseHeaders().getFirst(Headers.CONTENT_TYPE).contains("application/json"),
+            assertTrue(exchange.responseHeaders().first("Content-Type") != null
+                    && exchange.responseHeaders().first("Content-Type").contains("application/json"),
                     "the denial body must be sent with an application/json content type");
         }
     }

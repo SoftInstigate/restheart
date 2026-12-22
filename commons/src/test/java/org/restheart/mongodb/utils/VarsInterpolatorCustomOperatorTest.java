@@ -27,7 +27,6 @@ import java.util.Set;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.QueryVariableNotBoundException;
 import org.restheart.security.JwtAccount;
-import io.undertow.server.HttpServerExchange;
 import static org.mockito.Mockito.mock;
 
 import java.util.UUID;

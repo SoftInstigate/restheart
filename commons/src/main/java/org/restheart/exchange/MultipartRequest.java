@@ -23,20 +23,14 @@ import org.restheart.http.MultipartForm;
 import org.restheart.http.RequestBody;
 import java.io.IOException;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.form.FormData;
-import io.undertow.util.Headers;
 
 /**
- * Request with a {@code multipart/form-data} body, parsed into Undertow's {@link FormData}.
+ * Request with a {@code multipart/form-data} body, parsed into a {@link MultipartForm}.
  *
  * <p>The body is parsed by {@link MultipartForm}. Parts are kept in
  * memory with bulk copies up to {@link #DEFAULT_MEMORY_THRESHOLD} bytes; larger
  * file parts are written to a temporary file with bulk writes, deleted when the
- * exchange completes. Undertow's {@code MultiPartParserDefinition} is not used:
- * its in-memory path copies one byte at a time through a synchronized
- * {@code ByteArrayOutputStream.write(int)}, and its file path costs a temporary
- * file per upload (#797).</p>
+ * exchange completes. See #797.</p>
  *
  * <p>The boundary is validated per RFC 2046 before parsing. A missing or invalid
  * boundary, or a malformed or incomplete body, is a {@link BadRequestException}
@@ -66,40 +60,23 @@ public class MultipartRequest extends ServiceRequest<MultipartForm> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static MultipartRequest init(final org.restheart.http.HttpExchange exchange) {
         return new MultipartRequest(exchange, DEFAULT_MEMORY_THRESHOLD);
     }
 
     /**
-     * @param exchange the exchange
-     * @return a new MultipartRequest keeping parts up to {@link #DEFAULT_MEMORY_THRESHOLD} in memory
-     */
-    public static MultipartRequest init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange, long)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange, long)}
      */
     public static MultipartRequest init(final org.restheart.http.HttpExchange exchange, long memoryThreshold) {
         return new MultipartRequest(exchange, memoryThreshold);
     }
 
     /**
-     * @param exchange the exchange
-     * @param memoryThreshold parts larger than this, in bytes, are written to a temporary file
-     * @return a new MultipartRequest
-     */
-    public static MultipartRequest init(HttpServerExchange exchange, long memoryThreshold) {
-        return init(UndertowHttpExchange.of(exchange), memoryThreshold);
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static MultipartRequest of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, MultipartRequest.class);

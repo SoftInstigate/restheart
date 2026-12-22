@@ -38,7 +38,6 @@ import com.eclipsesource.json.JsonValue;
 import kong.unirest.HttpResponse;
 import kong.unirest.Unirest;
 
-import io.undertow.util.Headers;
 
 /**
  *
@@ -68,36 +67,36 @@ public class PutDocumentIT extends HttpClientAbstactIT {
 
         // *** PUT tmpdb
         response = adminExecutor.execute(Request.Put(dbTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put db", response, HttpStatus.SC_CREATED);
 
         // *** PUT tmpcoll
         response = adminExecutor.execute(Request.Put(collectionTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put coll1", response, HttpStatus.SC_CREATED);
 
         // *** PUT tmpdoc
         response = adminExecutor.execute(Request.Put(documentTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp doc", response, HttpStatus.SC_CREATED);
 
         // try to put without etag
         response = adminExecutor.execute(Request.Put(documentTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp doc without etag", response, HttpStatus.SC_OK);
 
         // try to put without etag forcing checkEtag
         response = adminExecutor.execute(Request.Put(addCheckEtag(documentTmpUri)).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE));
         check("check put tmp doc without etag forcing checkEtag", response, HttpStatus.SC_CONFLICT);
 
         // try to put with wrong etag
         response = adminExecutor.execute(Request.Put(documentTmpUri).bodyString("{a:1}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, "pippoetag"));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", "pippoetag"));
         check("check put tmp doc with wrong etag", response, HttpStatus.SC_PRECONDITION_FAILED);
 
-        response = adminExecutor.execute(Request.Get(documentTmpUri).addHeader(Headers.CONTENT_TYPE_STRING,
+        response = adminExecutor.execute(Request.Get(documentTmpUri).addHeader("Content-Type",
                 Exchange.HAL_JSON_MEDIA_TYPE));
 
         JsonObject content = Json.parse(response.returnContent().asString()).asObject();
@@ -106,11 +105,11 @@ public class PutDocumentIT extends HttpClientAbstactIT {
 
         // try to put with correct etag
         response = adminExecutor.execute(Request.Put(documentTmpUri).bodyString("{b:2}", halCT)
-                .addHeader(Headers.CONTENT_TYPE_STRING, Exchange.HAL_JSON_MEDIA_TYPE)
-                .addHeader(Headers.IF_MATCH_STRING, etag));
+                .addHeader("Content-Type", Exchange.HAL_JSON_MEDIA_TYPE)
+                .addHeader("If-Match", etag));
         check("check put tmp doc with correct etag", response, HttpStatus.SC_OK);
 
-        response = adminExecutor.execute(Request.Get(documentTmpUri).addHeader(Headers.CONTENT_TYPE_STRING,
+        response = adminExecutor.execute(Request.Get(documentTmpUri).addHeader("Content-Type",
                 Exchange.HAL_JSON_MEDIA_TYPE));
 
         content = Json.parse(response.returnContent().asString()).asObject();

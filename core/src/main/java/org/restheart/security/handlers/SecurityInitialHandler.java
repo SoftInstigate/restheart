@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.exchange.Exchange;
 import org.restheart.exchange.Request;
@@ -32,7 +31,7 @@ import org.restheart.handlers.PipelinedHandler;
  * This is the PipelinedHandler version of
  * io.undertow.security.handlers.SecurityInitialHandler the security handler
  * responsible for attaching the SecurityContext to the current
- * {@link HttpServerExchange}.
+ * {@link org.restheart.http.HttpExchange}.
  *
  * This handler is called early in the processing of the incoming request,
  * subsequently supported authentication mechanisms will be added to the

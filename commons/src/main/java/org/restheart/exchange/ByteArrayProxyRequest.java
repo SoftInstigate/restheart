@@ -21,14 +21,12 @@ package org.restheart.exchange;
 
 import com.google.common.net.HttpHeaders;
 import java.io.IOException;
+import java.lang.foreign.MemorySegment;
 import java.lang.reflect.Type;
 
-import org.restheart.utils.BuffersUtils;
 
 import com.google.common.reflect.TypeToken;
 
-import io.undertow.connector.PooledByteBuffer;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * The request of a proxied resource, with the content as bytes. The content is
@@ -41,7 +39,7 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
      * Constructs a new ByteArrayProxyRequest wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #of(HttpServerExchange)} to create instances.
+     * or subclasses. Use {@link #of(HttpExchange)} to create instances.
      * </p>
      *
      * @param exchange the HTTP server exchange to wrap
@@ -52,25 +50,10 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ByteArrayProxyRequest of(final org.restheart.http.HttpExchange exchange) {
         return new ByteArrayProxyRequest(exchange);
-    }
-
-    /**
-     * Factory method to create a ByteArrayProxyRequest from an HTTP exchange.
-     * <p>
-     * This method creates a new ByteArrayProxyRequest instance for handling
-     * binary content in proxy scenarios. The request will be configured to
-     * handle byte array content efficiently.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange containing the binary request
-     * @return a new ByteArrayProxyRequest instance
-     */
-    public static ByteArrayProxyRequest of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /** Type token for reflection and serialization support. */
@@ -110,7 +93,7 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
     @Override
     public void writeContent(byte[] content) throws IOException {
         final byte[] bytes = content == null ? new byte[0] : content;
-        content(http, bytes);
+        content(http, MemorySegment.ofArray(bytes));
         headers().set(HttpHeaders.CONTENT_LENGTH, bytes.length);
     }
 }

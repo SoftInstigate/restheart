@@ -22,7 +22,6 @@ package org.restheart.exchange;
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import com.google.gson.JsonObject;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceResponse implementation that handles binary content as byte arrays.
@@ -55,7 +54,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      * Constructs a new ByteArrayResponse wrapping the given HTTP exchange.
      * <p>
      * This constructor is protected and should only be called by factory methods
-     * or subclasses. Use {@link #init(HttpServerExchange)} or {@link #of(HttpServerExchange)}
+     * or subclasses. Use {@link #init(HttpExchange)} or {@link #of(HttpExchange)}
      * to create instances.
      * </p>
      *
@@ -67,46 +66,18 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #init(org.restheart.http.HttpExchange)}
      */
     public static ByteArrayResponse init(final org.restheart.http.HttpExchange exchange) {
         return new ByteArrayResponse(exchange);
     }
 
     /**
-     * Factory method to create a new ByteArrayResponse instance.
-     * <p>
-     * This method creates a fresh ByteArrayResponse instance for the given exchange.
-     * The response will be configured to handle byte array content efficiently.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange for the binary response
-     * @return a new ByteArrayResponse instance
-     */
-    public static ByteArrayResponse init(HttpServerExchange exchange) {
-        return init(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ByteArrayResponse of(final org.restheart.http.HttpExchange exchange) {
         return of(exchange, ByteArrayResponse.class);
-    }
-
-    /**
-     * Factory method to retrieve or create a ByteArrayResponse from an existing exchange.
-     * <p>
-     * This method retrieves an existing ByteArrayResponse instance that has been
-     * previously attached to the exchange, or creates a new one if none exists.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange
-     * @return the ByteArrayResponse associated with the exchange
-     */
-    public static ByteArrayResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

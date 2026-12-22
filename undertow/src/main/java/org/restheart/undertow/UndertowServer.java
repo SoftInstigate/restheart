@@ -137,8 +137,6 @@ public final class UndertowServer implements HttpServer {
 
         handlers = basePipeline(root);
 
-        // update buffer size
-        Exchange.updateBufferSize(configuration.coreModule().bufferSize());
 
         // io threads
         // use value in configuration, or auto detect values if io-threads <= 0
@@ -203,13 +201,13 @@ public final class UndertowServer implements HttpServer {
         builder.setServerOption(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL,
                 configuration.coreModule().allowUnescapedCharsInUrl());
 
-        Utils.setConnectionOptions(builder, configuration);
+        ConnectionOptions.apply(builder, configuration);
 
         // the in-process dispatcher opens its own server connections, with the same options:
         // an in-process request has the limits of a request from the network, MAX_ENTITY_SIZE included
         options = OptionMap.builder()
                 .set(UndertowOptions.ALLOW_UNESCAPED_CHARACTERS_IN_URL, configuration.coreModule().allowUnescapedCharsInUrl())
-                .addAll(Utils.connectionOptions(configuration))
+                .addAll(ConnectionOptions.of(configuration))
                 .getMap();
 
         undertow = builder.build();
@@ -243,21 +241,21 @@ public final class UndertowServer implements HttpServer {
         if (blocking) {
             // small bodies with a Content-Length are read on the IO thread, without blocking, before
             // the dispatch, so the virtual thread never waits for the client (#800)
-            var buffer = org.restheart.handlers.RequestContentBuffer.forBlockingService(coreModule.blockingContentPrebufferLimit());
+            var buffer = RequestContentBuffer.forBlockingService(coreModule.blockingContentPrebufferLimit());
             if (buffer != null) {
                 ret.add(buffer);
             }
             ret.add(new org.restheart.handlers.WorkingThreadsPoolDispatcher());
         } else {
             // non-blocking services run on the IO thread: the body is read for them without blocking (#799)
-            ret.add(org.restheart.handlers.RequestContentBuffer.forNonBlockingService(coreModule.nonBlockingContentLimit()));
+            ret.add(RequestContentBuffer.forNonBlockingService(coreModule.nonBlockingContentLimit()));
         }
         return ret;
     }
 
     @Override
     public PipelinedHandler aroundService(final PipelinedHandler service, final PipelinedHandler sender, final Configuration configuration) {
-        return org.restheart.handlers.PipelinedWrappingHandler.wrap(new org.restheart.handlers.ConfigurableEncodingHandler(PipelinedHandler.undertow(service), configuration, sender));
+        return UndertowHandlers.of(new ConfigurableEncodingHandler(UndertowHandlers.undertow(service), configuration, sender));
     }
 
     @Override
@@ -269,8 +267,7 @@ public final class UndertowServer implements HttpServer {
 
     @Override
     public PipelinedHandler staticResources(final java.nio.file.Path directory, final String welcomeFile) {
-        return org.restheart.handlers.PipelinedWrappingHandler.wrap(
-                io.undertow.Handlers.resource(new io.undertow.server.handlers.resource.FileResourceManager(directory.toFile(), 3))
+        return UndertowHandlers.of(io.undertow.Handlers.resource(new io.undertow.server.handlers.resource.FileResourceManager(directory.toFile(), 3))
                         .addWelcomeFiles(welcomeFile)
                         .setDirectoryListingEnabled(false));
     }
@@ -319,7 +316,7 @@ public final class UndertowServer implements HttpServer {
         return new GracefulShutdownHandler(
                 new AllowedMethodsHandler(
                         // RESTHeart's ErrorHandler is around the root already: the server only adds Undertow's handlers
-                        new HttpContinueAcceptingHandler(PipelinedHandler.undertow(root)),
+                        new HttpContinueAcceptingHandler(UndertowHandlers.undertow(root)),
                         // allowed methods
                         HttpString.tryFromString(ExchangeKeys.METHOD.GET.name()),
                         HttpString.tryFromString(ExchangeKeys.METHOD.HEAD.name()),

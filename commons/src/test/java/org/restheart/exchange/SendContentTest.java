@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import org.restheart.http.InMemoryExchange;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,6 @@ import org.restheart.utils.BsonUtils;
 
 import com.google.gson.JsonParser;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * The responses write their content straight into the body, with no String in between. The bytes
@@ -137,31 +137,31 @@ class SendContentTest {
     @Test
     void eachResponseWritesWhatItsReadContentUsedToReturn() throws Exception {
         for (var value : values()) {
-            var bson = BsonResponse.init(new HttpServerExchange());
+            var bson = BsonResponse.init(new InMemoryExchange("GET", "/", null));
             bson.content(value);
             assertEquals(BsonUtils.toJson(value), bson.readContent());
 
             var element = JsonParser.parseString(BsonUtils.toJson(value, JsonMode.RELAXED));
-            var json = JsonResponse.init(new HttpServerExchange());
+            var json = JsonResponse.init(new InMemoryExchange("GET", "/", null));
             json.content(element);
             assertEquals(element.toString(), json.readContent());
         }
 
         for (var text : TEXTS) {
-            var string = StringResponse.init(new HttpServerExchange());
+            var string = StringResponse.init(new InMemoryExchange("GET", "/", null));
             string.content(text);
             assertArrayEquals(text.getBytes(StandardCharsets.UTF_8), string.readContent().getBytes(StandardCharsets.UTF_8));
 
-            var bytes = ByteArrayResponse.init(new HttpServerExchange());
+            var bytes = ByteArrayResponse.init(new InMemoryExchange("GET", "/", null));
             bytes.content(text.getBytes(StandardCharsets.UTF_8));
             var body = new BufferedResponseBody();
             bytes.sendContent(body);
             assertArrayEquals(text.getBytes(StandardCharsets.UTF_8), bytes(body));
         }
 
-        assertNull(BsonResponse.init(new HttpServerExchange()).readContent(), "no content, no text");
+        assertNull(BsonResponse.init(new InMemoryExchange("GET", "/", null)).readContent(), "no content, no text");
         var empty = new BufferedResponseBody();
-        JsonResponse.init(new HttpServerExchange()).sendContent(empty);
+        JsonResponse.init(new InMemoryExchange("GET", "/", null)).sendContent(empty);
         assertEquals(0, empty.size());
     }
 }

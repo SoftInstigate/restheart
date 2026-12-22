@@ -21,7 +21,7 @@
 
 package org.restheart.plugins;
 
-import io.undertow.server.HttpHandler;
+import org.restheart.http.InMemoryExchange;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -48,10 +48,8 @@ import org.restheart.plugins.security.Authorizer;
 import org.restheart.plugins.security.TokenManager;
 
 import ch.qos.logback.classic.Level;
-import io.undertow.server.HttpServerExchange;
 import org.restheart.handlers.PathRouter;
 import org.restheart.http.SseConnection;
-import io.undertow.util.HttpString;
 
 /**
  * Proves that {@code PluginsRegistryImpl#plugSseService} actually wires
@@ -69,7 +67,7 @@ import io.undertow.util.HttpString;
  * {@code tokenManager}/{@code interceptors} fields are pre-seeded via reflection before the call
  * and restored afterwards, so this test does not leak state into others sharing the same JVM fork.
  *
- * <p>The {@code io.undertow.server.HttpServerExchange} used here is the module's existing
+ * <p>The {@code InMemoryExchange} used here is the module's existing
  * test-only shadow class (same fully-qualified name as Undertow's real, final class; this test
  * source root takes precedence over the dependency jar for that name, both at compile time and at
  * test runtime). It was extended here with {@code getRequestId()} and a working
@@ -142,10 +140,10 @@ public class PlugSseServiceWiringTest {
     }
 
     /**
-     * Resolves the {@link HttpHandler} that {@code plugSseService} plugged for the given path, by
+     * Resolves the {@link org.restheart.handlers.PipelinedHandler} that {@code plugSseService} plugged for the given path, by
      * reflecting into the root {@link PathHandler}'s own {@code PathMatcher} rather than calling
      * {@code PathHandler#handleRequest} (which needs exchange methods the test's shadow
-     * {@code HttpServerExchange} does not implement) or reimplementing the routing decision.
+     * {@code InMemoryExchange} does not implement) or reimplementing the routing decision.
      */
     private static org.restheart.handlers.PipelinedHandler handlerPluggedFor(PathRouter rootPathHandler, String path) {
         return rootPathHandler.match(path).getValue();
@@ -165,8 +163,8 @@ public class PlugSseServiceWiringTest {
 
     private static Configuration configurationWithRequestLoggingDisabled() {
         // requests-log-mode: 0 and no tracing headers, so RequestLogger/TracingInstrumentationHandler
-        // never call the many HttpServerExchange methods (getSourceAddress(), getRequestURL(), ...)
-        // that the module's test-only shadow HttpServerExchange does not implement.
+        // never call the many InMemoryExchange methods (getSourceAddress(), getRequestURL(), ...)
+        // that the module's test-only shadow InMemoryExchange does not implement.
         var logging = new Logging(Level.INFO, false, null, true, true, false, List.of(), false, 0, List.of(), List.of(), 0L);
         var configuration = mock(Configuration.class);
         when(configuration.logging()).thenReturn(logging);
@@ -243,19 +241,17 @@ public class PlugSseServiceWiringTest {
                 registry.plugSseService(sseRecord, URI, false);
             }
 
-            var exchange = new HttpServerExchange();
-            exchange.setRequestPath(URI + "/clock");
-            exchange.setRequestMethod(new HttpString("GET"));
+            var exchange = new InMemoryExchange("GET", URI + "/clock", null);
 
             var handler = handlerPluggedFor(registry.rootRouter(), URI + "/clock");
             assertNotNull(handler, "plugSseService must have plugged a handler reachable from the root path handler for " + URI);
 
             handler.handleRequest(exchange);
 
-            assertEquals(403, exchange.getStatusCode(),
+            assertEquals(403, exchange.status(),
                     "the REQUEST_AFTER_AUTH WildcardInterceptor denial must reach the exchange as plugSseService wires it, "
                             + "not just when SseWildcardInterceptorsExecutor is exercised standalone");
-            assertTrue(exchange.getSentContent() != null && exchange.getSentContent().contains("denied by plugSseService wiring test"),
+            assertTrue(exchange.responseBody() != null && new String(exchange.responseBody(), java.nio.charset.StandardCharsets.UTF_8).contains("denied by plugSseService wiring test"),
                     "the denial body must be sent to the client");
             assertFalse(sseService.wasOnConnectCalled(),
                     "the SSE handshake must never reach SseService.onConnect: the denial must short-circuit the pipeline");

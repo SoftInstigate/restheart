@@ -23,6 +23,7 @@ package org.restheart.undertow;
 import static org.restheart.exchange.Exchange.MAX_CONTENT_SIZE;
 
 import java.io.IOException;
+import java.lang.foreign.MemorySegment;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -37,7 +38,6 @@ import org.xnio.conduits.ConduitWritableByteChannel;
 import org.xnio.conduits.Conduits;
 import org.xnio.conduits.StreamSinkConduit;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.utils.HttpStatus;
 import java.util.Arrays;
 import org.restheart.handlers.PipelinedHandler;
@@ -140,7 +140,7 @@ final class ModifiableContentSinkConduit extends AbstractStreamSinkConduit<Strea
     @Override
     public void terminateWrites() throws IOException {
         final var http = UndertowHttpExchange.of(exchange);
-        ProxyResponse.content(http, tooLarge ? new byte[0] : size == received.length ? received : Arrays.copyOf(received, size));
+        ProxyResponse.content(http, MemorySegment.ofArray(received).asSlice(0, size));
         received = null;
 
         try {
@@ -150,7 +150,7 @@ final class ModifiableContentSinkConduit extends AbstractStreamSinkConduit<Strea
         }
 
         final var content = ProxyResponse.content(http);
-        toSend = ByteBuffer.wrap(content == null ? new byte[0] : content);
+        toSend = content == null ? ByteBuffer.allocate(0) : content.asByteBuffer();
         updateContentLength(toSend.remaining());
         send();
     }

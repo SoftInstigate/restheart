@@ -80,7 +80,7 @@ public class UndertowInProcessDispatcherTest {
                 exchange.getHostAndPort(),
                 exchange.getRequestHeaders().getFirst("X-Test"),
                 exchange.getSourceAddress() == null ? "" : exchange.getSourceAddress().getAddress().getHostAddress(),
-                Exchange.isInProcess(exchange),
+                Exchange.isInProcess(UndertowHttpExchange.of(exchange)),
                 body.isEmpty() ? "null" : body);
 
         exchange.setStatusCode(201);

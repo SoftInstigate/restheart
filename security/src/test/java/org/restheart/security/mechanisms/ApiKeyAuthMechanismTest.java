@@ -25,10 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import org.restheart.http.InMemoryExchange;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -48,9 +48,6 @@ import org.restheart.plugins.security.AuthMechanism.Outcome;
 import org.restheart.security.SecurityContext;
 import org.restheart.security.Account;
 import org.restheart.security.Credential;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.HeaderMap;
-import io.undertow.util.Headers;
 
 /**
  * The property under test is the one that makes this mechanism additive: enabling
@@ -107,14 +104,11 @@ public class ApiKeyAuthMechanismTest {
     }
 
     private Outcome authenticate(final String authorization) {
-        final var exchange = mock(HttpServerExchange.class);
-        final var headers = new HeaderMap();
+        final var exchange = new InMemoryExchange("GET", "/", null);
 
         if (authorization != null) {
-            headers.put(Headers.AUTHORIZATION, authorization);
+            exchange.requestHeaders().set("Authorization", authorization);
         }
-
-        when(exchange.getRequestHeaders()).thenReturn(headers);
 
         return this.mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), this.securityContext);
     }
@@ -180,16 +174,12 @@ public class ApiKeyAuthMechanismTest {
         when(mauth.verify(ArgumentMatchers.<Request<?>>any(), ArgumentMatchers.any(Credential.class))).thenReturn(account);
         set(this.mechanism, "authenticator", mauth);
 
-        // A spy of this module's test stub of HttpServerExchange: its attachments are real, which
-        // Request.of() and the attached params need, but it has no request headers of its own.
-        final var exchange = spy(new HttpServerExchange());
-        final var headers = new HeaderMap();
-        headers.put(Headers.AUTHORIZATION, "Bearer " + GOOD_KEY);
-        when(exchange.getRequestHeaders()).thenReturn(headers);
+        final var exchange = new InMemoryExchange("GET", "/", null);
+        exchange.requestHeaders().set("Authorization", "Bearer " + GOOD_KEY);
         // PROXY so Request.of() can build the request here; a SERVICE one must already have
         // been initialised by the pipeline. The end-to-end path is api-key-auth.feature's.
         Request.pipelineInfo(exchange, new PipelineInfo(PipelineInfo.PIPELINE_TYPE.PROXY, "/anything", "anything"));
-        org.restheart.exchange.UndertowHttpExchange.of(exchange).attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoApiKeyAuthenticator.OVERRIDE_KEYS_DB, "tenant_a")));
+        exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoApiKeyAuthenticator.OVERRIDE_KEYS_DB, "tenant_a")));
 
         assertEquals(Outcome.AUTHENTICATED, this.mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), this.securityContext));
 
@@ -203,7 +193,7 @@ public class ApiKeyAuthMechanismTest {
     void theChallengeIsNotInteractive() {
         // An API key is not something a human types into a browser dialog, so
         // this must not produce a WWW-Authenticate.
-        final var exchange = mock(HttpServerExchange.class);
+        final var exchange = new InMemoryExchange("GET", "/", null);
         final var result = this.mechanism.sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), this.securityContext);
 
         assertTrue(result.sent());

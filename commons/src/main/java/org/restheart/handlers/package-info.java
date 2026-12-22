@@ -22,8 +22,8 @@
  * Provides handler implementations for building HTTP request processing pipelines.
  * 
  * <p>This package contains the core handler infrastructure for RESTHeart's request
- * processing pipeline. It extends Undertow's handler model with a chain-of-responsibility
- * pattern that allows handlers to be composed into sophisticated processing pipelines.</p>
+ * processing pipeline. It is a chain of responsibility:
+ * handlers are composed into sophisticated processing pipelines.</p>
  * 
  * <h2>Core Concepts</h2>
  * 
@@ -42,7 +42,7 @@
  *   <li><strong>{@link org.restheart.handlers.PipelinedHandler}:</strong> Abstract base class
  *       for handlers that can be chained together in a pipeline</li>
  *   <li><strong>{@link org.restheart.handlers.PipelinedWrappingHandler}:</strong> Adapter that
- *       wraps standard Undertow HttpHandlers or RESTHeart Services for use in pipelines</li>
+ *       wraps handlers that do not call the next one, or RESTHeart Services, for use in pipelines</li>
  *   <li><strong>{@link org.restheart.handlers.QueryStringRebuilder}:</strong> Specialized handler
  *       for query string manipulation and encoding</li>
  * </ul>
@@ -53,8 +53,7 @@
  *       {@code PipelinedHandler.pipe()} method</li>
  *   <li><strong>Flexibility:</strong> Each handler decides whether to forward requests
  *       to the next handler in the chain</li>
- *   <li><strong>Integration:</strong> Seamless integration with existing Undertow handlers
- *       and RESTHeart services through wrapping</li>
+ *   <li><strong>Integration:</strong> RESTHeart services join a pipeline through wrapping</li>
  *   <li><strong>Null Safety:</strong> Automatic filtering of null handlers in pipelines</li>
  * </ul>
  * 
@@ -72,8 +71,10 @@
  * 
  * <h3>Wrapping Existing Handlers</h3>
  * <pre>{@code
- * HttpHandler existingHandler = exchange -> {
- *     exchange.getResponseSender().send("Hello World");
+ * PipelinedHandler existingHandler = new PipelinedHandler() {
+ *     public void handleRequest(HttpExchange exchange) {
+ *         exchange.send(new ByteBuffer[] { StandardCharsets.UTF_8.encode("Hello World") });
+ *     }
  * };
  * 
  * PipelinedHandler pipeline = PipelinedHandler.pipe(
@@ -86,13 +87,13 @@
  * <pre>{@code
  * public class CustomHandler extends PipelinedHandler {
  *     @Override
- *     public void handleRequest(final HttpExchange httpExchange) throws Exception {
+ *     public void handleRequest(final HttpExchange exchange) throws Exception {
  *         // Process the request
- *         exchange.getRequestHeaders().add(Headers.CUSTOM, "value");
+ *         exchange.requestHeaders().add("X-Custom", "value");
  *         
  *         // Conditionally forward to next handler
  *         if (shouldContinue(exchange)) {
- *             next(httpExchange);
+ *             next(exchange);
  *         }
  *     }
  * }
@@ -122,6 +123,5 @@
  * @see org.restheart.handlers.PipelinedHandler
  * @see org.restheart.handlers.PipelinedWrappingHandler
  * @see org.restheart.handlers.QueryStringRebuilder
- * @see io.undertow.server.HttpHandler
  */
 package org.restheart.handlers;

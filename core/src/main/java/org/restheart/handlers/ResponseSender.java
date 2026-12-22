@@ -20,11 +20,10 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import java.nio.ByteBuffer;
 import java.util.Optional;
 import org.restheart.exchange.ByteArrayProxyResponse;
+import org.restheart.exchange.ProxyResponse;
 import org.restheart.exchange.PipelineInfo;
 import org.restheart.exchange.Request;
 import org.restheart.plugins.PluginRecord;
@@ -123,7 +122,7 @@ public class ResponseSender extends PipelinedHandler {
             }
 
             if (response.isContentAvailable()) {
-                httpExchange.send(new java.nio.ByteBuffer[] {ByteBuffer.wrap(response.readContent())});
+                httpExchange.send(new java.nio.ByteBuffer[] {ProxyResponse.content(httpExchange).asByteBuffer()});
             }
 
             httpExchange.end();

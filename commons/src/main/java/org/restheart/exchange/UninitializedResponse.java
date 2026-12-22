@@ -24,7 +24,6 @@ import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
 import java.util.function.Consumer;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * ServiceResponse implementation that represents an uninitialized response state.
@@ -79,26 +78,10 @@ public class UninitializedResponse extends ServiceResponse<Object> {
 
     /**
      * @param exchange the exchange of the request
-     * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
+     * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static UninitializedResponse of(final org.restheart.http.HttpExchange exchange) {
         return new UninitializedResponse(exchange);
-    }
-
-    /**
-     * Factory method to create an UninitializedResponse from an HTTP exchange.
-     * <p>
-     * This method creates a new UninitializedResponse instance that wraps the
-     * exchange without performing any service-specific initialization. The
-     * resulting response provides limited access appropriate for early-stage
-     * response configuration.
-     * </p>
-     *
-     * @param exchange the HTTP server exchange to wrap
-     * @return a new UninitializedResponse instance
-     */
-    public static UninitializedResponse of(HttpServerExchange exchange) {
-        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

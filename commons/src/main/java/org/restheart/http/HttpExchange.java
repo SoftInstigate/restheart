@@ -59,6 +59,9 @@ public interface HttpExchange {
     /** @return the query string, not decoded, without the {@code ?}; empty if there is none */
     String queryString();
 
+    /** @param queryString the query string from now on, encoded; the parameters do not change */
+    void queryString(String queryString);
+
     /** @return the query string, decoded */
     String decodedQueryString();
 

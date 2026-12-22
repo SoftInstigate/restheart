@@ -21,7 +21,7 @@ package org.restheart.security;
 
 /**
  * Declares when a predicate can be evaluated — implemented by a {@code PredicateBuilder}, in
- * addition to Undertow's own interface, which cannot be extended.
+ * addition to {@link org.restheart.predicate.PredicateBuilder}.
  *
  * <p>The MCP catalog decides what to list by reading the caller's permissions rather than by
  * putting a fabricated request to the authorization chain. Reading them means evaluating what is

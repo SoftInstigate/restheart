@@ -20,14 +20,11 @@
 package org.restheart.exchange;
 
 import org.restheart.security.SecurityContext;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
-import io.undertow.util.Headers;
 
 /**
  * The root class in the RESTHeart exchange hierarchy.
  * <p>
- * An exchange wraps Undertow's HttpServerExchange to provide simplified and unified
+ * An exchange wraps HttpExchange to provide simplified and unified
  * access to elements of HTTP requests and responses, such as query parameters, headers,
  * and content. This abstraction layer enables consistent handling of different content
  * types and processing scenarios across the RESTHeart framework.
@@ -93,58 +90,20 @@ public abstract class Exchange<T> {
     /** Maximum content size allowed for request/response bodies (16 MB). */
     public static final int MAX_CONTENT_SIZE = 16 * 1024 * 1024; // 16Mbyte
 
-    /** Maximum number of buffers used for content processing. */
-    public static int MAX_BUFFERS = 1024;
-
-    /**
-     * Updates the maximum number of buffers based on the specified buffer size.
-     * <p>
-     * This method calculates the maximum number of buffers needed to handle
-     * the maximum content size given a specific buffer size. It ensures that
-     * the buffer pool can accommodate the largest possible content without
-     * exceeding memory constraints.
-     * </p>
-     *
-     * @param bufferSize the size of individual buffers in bytes
-     */
-    public static void updateBufferSize(int bufferSize) {
-        MAX_BUFFERS = 1 + (MAX_CONTENT_SIZE / bufferSize);
-    }
-
-    /** The underlying Undertow HttpServerExchange that this Exchange wraps. */
-    protected final HttpServerExchange wrapped;
-
     /** The exchange of RESTHeart that this Exchange reads and writes, see {@link org.restheart.http.HttpExchange} */
     protected final org.restheart.http.HttpExchange http;
 
     /**
-     * Constructs a new Exchange wrapping the given HttpServerExchange.
+     * Constructs a new Exchange wrapping the given HttpExchange.
      * <p>
      * This constructor is protected and should only be called by subclasses.
-     * It initializes the exchange wrapper with the provided Undertow exchange
-     * instance, enabling simplified access to HTTP request and response data.
+     * It initializes the exchange wrapper with the provided exchange, enabling simplified access to HTTP request and response data.
      * </p>
      *
-     * @param exchange the Undertow HttpServerExchange to wrap
+     * @param exchange the HttpExchange to wrap
      */
     public Exchange(org.restheart.http.HttpExchange exchange) {
         this.http = exchange;
-        // the Undertow exchange, for the code not yet ported (#864); null on another server
-        this.wrapped = exchange instanceof UndertowHttpExchange u ? u.undertowExchange() : null;
-    }
-
-    /**
-     * Returns the underlying Undertow HttpServerExchange.
-     * <p>
-     * This method provides access to the wrapped Undertow exchange for
-     * advanced operations that require direct interaction with the
-     * underlying HTTP processing infrastructure.
-     * </p>
-     *
-     * @return the wrapped HttpServerExchange instance
-     */
-    protected HttpServerExchange getWrappedExchange() {
-        return wrapped;
     }
 
     /**
@@ -156,23 +115,7 @@ public abstract class Exchange<T> {
     }
 
     /**
-     * Checks if the specified HTTP exchange is in an error state.
-     * <p>
-     * This static utility method examines the exchange's attachments to determine
-     * if an error condition has been flagged during request processing. It's
-     * commonly used by interceptors and handlers to check error status.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to check
-     * @return true if the exchange is in an error state, false otherwise
-     */
-    public static boolean isInError(HttpServerExchange exchange) {
-        return isInError(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
-     * Where the security context of a request is kept, until the exchange of RESTHeart replaces
-     * Undertow's (#864).
+     * The attachment that holds the security context of a request.
      */
     public static final String SECURITY_CONTEXT = "restheart.security-context";
 
@@ -193,55 +136,10 @@ public abstract class Exchange<T> {
     }
 
     /**
-     * @param exchange the exchange
-     * @return the security context of the request, or null before the security handlers ran
-     */
-    public static SecurityContext securityContext(final HttpServerExchange exchange) {
-        return securityContext(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
-     * @param exchange the exchange
-     * @param securityContext the security context of the request
-     */
-    public static void securityContext(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        securityContext(UndertowHttpExchange.of(exchange), securityContext);
-    }
-
-    /**
-     * Checks if the specified HTTP exchange represents an authenticated request.
-     * <p>
-     * This static utility method examines the exchange's security context to
-     * determine if the request has been successfully authenticated. It checks
-     * both for the presence of a security context and an authenticated account.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to check
-     * @return true if the exchange represents an authenticated request, false otherwise
-     */
-    public static boolean isAuthenticated(HttpServerExchange exchange) {
-        return org.restheart.exchange.Exchange.securityContext(exchange) != null && org.restheart.exchange.Exchange.securityContext(exchange).account() != null;
-    }
-
-    /**
      * @param exchange the exchange of the request, marked as in error
      */
     public static void setInError(final org.restheart.http.HttpExchange exchange) {
         exchange.attachments().put(IN_ERROR_KEY, true);
-    }
-
-    /**
-     * Marks the specified HTTP exchange as being in an error state.
-     * <p>
-     * This static utility method sets the error flag on the exchange, indicating
-     * that an error condition has occurred during request processing. This flag
-     * can be checked by subsequent handlers and interceptors to modify their behavior.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to mark as errored
-     */
-    public static void setInError(HttpServerExchange exchange) {
-        setInError(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -260,36 +158,6 @@ public abstract class Exchange<T> {
     }
 
     /**
-     * Checks if response interceptors have been executed for the specified exchange.
-     * <p>
-     * This method examines the exchange's attachments to determine if the response
-     * interceptor pipeline has already been executed. This prevents duplicate
-     * execution of response interceptors in complex processing scenarios.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to check
-     * @return true if response interceptors have been executed, false otherwise
-     */
-    public static boolean responseInterceptorsExecuted(HttpServerExchange exchange) {
-        return ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED)) != null
-                && ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_INTERCEPTOR_EXECUTED));
-    }
-
-    /**
-     * Marks that response interceptors have been executed for the specified exchange.
-     * <p>
-     * This method sets a flag indicating that the response interceptor pipeline
-     * has been executed for the exchange. This prevents duplicate execution of
-     * response interceptors and ensures proper lifecycle management.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to mark as having executed response interceptors
-     */
-    public static void setResponseInterceptorsExecuted(HttpServerExchange exchange) {
-        UndertowHttpExchange.of(exchange).attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
-    }
-
-    /**
      * The exchange of the server this request and response are built on.
      *
      * <p>For the framework and for the server: a plugin reads and writes the request and the
@@ -299,20 +167,6 @@ public abstract class Exchange<T> {
      */
     public org.restheart.http.HttpExchange http() {
         return http;
-    }
-
-    /**
-     * Returns the underlying Undertow HttpServerExchange.
-     * <p>
-     * This method provides public access to the wrapped Undertow exchange,
-     * allowing external components to interact directly with the underlying
-     * HTTP processing infrastructure when necessary.
-     * </p>
-     *
-     * @return the wrapped HttpServerExchange instance
-     */
-    public HttpServerExchange getExchange() {
-        return wrapped;
     }
 
     /**
@@ -448,21 +302,6 @@ public abstract class Exchange<T> {
     }
 
     /**
-     * Checks if the request content type is JSON for the specified exchange.
-     * <p>
-     * This static utility method examines the Content-Type header of the
-     * request to determine if it indicates JSON content.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to check
-     * @return true if the request content type is JSON, false otherwise
-     * @see #isJsonMediaType(String)
-     */
-    public static boolean isContentTypeJson(HttpServerExchange exchange) {
-        return isJsonMediaType(exchange.getRequestHeaders().getFirst(Headers.CONTENT_TYPE));
-    }
-
-    /**
      * Whether this exchange entered the handler chain in-process, through
      * {@link org.restheart.utils.InProcessDispatcher}, rather than from a listener.
      * <p>
@@ -474,15 +313,7 @@ public abstract class Exchange<T> {
      * @return true if the request was dispatched in-process
      */
     public boolean isInProcess() {
-        return isInProcess(wrapped);
-    }
-
-    /**
-     * @param exchange the HttpServerExchange to check
-     * @return true if the request was dispatched in-process, see {@link #isInProcess()}
-     */
-    public static boolean isInProcess(HttpServerExchange exchange) {
-        return isInProcess(UndertowHttpExchange.of(exchange));
+        return isInProcess(http);
     }
 
     /**
@@ -491,33 +322,6 @@ public abstract class Exchange<T> {
      */
     public static boolean isInProcess(final org.restheart.http.HttpExchange exchange) {
         return Boolean.TRUE.equals(exchange.attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS));
-    }
-
-    /**
-     * Checks if the request content type is form-encoded or multipart for the specified exchange.
-     * <p>
-     * This static utility method examines the Content-Type header to determine
-     * if it indicates form data (either URL-encoded or multipart). This is
-     * commonly used to identify file uploads or form submissions.
-     * </p>
-     *
-     * @param exchange the HttpServerExchange to check
-     * @return true if the request content type is form-encoded or multipart, false otherwise
-     */
-    public static boolean isContentTypeFormOrMultipart(HttpServerExchange exchange) {
-        var mt = mediaType(exchange.getRequestHeaders().getFirst(Headers.CONTENT_TYPE));
-        return FORM_URLENCODED.equals(mt) || MULTIPART.equals(mt);
-    }
-
-    /**
-     * Checks if the request content type is {@code multipart/form-data}, regardless of its parameters and case.
-     *
-     * @param exchange the HttpServerExchange to check
-     * @return true if the request content type is multipart/form-data
-     * @since 9.15.0
-     */
-    public static boolean isContentTypeMultipartFormData(HttpServerExchange exchange) {
-        return MULTIPART.equals(mediaType(exchange.getRequestHeaders().getFirst(Headers.CONTENT_TYPE)));
     }
 
     /**
@@ -530,7 +334,25 @@ public abstract class Exchange<T> {
      * @return true if the content type is form-encoded or multipart, false otherwise
      */
     public boolean isContentTypeFormOrMultipart() {
-        return isContentTypeFormOrMultipart(wrapped);
+        return isContentTypeFormOrMultipart(http);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return true if the request is a form, URL-encoded or multipart
+     */
+    public static boolean isContentTypeFormOrMultipart(final org.restheart.http.HttpExchange exchange) {
+        final var mt = mediaType(exchange.requestHeaders().first("Content-Type"));
+        return FORM_URLENCODED.equals(mt) || MULTIPART.equals(mt);
+    }
+
+    /**
+     * @param exchange the exchange of the request
+     * @return true if the request is a multipart form, whatever the parameters and the case of its content type
+     * @since 9.15.0
+     */
+    public static boolean isContentTypeMultipartFormData(final org.restheart.http.HttpExchange exchange) {
+        return MULTIPART.equals(mediaType(exchange.requestHeaders().first("Content-Type")));
     }
 
     /**

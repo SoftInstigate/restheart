@@ -19,6 +19,9 @@
  */
 package org.restheart.exchange;
 
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+
 import org.restheart.http.HttpExchange;
 
 /**
@@ -35,20 +38,21 @@ public abstract class ProxyRequest<T> extends Request<T> implements BufferedExch
     }
 
     /**
-     * For who reads the content off the connection and who sends it on.
+     * For who reads the content off the connection and who sends it on. The memory may be on the heap
+     * or outside of it, as the server has it: it is valid until the exchange is complete.
      *
      * @param exchange the exchange
      * @return the content of the request, or null if it is not in memory
      */
-    public static byte[] content(final HttpExchange exchange) {
-        return (byte[]) exchange.attachments().get(CONTENT_KEY);
+    public static MemorySegment content(final HttpExchange exchange) {
+        return (MemorySegment) exchange.attachments().get(CONTENT_KEY);
     }
 
     /**
      * @param exchange the exchange
      * @param content the content of the request, or null to drop it
      */
-    public static void content(final HttpExchange exchange, final byte[] content) {
+    public static void content(final HttpExchange exchange, final MemorySegment content) {
         if (content == null) {
             exchange.attachments().remove(CONTENT_KEY);
         } else {
@@ -56,7 +60,7 @@ public abstract class ProxyRequest<T> extends Request<T> implements BufferedExch
         }
     }
 
-    /** The content, as bytes. */
+    /** The content on the heap: copied, unless it is a whole array already. */
     protected final byte[] bytes() {
         final var content = content(http);
         if (content == null) {
@@ -65,7 +69,9 @@ public abstract class ProxyRequest<T> extends Request<T> implements BufferedExch
                     + "@RegisterPlugin(requiresContent = true) to make "
                     + "the content available.");
         }
-        return content;
+        return content.heapBase().orElse(null) instanceof final byte[] array && array.length == content.byteSize()
+                ? array
+                : content.toArray(ValueLayout.JAVA_BYTE);
     }
 
     @Override

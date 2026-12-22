@@ -98,7 +98,7 @@ public class RequestContentInjector extends PipelinedHandler {
             markInjected(exchange);
 
             try {
-                ProxyRequest.content(exchange, exchange.requestBody().bytes());
+                ProxyRequest.content(exchange, exchange.requestBody().content());
             } catch (final BodyTooLargeException e) {
                 exchange.status(HttpStatus.SC_REQUEST_TOO_LONG);
                 exchange.end();

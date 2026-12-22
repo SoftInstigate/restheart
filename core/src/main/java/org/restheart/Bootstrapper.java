@@ -20,7 +20,6 @@
  */
 package org.restheart;
 
-import static io.undertow.Handlers.resource;
 import static org.fusesource.jansi.Ansi.ansi;
 import static org.fusesource.jansi.Ansi.Color.GREEN;
 import static org.fusesource.jansi.Ansi.Color.RED;
@@ -45,8 +44,6 @@ import static org.restheart.utils.PluginUtils.uriMatchPolicy;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URI;
@@ -57,12 +54,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
-import java.security.KeyManagementException;
-import java.security.KeyStore;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.UnrecoverableKeyException;
-import java.security.cert.CertificateException;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import org.restheart.plugins.Interceptor;
@@ -74,9 +65,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import javax.net.ssl.KeyManagerFactory;
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManagerFactory;
 
 import org.fusesource.jansi.Ansi;
 import org.fusesource.jansi.AnsiConsole;
@@ -110,7 +98,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.restheart.utils.InProcessDispatcher;
 
-import io.undertow.server.handlers.GracefulShutdownHandler;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -788,7 +775,7 @@ public final class Bootstrapper {
      * Plugs SSE services discovered by the plugin scanner.
      *
      * <p>SSE services implement {@link org.restheart.plugins.SseService} and are wired via
-     * Undertow's {@code ServerSentEventHandler}. They are kept in a separate registry bucket
+     * {@link org.restheart.http.HttpExchange#acceptSse}. They are kept in a separate registry bucket
      * and are not processed by {@code plugServices()}.
      *
      * @author Maurizio Turatti {@literal <maurizio@softinstigate.com>}

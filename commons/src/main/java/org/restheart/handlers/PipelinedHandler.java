@@ -19,18 +19,15 @@
  */
 package org.restheart.handlers;
 
-import io.undertow.server.HttpHandler;
 import java.util.Arrays;
 import java.util.Objects;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Abstract base class for implementing handlers that can be chained together in a pipeline.
  * 
- * <p>PipelinedHandler extends Undertow's {@link HttpHandler} interface to provide
+ * <p>PipelinedHandler handles an {@link HttpExchange} and provides
  * a chain-of-responsibility pattern implementation. Each handler in the pipeline
  * can process the request and optionally pass it to the next handler in the chain.</p>
  * 
@@ -52,7 +49,6 @@ import io.undertow.server.HttpServerExchange;
  * }</pre>
  * 
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
- * @see HttpHandler
  * @see PipelinedWrappingHandler
  */
 public abstract class PipelinedHandler {
@@ -97,7 +93,7 @@ public abstract class PipelinedHandler {
      * Handles an HTTP request in the pipeline.
      * 
      * <p>Implementations should process the request and optionally forward it
-     * to the next handler by calling {@link #next(HttpServerExchange)}.
+     * to the next handler by calling {@link #next(HttpExchange)}.
      * The handler can choose to:</p>
      * <ul>
      *   <li>Process and forward the request to the next handler</li>
@@ -108,7 +104,7 @@ public abstract class PipelinedHandler {
      * 
      * <p>Example implementation:</p>
      * <pre>{@code
-     * public void handleRequest(HttpServerExchange exchange) throws Exception {
+     * public void handleRequest(HttpExchange exchange) throws Exception {
      *     // Process request
      *     exchange.getRequestHeaders().add(Headers.CUSTOM, "value");
      *     
@@ -127,37 +123,6 @@ public abstract class PipelinedHandler {
      * @throws Exception in case of any error
      */
     public abstract void handleRequest(HttpExchange exchange) throws Exception;
-
-    /**
-     * Handles a request received by Undertow, for the code not yet ported (#864).
-     *
-     * @param exchange the Undertow exchange of the request
-     * @throws Exception in case of any error
-     */
-    public final void handleRequest(HttpServerExchange exchange) throws Exception {
-        handleRequest(UndertowHttpExchange.of(exchange));
-    }
-
-    /**
-     * @param handler an Undertow handler, such as the ones of WebSocket, of static resources or of the proxy
-     * @return the same handler as a handler of RESTHeart, for the code not yet ported (#864)
-     */
-    public static PipelinedHandler of(final io.undertow.server.HttpHandler handler) {
-        return handler == null ? null : new PipelinedHandler() {
-            @Override
-            public void handleRequest(final HttpExchange exchange) throws Exception {
-                handler.handleRequest(UndertowHttpExchange.undertow(exchange));
-            }
-        };
-    }
-
-    /**
-     * @param handler a handler of RESTHeart
-     * @return the same handler as an Undertow handler, where Undertow needs one
-     */
-    public static io.undertow.server.HttpHandler undertow(final PipelinedHandler handler) {
-        return handler == null ? null : exchange -> handler.handleRequest(UndertowHttpExchange.of(exchange));
-    }
 
     /**
      * Gets the next handler in the pipeline chain.
@@ -196,7 +161,7 @@ public abstract class PipelinedHandler {
      * in the chain), the method returns without throwing an exception.</p>
      * 
      * <p>Handlers typically call this method at the end of their
-     * {@link #handleRequest(HttpServerExchange)} implementation to continue
+     * {@link #handleRequest(HttpExchange)} implementation to continue
      * the pipeline processing.</p>
      *
      * @param exchange the HTTP server exchange to forward
@@ -206,14 +171,6 @@ public abstract class PipelinedHandler {
         if (this.next != null) {
             this.next.handleRequest(exchange);
         }
-    }
-
-    /**
-     * @param exchange the Undertow exchange of the request, for the code not yet ported (#864)
-     * @throws Exception in case of any error
-     */
-    protected void next(HttpServerExchange exchange) throws Exception {
-        next(UndertowHttpExchange.of(exchange));
     }
 
     /**

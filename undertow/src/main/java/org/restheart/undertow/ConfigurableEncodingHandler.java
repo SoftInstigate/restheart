@@ -18,7 +18,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  * =========================LICENSE_END==================================
  */
-package org.restheart.handlers;
+package org.restheart.undertow;
+
+import org.restheart.handlers.PipelinedHandler;
 
 import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
@@ -81,10 +83,10 @@ public class ConfigurableEncodingHandler extends EncodingHandler {
                 }
             }
 
-            Exchange.setInError(exchange);
-            ByteArrayProxyResponse.of(exchange).error(HttpStatus.SC_BAD_REQUEST, "Accept-Encoding header must include gzip or deflate");
+            Exchange.setInError(UndertowHttpExchange.of(exchange));
+            ByteArrayProxyResponse.of(UndertowHttpExchange.of(exchange)).error(HttpStatus.SC_BAD_REQUEST, "Accept-Encoding header must include gzip or deflate");
 
-            sender.handleRequest(exchange);
+            sender.handleRequest(UndertowHttpExchange.of(exchange));
         } else {
             super.handleRequest(exchange);
         }
