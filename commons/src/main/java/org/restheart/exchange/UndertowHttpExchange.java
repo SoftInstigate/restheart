@@ -237,6 +237,16 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public boolean isResponseComplete() {
+        return exchange.isResponseComplete();
+    }
+
+    @Override
+    public String requestId() {
+        return exchange.getRequestId();
+    }
+
+    @Override
     public Map<String, Object> attachments() {
         return attachments;
     }

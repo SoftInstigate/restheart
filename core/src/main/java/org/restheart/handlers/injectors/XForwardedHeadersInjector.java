@@ -23,7 +23,6 @@ package org.restheart.handlers.injectors;
 import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
 import org.restheart.security.Account;
-import io.undertow.util.HttpString;
 import java.util.List;
 import java.util.Map;
 import org.restheart.exchange.Request;
@@ -41,15 +40,15 @@ import org.restheart.security.BaseAccount;
  */
 public class XForwardedHeadersInjector extends PipelinedHandler {
 
-    public static HttpString getXForwardedHeaderName(String suffix) {
-        return HttpString.tryFromString("X-Forwarded-".concat(suffix));
+    public static String getXForwardedHeaderName(String suffix) {
+        return "X-Forwarded-".concat(suffix);
     }
 
-    public static HttpString getXForwardedAccountIdHeaderName() {
+    public static String getXForwardedAccountIdHeaderName() {
         return getXForwardedHeaderName("Account-Id");
     }
 
-    public static HttpString getXForwardedRolesHeaderName() {
+    public static String getXForwardedRolesHeaderName() {
         return getXForwardedHeaderName("Account-Roles");
     }
 
@@ -78,36 +77,34 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
     @Override
     @SuppressWarnings("unchecked")
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        if (exchange != null && org.restheart.exchange.Exchange.securityContext(httpExchange) != null
+        if (org.restheart.exchange.Exchange.securityContext(httpExchange) != null
                 && org.restheart.exchange.Exchange.securityContext(httpExchange)
                 .account() != null) {
             Account a = org.restheart.exchange.Exchange.securityContext(httpExchange).account();
 
             // remove sensitive X-Forwarded headers from request
             // to avoid clients to control headers such as X-Forwarded-Account-Id
-            exchange.getRequestHeaders().remove(getXForwardedAccountIdHeaderName());
-            exchange.getRequestHeaders().remove(getXForwardedRolesHeaderName());
+            httpExchange.requestHeaders().remove(getXForwardedAccountIdHeaderName());
+            httpExchange.requestHeaders().remove(getXForwardedRolesHeaderName());
 
             Map<String, List<String>> xfhs = Request.of(httpExchange).xForwardedHeaders();
 
             if (xfhs != null) {
                 xfhs.entrySet().stream()
-                        .forEachOrdered(m -> exchange.getRequestHeaders()
+                        .forEachOrdered(m -> httpExchange.requestHeaders()
                                 .remove(m.getKey()));
             }
 
             // add X-Forwarded headers
             if (a.principal() != null) {
-                exchange.getRequestHeaders()
+                httpExchange.requestHeaders()
                         .add(getXForwardedAccountIdHeaderName(),
                                 a.principal().getName());
             }
 
             if (a instanceof BaseAccount && ((BaseAccount) a).roles() != null) {
                 ((BaseAccount) a).roles()
-                        .stream().forEachOrdered(role -> exchange
-                        .getRequestHeaders()
+                        .stream().forEachOrdered(role -> httpExchange.requestHeaders()
                         .add(getXForwardedRolesHeaderName(), role));
 
             }
@@ -116,8 +113,7 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
                 xfhs.entrySet().stream()
                         .forEachOrdered(m -> {
                             m.getValue().stream().forEachOrdered(v
-                                    -> exchange.getRequestHeaders().put(
-                                            getXForwardedHeaderName(m.getKey()),
+                                    -> httpExchange.requestHeaders().set(getXForwardedHeaderName(m.getKey()),
                                             v));
                         });
             }

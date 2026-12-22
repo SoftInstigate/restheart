@@ -99,8 +99,8 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
             response = ByteArrayProxyResponse.of(httpExchange);
         }
 
-        if (!Exchange.responseInterceptorsExecuted(exchange)) {
-            Exchange.setResponseInterceptorsExecuted(exchange);
+        if (!Exchange.responseInterceptorsExecuted(httpExchange)) {
+            Exchange.setResponseInterceptorsExecuted(httpExchange);
             executeAsyncResponseInterceptor(exchange, handlingService, request, response);
             executeResponseInterceptor(exchange, handlingService, request, response);
         }

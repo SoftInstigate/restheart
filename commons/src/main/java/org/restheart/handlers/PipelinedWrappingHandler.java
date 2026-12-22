@@ -237,13 +237,12 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         if (wrapped == null) {
             next(httpExchange);
         } else {
             wrapped.handleRequest(httpExchange);
 
-            if (!exchange.isResponseComplete()) {
+            if (!httpExchange.isResponseComplete()) {
                 next(httpExchange);
             }
         }
@@ -286,7 +285,6 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final var debug = LOGGER.isDebugEnabled();
         var startTime = System.currentTimeMillis();
 
@@ -318,7 +316,7 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
             var duration = System.currentTimeMillis() - startTime;
             RequestPhaseContext.setPhase(Phase.PHASE_END);
             LOGGER.error("Service execution failed: {} for {} {} after {}ms, error: {}",
-                    serviceName, exchange.getRequestMethod(), httpExchange.path(), duration, ex.getMessage());
+                    serviceName, httpExchange.method(), httpExchange.path(), duration, ex.getMessage());
             RequestPhaseContext.reset();
             throw ex;
         }

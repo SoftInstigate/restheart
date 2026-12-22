@@ -140,7 +140,6 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         var request = ((SseHandshakeRequest) httpExchange.attachments().get(SSE_HANDSHAKE_REQUEST_KEY));
         if (request == null) {
             request = SseHandshakeRequest.of(httpExchange);
@@ -161,7 +160,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
             LOGGER.debug("{} SSE WILDCARD INTERCEPTORS: none registered", interceptPoint);
         } else {
             RequestPhaseContext.setPhase(Phase.PHASE_START);
-            LOGGER.debug("{} SSE WILDCARD INTERCEPTORS for {} {}", interceptPoint, exchange.getRequestMethod(), httpExchange.path());
+            LOGGER.debug("{} SSE WILDCARD INTERCEPTORS for {} {}", interceptPoint, httpExchange.method(), httpExchange.path());
 
             // resolved right before handled, in priority order, as RequestInterceptorsExecutor does:
             // resolve() sees what the interceptors before it attached to the request
@@ -218,7 +217,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
             var body = new org.restheart.exchange.BufferedResponseBody();
             response.sendContent(body);
             if (body.size() > 0) {
-                exchange.getResponseSender().send(body.buffers());
+                httpExchange.send(body.buffers());
             } else {
                 httpExchange.end();
             }

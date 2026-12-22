@@ -86,7 +86,6 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
     @Override
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         Request<?> request;
         Response<?> response;
 
@@ -94,7 +93,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
 
         RequestPhaseContext.setPhase(Phase.PHASE_START);
         if (LOGGER.isDebugEnabled()) {
-            LOGGER.debug("{} INTERCEPTORS for {} {}", interceptPoint, exchange.getRequestMethod(), httpExchange.path());
+            LOGGER.debug("{} INTERCEPTORS for {} {}", interceptPoint, httpExchange.method(), httpExchange.path());
         }
 
         List<Interceptor<?, ?>> interceptors;

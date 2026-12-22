@@ -129,6 +129,12 @@ public interface HttpExchange {
     /** @return true once the exchange has ended */
     boolean isComplete();
 
+    /** @return true once the whole response has been sent */
+    boolean isResponseComplete();
+
+    /** @return an identifier of the request, for logs and traces */
+    String requestId();
+
     // the state of the request in RESTHeart
 
     /** @return the state RESTHeart keeps for this request, by name; never null */

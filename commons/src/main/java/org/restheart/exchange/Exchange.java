@@ -245,6 +245,21 @@ public abstract class Exchange<T> {
     }
 
     /**
+     * @param exchange the exchange of the request
+     * @return true if the response interceptors have already run
+     */
+    public static boolean responseInterceptorsExecuted(final org.restheart.http.HttpExchange exchange) {
+        return Boolean.TRUE.equals(exchange.attachments().get(RESPONSE_INTERCEPTOR_EXECUTED));
+    }
+
+    /**
+     * @param exchange the exchange of the request, whose response interceptors have run
+     */
+    public static void setResponseInterceptorsExecuted(final org.restheart.http.HttpExchange exchange) {
+        exchange.attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
+    }
+
+    /**
      * Checks if response interceptors have been executed for the specified exchange.
      * <p>
      * This method examines the exchange's attachments to determine if the response

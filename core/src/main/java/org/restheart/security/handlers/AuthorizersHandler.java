@@ -101,7 +101,7 @@ public class AuthorizersHandler extends PipelinedHandler {
 
         if (debug) {
             RequestPhaseContext.setPhase(Phase.PHASE_START);
-            LOGGER.debug("AUTHORIZATION for {} {} - User: {}", exchange.getRequestMethod(), httpExchange.path(), principal(request));
+            LOGGER.debug("AUTHORIZATION for {} {} - User: {}", httpExchange.method(), httpExchange.path(), principal(request));
         }
 
         var isAllowedResult = isAllowed(request);
@@ -131,7 +131,7 @@ public class AuthorizersHandler extends PipelinedHandler {
             // the reason for whoever writes the permissions, in the log only
             final String vetoLogMessage = (String) request.attachedParam(Authorizer.VETO_LOG_MESSAGE);
             if (vetoLogMessage != null) {
-                LOGGER.info("403 for {} {}: {}", exchange.getRequestMethod(), httpExchange.path(), vetoLogMessage);
+                LOGGER.info("403 for {} {}: {}", httpExchange.method(), httpExchange.path(), vetoLogMessage);
             }
 
             final String vetoMessage = (String) request.attachedParam(Authorizer.VETO_MESSAGE);

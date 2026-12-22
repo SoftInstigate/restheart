@@ -59,7 +59,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
         // Set trace ID: use first configured tracing header if available, otherwise use auto-generated ID
         if (emptyTraceHeaders) {
             // No tracing headers configured - use auto-generated trace ID (last 4 chars of requestId)
-            var requestId = exchange.getRequestId();
+            var requestId = httpExchange.requestId();
             MDC.put(
                     "traceId",
                     requestId.substring(Math.max(0, requestId.length() - 4))
@@ -89,7 +89,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
                 responseHeaders.put(firstHeaderHttpString, traceIdFromHeader);
             } else {
                 // Fallback to auto-generated trace ID if header not present
-                var requestId = exchange.getRequestId();
+                var requestId = httpExchange.requestId();
                 MDC.put(
                         "traceId",
                         requestId.substring(Math.max(0, requestId.length() - 4))
@@ -113,7 +113,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             // Save the MDC context (including traceId and custom headers) for async operations
             ByteArrayProxyResponse.of(httpExchange).mdcContext(MDC.getCopyOfContextMap());
 
-            if (!exchange.isResponseComplete() && getNext() != null) {
+            if (!httpExchange.isResponseComplete() && getNext() != null) {
                 next(httpExchange);
             }
 

@@ -77,7 +77,6 @@ public class ResponseSender extends PipelinedHandler {
     @Override
     @SuppressWarnings("rawtypes")
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         final PipelineInfo.PIPELINE_TYPE type;
         final Optional<PluginRecord<Service<?, ?>>> srv;
 
@@ -112,7 +111,7 @@ public class ResponseSender extends PipelinedHandler {
                     var body = new org.restheart.exchange.BufferedResponseBody();
                     response.sendContent(body);
                     if (body.size() > 0) {
-                        exchange.getResponseSender().send(body.buffers());
+                        httpExchange.send(body.buffers());
                     }
                 }
             }
@@ -124,7 +123,7 @@ public class ResponseSender extends PipelinedHandler {
             }
 
             if (response.isContentAvailable()) {
-                exchange.getResponseSender().send(ByteBuffer.wrap(response.readContent()));
+                httpExchange.send(new java.nio.ByteBuffer[] {ByteBuffer.wrap(response.readContent())});
             }
 
             httpExchange.end();
