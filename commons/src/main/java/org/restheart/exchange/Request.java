@@ -35,8 +35,6 @@ import org.restheart.path.PathTemplateMatch;
 
 import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.Cookie;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
 import io.undertow.util.HttpString;
 import org.restheart.path.PathTemplate;
@@ -57,7 +55,6 @@ import org.restheart.path.PathTemplateMatcher;
  */
 public abstract class Request<T> extends Exchange<T> {
     /** The request headers, as a view over those of the exchange. */
-    private org.restheart.http.Headers headers;
 
 
     /** String constant for forward slash character. */
@@ -138,7 +135,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the request path
      */
     public String path() {
-        return wrapped.getRequestPath();
+        return http.path();
     }
 
     /**
@@ -150,7 +147,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the complete request URL
      */
     public String url() {
-        return wrapped.getRequestURL();
+        return http.url();
     }
 
     /**
@@ -163,7 +160,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the query string, or null if no query string is present
      */
     public String queryString() {
-        return wrapped.getQueryString();
+        return http.queryString();
     }
 
     /**
@@ -172,7 +169,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the query string without the leading '?', or an empty string
      */
     public String decodedQueryString() {
-        return wrapped.getDecodedQueryString();
+        return http.decodedQueryString();
     }
 
     /**
@@ -182,7 +179,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the request URI
      */
     public String uri() {
-        return wrapped.getRequestURI();
+        return http.uri();
     }
 
     /**
@@ -192,21 +189,21 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the name of the HTTP method, e.g. GET or PROPFIND
      */
     public String methodName() {
-        return wrapped.getRequestMethod().toString();
+        return http.method();
     }
 
     /**
      * @return the protocol of the request, e.g. HTTP/1.1
      */
     public String protocol() {
-        return wrapped.getProtocol().toString();
+        return http.protocol();
     }
 
     /**
      * @return the scheme of the request, http or https
      */
     public String scheme() {
-        return wrapped.getRequestScheme();
+        return http.scheme();
     }
 
     /**
@@ -216,7 +213,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the host, followed by ':' and the port unless it is the default one of the scheme
      */
     public String hostAndPort() {
-        return wrapped.getHostAndPort();
+        return http.hostAndPort();
     }
 
     /**
@@ -234,14 +231,14 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the host name of the request: the host of the Host header, or the name of the local address
      */
     public String hostName() {
-        return wrapped.getHostName();
+        return http.hostName();
     }
 
     /**
      * @return true if the request arrived over TLS, or was marked as secure by a proxy handler
      */
     public boolean isSecure() {
-        return wrapped.isSecure();
+        return http.isSecure();
     }
 
     /**
@@ -252,11 +249,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return true if the connection has a valid TLS session
      */
     public boolean isConnectionSecure() {
-        final var connection = wrapped.getConnection();
-        final var session = connection.getSslSession();
-        final var info = connection.getSslSessionInfo();
-        return (session != null && session.isValid())
-                || (info != null && info.getSSLSession() != null && info.getSSLSession().isValid());
+        return http.isConnectionSecure();
     }
 
     /**
@@ -266,7 +259,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the address of the client
      */
     public InetSocketAddress remoteAddress() {
-        return wrapped.getSourceAddress();
+        return http.remoteAddress();
     }
 
     /**
@@ -275,14 +268,14 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the address of the peer
      */
     public InetSocketAddress peerAddress() {
-        return (InetSocketAddress) wrapped.getConnection().getPeerAddress();
+        return http.peerAddress();
     }
 
     /**
      * @return the local address the request was received on
      */
     public InetSocketAddress localAddress() {
-        return (InetSocketAddress) wrapped.getConnection().getLocalAddress();
+        return http.localAddress();
     }
 
     /**
@@ -307,7 +300,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the content length in bytes, or -1 if unknown
      */
     public long contentLength() {
-        return wrapped.getRequestContentLength();
+        return http.requestContentLength();
     }
 
     /**
@@ -321,7 +314,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return a mutable map of query parameters
      */
     public Map<String, Deque<String>> qparams() {
-        return wrapped.getQueryParameters();
+        return http.queryParameters();
     }
 
     /**
@@ -336,8 +329,8 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the first value of the query parameter or defaultValue if not present
      */
     public String qparam(final String name, final String defaultValue) {
-        return wrapped.getQueryParameters().containsKey(name)
-                ? wrapped.getQueryParameters().get(name).getFirst()
+        return http.queryParameters().containsKey(name)
+                ? http.queryParameters().get(name).getFirst()
                 : defaultValue;
     }
 
@@ -351,15 +344,7 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the request headers
      */
     public org.restheart.http.Headers headers() {
-        if (headers == null) {
-            final var map = wrapped.getRequestHeaders();
-            // an exchange without headers, as a test double may be: no headers, as before
-            if (map == null) {
-                return null;
-            }
-            headers = new UndertowHeaders(map);
-        }
-        return headers;
+        return http.requestHeaders();
     }
 
     /**
@@ -393,13 +378,11 @@ public abstract class Request<T> extends Exchange<T> {
     }
 
     /**
-     * Retrieves a cookie from the request by name.
-     *
-     * @param name the name of the cookie to return
-     * @return the cookie with the specified name, or null if not found
+     * @param name the name of a cookie
+     * @return the value of the cookie the request carries with that name, or null
      */
-    public Cookie cookie(final String name) {
-        return wrapped.getRequestCookie(name);
+    public String cookie(final String name) {
+        return http.requestCookie(name);
     }
 
     /**

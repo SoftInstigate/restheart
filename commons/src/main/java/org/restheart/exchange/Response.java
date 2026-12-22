@@ -23,7 +23,6 @@ import com.google.common.net.HttpHeaders;
 import java.util.Map;
 
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
 
 /**
@@ -57,7 +56,6 @@ import io.undertow.util.Headers;
  */
 public abstract class Response<T> extends Exchange<T> {
     /** The response headers, as a view over those of the exchange. */
-    private org.restheart.http.Headers headers;
 
     /** Attachment key for storing the HTTP status code in the exchange. */
     private static final String STATUS_CODE = "restheart.status-code";
@@ -248,15 +246,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the mutable response headers map
      */
     public org.restheart.http.Headers headers() {
-        if (headers == null) {
-            final var map = wrapped.getResponseHeaders();
-            // an exchange without headers, as a test double may be: no headers, as before
-            if (map == null) {
-                return null;
-            }
-            headers = new UndertowHeaders(map);
-        }
-        return headers;
+        return http.responseHeaders();
     }
 
     /**

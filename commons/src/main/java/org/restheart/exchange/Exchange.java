@@ -114,6 +114,9 @@ public abstract class Exchange<T> {
     /** The underlying Undertow HttpServerExchange that this Exchange wraps. */
     protected final HttpServerExchange wrapped;
 
+    /** The exchange of RESTHeart that this Exchange reads and writes, see {@link org.restheart.http.HttpExchange} */
+    protected final org.restheart.http.HttpExchange http;
+
     /**
      * Constructs a new Exchange wrapping the given HttpServerExchange.
      * <p>
@@ -126,6 +129,7 @@ public abstract class Exchange<T> {
      */
     public Exchange(HttpServerExchange exchange) {
         this.wrapped = exchange;
+        this.http = exchange == null ? null : UndertowHttpExchange.of(exchange);
     }
 
     /**

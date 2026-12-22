@@ -85,6 +85,17 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public String decodedQueryString() {
+        return exchange.getDecodedQueryString();
+    }
+
+    @Override
+    public String requestCookie(final String name) {
+        final var cookie = exchange.getRequestCookie(name);
+        return cookie == null ? null : cookie.getValue();
+    }
+
+    @Override
     public Map<String, Deque<String>> queryParameters() {
         return exchange.getQueryParameters();
     }

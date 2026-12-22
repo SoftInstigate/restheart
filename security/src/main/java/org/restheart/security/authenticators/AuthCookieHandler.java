@@ -99,7 +99,7 @@ public class AuthCookieHandler implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> req, ServiceResponse<?> res) throws Exception {
-        final Cookie accessToken;
+        final String accessToken;
         try {
             accessToken = req.cookie(this.authCookieName);
         } catch (Throwable t) {
@@ -112,7 +112,7 @@ public class AuthCookieHandler implements WildcardInterceptor {
         } else {
             // Cookie value uses underscore for RFC 6265 compliance (Bearer_token or Basic_token)
             // Replace underscore with space for standard Authorization header format
-            var cookieValue = accessToken.getValue();
+            var cookieValue = accessToken;
             var authorizationHeader = cookieValue.replaceFirst("Bearer_", "Bearer ")
                     .replaceFirst("Basic_", "Basic ");
             req.header("Authorization", authorizationHeader);

@@ -129,8 +129,7 @@ public class RhRequest implements ProxyObject {
                 if (a.length == 0 || !a[0].isString()) {
                     throw new IllegalArgumentException("cookie needs the cookie name");
                 }
-                var cookie = request.cookie(a[0].asString());
-                return cookie == null ? null : cookie.getValue();
+                return request.cookie(a[0].asString());
             };
             case "header" -> (ProxyExecutable) a -> a.length > 0 && a[0].isString() ? request.header(a[0].asString()) : null;
             case "param" -> (ProxyExecutable) a -> a.length > 0 && a[0].isString() ? Native.wrap(request.attachedParam(a[0].asString())) : null;

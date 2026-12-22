@@ -45,6 +45,9 @@ public interface HttpExchange {
     /** @return the query string, not decoded, without the {@code ?}; empty if there is none */
     String queryString();
 
+    /** @return the query string, decoded */
+    String decodedQueryString();
+
     /** @return the query parameters, decoded; the map can be changed */
     Map<String, Deque<String>> queryParameters();
 
@@ -86,6 +89,12 @@ public interface HttpExchange {
 
     /** @return the headers of the request */
     Headers requestHeaders();
+
+    /**
+     * @param name the name of a cookie
+     * @return the value of the cookie the request carries with that name, or null
+     */
+    String requestCookie(String name);
 
     /** @return the length declared by the request, or -1 if it is not known in advance */
     long requestContentLength();
