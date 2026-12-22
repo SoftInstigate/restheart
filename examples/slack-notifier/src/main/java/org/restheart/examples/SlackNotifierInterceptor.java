@@ -70,7 +70,7 @@ public class SlackNotifierInterceptor implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest mongoRequest, MongoResponse mongoResponse) throws IOException, InterruptedException {
-        final var doc = mongoResponse.getDbOperationResult().getNewData();
+        final var doc = mongoResponse.dbOperationResult().getNewData();
 
         final var jsonObject = object()
                 .put("text",
@@ -104,9 +104,9 @@ public class SlackNotifierInterceptor implements MongoInterceptor {
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isPost() && request.isCollection()
-                && this.collection.equals(request.getCollectionName())
-                && this.db.equals(request.getDBName())
-                && response.getDbOperationResult() != null
-                && response.getDbOperationResult().getNewData() != null;
+                && this.collection.equals(request.collectionName())
+                && this.db.equals(request.dbName())
+                && response.dbOperationResult() != null
+                && response.dbOperationResult().getNewData() != null;
     }
 }

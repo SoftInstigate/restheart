@@ -32,22 +32,22 @@ import org.restheart.utils.HttpStatus;
 public class TextGreeterService implements ByteArrayService {
     @Override
     public void handle(ByteArrayRequest req, ByteArrayResponse res) {
-        res.setContentType("text/plain; charset=utf-8");
+        res.contentType("text/plain; charset=utf-8");
 
-        switch (req.getMethod()) {
+        switch (req.method()) {
             case OPTIONS -> handleOptions(req);
 
             case GET -> {
-                var name = req.getQueryParameters().get("name");
-                res.setContent("Hello, " + (name == null ? "World" : name.getFirst()));
+                var name = req.qparams().get("name");
+                res.content("Hello, " + (name == null ? "World" : name.getFirst()));
             }
 
             case POST -> {
-                var content = req.getContent();
-                res.setContent("Hello, " + (content == null ? "World" : new String(content)));
+                var content = req.content();
+                res.content("Hello, " + (content == null ? "World" : new String(content)));
             }
 
-            default -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 }

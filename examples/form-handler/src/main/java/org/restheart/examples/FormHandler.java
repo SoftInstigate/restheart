@@ -20,7 +20,6 @@
 
 package org.restheart.examples;
 
-import org.restheart.http.HttpExchange;
 import java.io.IOException;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -28,30 +27,28 @@ import java.util.function.Function;
 import org.restheart.exchange.BadRequestException;
 import org.restheart.exchange.JsonResponse;
 import org.restheart.exchange.ServiceRequest;
+import org.restheart.http.HttpExchange;
+import org.restheart.http.RequestBody;
+import org.restheart.http.UrlEncodedForm;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.Service;
 import static org.restheart.utils.GsonUtils.object;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.form.FormData;
-import io.undertow.server.handlers.form.FormParserFactory;
 
-@RegisterPlugin(name = "formHandler", description = "handle a form post using FormDataParser")
+@RegisterPlugin(name = "formHandler", description = "handle a form post with UrlEncodedForm")
 public class FormHandler implements Service<FormRequest, JsonResponse> {
     @Override
     public void handle(FormRequest req, JsonResponse res) {
-        switch(req.getMethod()) {
+        switch(req.method()) {
             case POST ->  {
                 var out = object();
-                var formData = req.getContent();
+                req.content().fields().forEach((name, values) -> out.put(name, values.getFirst()));
 
-                formData.forEach(field -> out.put(field, formData.getFirst(field).getValue()));
-
-                res.setContent(out);
+                res.content(out);
             }
             case OPTIONS -> handleOptions(req);
-            default -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -76,30 +73,26 @@ public class FormHandler implements Service<FormRequest, JsonResponse> {
     }
 }
 
-class FormRequest extends ServiceRequest<FormData> {
+class FormRequest extends ServiceRequest<UrlEncodedForm> {
 
-    private FormRequest(HttpServerExchange exchange) {
+    private FormRequest(HttpExchange exchange) {
         super(exchange);
     }
 
-    public static FormRequest init(HttpServerExchange exchange) {
+    public static FormRequest init(HttpExchange exchange) {
         return new FormRequest(exchange);
     }
 
-    public static FormRequest of(HttpServerExchange exchange) {
+    public static FormRequest of(HttpExchange exchange) {
         return of(exchange, FormRequest.class);
     }
 
-    private static final FormParserFactory builder = FormParserFactory.builder().build();
-
     @Override
-    public FormData parseContent(org.restheart.http.RequestBody body) throws IOException, BadRequestException {
-        var parser = builder.createParser(getExchange());
-
-        if (parser == null) {
-            throw new IOException("Not a form.");
+    public UrlEncodedForm parseContent(RequestBody body) throws IOException, BadRequestException {
+        if (contentType() == null || !contentType().startsWith(UrlEncodedForm.CONTENT_TYPE)) {
+            throw new BadRequestException("Not a form.", HttpStatus.SC_UNSUPPORTED_MEDIA_TYPE);
         }
 
-        return parser.parseBlocking();
+        return UrlEncodedForm.parse(body.bytes(), contentType());
     }
 }

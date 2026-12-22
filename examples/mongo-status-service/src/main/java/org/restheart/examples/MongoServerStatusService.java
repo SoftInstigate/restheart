@@ -99,29 +99,29 @@ public class MongoServerStatusService implements BsonService {
 
         if (!request.isGet()) {
             // Any other HTTP verb is not allowed
-            response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
             return;
         }
 
         try {
-            final var commandQP = request.getQueryParameters().get("command");
+            final var commandQP = request.qparams().get("command");
 
             final BsonDocument command;
             if (commandQP != null && !commandQP.isEmpty()) {
                 if (!enableCustomCommands) {
-                    response.setStatusCode(HttpStatus.SC_FORBIDDEN);
-                    response.setContent(BsonDocument.parse(
+                    response.status(HttpStatus.SC_FORBIDDEN);
+                    response.content(BsonDocument.parse(
                             "{\"error\": \"Custom commands are disabled. Enable 'enable-custom-commands' in configuration.\"}"));
-                    response.setContentTypeAsJson();
+                    response.contentTypeAsJson();
                     return;
                 }
 
                 command = validateAndParseCommand(commandQP.getFirst());
                 if (command == null) {
-                    response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-                    response.setContent(BsonDocument.parse(
+                    response.status(HttpStatus.SC_BAD_REQUEST);
+                    response.content(BsonDocument.parse(
                             "{\"error\": \"Invalid command. Only 'serverStatus' with allowed options is permitted.\"}"));
-                    response.setContentTypeAsJson();
+                    response.contentTypeAsJson();
                     return;
                 }
             } else {
@@ -132,16 +132,16 @@ public class MongoServerStatusService implements BsonService {
 
             final var serverStatus = mclient.getDatabase("admin").runCommand(command, BsonDocument.class);
 
-            response.setContent(serverStatus);
-            response.setStatusCode(HttpStatus.SC_OK);
-            response.setContentTypeAsJson();
+            response.content(serverStatus);
+            response.status(HttpStatus.SC_OK);
+            response.contentTypeAsJson();
         } catch (final Exception e) {
             LOGGER.error("Error executing serverStatus command", e);
-            response.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
-            response.setContent(BsonDocument.parse(
+            response.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            response.content(BsonDocument.parse(
                     String.format("{\"error\": \"Failed to execute serverStatus: %s\"}",
                             e.getMessage().replace("\"", "\\\""))));
-            response.setContentTypeAsJson();
+            response.contentTypeAsJson();
         }
     }
 

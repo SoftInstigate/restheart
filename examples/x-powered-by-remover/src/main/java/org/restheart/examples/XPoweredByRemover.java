@@ -34,7 +34,7 @@ import com.google.common.net.HttpHeaders;
 public class XPoweredByRemover implements WildcardInterceptor {
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
-        response.getHeaders().remove(HttpHeaders.X_POWERED_BY);
+        response.headers().remove(HttpHeaders.X_POWERED_BY);
     }
 
     @Override

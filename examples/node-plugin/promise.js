@@ -10,7 +10,7 @@ const http = require('http');
     },
 
     handle: (request, response) => new Promise((resolve, reject) => {
-        // LOGGER.debug('request {}', request.getContent());
+        // LOGGER.debug('request {}', request.content());
         const reqOpts = {
             hostname: 'httpbin.org',
             port: 80,
@@ -26,15 +26,15 @@ const http = require('http');
             });
 
             res.on('end', () => {
-                const rc = JSON.parse(request.getContent() || '{}');
+                const rc = JSON.parse(request.content() || '{}');
 
                 let body = {
                     msg: `Hello ${rc.name || 'World'}`,
                     anything: JSON.parse(data)
                 };
 
-                response.setContent(JSON.stringify(body));
-                response.setContentTypeAsJson();
+                response.content(JSON.stringify(body));
+                response.contentTypeAsJson();
 
                 resolve();
             });

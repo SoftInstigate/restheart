@@ -7,7 +7,7 @@ export const options = {
 
 export function handle(request, response) {
     // convert bson content to json
-    const json = fromBson(response.getContent());
+    const json = fromBson(response.content());
 
     var hidden;
 
@@ -19,11 +19,11 @@ export function handle(request, response) {
     }
 
     // set response converting json to bson
-    response.setContent(toBson(hidden));
+    response.content(toBson(hidden));
 }
 
 export function resolve(request) {
-    return request.isGet() && "creditcards" === request.getCollectionName();
+    return request.isGet() && "creditcards" === request.collectionName();
 }
 
 /**

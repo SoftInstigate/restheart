@@ -43,19 +43,19 @@ public class FreemarkerPlugin implements StringService {
 
     @Override
     public void handle(final StringRequest request, final StringResponse response) throws Exception {
-        switch (request.getMethod()) {
+        switch (request.method()) {
             case GET -> {
-                String user = request.getQueryParameterOrDefault("user", "Big Joe");
+                String user = request.qparam("user", "Big Joe");
                 final Map<String, Object> model = new HashMap<>();
                 model.put("user", user);
                 final String html = processTemplate(model, "index.html");
 
-                response.setContentType("text/html; charset=utf-8");
-                response.setContent(html);
-                response.setStatusCode(HttpStatus.SC_OK);
+                response.contentType("text/html; charset=utf-8");
+                response.content(html);
+                response.status(HttpStatus.SC_OK);
             }
             case OPTIONS -> handleOptions(request);
-            default -> response.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> response.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 

@@ -8,14 +8,14 @@
     },
 
     handle: (request, response) => {
-        const rc = JSON.parse(request.getContent() || '{}');
+        const rc = JSON.parse(request.content() || '{}');
         LOGGER.debug('request {}', rc);
 
         let body = {
             msg: `Hello ${rc.name || 'World'}`
         };
 
-        response.setContent(JSON.stringify(body));
-        response.setContentTypeAsJson();
+        response.content(JSON.stringify(body));
+        response.contentTypeAsJson();
     }
 })

@@ -122,8 +122,8 @@ public class RequestRateExampleService implements JsonService {
         );
 
         // Handle the request
-        res.setStatusCode(HttpStatus.SC_OK);
-        res.setContent("Request recorded in metrics!");
+        res.status(HttpStatus.SC_OK);
+        res.content("Request recorded in metrics!");
     }
 }
 ```

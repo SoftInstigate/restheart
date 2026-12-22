@@ -39,12 +39,12 @@ public class RandomStringService implements ByteArrayService {
         if (request.isGet()) {
             var rnd = RandomStringUtils.randomAlphabetic(10);
 
-            response.setContent(rnd.getBytes());
-            response.setContentType("application/txt");
-            response.setStatusCode(HttpStatus.SC_OK);
+            response.content(rnd.getBytes());
+            response.contentType("application/txt");
+            response.status(HttpStatus.SC_OK);
         } else {
             // Any other HTTP verb is a bad request
-            response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+            response.status(HttpStatus.SC_BAD_REQUEST);
         }
     }
 }

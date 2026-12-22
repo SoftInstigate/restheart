@@ -59,10 +59,10 @@ public class VerificationCodeGenerator implements MongoInterceptor {
     public void handle(MongoRequest request, MongoResponse response) {
         if (userExists(request)) {
             // unautheticated client cannot update documents
-            response.setInError(HttpStatus.SC_FORBIDDEN, "not authorized");
+            response.error(HttpStatus.SC_FORBIDDEN, "not authorized");
         } else {
             // unautheticated client is creating a user, add verification code
-            var user = request.getContent().asDocument();
+            var user = request.content().asDocument();
             user.put("code", nextCode());
         }
     }
@@ -71,9 +71,9 @@ public class VerificationCodeGenerator implements MongoInterceptor {
     public boolean resolve(MongoRequest request, MongoResponse response) {
         // applies to write request from unauthenticated clients
         return this.mclient != null && request.isWriteDocument()
-                && "users".equalsIgnoreCase(request.getCollectionName()) && request.getContent() != null
-                && request.getContent().isDocument() && (request.getAuthenticatedAccount() == null
-                        || request.getAuthenticatedAccount().getRoles().contains("$unauthenticated"));
+                && "users".equalsIgnoreCase(request.collectionName()) && request.content() != null
+                && request.content().isDocument() && (request.account() == null
+                        || request.account().roles().contains("$unauthenticated"));
     }
 
     /**
@@ -83,12 +83,12 @@ public class VerificationCodeGenerator implements MongoInterceptor {
      * @return
      */
     private boolean userExists(MongoRequest request) {
-        if (request.getContent().asDocument().containsKey("_id")) {
-            var id = request.getContent().asDocument().get("_id");
+        if (request.content().asDocument().containsKey("_id")) {
+            var id = request.content().asDocument().get("_id");
 
             var existingUser = this.mclient
-                .getDatabase(request.getDBName())
-                .getCollection(request.getCollectionName(), BsonDocument.class)
+                .getDatabase(request.dbName())
+                .getCollection(request.collectionName(), BsonDocument.class)
                 .find(eq("_id", id)).first();
 
             return existingUser != null;

@@ -34,7 +34,7 @@ import com.google.common.net.HttpHeaders;
 public class XPoweredByProxyRemover implements ProxyInterceptor {
     @Override
     public void handle(ByteArrayProxyRequest request, ByteArrayProxyResponse response) {
-        response.getHeaders().remove(HttpHeaders.X_POWERED_BY);
+        response.headers().remove(HttpHeaders.X_POWERED_BY);
     }
 
     @Override

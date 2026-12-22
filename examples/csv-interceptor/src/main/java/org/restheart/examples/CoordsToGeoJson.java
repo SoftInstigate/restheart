@@ -36,7 +36,7 @@ import org.restheart.plugins.RegisterPlugin;
 public class CoordsToGeoJson implements Interceptor<BsonFromCsvRequest, BsonResponse> {
     @Override
     public void handle(BsonFromCsvRequest request, BsonResponse response) {
-        var docs = request.getContent();
+        var docs = request.content();
 
         if (docs == null) {
             return;

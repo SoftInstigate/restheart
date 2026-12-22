@@ -9,10 +9,10 @@ import org.restheart.utils.GsonUtils.`object` as obj
 @RegisterPlugin(name = "kotlinGreeterService", defaultURI = "/greetings", description = "just another Hello World in Kotlin")
 class GreeterService : JsonService {
     override fun handle(req: JsonRequest, res: JsonResponse) {
-        when(req.method) {
-            METHOD.GET -> res.content = obj().put("msg", "Hello World").get()
+        when(req.method()) {
+            METHOD.GET -> res.content(obj().put("msg", "Hello World").get())
             METHOD.OPTIONS -> handleOptions(req);
-            else -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            else -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 }

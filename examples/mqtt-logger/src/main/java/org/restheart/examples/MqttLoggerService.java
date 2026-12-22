@@ -101,9 +101,9 @@ public class MqttLoggerService implements JsonService {
      */
     @Override
     public void handle(JsonRequest req, JsonResponse res) {
-        switch (req.getMethod()) {
+        switch (req.method()) {
             case GET -> handleGet(res);
-            default -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -129,6 +129,6 @@ public class MqttLoggerService implements JsonService {
         }
 
         responseBody.add("messages", messagesArray);
-        res.setContent(responseBody);
+        res.content(responseBody);
     }
 }

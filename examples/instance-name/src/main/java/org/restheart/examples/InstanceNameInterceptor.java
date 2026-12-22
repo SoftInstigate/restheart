@@ -28,13 +28,11 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.WildcardInterceptor;
 
-import io.undertow.util.HttpString;
-
 @RegisterPlugin(name = "instanceNameInterceptor",
                 description = "Add the X-Restheart-Instance response header",
                 enabledByDefault = true)
 public class InstanceNameInterceptor implements WildcardInterceptor {
-    public static final HttpString X_RESTHEART_INSTANCE_HEADER = HttpString.tryFromString("X-Restheart-Instance");
+    public static final String X_RESTHEART_INSTANCE_HEADER = "X-Restheart-Instance";
 
     private String instanceName;
 
@@ -48,7 +46,7 @@ public class InstanceNameInterceptor implements WildcardInterceptor {
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) {
-        response.getHeaders().set(X_RESTHEART_INSTANCE_HEADER, this.instanceName);
+        response.headers().set(X_RESTHEART_INSTANCE_HEADER, this.instanceName);
     }
 
     @Override

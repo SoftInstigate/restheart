@@ -130,10 +130,10 @@ var uninitializedRequest = (UninitializedRequest) request;
                 // MongoRequest.init() will skip the parsing of the request content
                 // and use the Bson attached to the exchange
                 // with MongoServiceAttachments.attachBsonContent()
-                MongoServiceAttachments.attachBsonContent(request.getExchange(), decode(helloReq));
+                MongoServiceAttachments.attachBsonContent(request.http(), decode(helloReq));
             } catch(Throwable ex) {
                 var r = MongoRequest.init(e, "/proto", "/restheart/contacts");
-                r.setInError(true);
+                r.inError(true);
             }
 
             // we remap the request to the collection restheart.coll
@@ -150,17 +150,10 @@ After the request has been handled by the `MongoService` it can be easily transf
 
 ```java
 public void handle(MongoRequest request, MongoResponse response) {
-    var id = BsonUtils.toJson(response.getDbOperationResult().getNewId(), JsonMode.RELAXED);
+    var id = BsonUtils.toJson(response.dbOperationResult().getNewId(), JsonMode.RELAXED);
     // transform the json to a protobuf
     var builder = ContactPostReply.newBuilder().setId(id);
 
-    response.setCustomSender(() -> {
-        try {
-            response.getExchange().getResponseSender()
-                .send(builder.build().toByteString().toStringUtf8());
-        } catch(Throwable t) {
-            LambdaUtils.throwsSneakyException(t);
-        }
-    });
+    response.customSender(() -> response.http().send(new ByteBuffer[] { ByteBuffer.wrap(builder.build().toByteArray()) }));
 }
 ```

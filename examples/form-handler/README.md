@@ -1,6 +1,6 @@
 # Form Handler Service
 
-This example showcases a specialized service designed to handle Form POST requests efficiently using the Undertow `FormParser`. This service is distinct in its ability to process Form data, a key feature for many web applications.
+This example showcases a specialized service designed to handle Form POST requests efficiently using `UrlEncodedForm`. This service is distinct in its ability to process Form data, a key feature for many web applications.
 
 Note that the `MongoService` (MongoDB REST API) handles form requests out-of-the-box within the MongoDB context and does not require custom code.
 

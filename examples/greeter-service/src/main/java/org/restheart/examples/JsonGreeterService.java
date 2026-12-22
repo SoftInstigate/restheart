@@ -34,24 +34,24 @@ public class JsonGreeterService implements JsonService {
     @Override
     public void handle(JsonRequest req, JsonResponse res) {
         // JsonService defaults response Content-Type application/json, so no need to call res.setConentType()
-        switch(req.getMethod()) {
+        switch(req.method()) {
             case OPTIONS -> handleOptions(req);
 
             case GET -> {
-                var name = req.getQueryParameters().get("name");
-                res.setContent((name == null
+                var name = req.qparams().get("name");
+                res.content((name == null
                     ? object().put("message", "Hello, World!")
                     : object().put("message", "Hello, " + name.getFirst())));
             }
 
             case POST -> {
-                var name = nameFromRequest(req.getContent());
-                res.setContent(name == null
+                var name = nameFromRequest(req.content());
+                res.content(name == null
                     ? object().put("message", "Hello, World!")
                     : object().put("message", "Hello, " + name));
             }
 
-            default -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 

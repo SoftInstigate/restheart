@@ -87,14 +87,14 @@ public class CustomMetricsExampleService implements JsonService {
 
     @Override
     public void handle(JsonRequest req, JsonResponse res) {
-        switch(req.getMethod()) {
+        switch(req.method()) {
             case OPTIONS -> handleOptions(req);
 
             case POST -> handleOrder(req, res);
 
             case GET -> handleGetStats(req, res);
 
-            default -> res.setStatusCode(HttpStatus.SC_METHOD_NOT_ALLOWED);
+            default -> res.status(HttpStatus.SC_METHOD_NOT_ALLOWED);
         }
     }
 
@@ -175,7 +175,7 @@ public class CustomMetricsExampleService implements JsonService {
             }
         }
 
-        res.setContent(object()
+        res.content(object()
             .put("message", "Metric statistics retrieved using getter methods")
             .put("stats", stats.get()));
     }
@@ -186,10 +186,10 @@ public class CustomMetricsExampleService implements JsonService {
     private void handleOrder(JsonRequest req, JsonResponse res) {
         try {
             // Parse request
-            var content = req.getContent();
+            var content = req.content();
             if (content == null || !content.isJsonObject()) {
-                res.setStatusCode(HttpStatus.SC_BAD_REQUEST);
-                res.setContent(object().put("error", "Request body must be a JSON object"));
+                res.status(HttpStatus.SC_BAD_REQUEST);
+                res.content(object().put("error", "Request body must be a JSON object"));
                 return;
             }
 
@@ -264,7 +264,7 @@ public class CustomMetricsExampleService implements JsonService {
                 }
             );
 
-            res.setContent(result);
+            res.content(result);
 
         } catch (Exception e) {
             // Counter: Track errors
@@ -273,8 +273,8 @@ public class CustomMetricsExampleService implements JsonService {
                     .label("error_type", e.getClass().getSimpleName())
             );
 
-            res.setStatusCode(HttpStatus.SC_INTERNAL_SERVER_ERROR);
-            res.setContent(object()
+            res.status(HttpStatus.SC_INTERNAL_SERVER_ERROR);
+            res.content(object()
                 .put("error", "Order processing failed")
                 .put("message", e.getMessage()));
         }

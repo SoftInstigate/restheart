@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.ServiceResponse;
 import org.restheart.plugins.Inject;
@@ -58,13 +57,14 @@ public class XHeadersToQParams implements WildcardInterceptor {
         // for each request header that starts with X_HEADER_PREFIX
         // add a query parameter to the request
         // for instance X-RH-filter adds the query paramter filter
-        StreamSupport.stream(request.getHeaders().spliterator(), false)
-            .filter(hv -> hv.getHeaderName().toString().startsWith(X_HEADER_PREFIX) && !hv.getHeaderName().toString().equals(X_HEADER_PREFIX))
-            .map(hv -> new Pair(hv.getHeaderName().toString(), hv.stream().collect(Collectors.toCollection(ArrayDeque::new))))
+        request.headers().names().stream()
+            .filter(name -> name.startsWith(X_HEADER_PREFIX) && !name.equals(X_HEADER_PREFIX))
+            .map(name -> new Pair(name, new ArrayDeque<>(request.headers().all(name))))
+            .toList()
             .forEach(pair -> {
                 var qparamName = pair.name().substring(X_HEADER_PREFIX.length(), pair.name().length());
                 LOGGER.debug("setting qparam {} to {} from header {}", qparamName, pair.values(), pair.name());
-                request.getQueryParameters().put(qparamName, pair.values());
+                request.qparams().put(qparamName, pair.values());
                 processedHeaders.add(pair.name());
             });
 
@@ -79,7 +79,7 @@ public class XHeadersToQParams implements WildcardInterceptor {
     }
 
     private void updateAccessControlAllowHeaders(ServiceRequest<?> request, ServiceResponse<?> response, List<String> processedHeaders) {
-        var handlingService = PluginUtils.handlingService(registry, request.getExchange());
+        var handlingService = PluginUtils.handlingService(registry, request.http());
         var accessControlAllowHeaders = handlingService.accessControlAllowHeaders(request);
 
         var updatedAccessControlAllowHeaders = processedHeaders.stream()
@@ -88,6 +88,6 @@ public class XHeadersToQParams implements WildcardInterceptor {
 
         updatedAccessControlAllowHeaders = accessControlAllowHeaders.concat(",").concat(updatedAccessControlAllowHeaders);
 
-        response.getHeaders().set(ACCESS_CONTROL_EXPOSE_HEADERS, updatedAccessControlAllowHeaders);
+        response.headers().set(ACCESS_CONTROL_EXPOSE_HEADERS, updatedAccessControlAllowHeaders);
     }
 }

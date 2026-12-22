@@ -72,21 +72,21 @@ public class EmailVerificationSender implements MongoInterceptor {
 
     @Override
     public void handle(MongoRequest request, MongoResponse response) throws Exception {
-        var to = response.getDbOperationResult().getNewId().asString().getValue();
+        var to = response.dbOperationResult().getNewId().asString().getValue();
 
-        var vcode = response.getDbOperationResult().getNewData().get("code").asString().getValue();
+        var vcode = response.dbOperationResult().getNewData().get("code").asString().getValue();
 
         send(to, vcode);
     }
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
-        return response.getDbOperationResult() != null && response.getDbOperationResult().getNewId() != null
-                && response.getDbOperationResult().getNewId().isString()
-                && response.getDbOperationResult().getNewData() != null
-                && response.getDbOperationResult().getNewData().isDocument()
-                && response.getDbOperationResult().getNewData().asDocument().containsKey("code")
-                && response.getDbOperationResult().getNewData().asDocument().get("code").isString();
+        return response.dbOperationResult() != null && response.dbOperationResult().getNewId() != null
+                && response.dbOperationResult().getNewId().isString()
+                && response.dbOperationResult().getNewData() != null
+                && response.dbOperationResult().getNewData().isDocument()
+                && response.dbOperationResult().getNewData().asDocument().containsKey("code")
+                && response.dbOperationResult().getNewData().asDocument().get("code").isString();
     }
 
     static final String SUBJECT = "RESTHeart Email Verification";

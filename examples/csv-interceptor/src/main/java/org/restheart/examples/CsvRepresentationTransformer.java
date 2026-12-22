@@ -20,6 +20,8 @@
 
 package org.restheart.examples;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
 
 import org.bson.BsonValue;
@@ -36,7 +38,7 @@ import org.restheart.utils.BsonUtils;
 public class CsvRepresentationTransformer implements MongoInterceptor {
     @Override
     public void handle(MongoRequest request, MongoResponse response) {
-        var docs = response.getContent().asArray();
+        var docs = response.content().asArray();
         var sb = new StringBuilder();
 
         // add the header
@@ -54,15 +56,15 @@ public class CsvRepresentationTransformer implements MongoInterceptor {
                     .collect(Collectors.joining(",")))
                 .append("\n"));
 
-        response.setContentType("text/csv");
-        response.setCustomSender(() -> response.getExchange().getResponseSender().send(sb.toString()));
+        response.contentType("text/csv");
+        response.customSender(() -> response.http().send(new ByteBuffer[] { StandardCharsets.UTF_8.encode(sb.toString()) }));
     }
 
     @Override
     public boolean resolve(MongoRequest request, MongoResponse response) {
         return request.isGet()
             && request.isCollection()
-            && response.getContent() != null
-            && request.getQueryParameterOrDefault("csv", null) != null;
+            && response.content() != null
+            && request.qparam("csv", null) != null;
     }
 }

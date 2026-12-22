@@ -43,12 +43,12 @@ public class CustomLoggingFieldInteceptor implements WildcardInterceptor {
         // a thread switch in the request handling pipeline loses the MDC context.
 
         // RESTHeart allows to attach it to the request
-        var mdcCtx = response.getMDCContext();
+        var mdcCtx = response.mdcContext();
 
         // attach the MDC context to the response if not done by other plugins
         if (mdcCtx == null) {
             mdcCtx = MDC.getCopyOfContextMap() == null ? new HashMap<String, String>(): MDC.getCopyOfContextMap();
-            response.setMDCContext(mdcCtx);
+            response.mdcContext(mdcCtx);
         }
 
         mdcCtx.put("timestamp", "" + System.currentTimeMillis());

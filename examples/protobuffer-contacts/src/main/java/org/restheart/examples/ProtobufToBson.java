@@ -47,9 +47,7 @@ public class ProtobufToBson implements WildcardInterceptor {
         // request is instanceof UninitializedRequest
         var uninitializedRequest = (UninitializedRequest) request;
 
-        uninitializedRequest.setCustomRequestInitializer(he -> {
-            // the form parser of Undertow still reads the Undertow exchange, until #864 replaces it
-            var e = org.restheart.exchange.UndertowHttpExchange.undertow(he);
+        uninitializedRequest.setCustomRequestInitializer(e -> {
             try {
                 // parse the ContactPostRequest
                 var protobufReq = ContactPostRequest.parseFrom(uninitializedRequest.getRawContent());
@@ -57,11 +55,11 @@ public class ProtobufToBson implements WildcardInterceptor {
                 // with MongoServiceAttachments.attachBsonContent()
                 // MongoRequest.init() skips the parsing of the request content
                 // and use the Bson attached to the exchange
-                MongoServiceAttachments.attachBsonContent(request.getExchange(), decode(protobufReq));
+                MongoServiceAttachments.attachBsonContent(request.http(), decode(protobufReq));
             } catch(Throwable ex) {
                 // set request in error
                 var r = MongoRequest.init(e, "/proto", "/restheart/contacts");
-                r.setInError(true);
+                r.inError(true);
             }
 
             // map /proto to the collection restheart.coll
@@ -78,8 +76,8 @@ public class ProtobufToBson implements WildcardInterceptor {
         // receive UninitializedRequest as request argument
         return request instanceof UninitializedRequest
             && request.isPost()
-            && "application/protobuf".equals(request.getContentType())
-            && "/proto".equals(request.getPath());
+            && "application/protobuf".equals(request.contentType())
+            && "/proto".equals(request.path());
     }
 
     /**

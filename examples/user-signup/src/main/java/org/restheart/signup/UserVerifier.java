@@ -63,7 +63,7 @@ public class UserVerifier implements JsonService {
         if (request.isOptions()) {
             handleOptions(request);
         } else if (request.isGet() && checkRequest(request)) {
-            var qparams = request.getQueryParameters();
+            var qparams = request.qparams();
 
             if (!qparams.containsKey("username")
                     || qparams.get("username").isEmpty()
@@ -71,8 +71,8 @@ public class UserVerifier implements JsonService {
                     || qparams.get("code").isEmpty()) {
                 var resp = new JsonObject();
                 resp.addProperty("status", "error, missing verification code");
-                response.setContent(resp);
-                response.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+                response.content(resp);
+                response.status(HttpStatus.SC_BAD_REQUEST);
             } else {
                 var username = qparams.get("username").getFirst();
                 var code = qparams.get("code").getFirst();
@@ -81,22 +81,22 @@ public class UserVerifier implements JsonService {
                     unlock(username);
                     var resp = new JsonObject();
                     resp.addProperty("status", "verified");
-                    response.setContent(resp);
-                    response.setStatusCode(HttpStatus.SC_OK);
+                    response.content(resp);
+                    response.status(HttpStatus.SC_OK);
                 } else {
                     var resp = new JsonObject();
                     resp.addProperty("status", "error, wrong verification code");
-                    response.setContent(resp);
-                    response.setStatusCode(HttpStatus.SC_FORBIDDEN);
+                    response.content(resp);
+                    response.status(HttpStatus.SC_FORBIDDEN);
                 }
             }
         } else {
-            response.setStatusCode(HttpStatus.SC_NOT_IMPLEMENTED);
+            response.status(HttpStatus.SC_NOT_IMPLEMENTED);
         }
     }
 
     private boolean checkRequest(JsonRequest request) {
-        var qparams = request.getQueryParameters();
+        var qparams = request.qparams();
 
         return qparams.containsKey("username")
                 && !qparams.get("username").isEmpty()
