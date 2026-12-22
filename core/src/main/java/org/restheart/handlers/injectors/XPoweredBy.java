@@ -27,7 +27,6 @@ import org.restheart.plugins.WildcardInterceptor;
 
 import com.google.common.net.HttpHeaders;
 
-import io.undertow.util.HttpString;
 
 /**
  * Sets the X-Powered-By: restheart.org response header
@@ -37,12 +36,12 @@ import io.undertow.util.HttpString;
  */
 @RegisterPlugin(name = "xPoweredBy", description = "Sets the X-Powered-By: restheart.org response header", enabledByDefault = true)
 public class XPoweredBy implements WildcardInterceptor {
-    private static final HttpString X_POWERED_BY = HttpString.tryFromString(HttpHeaders.X_POWERED_BY);
+    private static final String X_POWERED_BY = HttpHeaders.X_POWERED_BY;
     private static final String RESTHEART_ORG = "restheart.org";
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.headers().add(X_POWERED_BY.toString(), RESTHEART_ORG);
+        response.headers().add(X_POWERED_BY, RESTHEART_ORG);
     }
 
     @Override

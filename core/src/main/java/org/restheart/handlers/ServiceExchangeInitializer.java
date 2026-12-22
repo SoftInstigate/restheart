@@ -42,7 +42,6 @@ import org.restheart.utils.BootstrapLogger;
 import org.restheart.logging.RequestPhaseContext;
 import org.restheart.logging.RequestPhaseContext.Phase;
 
-import io.undertow.util.Headers;
 
 /**
  * Initializes the Request and the Response invoking requestInitializer() and

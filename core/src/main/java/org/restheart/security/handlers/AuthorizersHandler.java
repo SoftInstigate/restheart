@@ -44,7 +44,6 @@ import org.restheart.utils.PluginUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.util.Headers;
 
 /**
  * Executes isAllowed() on all enabled authorizer to check the request

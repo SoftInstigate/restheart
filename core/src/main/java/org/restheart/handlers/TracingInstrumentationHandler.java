@@ -20,9 +20,7 @@
  */
 package org.restheart.handlers;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import io.undertow.util.HttpString;
 import java.util.ArrayList;
 import java.util.List;
 import org.restheart.Bootstrapper;
@@ -33,15 +31,11 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
 
     private final List<String> traceHeaders;
     private final boolean emptyTraceHeaders;
-    // Cache HttpString instances to avoid repeated parsing
-    private final List<HttpString> traceHeaderHttpStrings;
 
     public TracingInstrumentationHandler() {
         var _th = Bootstrapper.getConfiguration().logging().tracingHeaders();
         this.traceHeaders = _th == null ? new ArrayList<>() : _th;
         this.emptyTraceHeaders = this.traceHeaders.isEmpty();
-        this.traceHeaderHttpStrings = emptyTraceHeaders ? null :
-                traceHeaders.stream().map(HttpString::tryFromString).toList();
     }
 
     public TracingInstrumentationHandler(final PipelinedHandler next) {
@@ -49,13 +43,10 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
         var _th = Bootstrapper.getConfiguration().logging().tracingHeaders();
         this.traceHeaders = _th == null ? new ArrayList<>() : _th;
         this.emptyTraceHeaders = this.traceHeaders.isEmpty();
-        this.traceHeaderHttpStrings = emptyTraceHeaders ? null :
-                traceHeaders.stream().map(HttpString::tryFromString).toList();
     }
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
         // Set trace ID: use first configured tracing header if available, otherwise use auto-generated ID
         if (emptyTraceHeaders) {
             // No tracing headers configured - use auto-generated trace ID (last 4 chars of requestId)
@@ -71,14 +62,12 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             );
             next(httpExchange);
         } else {
-            var requestHeaders = exchange.getRequestHeaders();
-            var responseHeaders = exchange.getResponseHeaders();
+            var requestHeaders = httpExchange.requestHeaders();
+            var responseHeaders = httpExchange.responseHeaders();
 
             // Tracing headers configured - try to use first header's value as trace ID
-            var firstHeaderHttpString = traceHeaderHttpStrings.get(0);
             var firstHeaderKey = traceHeaders.get(0);
-            var firstHeaderValues = requestHeaders.get(firstHeaderHttpString);
-            var traceIdFromHeader = (firstHeaderValues != null) ? firstHeaderValues.peekFirst() : null;
+            var traceIdFromHeader = requestHeaders.first(firstHeaderKey);
 
             if (traceIdFromHeader != null) {
                 // Use the first tracing header's value as the trace ID
@@ -86,7 +75,7 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
                 // Also add it with its actual header name so it shows in logs
                 MDC.put(firstHeaderKey, traceIdFromHeader);
                 // Echo it back in response
-                responseHeaders.put(firstHeaderHttpString, traceIdFromHeader);
+                responseHeaders.set(firstHeaderKey, traceIdFromHeader);
             } else {
                 // Fallback to auto-generated trace ID if header not present
                 var requestId = httpExchange.requestId();
@@ -97,16 +86,12 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             }
 
             // Process remaining tracing headers (if any)
-            for (int i = 1;i < traceHeaderHttpStrings.size();i++) {
-                var headerHttpString = traceHeaderHttpStrings.get(i);
+            for (int i = 1;i < traceHeaders.size();i++) {
                 var headerKey = traceHeaders.get(i);
-                var headerValues = requestHeaders.get(headerHttpString);
-                if (headerValues != null) {
-                    var value = headerValues.peekFirst();
-                    if (value != null) {
-                        MDC.put(headerKey, value);
-                        responseHeaders.put(headerHttpString, value);
-                    }
+                var value = requestHeaders.first(headerKey);
+                if (value != null) {
+                    MDC.put(headerKey, value);
+                    responseHeaders.set(headerKey, value);
                 }
             }
 

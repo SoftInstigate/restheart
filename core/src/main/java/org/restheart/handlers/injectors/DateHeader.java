@@ -32,7 +32,6 @@ import org.restheart.plugins.WildcardInterceptor;
 
 import com.google.common.net.HttpHeaders;
 
-import io.undertow.util.HttpString;
 
 /**
  * Sets the Date response header
@@ -47,14 +46,14 @@ import io.undertow.util.HttpString;
  */
 @RegisterPlugin(name = "dateHeader", description = "Sets the Date response header", enabledByDefault = true, requiredinterceptor = true)
 public class DateHeader implements WildcardInterceptor {
-    private static final HttpString DATE = HttpString.tryFromString(HttpHeaders.DATE);
+    private static final String DATE = HttpHeaders.DATE;
     private static final String RFC1123_PATTERN = "EEE, dd MMM yyyy HH:mm:ss z";
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern(RFC1123_PATTERN, Locale.US);
     private static final ZoneId GMT = ZoneId.of("GMT");
 
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.headers().add(DATE.toString(), FORMATTER.format(ZonedDateTime.now(GMT)));
+        response.headers().add(DATE, FORMATTER.format(ZonedDateTime.now(GMT)));
     }
 
     @Override

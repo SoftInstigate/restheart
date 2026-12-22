@@ -32,7 +32,6 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.mcp.McpAware;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.server.HttpServerExchange;
 
 /**
  * Ping service returning a greeting message along with RESTHeart version and build time.
@@ -104,9 +103,9 @@ public class PingService implements ByteArrayService, McpAware {
 
         if (this.isExtendedResponseEnabled) {
             pingMessageBuilder.append(", \"client_ip\": \"")
-                    .append(getClientIp(request.getExchange()))
+                    .append(getClientIp(request))
                     .append("\", \"host\": \"")
-                    .append(getHostHeader(request.getExchange()))
+                    .append(getHostHeader(request))
                     .append("\", \"version\": \"")
                     .append(VERSION)
                     .append("\", \"build_time\": \"")
@@ -119,9 +118,9 @@ public class PingService implements ByteArrayService, McpAware {
         response.content(pingMessageBuilder.toString().getBytes());
     }
 
-    private String getHostHeader(final HttpServerExchange exchange) {
+    private String getHostHeader(final ByteArrayRequest request) {
         // Get the X-Forwarded-Host header from the request (rightmost value when behind multiple proxies)
-        final String forwardedHost = exchange.getRequestHeaders().getFirst("X-Forwarded-Host");
+        final String forwardedHost = request.headers().first("X-Forwarded-Host");
 
         if (forwardedHost != null && !forwardedHost.isEmpty()) {
             // X-Forwarded-Host can contain multiple values separated by commas
@@ -130,20 +129,20 @@ public class PingService implements ByteArrayService, McpAware {
             return hosts[hosts.length - 1].strip();
         } else {
             // Fallback to the Host header
-            return exchange.getRequestHeaders().getFirst("Host");
+            return request.headers().first("Host");
         }
     }
 
-    private String getClientIp(final HttpServerExchange exchange) {
+    private String getClientIp(final ByteArrayRequest request) {
         // Get the X-Forwarded-For header from the request
-        final String forwardedFor = exchange.getRequestHeaders().getFirst("X-Forwarded-For");
+        final String forwardedFor = request.headers().first("X-Forwarded-For");
 
         if (forwardedFor != null && !forwardedFor.isEmpty()) {
             // The first IP in X-Forwarded-For is typically the client's IP
             return forwardedFor.split(",")[0].strip();
         } else {
             // Fallback to the remote address from the exchange
-            return exchange.getSourceAddress().getAddress().getHostAddress();
+            return request.remoteAddress().getAddress().getHostAddress();
         }
     }
 
