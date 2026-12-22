@@ -204,10 +204,6 @@ restHeartConfiguration:
   http-host: 0.0.0.0
   http-port: 8080
 
-  ajp-listener: false
-  ajp-host: localhost
-  ajp-port: 8009
-
   #### Instance
 
   instance-name: default

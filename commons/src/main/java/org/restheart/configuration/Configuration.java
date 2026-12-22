@@ -88,7 +88,6 @@ import ch.qos.logback.classic.LoggerContext;
  * <ul>
  *   <li>HTTP listener: enabled on localhost:8080</li>
  *   <li>HTTPS listener: disabled on localhost:4443</li>
- *   <li>AJP listener: disabled on localhost:8009</li>
  * </ul>
  * 
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
@@ -166,7 +165,6 @@ public class Configuration {
 
     private static final Listener DEFAULT_HTTP_LISTENER = new Listener(true, LOCALHOST, 8080);
     private static final TLSListener DEFAULT_HTTPS_LISTENER = new TLSListener(false, LOCALHOST, 4443, null, null, null);
-    private static final Listener DEFAULT_AJP_LISTENER = new Listener(false, LOCALHOST, 8009);
 
     /**
      * Configuration key for Undertow connection options.
@@ -180,7 +178,6 @@ public class Configuration {
     public static final String CONNECTION_OPTIONS_KEY = "connection-options";
 
     private final Listener httpListener;
-    private final Listener ajpListener;
     private final TLSListener httpsListener;
     private final List<ProxiedResource> proxies;
     private final List<StaticResource> staticResources;
@@ -222,10 +219,9 @@ public class Configuration {
             httpsListener = DEFAULT_HTTPS_LISTENER;
         }
 
-        if (findOrDefault(conf, Listener.AJP_LISTENER_KEY, null, true) != null) {
-            ajpListener = new Listener(conf, Listener.AJP_LISTENER_KEY, DEFAULT_AJP_LISTENER, silent);
-        } else {
-            ajpListener = DEFAULT_AJP_LISTENER;
+        // removed in version 10: a configuration that enables it would otherwise be ignored in silence
+        if (!silent && conf.get("ajp-listener") instanceof Map<?, ?> ajp && Boolean.TRUE.equals(ajp.get("enabled"))) {
+            LOGGER.warn("The ajp-listener is enabled in the configuration, but RESTHeart 10 does not support AJP: use the http-listener or the https-listener");
         }
 
         proxies = ProxiedResource.build(conf, silent);
@@ -347,19 +343,6 @@ public class Configuration {
      */
     public TLSListener httpsListener() {
         return httpsListener;
-    }
-
-    /**
-     * Gets the AJP listener configuration.
-     * 
-     * <p>The AJP (Apache JServ Protocol) listener enables integration with
-     * web servers like Apache HTTP Server. By default, it is disabled but
-     * configured for localhost:8009.</p>
-     * 
-     * @return the AJP listener configuration
-     */
-    public Listener ajpListener() {
-        return ajpListener;
     }
 
     /**

@@ -121,20 +121,6 @@ public final class UndertowServer implements HttpServer {
             }
         }
 
-        final var ajpListener = configuration.ajpListener();
-        if (ajpListener.enabled()) {
-            builder.addAjpListener(ajpListener.port(), ajpListener.host());
-
-            if (ajpListener.host().equals("127.0.0.1") || ajpListener.host().equalsIgnoreCase("localhost")) {
-                BootstrapLogger.standaloneWarn(LOGGER,
-                        "AJP listener bound to localhost:{}. Remote systems will be unable to connect to this server.",
-                        ajpListener.port());
-            } else {
-                BootstrapLogger.standalone(LOGGER, "AJP listener bound at {}:{}", ajpListener.host(),
-                        ajpListener.port());
-            }
-        }
-
         handlers = basePipeline(root);
 
 

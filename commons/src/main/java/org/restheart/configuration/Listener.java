@@ -23,10 +23,10 @@ import static org.restheart.configuration.Utils.findOrDefault;
 import java.util.Map;
 
 /**
- * Configuration for HTTP and AJP protocol listeners.
+ * Configuration of the HTTP listener.
  * 
  * <p>This record represents the configuration for network listeners that handle
- * incoming HTTP or AJP (Apache JServ Protocol) connections. Each listener can be
+ * incoming HTTP connections. Each listener can be
  * independently enabled or disabled and configured with specific host and port
  * bindings.</p>
  * 
@@ -37,11 +37,6 @@ import java.util.Map;
  *   enabled: true
  *   host: "0.0.0.0"
  *   port: 8080
- * 
- * ajp-listener:
- *   enabled: false
- *   host: "localhost"
- *   port: 8009
  * }</pre>
  * 
  * <h2>Host Binding</h2>
@@ -66,11 +61,6 @@ public record Listener(boolean enabled, String host, int port) {
     public static final String HTTP_LISTENER_KEY = "http-listener";
 
     /**
-     * Configuration key for the AJP listener section.
-     */
-    public static final String AJP_LISTENER_KEY = "ajp-listener";
-
-    /**
      * Configuration key for enabling/disabling the listener.
      */
     public static final String ENABLED_KEY = "enabled";
@@ -89,7 +79,7 @@ public record Listener(boolean enabled, String host, int port) {
      * Creates a Listener from a configuration map.
      * 
      * <p>This constructor extracts listener configuration values from the provided map
-     * under the specified listener key (e.g., "http-listener" or "ajp-listener").
+     * under the specified listener key (e.g., "http-listener").
      * If any values are missing, the corresponding values from the defaultValue
      * parameter are used.</p>
      * 

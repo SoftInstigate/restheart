@@ -14,9 +14,6 @@ See also: [RESTHeart Configuration Files](https://restheart.org/docs/setup/#conf
 | `http-listener` | `true` | Enable HTTP listener |
 | `http-host` | `0.0.0.0` | HTTP bind address |
 | `http-port` | `8080` | HTTP port |
-| `ajp-listener` | `false` | Enable AJP listener |
-| `ajp-host` | `localhost` | AJP bind address |
-| `ajp-port` | `8009` | AJP port |
 
 When HTTPS is enabled, set `containerPort: 4443` in `values.yaml` to match.
 

@@ -617,8 +617,7 @@ public final class Bootstrapper {
             logErrorAndExit("No configuration found. exiting..", null, false, -1);
         }
 
-        if (!configuration.httpsListener().enabled() && !configuration.httpListener().enabled()
-                && !configuration.ajpListener().enabled()) {
+        if (!configuration.httpsListener().enabled() && !configuration.httpListener().enabled()) {
             logErrorAndExit("No listener specified. exiting..", null, false, -1);
         }
 

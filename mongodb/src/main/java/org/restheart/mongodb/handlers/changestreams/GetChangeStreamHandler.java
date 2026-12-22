@@ -231,7 +231,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             next(exchange);
         } catch (IllegalStateException ise) {
             if (ise.getMessage() != null && ise.getMessage().contains("transport does not support HTTP upgrade")) {
-                var error = "Cannot open change stream: the AJP listener does not support WebSocket";
+                var error = "Cannot open change stream: this connection does not support WebSocket";
                 LOGGER.warn(error);
                 response.error(HttpStatus.SC_INTERNAL_SERVER_ERROR, error);
             }

@@ -32,7 +32,7 @@
  *       holder that provides access to all configuration settings</li>
  *   <li>{@link org.restheart.configuration.CoreModule} - Core RESTHeart settings
  *       including plugin management, threading, and buffer configuration</li>
- *   <li>{@link org.restheart.configuration.Listener} - HTTP and AJP listener
+ *   <li>{@link org.restheart.configuration.Listener} - HTTP listener
  *       configuration</li>
  *   <li>{@link org.restheart.configuration.TLSListener} - HTTPS listener
  *       configuration with TLS/SSL support</li>
