@@ -37,9 +37,11 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
+import org.restheart.handlers.PipelinedHandler;
 import org.restheart.http.BodyTooLargeException;
 
 import io.undertow.Undertow;
+import io.undertow.UndertowOptions;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.BlockingHandler;
 
@@ -125,6 +127,39 @@ class UndertowRequestBodyTest {
             }
         } finally {
             server.stop();
+        }
+    }
+
+    /** A limit of the server smaller than what is read before the service: still a 413, not the 400 of a broken body. */
+    @Test
+    void aSmallLimitOfTheServerIsA413() throws Exception {
+        for (var blocking : new boolean[] {true, false}) {
+            var buffer = blocking ? RequestContentBuffer.forBlockingService(65536) : RequestContentBuffer.forNonBlockingService(65536);
+            var pipe = PipelinedHandler.pipe(buffer, new PipelinedHandler() {
+                @Override
+                public void handleRequest(org.restheart.http.HttpExchange exchange) throws Exception {
+                    try {
+                        exchange.requestBody().bytes();
+                        exchange.status(200);
+                    } catch (BodyTooLargeException e) {
+                        exchange.status(413);
+                    }
+                    exchange.end();
+                }
+            });
+            var server = Undertow.builder().addHttpListener(0, "localhost").setServerOption(UndertowOptions.MAX_ENTITY_SIZE, 1000L)
+                    .setHandler(UndertowHandlers.undertow(pipe)).build();
+            server.start();
+
+            try (var client = HttpClient.newHttpClient()) {
+                var uri = URI.create("http://localhost:" + ((InetSocketAddress) server.getListenerInfo().getFirst().getAddress()).getPort());
+                for (var size : new int[] {1000, 1001, 5000}) {
+                    var request = HttpRequest.newBuilder(uri).POST(BodyPublishers.ofByteArray(new byte[size])).build();
+                    assertEquals(size > 1000 ? 413 : 200, client.send(request, BodyHandlers.discarding()).statusCode(), "blocking " + blocking + ", " + size + " bytes");
+                }
+            } finally {
+                server.stop();
+            }
         }
     }
 }

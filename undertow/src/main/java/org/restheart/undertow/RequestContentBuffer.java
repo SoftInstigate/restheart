@@ -35,6 +35,7 @@ import org.xnio.channels.StreamSourceChannel;
 
 import io.undertow.server.Connectors;
 import io.undertow.server.HttpServerExchange;
+import io.undertow.server.RequestTooBigException;
 import io.undertow.util.ImmediatePooledByteBuffer;
 
 /**
@@ -109,6 +110,12 @@ public class RequestContentBuffer extends PipelinedHandler {
         if (declared > limit || (streamAboveLimit && declared < 0)) {
             // left to the service: large bodies, and chunked bodies of blocking services,
             // which the virtual thread streams
+            next(httpExchange);
+            return;
+        }
+
+        if (exchange.getMaxEntitySize() > 0 && declared > exchange.getMaxEntitySize()) {
+            // over the limit of the server: who reads the body answers 413, with the message that names it
             next(httpExchange);
             return;
         }
@@ -193,7 +200,7 @@ public class RequestContentBuffer extends PipelinedHandler {
                 }
             } catch (IOException ioe) {
                 LOGGER.debug("error reading the request body", ioe);
-                exchange.setStatusCode(HttpStatus.SC_BAD_REQUEST);
+                exchange.setStatusCode(ioe instanceof RequestTooBigException ? HttpStatus.SC_REQUEST_TOO_LONG : HttpStatus.SC_BAD_REQUEST);
                 exchange.endExchange();
                 return State.FAILED;
             }
