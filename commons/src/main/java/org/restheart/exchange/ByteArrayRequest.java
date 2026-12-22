@@ -72,7 +72,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static ByteArrayRequest init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new ByteArrayRequest(exchange);
     }
 
     /**
@@ -86,7 +86,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * @return a new ByteArrayRequest instance
      */
     public static ByteArrayRequest init(HttpServerExchange exchange) {
-        return new ByteArrayRequest(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -94,7 +94,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static ByteArrayRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, ByteArrayRequest.class);
     }
 
     /**
@@ -108,7 +108,7 @@ public class ByteArrayRequest extends ServiceRequest<byte[]> {
      * @return the ByteArrayRequest associated with the exchange
      */
     public static ByteArrayRequest of(HttpServerExchange exchange) {
-        return of(exchange, ByteArrayRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

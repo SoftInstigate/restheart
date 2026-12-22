@@ -72,7 +72,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static BsonRequest init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new BsonRequest(exchange);
     }
 
     /**
@@ -86,7 +86,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @return a new BsonRequest instance
      */
     public static BsonRequest init(HttpServerExchange exchange) {
-        return new BsonRequest(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -94,7 +94,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static BsonRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, BsonRequest.class);
     }
 
     /**
@@ -108,7 +108,7 @@ public class BsonRequest extends ServiceRequest<BsonValue> implements RawBodyAcc
      * @return the BsonRequest associated with the exchange
      */
     public static BsonRequest of(HttpServerExchange exchange) {
-        return of(exchange, BsonRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

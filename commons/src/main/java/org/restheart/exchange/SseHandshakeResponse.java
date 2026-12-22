@@ -63,7 +63,7 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static SseHandshakeResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return new SseHandshakeResponse(exchange);
     }
 
     /**
@@ -74,7 +74,7 @@ public class SseHandshakeResponse extends ServiceResponse<Object> {
      * @return a new {@code SseHandshakeResponse} instance
      */
     public static SseHandshakeResponse of(HttpServerExchange exchange) {
-        return new SseHandshakeResponse(UndertowHttpExchange.of(exchange));
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

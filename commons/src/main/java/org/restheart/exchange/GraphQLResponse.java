@@ -74,7 +74,7 @@ public class GraphQLResponse extends MongoResponse {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static GraphQLResponse init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new GraphQLResponse(exchange);
     }
 
     /**
@@ -89,7 +89,7 @@ public class GraphQLResponse extends MongoResponse {
      * @return a new GraphQLResponse instance
      */
     public static GraphQLResponse init(HttpServerExchange exchange) {
-        return new GraphQLResponse(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -97,7 +97,7 @@ public class GraphQLResponse extends MongoResponse {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static GraphQLResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return GraphQLResponse.of(exchange, GraphQLResponse.class);
     }
 
     /**
@@ -113,6 +113,6 @@ public class GraphQLResponse extends MongoResponse {
      * @return the GraphQLResponse associated with the exchange
      */
     public static GraphQLResponse of(HttpServerExchange exchange) {
-        return GraphQLResponse.of(exchange, GraphQLResponse.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 }

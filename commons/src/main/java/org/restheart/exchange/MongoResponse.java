@@ -117,7 +117,7 @@ public class MongoResponse extends BsonResponse {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static MongoResponse init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new MongoResponse(exchange);
     }
 
     /**
@@ -131,7 +131,7 @@ public class MongoResponse extends BsonResponse {
      * @return a new MongoResponse instance
      */
     public static MongoResponse init(HttpServerExchange exchange) {
-        return new MongoResponse(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -139,7 +139,7 @@ public class MongoResponse extends BsonResponse {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static MongoResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, MongoResponse.class);
     }
 
     /**
@@ -153,7 +153,7 @@ public class MongoResponse extends BsonResponse {
      * @return the MongoResponse associated with the exchange
      */
     public static MongoResponse of(HttpServerExchange exchange) {
-        return of(exchange, MongoResponse.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

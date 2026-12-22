@@ -80,7 +80,7 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static JsonProxyRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return new JsonProxyRequest(exchange);
     }
 
     /**
@@ -95,7 +95,7 @@ public class JsonProxyRequest extends ProxyRequest<JsonElement> {
      * @return a new JsonProxyRequest instance
      */
     public static JsonProxyRequest of(HttpServerExchange exchange) {
-        return new JsonProxyRequest(UndertowHttpExchange.of(exchange));
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

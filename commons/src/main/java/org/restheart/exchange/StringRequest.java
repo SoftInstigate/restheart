@@ -75,7 +75,7 @@ public class StringRequest extends ServiceRequest<String> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static StringRequest init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new StringRequest(exchange);
     }
 
     /**
@@ -89,7 +89,7 @@ public class StringRequest extends ServiceRequest<String> {
      * @return a new StringRequest instance
      */
     public static StringRequest init(HttpServerExchange exchange) {
-        return new StringRequest(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -97,7 +97,7 @@ public class StringRequest extends ServiceRequest<String> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static StringRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, StringRequest.class);
     }
 
     /**
@@ -111,7 +111,7 @@ public class StringRequest extends ServiceRequest<String> {
      * @return the StringRequest associated with the exchange
      */
     public static StringRequest of(HttpServerExchange exchange) {
-        return of(exchange, StringRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

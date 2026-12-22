@@ -74,7 +74,7 @@ public class StringResponse extends ServiceResponse<String> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static StringResponse init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new StringResponse(exchange);
     }
 
     /**
@@ -88,7 +88,7 @@ public class StringResponse extends ServiceResponse<String> {
      * @return a new StringResponse instance
      */
     public static StringResponse init(HttpServerExchange exchange) {
-        return new StringResponse(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -96,7 +96,7 @@ public class StringResponse extends ServiceResponse<String> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static StringResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, StringResponse.class);
     }
 
     /**
@@ -112,7 +112,7 @@ public class StringResponse extends ServiceResponse<String> {
      * @return the StringResponse associated with the exchange
      */
     public static StringResponse of(HttpServerExchange exchange) {
-        return of(exchange, StringResponse.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

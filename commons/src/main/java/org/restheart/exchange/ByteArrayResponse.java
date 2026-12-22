@@ -70,7 +70,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static ByteArrayResponse init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new ByteArrayResponse(exchange);
     }
 
     /**
@@ -84,7 +84,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      * @return a new ByteArrayResponse instance
      */
     public static ByteArrayResponse init(HttpServerExchange exchange) {
-        return new ByteArrayResponse(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -92,7 +92,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static ByteArrayResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, ByteArrayResponse.class);
     }
 
     /**
@@ -106,7 +106,7 @@ public class ByteArrayResponse extends ServiceResponse<byte[]> {
      * @return the ByteArrayResponse associated with the exchange
      */
     public static ByteArrayResponse of(HttpServerExchange exchange) {
-        return of(exchange, ByteArrayResponse.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

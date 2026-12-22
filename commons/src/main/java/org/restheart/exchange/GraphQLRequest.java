@@ -143,7 +143,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static GraphQLRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, GraphQLRequest.class);
     }
 
     /**
@@ -157,7 +157,7 @@ public class GraphQLRequest extends ServiceRequest<JsonElement> {
      * @return the GraphQLRequest associated with the exchange
      */
     public static GraphQLRequest of(HttpServerExchange exchange) {
-        return of(exchange, GraphQLRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

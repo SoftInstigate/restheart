@@ -110,10 +110,6 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static Request of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
-    }
-
-    public static Request of(final HttpServerExchange exchange) {
         final var pi = pipelineInfo(exchange);
 
         if (pi.getType() == PipelineInfo.PIPELINE_TYPE.SERVICE) {
@@ -121,6 +117,10 @@ public abstract class Request<T> extends Exchange<T> {
         } else {
             return ByteArrayProxyRequest.of(exchange);
         }
+    }
+
+    public static Request of(final HttpServerExchange exchange) {
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

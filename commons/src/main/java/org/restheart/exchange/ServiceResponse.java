@@ -123,7 +123,13 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static ServiceResponse<?> of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        var ret = ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY));
+
+        if (ret == null) {
+            throw new IllegalStateException("Response not initialized");
+        }
+
+        return ret;
     }
 
     /**
@@ -140,13 +146,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @throws IllegalStateException if no ServiceResponse has been attached to the exchange
      */
     public static ServiceResponse<?> of(HttpServerExchange exchange) {
-        var ret = ((ServiceResponse<?>) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
-
-        if (ret == null) {
-            throw new IllegalStateException("Response not initialized");
-        }
-
-        return ret;
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -171,11 +171,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @return the response
      */
     public static <R extends ServiceResponse<?>> R of(final org.restheart.http.HttpExchange exchange, final Class<R> type) {
-        return of(UndertowHttpExchange.undertow(exchange), type);
-    }
-
-    public static <R extends ServiceResponse<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        var ret = ((ServiceResponse<?>) UndertowHttpExchange.of(exchange).attachments().get(RESPONSE_KEY));
+        var ret = ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");
@@ -189,6 +185,10 @@ public abstract class ServiceResponse<T> extends Response<T> {
                     + " expected " + type.getSimpleName()
                     + " got " + ret.getClass().getSimpleName());
         }
+    }
+
+    public static <R extends ServiceResponse<?>> R of(HttpServerExchange exchange, Class<R> type) {
+        return of(UndertowHttpExchange.of(exchange), type);
     }
 
     /**

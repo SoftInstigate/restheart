@@ -129,7 +129,13 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static ServiceRequest<?> of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        var ret = ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY));
+
+        if (ret == null) {
+            throw new IllegalStateException("Request not initialized");
+        }
+
+        return ret;
     }
 
     /**
@@ -146,13 +152,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @throws IllegalStateException if no ServiceRequest has been attached to the exchange
      */
     public static ServiceRequest<?> of(HttpServerExchange exchange) {
-        var ret = ((ServiceRequest<?>) UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
-
-        if (ret == null) {
-            throw new IllegalStateException("Request not initialized");
-        }
-
-        return ret;
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -177,11 +177,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @return the request
      */
     public static <R extends ServiceRequest<?>> R of(final org.restheart.http.HttpExchange exchange, final Class<R> type) {
-        return of(UndertowHttpExchange.undertow(exchange), type);
-    }
-
-    public static <R extends ServiceRequest<?>> R of(HttpServerExchange exchange, Class<R> type) {
-        var ret = ((ServiceRequest<?>) UndertowHttpExchange.of(exchange).attachments().get(REQUEST_KEY));
+        var ret = ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY));
 
         if (ret == null) {
             throw new IllegalStateException("Request not initialized");
@@ -195,6 +191,10 @@ public abstract class ServiceRequest<T> extends Request<T> {
                     + " expected " + type.getSimpleName()
                     + " got " + ret.getClass().getSimpleName());
         }
+    }
+
+    public static <R extends ServiceRequest<?>> R of(HttpServerExchange exchange, Class<R> type) {
+        return of(UndertowHttpExchange.of(exchange), type);
     }
 
     /**

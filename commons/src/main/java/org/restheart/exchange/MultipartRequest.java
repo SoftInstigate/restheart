@@ -87,7 +87,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static MultipartRequest init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new MultipartRequest(exchange, DEFAULT_MEMORY_THRESHOLD);
     }
 
     /**
@@ -95,7 +95,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return a new MultipartRequest keeping parts up to {@link #DEFAULT_MEMORY_THRESHOLD} in memory
      */
     public static MultipartRequest init(HttpServerExchange exchange) {
-        return new MultipartRequest(UndertowHttpExchange.of(exchange), DEFAULT_MEMORY_THRESHOLD);
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -103,7 +103,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange, long)}
      */
     public static MultipartRequest init(final org.restheart.http.HttpExchange exchange, long memoryThreshold) {
-        return init(UndertowHttpExchange.undertow(exchange), memoryThreshold);
+        return new MultipartRequest(exchange, memoryThreshold);
     }
 
     /**
@@ -112,7 +112,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return a new MultipartRequest
      */
     public static MultipartRequest init(HttpServerExchange exchange, long memoryThreshold) {
-        return new MultipartRequest(UndertowHttpExchange.of(exchange), memoryThreshold);
+        return init(UndertowHttpExchange.of(exchange), memoryThreshold);
     }
 
     /**
@@ -120,7 +120,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static MultipartRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, MultipartRequest.class);
     }
 
     /**
@@ -128,7 +128,7 @@ public class MultipartRequest extends ServiceRequest<FormData> {
      * @return the MultipartRequest bound to the exchange
      */
     public static MultipartRequest of(HttpServerExchange exchange) {
-        return of(exchange, MultipartRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

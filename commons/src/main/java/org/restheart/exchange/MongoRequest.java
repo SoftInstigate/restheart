@@ -365,7 +365,7 @@ public class MongoRequest extends BsonRequest {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange, String, String)}
      */
     public static MongoRequest init(final org.restheart.http.HttpExchange exchange, String whereUri, String whatUri) {
-        return init(UndertowHttpExchange.undertow(exchange), whereUri, whatUri);
+        return new MongoRequest(exchange, whereUri, whatUri);
     }
 
     /**
@@ -395,7 +395,7 @@ public class MongoRequest extends BsonRequest {
      * @return the MongoRequest
      */
     public static MongoRequest init(HttpServerExchange exchange, String whereUri, String whatUri) {
-        return new MongoRequest(UndertowHttpExchange.of(exchange), whereUri, whatUri);
+        return init(UndertowHttpExchange.of(exchange), whereUri, whatUri);
     }
 
     /**
@@ -403,11 +403,11 @@ public class MongoRequest extends BsonRequest {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static MongoRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, MongoRequest.class);
     }
 
     public static MongoRequest of(HttpServerExchange exchange) {
-        return of(exchange, MongoRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

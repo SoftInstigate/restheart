@@ -82,7 +82,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static UninitializedResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return new UninitializedResponse(exchange);
     }
 
     /**
@@ -98,7 +98,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @return a new UninitializedResponse instance
      */
     public static UninitializedResponse of(HttpServerExchange exchange) {
-        return new UninitializedResponse(UndertowHttpExchange.of(exchange));
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

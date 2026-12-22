@@ -85,7 +85,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static UninitializedRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return new UninitializedRequest(exchange);
     }
 
     /**
@@ -101,7 +101,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @return a new UninitializedRequest instance
      */
     public static UninitializedRequest of(HttpServerExchange exchange) {
-        return new UninitializedRequest(UndertowHttpExchange.of(exchange));
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

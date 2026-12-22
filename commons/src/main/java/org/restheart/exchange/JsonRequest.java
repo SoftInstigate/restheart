@@ -80,7 +80,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static JsonRequest init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new JsonRequest(exchange);
     }
 
     /**
@@ -94,7 +94,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @return a new JsonRequest instance
      */
     public static JsonRequest init(HttpServerExchange exchange) {
-        return new JsonRequest(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -102,7 +102,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static JsonRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, JsonRequest.class);
     }
 
     /**
@@ -116,7 +116,7 @@ public class JsonRequest extends ServiceRequest<JsonElement> implements RawBodyA
      * @return the JsonRequest associated with the exchange
      */
     public static JsonRequest of(HttpServerExchange exchange) {
-        return of(exchange, JsonRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**

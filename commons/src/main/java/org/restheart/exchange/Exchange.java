@@ -152,7 +152,7 @@ public abstract class Exchange<T> {
      * @return true if the request is in error
      */
     public static boolean isInError(final org.restheart.http.HttpExchange exchange) {
-        return isInError(UndertowHttpExchange.undertow(exchange));
+        return ((Boolean) exchange.attachments().get(IN_ERROR_KEY)) != null && ((Boolean) exchange.attachments().get(IN_ERROR_KEY));
     }
 
     /**
@@ -167,7 +167,7 @@ public abstract class Exchange<T> {
      * @return true if the exchange is in an error state, false otherwise
      */
     public static boolean isInError(HttpServerExchange exchange) {
-        return ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY)) != null && ((Boolean) UndertowHttpExchange.of(exchange).attachments().get(IN_ERROR_KEY));
+        return isInError(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -227,7 +227,7 @@ public abstract class Exchange<T> {
      * @param exchange the exchange of the request, marked as in error
      */
     public static void setInError(final org.restheart.http.HttpExchange exchange) {
-        setInError(UndertowHttpExchange.undertow(exchange));
+        exchange.attachments().put(IN_ERROR_KEY, true);
     }
 
     /**
@@ -241,7 +241,7 @@ public abstract class Exchange<T> {
      * @param exchange the HttpServerExchange to mark as errored
      */
     public static void setInError(HttpServerExchange exchange) {
-        UndertowHttpExchange.of(exchange).attachments().put(IN_ERROR_KEY, true);
+        setInError(UndertowHttpExchange.of(exchange));
     }
 
     /**

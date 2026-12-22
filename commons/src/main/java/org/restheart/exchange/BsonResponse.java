@@ -70,7 +70,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static BsonResponse init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new BsonResponse(exchange);
     }
 
     /**
@@ -84,7 +84,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * @return a new BsonResponse instance
      */
     public static BsonResponse init(HttpServerExchange exchange) {
-        return new BsonResponse(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -92,7 +92,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static BsonResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return BsonResponse.of(exchange, BsonResponse.class);
     }
 
     /**
@@ -106,7 +106,7 @@ public class BsonResponse extends ServiceResponse<BsonValue> {
      * @return the BsonResponse associated with the exchange
      */
     public static BsonResponse of(HttpServerExchange exchange) {
-        return BsonResponse.of(exchange, BsonResponse.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override

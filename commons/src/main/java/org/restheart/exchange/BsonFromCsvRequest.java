@@ -93,7 +93,14 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static BsonFromCsvRequest init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        var ret = new BsonFromCsvRequest(exchange);
+
+        if (!checkContentType(exchange)) {
+            LOGGER.warn("error initializing request, " + "Contenty-Type is not {}", CVS_CONTENT_TYPE);
+            ret.inError(true);
+        }
+
+        return ret;
     }
 
     /**
@@ -108,14 +115,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @return a new BsonFromCsvRequest instance, potentially in error state if content type is invalid
      */
     public static BsonFromCsvRequest init(HttpServerExchange exchange) {
-        var ret = new BsonFromCsvRequest(UndertowHttpExchange.of(exchange));
-
-        if (!checkContentType(exchange)) {
-            LOGGER.warn("error initializing request, " + "Contenty-Type is not {}", CVS_CONTENT_TYPE);
-            ret.inError(true);
-        }
-
-        return ret;
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -123,7 +123,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static BsonFromCsvRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return of(exchange, BsonFromCsvRequest.class);
     }
 
     /**
@@ -137,7 +137,7 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @return the BsonFromCsvRequest associated with the exchange
      */
     public static BsonFromCsvRequest of(HttpServerExchange exchange) {
-        return of(exchange, BsonFromCsvRequest.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -181,8 +181,8 @@ public class BsonFromCsvRequest extends ServiceRequest<BsonArray> {
      * @param exchange the HTTP server exchange to check
      * @return true if the Content-Type is valid for CSV data, false otherwise
      */
-    private static boolean checkContentType(HttpServerExchange exchange) {
-        HeaderValues contentType = exchange.getRequestHeaders().get(Headers.CONTENT_TYPE);
+    private static boolean checkContentType(final org.restheart.http.HttpExchange exchange) {
+        var contentType = exchange.requestHeaders().all("Content-Type");
 
         return contentType != null && contentType.stream()
                 .anyMatch(ct -> ct.equals(CVS_CONTENT_TYPE) || ct.startsWith(CVS_CONTENT_TYPE.concat(";")));

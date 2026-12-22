@@ -77,7 +77,7 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static ByteArrayProxyRequest of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return new ByteArrayProxyRequest(exchange);
     }
 
     /**
@@ -92,7 +92,7 @@ public class ByteArrayProxyRequest extends ProxyRequest<byte[]> {
      * @return a new ByteArrayProxyRequest instance
      */
     public static ByteArrayProxyRequest of(HttpServerExchange exchange) {
-        return new ByteArrayProxyRequest(UndertowHttpExchange.of(exchange));
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     /** Type token for reflection and serialization support. */

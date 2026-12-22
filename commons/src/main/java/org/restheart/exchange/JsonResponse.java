@@ -77,7 +77,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      * @return the same as {@link #init(io.undertow.server.HttpServerExchange)}
      */
     public static JsonResponse init(final org.restheart.http.HttpExchange exchange) {
-        return init(UndertowHttpExchange.undertow(exchange));
+        return new JsonResponse(exchange);
     }
 
     /**
@@ -92,7 +92,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      * @return a new JsonResponse instance
      */
     public static JsonResponse init(HttpServerExchange exchange) {
-        return new JsonResponse(UndertowHttpExchange.of(exchange));
+        return init(UndertowHttpExchange.of(exchange));
     }
 
     /**
@@ -100,7 +100,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      * @return the same as {@link #of(io.undertow.server.HttpServerExchange)}
      */
     public static JsonResponse of(final org.restheart.http.HttpExchange exchange) {
-        return of(UndertowHttpExchange.undertow(exchange));
+        return JsonResponse.of(exchange, JsonResponse.class);
     }
 
     /**
@@ -116,7 +116,7 @@ public class JsonResponse extends ServiceResponse<JsonElement> {
      * @return the JsonResponse associated with the exchange
      */
     public static JsonResponse of(HttpServerExchange exchange) {
-        return JsonResponse.of(exchange, JsonResponse.class);
+        return of(UndertowHttpExchange.of(exchange));
     }
 
     @Override
