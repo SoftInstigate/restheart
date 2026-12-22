@@ -34,7 +34,7 @@ import io.undertow.util.HeaderMap;
 /** A name in the table of the known ones and any other name behave in the same way. */
 public class UndertowHeadersTest {
     @ParameterizedTest
-    @ValueSource(strings = {"Content-Type", "Access-Control-Allow-Origin", "X-Custom"})
+    @ValueSource(strings = {"Content-Type", "Access-Control-Allow-Origin", "Auth-Token", "X-Custom"})
     public void theCaseOfANameDoesNotMatter(final String name) {
         for (final var written : List.of(name, name.toLowerCase(), name.toUpperCase())) {
             final var headers = new UndertowHeaders(new HeaderMap());
@@ -45,12 +45,20 @@ public class UndertowHeadersTest {
             for (final var read : List.of(name, name.toLowerCase(), name.toUpperCase())) {
                 assertTrue(headers.contains(read));
                 assertEquals("a", headers.first(read));
+                assertEquals("b", headers.last(read));
+                assertEquals(2, headers.count(read));
                 assertEquals(List.of("a", "b"), List.copyOf(headers.all(read)));
             }
 
             headers.set(name, "c");
             assertEquals(1, headers.size());
             assertEquals("c", headers.first(written));
+
+            assertEquals(List.of("c"), List.copyOf(headers.remove(name)));
+            assertFalse(headers.contains(written));
+            assertNull(headers.last(name));
+            assertNull(headers.all(name));
+            assertEquals(0, headers.count(name));
         }
     }
 }

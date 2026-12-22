@@ -37,7 +37,7 @@ final class UndertowHeaders implements Headers {
      * name copies it and computes its hash. The table is fixed, since a client chooses the other names.
      */
     private static final Map<String, HttpString> KNOWN = known(
-        "Accept", "Accept-Encoding", "Accept-Language", "Authorization", "Cache-Control", "Connection",
+        "Accept", "Accept-Encoding", "Accept-Language", "Auth-Token", "Authorization", "Cache-Control", "Connection",
         "Content-Encoding", "Content-Length", "Content-Type", "Cookie", "Date", "ETag", "Host",
         "If-Match", "If-None-Match", "Last-Event-ID", "Location", "Origin", "Set-Cookie", "Transfer-Encoding",
         "Upgrade", "Vary", "WWW-Authenticate", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto",
@@ -72,17 +72,20 @@ final class UndertowHeaders implements Headers {
 
     @Override
     public String last(final String name) {
-        return map.getLast(name);
+        final var known = KNOWN.get(name);
+        return known != null ? map.getLast(known) : map.getLast(name);
     }
 
     @Override
     public List<String> all(final String name) {
-        return map.get(name);
+        final var known = KNOWN.get(name);
+        return known != null ? map.get(known) : map.get(name);
     }
 
     @Override
     public int count(final String name) {
-        return map.count(name);
+        final var known = KNOWN.get(name);
+        return known != null ? map.count(known) : map.count(name);
     }
 
     @Override
@@ -117,7 +120,8 @@ final class UndertowHeaders implements Headers {
 
     @Override
     public Collection<String> remove(final String name) {
-        return map.remove(name);
+        final var known = KNOWN.get(name);
+        return known != null ? map.remove(known) : map.remove(name);
     }
 
     @Override
