@@ -248,11 +248,6 @@ restHeartConfiguration:
       #  - jwt-role
       issuer: myIssuer
       audience: myAudience
-    digestAuthMechanism:
-      enabled: false
-      realm: RESTHeart Realm
-      domain: localhost
-      authenticator: mongoRealmAuthenticator
     identityAuthMechanism:
       enabled: false
       username: admin

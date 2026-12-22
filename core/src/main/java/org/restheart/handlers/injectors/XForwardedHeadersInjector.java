@@ -20,7 +20,7 @@
  */
 package org.restheart.handlers.injectors;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 import java.util.List;
@@ -77,10 +77,10 @@ public class XForwardedHeadersInjector extends PipelinedHandler {
     @Override
     @SuppressWarnings("unchecked")
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        if (exchange != null && exchange.getSecurityContext() != null
-                && exchange.getSecurityContext()
+        if (exchange != null && org.restheart.exchange.Exchange.securityContext(exchange) != null
+                && org.restheart.exchange.Exchange.securityContext(exchange)
                 .getAuthenticatedAccount() != null) {
-            Account a = exchange.getSecurityContext().getAuthenticatedAccount();
+            Account a = org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount();
 
             // remove sensitive X-Forwarded headers from request
             // to avoid clients to control headers such as X-Forwarded-Account-Id

@@ -19,9 +19,8 @@
  */
 package org.restheart.plugins.security;
 
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.Credential;
-import io.undertow.security.idm.IdentityManager;
+import org.restheart.security.Account;
+import org.restheart.security.Credential;
 import org.restheart.plugins.ConfigurablePlugin;
 
 /**
@@ -102,14 +101,13 @@ import org.restheart.plugins.ConfigurablePlugin;
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  * @see org.restheart.plugins.security.AuthMechanism
- * @see io.undertow.security.idm.IdentityManager
- * @see io.undertow.security.idm.Account
- * @see io.undertow.security.idm.Credential
+ * @see org.restheart.security.Account
+ * @see org.restheart.security.Credential
  * @see ConfigurablePlugin
  * @see RegisterPlugin
  * @see https://restheart.org/docs/plugins/security-plugins/#authenticators
  */
-public interface Authenticator extends IdentityManager, ConfigurablePlugin {
+public interface Authenticator extends ConfigurablePlugin {
     /**
      * Re-verifies an existing account to ensure it is still valid.
      * <p>
@@ -140,7 +138,6 @@ public interface Authenticator extends IdentityManager, ConfigurablePlugin {
      * @return the same account if still valid, a refreshed account with updated
      *         information, or null if the account is no longer valid
      */
-    @Override
     public Account verify(final Account account);
 
     /**
@@ -155,7 +152,6 @@ public interface Authenticator extends IdentityManager, ConfigurablePlugin {
      * Common credential types include:
      * <ul>
      *   <li><strong>PasswordCredential</strong> - Username/password authentication</li>
-     *   <li><strong>DigestCredential</strong> - Digest authentication credentials</li>
      *   <li><strong>X509CertificateCredential</strong> - Client certificate authentication</li>
      *   <li><strong>Custom Credentials</strong> - Application-specific credential types</li>
      * </ul>
@@ -175,7 +171,6 @@ public interface Authenticator extends IdentityManager, ConfigurablePlugin {
      * @param credential the credential to verify (password, token, certificate, etc.)
      * @return an Account object if authentication succeeds, null if authentication fails
      */
-    @Override
     public Account verify(final String id, final Credential credential);
 
     /**
@@ -213,6 +208,5 @@ public interface Authenticator extends IdentityManager, ConfigurablePlugin {
      * @param credential the self-contained credential to verify
      * @return an Account object if the credential is valid and authentic, null otherwise
      */
-    @Override
     public Account verify(final Credential credential);
 }

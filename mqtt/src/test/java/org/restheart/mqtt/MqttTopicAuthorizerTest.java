@@ -57,7 +57,7 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.WildcardInterceptor;
 import org.restheart.utils.HttpStatus;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 /**
  * Unit tests for MqttTopicAuthorizer topic matching logic, ACL configuration

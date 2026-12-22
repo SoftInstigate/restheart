@@ -20,9 +20,10 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.security.api.AuthenticationMode;
-import io.undertow.security.idm.IdentityManager;
-import io.undertow.security.impl.SecurityContextFactoryImpl;
+import org.restheart.exchange.Exchange;
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
+import org.restheart.security.SecurityContext;
 import io.undertow.server.HttpServerExchange;
 import org.restheart.handlers.PipelinedHandler;
 
@@ -40,37 +41,16 @@ import org.restheart.handlers.PipelinedHandler;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
 public class SecurityInitialHandler extends PipelinedHandler {
-    private final AuthenticationMode authenticationMode;
-    private final String programaticMechName;
-    private final SecurityContextFactoryImpl contextFactory;
-
-    public SecurityInitialHandler(final AuthenticationMode authenticationMode,
-                                  final String programaticMechName,
-                                  final SecurityContextFactoryImpl contextFactory,
-                                  final PipelinedHandler next) {
+    /**
+     * @param next the next handler
+     */
+    public SecurityInitialHandler(final PipelinedHandler next) {
         super(next);
-        this.authenticationMode = authenticationMode;
-        this.programaticMechName = programaticMechName;
-        this.contextFactory = contextFactory;
-    }
-
-    public SecurityInitialHandler(final AuthenticationMode authenticationMode,
-                                  final IdentityManager identityManager,
-                                  final String programaticMechName,
-                                  final PipelinedHandler next) {
-        this(authenticationMode,
-                programaticMechName,
-                (SecurityContextFactoryImpl) SecurityContextFactoryImpl.INSTANCE,
-                next);
-    }
-
-    public SecurityInitialHandler(final AuthenticationMode authenticationMode, final PipelinedHandler next) {
-        this(authenticationMode, null, (SecurityContextFactoryImpl) SecurityContextFactoryImpl.INSTANCE, next);
     }
 
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        exchange.setSecurityContext(this.contextFactory.createSecurityContext(exchange, authenticationMode, null, programaticMechName));
+        Exchange.securityContext(exchange, new SecurityContext(Request.of(exchange), Response.of(exchange), exchange::setStatusCode, exchange::isResponseStarted));
         next(exchange);
     }
 }

@@ -44,10 +44,10 @@ import org.restheart.security.ApiKeyCredential;
 import org.restheart.security.BaseAccount;
 import org.restheart.security.authenticators.MongoApiKeyAuthenticator;
 
-import io.undertow.security.api.AuthenticationMechanism.AuthenticationMechanismOutcome;
-import io.undertow.security.api.SecurityContext;
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.Credential;
+import org.restheart.plugins.security.AuthMechanism.Outcome;
+import org.restheart.security.SecurityContext;
+import org.restheart.security.Account;
+import org.restheart.security.Credential;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HeaderMap;
 import io.undertow.util.Headers;
@@ -106,7 +106,7 @@ public class ApiKeyAuthMechanismTest {
         f.set(target, value);
     }
 
-    private AuthenticationMechanismOutcome authenticate(final String authorization) {
+    private Outcome authenticate(final String authorization) {
         final var exchange = mock(HttpServerExchange.class);
         final var headers = new HeaderMap();
 
@@ -116,18 +116,18 @@ public class ApiKeyAuthMechanismTest {
 
         when(exchange.getRequestHeaders()).thenReturn(headers);
 
-        return this.mechanism.authenticate(exchange, this.securityContext);
+        return this.mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), this.securityContext);
     }
 
     @Test
     void noAuthorizationHeaderIsNotAttempted() {
-        assertEquals(AuthenticationMechanismOutcome.NOT_ATTEMPTED, authenticate(null));
+        assertEquals(Outcome.NOT_ATTEMPTED, authenticate(null));
         assertNull(this.authenticator.seen, "the authenticator must not be consulted");
     }
 
     @Test
     void basicIsNotAttempted() {
-        assertEquals(AuthenticationMechanismOutcome.NOT_ATTEMPTED, authenticate("Basic dXNlcjpwd2Q="));
+        assertEquals(Outcome.NOT_ATTEMPTED, authenticate("Basic dXNlcjpwd2Q="));
         assertNull(this.authenticator.seen);
     }
 
@@ -138,7 +138,7 @@ public class ApiKeyAuthMechanismTest {
         // than fail — a failure would end the chain before it got there.
         final var jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2ln";
 
-        assertEquals(AuthenticationMechanismOutcome.NOT_ATTEMPTED, authenticate("Bearer " + jwt));
+        assertEquals(Outcome.NOT_ATTEMPTED, authenticate("Bearer " + jwt));
         assertNull(this.authenticator.seen);
         verify(this.securityContext, never())
                 .authenticationFailed(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
@@ -148,13 +148,13 @@ public class ApiKeyAuthMechanismTest {
     void aMalformedBearerValueIsAlsoLeftAlone() {
         // Not a JWT either, but still not ours — jwtAuthenticationMechanism owns
         // the answer, and it is the one that can say "malformed JWT".
-        assertEquals(AuthenticationMechanismOutcome.NOT_ATTEMPTED, authenticate("Bearer not-a-token"));
+        assertEquals(Outcome.NOT_ATTEMPTED, authenticate("Bearer not-a-token"));
         assertNull(this.authenticator.seen);
     }
 
     @Test
     void aPrefixedKeyIsVerified() {
-        assertEquals(AuthenticationMechanismOutcome.AUTHENTICATED, authenticate("Bearer " + GOOD_KEY));
+        assertEquals(Outcome.AUTHENTICATED, authenticate("Bearer " + GOOD_KEY));
         assertEquals(GOOD_KEY, this.authenticator.seen, "the prefix is part of the key, not stripped");
         verify(this.securityContext)
                 .authenticationComplete(ArgumentMatchers.any(Account.class), ArgumentMatchers.anyString(),
@@ -166,7 +166,7 @@ public class ApiKeyAuthMechanismTest {
         // We claimed it by prefix, so we own the failure. Falling through would
         // gain nothing — it is definitely not a JWT — and would replace a
         // truthful answer with a confusing one.
-        assertEquals(AuthenticationMechanismOutcome.NOT_AUTHENTICATED, authenticate("Bearer " + PREFIX + "unknown"));
+        assertEquals(Outcome.NOT_AUTHENTICATED, authenticate("Bearer " + PREFIX + "unknown"));
         assertEquals(PREFIX + "unknown", this.authenticator.seen);
     }
 
@@ -191,7 +191,7 @@ public class ApiKeyAuthMechanismTest {
         Request.pipelineInfo(exchange, new PipelineInfo(PipelineInfo.PIPELINE_TYPE.PROXY, "/anything", "anything"));
         exchange.putAttachment(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoApiKeyAuthenticator.OVERRIDE_KEYS_DB, "tenant_a")));
 
-        assertEquals(AuthenticationMechanismOutcome.AUTHENTICATED, this.mechanism.authenticate(exchange, this.securityContext));
+        assertEquals(Outcome.AUTHENTICATED, this.mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), this.securityContext));
 
         final var captor = ArgumentCaptor.forClass(Request.class);
         verify(mauth).verify(captor.capture(), ArgumentMatchers.any(Credential.class));
@@ -204,11 +204,11 @@ public class ApiKeyAuthMechanismTest {
         // An API key is not something a human types into a browser dialog, so
         // this must not produce a WWW-Authenticate.
         final var exchange = mock(HttpServerExchange.class);
-        final var result = this.mechanism.sendChallenge(exchange, this.securityContext);
+        final var result = this.mechanism.sendChallenge(org.restheart.exchange.UninitializedRequest.of(exchange), org.restheart.exchange.UninitializedResponse.of(exchange), this.securityContext);
 
-        assertTrue(result.isChallengeSent());
+        assertTrue(result.sent());
         // No WWW-Authenticate is set: the mechanism touches no response header
         // at all, which is what keeps a browser from popping a native dialog.
-        assertEquals(200, result.getDesiredResponseCode());
+        assertEquals(200, result.status());
     }
 }

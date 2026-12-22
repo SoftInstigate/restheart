@@ -20,14 +20,14 @@
  */
 package org.restheart.security.mechanisms;
 
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
 import org.restheart.exchange.Exchange;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.security.AuthMechanism;
 import org.restheart.utils.InProcessDispatcher;
 
-import io.undertow.security.api.AuthenticationMechanism;
-import io.undertow.security.api.SecurityContext;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.security.SecurityContext;
 
 /**
  * Signs in a request that RESTHeart dispatched to itself in-process, with the identity the
@@ -48,26 +48,26 @@ public class InProcessAuthMechanism implements AuthMechanism {
     private static final String MECHANISM_NAME = "InProcessAuthMechanism";
 
     @Override
-    public AuthenticationMechanism.AuthenticationMechanismOutcome authenticate(HttpServerExchange exchange, SecurityContext securityContext) {
-        if (!Exchange.isInProcess(exchange)) {
-            return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
+        if (!Exchange.isInProcess(request.getExchange())) {
+            return Outcome.NOT_ATTEMPTED;
         }
 
-        var principal = exchange.getAttachment(InProcessDispatcher.PRINCIPAL);
+        var principal = request.getExchange().getAttachment(InProcessDispatcher.PRINCIPAL);
 
         if (principal == null) {
             // an in-process request with no identity: let the other mechanisms have their say,
             // exactly as for an anonymous request from a listener
-            return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+            return Outcome.NOT_ATTEMPTED;
         }
 
         securityContext.authenticationComplete(principal, MECHANISM_NAME, false);
-        return AuthenticationMechanismOutcome.AUTHENTICATED;
+        return Outcome.AUTHENTICATED;
     }
 
     @Override
-    public AuthenticationMechanism.ChallengeResult sendChallenge(HttpServerExchange exchange, SecurityContext securityContext) {
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
         // never challenges: a request this mechanism did not sign in is somebody else's to challenge
-        return new AuthenticationMechanism.ChallengeResult(false);
+        return Challenge.NOT_SENT;
     }
 }

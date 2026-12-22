@@ -43,8 +43,8 @@ import org.restheart.security.BaseAclPermission;
 
 import com.mongodb.client.MongoClient;
 
-import io.undertow.security.api.SecurityContext;
-import io.undertow.security.idm.Account;
+import org.restheart.security.SecurityContext;
+import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.Methods;
 
@@ -101,7 +101,7 @@ class MongoAclAuthorizerTest {
         var account = mock(Account.class);
         when(account.getRoles()).thenReturn(new LinkedHashSet<>(roles));
         when(context.getAuthenticatedAccount()).thenReturn(account);
-        when(exchange.getSecurityContext()).thenReturn(context);
+        when(exchange.getAttachment(org.restheart.exchange.Exchange.SECURITY_CONTEXT)).thenReturn(context);
         var request = mock(Request.class);
         when(request.getExchange()).thenReturn(exchange);
         // the predicates read the request: a real one takes these values from its exchange

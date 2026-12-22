@@ -22,7 +22,7 @@ package org.restheart.security.authorizers;
 
 import static com.google.common.collect.Sets.newHashSet;
 import org.restheart.predicate.Predicate;
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
 import java.io.FileNotFoundException;
 import java.security.Principal;
@@ -32,7 +32,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -294,7 +293,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
     }
 
     private Account account(HttpServerExchange exchange) {
-        final Account account = exchange.getSecurityContext()
+        final Account account = org.restheart.exchange.Exchange.securityContext(exchange)
                 .getAuthenticatedAccount();
         return isAuthenticated(account) ? account : new NotAuthenticatedAccount();
     }

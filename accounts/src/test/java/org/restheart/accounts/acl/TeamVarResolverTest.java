@@ -43,7 +43,7 @@ import org.restheart.plugins.accounts.Membership;
 import org.restheart.plugins.accounts.MembershipProvider;
 import org.restheart.security.EvaluationScope;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 /**
  * {@code @team} answers the active membership as the accounts endpoints put it in a token,

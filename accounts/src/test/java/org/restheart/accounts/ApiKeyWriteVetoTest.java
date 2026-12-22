@@ -15,7 +15,7 @@ import org.restheart.exchange.JsonRequest;
 import org.restheart.security.JwtAccount;
 import org.restheart.security.MongoRealmAccount;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 /**
  * The veto that keeps an API key from writing through the services that act on the account and the

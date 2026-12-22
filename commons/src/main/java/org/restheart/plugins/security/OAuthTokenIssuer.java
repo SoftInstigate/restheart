@@ -25,7 +25,7 @@ import java.util.Optional;
 
 import org.restheart.exchange.Request;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 /**
  * Decides which token the Authorization Code + PKCE flow issues, and what the user may choose

@@ -11,8 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.security.AclVarsInterpolator;
 
-import io.undertow.security.idm.Account;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.security.Account;
 
 /**
  * `@roles` used the way a rule uses it: inside `in`, in this module, where `in`

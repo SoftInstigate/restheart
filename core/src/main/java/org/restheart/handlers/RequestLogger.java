@@ -42,7 +42,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-import io.undertow.security.api.SecurityContext;
+import org.restheart.security.SecurityContext;
 import io.undertow.server.ExchangeCompletionListener;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.Cookie;
@@ -398,7 +398,7 @@ public class RequestLogger extends PipelinedHandler {
 
                     // note sc is always null if this handler is chained before
                     // SecurityHandler
-                    final SecurityContext sc = exchange1.getSecurityContext();
+                    final SecurityContext sc = org.restheart.exchange.Exchange.securityContext(exchange1);
 
                     if (logLevel == 1) {
                         logResponseDetails(exchange, sb, start, exchange1, sc);

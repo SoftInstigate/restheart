@@ -92,15 +92,6 @@ jwtAuthenticationMechanism:
 oauthResourceChallengeMechanism:
   enabled: true
 
-# Digest Authentication
-# See https://restheart.org/docs/security/authentication#digest-authentication
-digestAuthMechanism:
-  # Disabled by default: requires plaintext passwords but fileRealmAuthenticator uses hashing
-  enabled: false
-  realm: RESTHeart Realm
-  domain: localhost
-  authenticator: fileRealmAuthenticator
-
 # For development purposes. Always authenticate the request with the given user
 # See https://restheart.org/docs/security/authentication#identity-authentication
 identityAuthMechanism:

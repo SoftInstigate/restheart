@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.security.api.AuthenticationMechanismContext;
 import io.undertow.server.HttpServerExchange;
 
 import java.util.LinkedHashSet;
@@ -73,12 +72,12 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
 
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        final var sc = exchange.getSecurityContext();
+        final var sc = org.restheart.exchange.Exchange.securityContext(exchange);
         var requestPath = exchange.getRequestPath();
         var requestMethod = exchange.getRequestMethod().toString();
         var registrationStartTime = System.currentTimeMillis();
 
-        if (sc != null && sc instanceof AuthenticationMechanismContext amc) {
+        if (sc != null) {
             if (wrappedAuthenticatorMechanisms.isEmpty()) {
                 RequestPhaseContext.setPhase(Phase.PHASE_START);
                 LOGGER.debug("AUTHENTICATION");
@@ -92,7 +91,7 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
                 LOGGER.debug("AUTHENTICATION");
 
                 wrappedAuthenticatorMechanisms.stream().forEachOrdered(wrappedMechanism -> {
-                    amc.addAuthenticationMechanism(wrappedMechanism);
+                    sc.addAuthenticationMechanism(wrappedMechanism);
                 });
             }
 

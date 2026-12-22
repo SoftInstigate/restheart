@@ -20,10 +20,10 @@
  */
 package org.restheart.security.mechanisms;
 
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
 import com.google.common.collect.Sets;
-import io.undertow.security.api.AuthenticationMechanism;
-import io.undertow.security.api.SecurityContext;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.security.SecurityContext;
 import java.util.List;
 import java.util.Map;
 
@@ -63,15 +63,15 @@ public class IdentityAuthMechanism implements AuthMechanism {
     }
 
     @Override
-    public AuthenticationMechanism.AuthenticationMechanismOutcome authenticate(HttpServerExchange exchange, SecurityContext securityContext) {
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
         var sa = new BaseAccount(username, Sets.newTreeSet(roles));
 
         securityContext.authenticationComplete(sa, "IdentityAuthenticationManager", true);
-        return AuthenticationMechanism.AuthenticationMechanismOutcome.AUTHENTICATED;
+        return Outcome.AUTHENTICATED;
     }
 
     @Override
-    public AuthenticationMechanism.ChallengeResult sendChallenge(HttpServerExchange exchange, SecurityContext securityContext) {
-        return new AuthenticationMechanism.ChallengeResult(true, 200);
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
+        return new Challenge(true, 200);
     }
 }

@@ -185,15 +185,13 @@ public class AddRequestProperties implements MongoInterceptor {
         properties.put("userName", userName);
 
         // user roles
-        if (Objects.nonNull(exchange.getSecurityContext())
+        if (Objects.nonNull(org.restheart.exchange.Exchange.securityContext(exchange))
                 && Objects.nonNull(
-                exchange.getSecurityContext()
+                org.restheart.exchange.Exchange.securityContext(exchange)
                         .getAuthenticatedAccount())
-                && Objects.nonNull(exchange
-                .getSecurityContext()
+                && Objects.nonNull(org.restheart.exchange.Exchange.securityContext(exchange)
                 .getAuthenticatedAccount().getRoles())) {
-            Set<String> roles = exchange
-                    .getSecurityContext()
+            Set<String> roles = org.restheart.exchange.Exchange.securityContext(exchange)
                     .getAuthenticatedAccount().getRoles();
             BsonArray _roles = new BsonArray();
 

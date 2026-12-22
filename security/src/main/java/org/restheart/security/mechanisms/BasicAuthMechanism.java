@@ -20,7 +20,7 @@
  */
 package org.restheart.security.mechanisms;
 
-import java.io.IOException;
+import org.restheart.exchange.Response;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
@@ -38,16 +38,9 @@ import org.restheart.utils.PluginUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static io.undertow.UndertowMessages.MESSAGES;
-import io.undertow.security.api.SecurityContext;
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.IdentityManager;
-import io.undertow.security.idm.PasswordCredential;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.FlexBase64;
-import static io.undertow.util.Headers.AUTHORIZATION;
-import static io.undertow.util.Headers.BASIC;
-import static io.undertow.util.StatusCodes.UNAUTHORIZED;
+import org.restheart.security.SecurityContext;
+import org.restheart.security.Account;
+import org.restheart.security.PasswordCredential;
 
 
 /**
@@ -57,7 +50,10 @@ import static io.undertow.util.StatusCodes.UNAUTHORIZED;
 @RegisterPlugin(name = "basicAuthMechanism",
         description = "handles the basic authentication scheme",
         enabledByDefault = false)
-public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthenticationMechanism implements AuthMechanism {
+public class BasicAuthMechanism implements AuthMechanism {
+    private static final int UNAUTHORIZED = 401;
+    /** The challenge of Undertow's BasicAuthenticationMechanism, with the realm RESTHeart always used */
+    private static final String CHALLENGE = "Basic realm=\"RESTHeart Realm\"";
     private static final Logger LOGGER = LoggerFactory.getLogger(BasicAuthMechanism.class);
     public static final String SILENT_HEADER_KEY = "No-Auth-Challenge";
     public static final String SILENT_QUERY_PARAM_KEY = "noauthchallenge";
@@ -65,7 +61,6 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
     private Authenticator authenticator;
 
     public BasicAuthMechanism() throws ConfigurationException {
-        super("RESTHeart Realm", "basicAuthMechanism", false);
     }
 
     @Inject("config")
@@ -91,7 +86,6 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
                 LOGGER.trace("Found authenticator: {} ({}) - Setting as identity manager",
                         authenticatorName, authenticatorClass);
 
-                setIdentityManager(this.authenticator);
 
                 LOGGER.trace("BasicAuthMechanism initialization completed with authenticator: {} ({})",
                         authenticatorName, authenticatorClass);
@@ -111,28 +105,17 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
         }
     }
 
-    private void setIdentityManager(IdentityManager idm) {
-        try {
-            var clazz = Class.forName("io.undertow.security.impl.BasicAuthenticationMechanism");
-            var idmF = clazz.getDeclaredField("identityManager");
-            idmF.setAccessible(true);
-
-            idmF.set(this, idm);
-        } catch (ClassNotFoundException | SecurityException | NoSuchFieldException | IllegalAccessException ex) {
-            throw new RuntimeException("Error setting identity manager", ex);
-        }
-    }
-
     @Override
-    public ChallengeResult sendChallenge(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        if (exchange.getRequestHeaders().contains(SILENT_HEADER_KEY) || exchange.getQueryParameters().containsKey(SILENT_QUERY_PARAM_KEY)) {
-            return new ChallengeResult(true, UNAUTHORIZED);
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
+        if (request.headers().contains(SILENT_HEADER_KEY) || request.qparams().containsKey(SILENT_QUERY_PARAM_KEY)) {
+            return new Challenge(true, UNAUTHORIZED);
         } else {
-            return super.sendChallenge(exchange, securityContext);
+            response.headers().add("WWW-Authenticate", CHALLENGE);
+            return new Challenge(true, UNAUTHORIZED);
         }
     }
 
-    private static final String BASIC_PREFIX = BASIC + " ";
+    private static final String BASIC_PREFIX = "Basic ";
     private static final String LOWERCASE_BASIC_PREFIX = BASIC_PREFIX.toLowerCase(Locale.ENGLISH);
     private static final int PREFIX_LENGTH = BASIC_PREFIX.length();
     private static final String COLON = ":";
@@ -144,9 +127,9 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
      * @see io.undertow.server.HttpHandler#handleRequest(io.undertow.server.HttpServerExchange)
      */
     @Override
-    public AuthenticationMechanismOutcome authenticate(HttpServerExchange exchange, SecurityContext securityContext) {
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
 
-        var authHeaders = exchange.getRequestHeaders().get(AUTHORIZATION);
+        var authHeaders = request.headers().all("Authorization");
         if (authHeaders != null) {
             for (String current : authHeaders) {
                 if (current.toLowerCase(Locale.ENGLISH).startsWith(LOWERCASE_BASIC_PREFIX)) {
@@ -154,12 +137,8 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
                     String base64Challenge = current.substring(PREFIX_LENGTH);
                     String plainChallenge;
                     try {
-                        var decode = FlexBase64.decode(base64Challenge);
-
-                        //TODO check the charset from superclass
-
-                        plainChallenge = new String(decode.array(), decode.arrayOffset(), decode.limit(), StandardCharsets.UTF_8);
-                    } catch (IOException e) {
+                        plainChallenge = new String(java.util.Base64.getDecoder().decode(base64Challenge.trim()), java.nio.charset.StandardCharsets.UTF_8);
+                    } catch (IllegalArgumentException e) {
                         LOGGER.debug("failed to decode challenge");
                         plainChallenge = null;
                     }
@@ -173,10 +152,10 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
                             var authenticatorStartTime = System.currentTimeMillis();
                             var authenticatorName = PluginUtils.name(this.authenticator);
 
-                            final AuthenticationMechanismOutcome result;
+                            final Outcome result;
                             final Account account;
                             if (authenticator instanceof MongoRealmAuthenticator mauth) {
-                                account = mauth.verify(Request.of(exchange), userName, credential);
+                                account = mauth.verify(request, userName, credential);
                             } else {
                                 account = this.authenticator.verify(userName, credential);
                             }
@@ -190,19 +169,19 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
                                         authenticatorName, userName, authenticatorDuration, accountRoles);
 
                                 securityContext.authenticationComplete(account, getMechanismName(), false);
-                                result = AuthenticationMechanismOutcome.AUTHENTICATED;
+                                result = Outcome.AUTHENTICATED;
                             } else {
                                 LOGGER.debug("Authenticator {} failed to verify user '{}' ({}ms)",
                                         authenticatorName, userName, authenticatorDuration);
 
-                                securityContext.authenticationFailed(MESSAGES.authenticationFailed(userName), getMechanismName());
-                                result = AuthenticationMechanismOutcome.NOT_AUTHENTICATED;
+                                securityContext.authenticationFailed("authentication failed for user " + userName, getMechanismName());
+                                result = Outcome.NOT_AUTHENTICATED;
                             }
                             return result;
                         } catch (Exception ex) {
                             LOGGER.error("Error in authenticator {} ({}) for user '{}' - {} {}",
                                     PluginUtils.name(this.authenticator), this.authenticator.getClass().getSimpleName(),
-                                    userName, exchange.getRequestMethod().toString(), exchange.getRequestPath(), ex);
+                                    userName, request.methodName(), request.path(), ex);
                             throw ex;
                         } finally {
                             clear(password);
@@ -211,13 +190,13 @@ public class BasicAuthMechanism extends io.undertow.security.impl.BasicAuthentic
 
                     // By this point we had a header we should have been able to verify but for some reason
                     // it was not correctly structured.
-                    return AuthenticationMechanismOutcome.NOT_AUTHENTICATED;
+                    return Outcome.NOT_AUTHENTICATED;
                 }
             }
         }
 
         // No suitable header has been found in this request,
-        return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+        return Outcome.NOT_ATTEMPTED;
     }
 
     private static void clear(final char[] array) {

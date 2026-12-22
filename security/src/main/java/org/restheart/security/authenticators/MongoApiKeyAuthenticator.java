@@ -54,8 +54,8 @@ import org.slf4j.LoggerFactory;
 
 import com.mongodb.client.MongoClient;
 
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.Credential;
+import org.restheart.security.Account;
+import org.restheart.security.Credential;
 
 /**
  * Verifies an {@link ApiKeyCredential} against a MongoDB collection.

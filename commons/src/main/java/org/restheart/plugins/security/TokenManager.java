@@ -21,8 +21,8 @@ package org.restheart.plugins.security;
 
 import org.restheart.exchange.Request;
 
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.PasswordCredential;
+import org.restheart.security.Account;
+import org.restheart.security.PasswordCredential;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 
@@ -100,8 +100,8 @@ import io.undertow.util.HttpString;
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  * @see Authenticator
- * @see io.undertow.security.idm.Account
- * @see io.undertow.security.idm.PasswordCredential
+ * @see org.restheart.security.Account
+ * @see org.restheart.security.PasswordCredential
  * @see https://restheart.org/docs/plugins/security-plugins/#token-managers
  */
 public interface TokenManager extends Authenticator {

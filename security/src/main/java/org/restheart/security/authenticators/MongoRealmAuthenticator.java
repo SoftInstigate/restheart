@@ -20,8 +20,6 @@
  */
 package org.restheart.security.authenticators;
 
-import java.io.UnsupportedEncodingException;
-import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -55,13 +53,10 @@ import com.jayway.jsonpath.PathNotFoundException;
 import com.mongodb.client.MongoClient;
 import static com.mongodb.client.model.Filters.eq;
 
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.Credential;
-import io.undertow.security.idm.DigestCredential;
-import io.undertow.security.idm.PasswordCredential;
-import io.undertow.util.HexConverter;
+import org.restheart.security.Account;
+import org.restheart.security.Credential;
+import org.restheart.security.PasswordCredential;
 import io.undertow.util.HttpString;
-import static io.undertow.util.RedirectBuilder.UTF_8;
 
 /**
  *
@@ -215,8 +210,6 @@ public class MongoRealmAuthenticator implements Authenticator {
 
         if (credential instanceof final PasswordCredential passwordCredential) {
             verified = verifyPasswordCredential(usersDb, ref, passwordCredential);
-        } else if (credential instanceof final DigestCredential digestCredential) {
-            verified = verifyDigestCredential(ref, digestCredential);
         } else {
             LOGGER.warn("MongoRealmAuthenticator does not support credential of type {} for user '{}'", credential.getClass().getSimpleName(), id);
         }
@@ -353,44 +346,6 @@ public class MongoRealmAuthenticator implements Authenticator {
         return checkPassword(usersDb, ref.getPrincipal().getName(), this.bcryptHashedPassword, credential.getPassword(), ref.getCredentials().getPassword());
     }
 
-    /**
-     *
-     * @param ref
-     * @param credential
-     * @return true if password verified successfully
-     */
-    private boolean verifyDigestCredential(final PwdCredentialAccount ref, final DigestCredential credential) {
-        if (this.bcryptHashedPassword) {
-            LOGGER.error("Digest authentication cannot support bcryped stored password, consider using basic authetication over TLS");
-            return false;
-        }
-
-        if (ref == null
-                || ref.getCredentials() == null
-                || ref.getCredentials().getPassword() == null
-                || ref.getPrincipal() == null
-                || ref.getPrincipal().getName() == null
-                || credential == null) {
-            return false;
-        }
-
-        try {
-            final var digest = credential.getAlgorithm().getMessageDigest();
-
-            digest.update(ref.getPrincipal().getName().getBytes(UTF_8));
-            digest.update((byte) ':');
-            digest.update(credential.getRealm().getBytes(UTF_8));
-            digest.update((byte) ':');
-            digest.update(new String(ref.getCredentials().getPassword()).getBytes(UTF_8));
-
-            final var ha1 = HexConverter.convertToHexBytes(digest.digest());
-
-            return credential.verifyHA1(ha1);
-        } catch (final NoSuchAlgorithmException | UnsupportedEncodingException ne) {
-            LOGGER.error(ne.getMessage(), ne);
-            return false;
-        }
-    }
 
     // package-private for MongoRealmAuthenticatorTest
     boolean checkPassword(final String usersDb, final String username, final boolean hashed, final char[] password, final char[] expected) {

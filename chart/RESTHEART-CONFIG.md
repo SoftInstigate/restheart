@@ -68,7 +68,6 @@ mongo-mounts:
 | `tokenBasicAuthMechanism` | enabled | Token + Basic auth |
 | `basicAuthMechanism` | enabled | Uses `mongoRealmAuthenticator` |
 | `jwtAuthenticationMechanism` | disabled | Configure `algorithm`, `key`, `issuer` |
-| `digestAuthMechanism` | disabled | Requires plaintext passwords |
 | `identityAuthMechanism` | disabled | Fixed identity for testing |
 
 ### Authenticators

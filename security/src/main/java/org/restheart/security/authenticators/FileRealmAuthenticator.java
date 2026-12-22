@@ -20,11 +20,8 @@
  */
 package org.restheart.security.authenticators;
 
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.FileNotFoundException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -47,17 +44,15 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.collect.Sets;
 
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.Credential;
-import io.undertow.security.idm.DigestCredential;
-import io.undertow.security.idm.PasswordCredential;
-import io.undertow.util.HexConverter;
+import org.restheart.security.Account;
+import org.restheart.security.Credential;
+import org.restheart.security.PasswordCredential;
 
 /**
  *
  * Authenticator with permission defined in a yml configuration file
  *
- * supports PasswordCredentials and DigestCredentials
+ * supports PasswordCredentials
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
@@ -145,8 +140,6 @@ public class FileRealmAuthenticator extends FileConfigurablePlugin implements Au
         if (account instanceof FileRealmAccount) {
             if (credential instanceof PasswordCredential) {
                 return verifyPasswordCredential(account, credential);
-            } else if (credential instanceof DigestCredential) {
-                return verifyDigestCredential(account, credential);
             }
         }
 
@@ -158,28 +151,5 @@ public class FileRealmAuthenticator extends FileConfigurablePlugin implements Au
         final char[] expectedPassword = accounts.get(account.getPrincipal().getName()).getCredentials().getPassword();
 
         return Arrays.equals(password, expectedPassword);
-    }
-
-    private boolean verifyDigestCredential(final Account account, final Credential credential) {
-        try {
-            final DigestCredential dc = (DigestCredential) credential;
-
-            final MessageDigest digest = dc.getAlgorithm().getMessageDigest();
-
-            final char[] expectedPassword = accounts.get(account.getPrincipal().getName()).getCredentials()
-                    .getPassword();
-
-            digest.update(account.getPrincipal().getName().getBytes(UTF_8));
-            digest.update((byte) ':');
-            digest.update(dc.getRealm().getBytes(UTF_8));
-            digest.update((byte) ':');
-            digest.update(new String(expectedPassword).getBytes(UTF_8));
-
-            final byte[] ha1 = HexConverter.convertToHexBytes(digest.digest());
-
-            return dc.verifyHA1(ha1);
-        } catch (final NoSuchAlgorithmException ne) {
-            return false;
-        }
     }
 }

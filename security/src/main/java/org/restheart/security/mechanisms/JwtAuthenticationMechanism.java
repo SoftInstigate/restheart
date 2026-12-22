@@ -20,6 +20,7 @@
  */
 package org.restheart.security.mechanisms;
 
+import org.restheart.exchange.Response;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.cert.CertificateException;
@@ -56,8 +57,7 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import com.auth0.jwt.interfaces.Verification;
 import com.google.common.net.HttpHeaders;
 
-import io.undertow.security.api.AuthenticationMechanism;
-import io.undertow.security.api.SecurityContext;
+import org.restheart.security.SecurityContext;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -122,9 +122,9 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
     }
 
     @Override
-    public AuthenticationMechanism.AuthenticationMechanismOutcome authenticate(final HttpServerExchange hse, final SecurityContext sc) {
+    public Outcome authenticate(final Request<?> request, final SecurityContext sc) {
         try {
-            var token = getToken(hse);
+            var token = getToken(request.getExchange());
 
             if (token != null) {
                 if (base64Encoded) {
@@ -138,7 +138,7 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
                 if (subject == null) {
                     LOGGER.debug("username not specified with claim {}", usernameClaim);
                     sc.authenticationFailed("JwtAuthenticationManager", "username not specified");
-                    return AuthenticationMechanismOutcome.NOT_AUTHENTICATED;
+                    return Outcome.NOT_AUTHENTICATED;
                 }
 
                 final Set<String> actualRoles = new LinkedHashSet<>();
@@ -154,7 +154,7 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
                                 actualRoles.addAll(Arrays.asList(__roles));
                             } else {
                                 LOGGER.debug("roles is not an array: {}", _roles.asString());
-                                return AuthenticationMechanismOutcome.NOT_AUTHENTICATED;
+                                return Outcome.NOT_AUTHENTICATED;
                             }
                         } catch (final JWTDecodeException ex) {
                             LOGGER.warn("Jwt cannot get roles from claim {}, extepected an array of strings: {}", rolesClaim, _roles.toString());
@@ -167,7 +167,7 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
                 }
 
                 if (this.extraJwtVerifier != null) {
-                    this.extraJwtVerifier.accept(Pair.of(hse, verifiedJwt));
+                    this.extraJwtVerifier.accept(Pair.of(request.getExchange(), verifiedJwt));
                 }
 
                 // Extract JWT payload and check for authDb claim
@@ -184,22 +184,22 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
 
                 sc.authenticationComplete(account, "JwtAuthenticationManager", false);
 
-                Request.of(hse).addXForwardedHeader("Jwt-Payload", jwtPayload);
+                request.addXForwardedHeader("Jwt-Payload", jwtPayload);
 
-                return AuthenticationMechanismOutcome.AUTHENTICATED;
+                return Outcome.AUTHENTICATED;
             }
 
         } catch (final JWTVerificationException ex) {
             LOGGER.debug("Jwt not verified: {}", ex.getMessage());
-            return AuthenticationMechanismOutcome.NOT_AUTHENTICATED;
+            return Outcome.NOT_AUTHENTICATED;
         }
 
-        return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+        return Outcome.NOT_ATTEMPTED;
     }
 
     @Override
-    public ChallengeResult sendChallenge(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        return new AuthenticationMechanism.ChallengeResult(true, 200);
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
+        return new Challenge(true, 200);
     }
 
     /**

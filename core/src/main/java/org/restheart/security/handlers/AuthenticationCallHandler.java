@@ -33,7 +33,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 
@@ -64,7 +63,7 @@ public class AuthenticationCallHandler extends PipelinedHandler {
      */
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
-        var sc = exchange.getSecurityContext();
+        var sc = org.restheart.exchange.Exchange.securityContext(exchange);
 
         if (sc.authenticate() && (!sc.isAuthenticationRequired() || sc.isAuthenticated())) {
             // 1 authentication is always attempted

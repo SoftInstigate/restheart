@@ -19,6 +19,7 @@
  */
 package org.restheart.exchange;
 
+import org.restheart.security.SecurityContext;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.AttachmentKey;
 import io.undertow.util.Headers;
@@ -157,6 +158,28 @@ public abstract class Exchange<T> {
     }
 
     /**
+     * Where the security context of a request is kept, until the exchange of RESTHeart replaces
+     * Undertow's (#864).
+     */
+    public static final io.undertow.util.AttachmentKey<SecurityContext> SECURITY_CONTEXT = io.undertow.util.AttachmentKey.create(SecurityContext.class);
+
+    /**
+     * @param exchange the exchange
+     * @return the security context of the request, or null before the security handlers ran
+     */
+    public static SecurityContext securityContext(final HttpServerExchange exchange) {
+        return exchange.getAttachment(SECURITY_CONTEXT);
+    }
+
+    /**
+     * @param exchange the exchange
+     * @param securityContext the security context of the request
+     */
+    public static void securityContext(final HttpServerExchange exchange, final SecurityContext securityContext) {
+        exchange.putAttachment(SECURITY_CONTEXT, securityContext);
+    }
+
+    /**
      * Checks if the specified HTTP exchange represents an authenticated request.
      * <p>
      * This static utility method examines the exchange's security context to
@@ -168,7 +191,7 @@ public abstract class Exchange<T> {
      * @return true if the exchange represents an authenticated request, false otherwise
      */
     public static boolean isAuthenticated(HttpServerExchange exchange) {
-        return exchange.getSecurityContext() != null && exchange.getSecurityContext().getAuthenticatedAccount() != null;
+        return org.restheart.exchange.Exchange.securityContext(exchange) != null && org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount() != null;
     }
 
     /**
@@ -555,8 +578,8 @@ public abstract class Exchange<T> {
      * @return true if the request is authenticated, false otherwise
      */
     public boolean isAuthenticated() {
-        return getWrappedExchange().getSecurityContext() != null
-                && getWrappedExchange().getSecurityContext().getAuthenticatedAccount() != null;
+        return securityContext(getWrappedExchange()) != null
+                && securityContext(getWrappedExchange()).getAuthenticatedAccount() != null;
     }
 
     /**
@@ -574,10 +597,10 @@ public abstract class Exchange<T> {
     public boolean isAccountInRole(String role) {
         if (!isAuthenticated()) {
             return false;
-        } else if (getWrappedExchange().getSecurityContext().getAuthenticatedAccount().getRoles() == null) {
+        } else if (securityContext(getWrappedExchange()).getAuthenticatedAccount().getRoles() == null) {
             return false;
         } else {
-            return getWrappedExchange().getSecurityContext().getAuthenticatedAccount().getRoles().contains(role);
+            return securityContext(getWrappedExchange()).getAuthenticatedAccount().getRoles().contains(role);
         }
     }
 }

@@ -20,6 +20,8 @@
  */
 package org.restheart.security.mechanisms;
 
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
 import java.util.Optional;
 
 import org.restheart.plugins.Inject;
@@ -29,9 +31,8 @@ import org.restheart.plugins.security.AuthMechanism;
 import org.restheart.security.services.OAuthProtectedResourceMetadataService;
 import org.restheart.utils.PluginUtils;
 
-import io.undertow.security.api.SecurityContext;
+import org.restheart.security.SecurityContext;
 import io.undertow.server.HttpServerExchange;
-import io.undertow.util.Headers;
 
 /**
  * Tells an MCP client that is refused where to go to get in:
@@ -90,23 +91,23 @@ public class OAuthResourceChallengeMechanism implements AuthMechanism {
     }
 
     @Override
-    public AuthenticationMechanismOutcome authenticate(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
+        return Outcome.NOT_ATTEMPTED;
     }
 
     @Override
-    public ChallengeResult sendChallenge(final HttpServerExchange exchange, final SecurityContext securityContext) {
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
         var t = target();
 
-        if (t.isEmpty() || !t.get().covers(exchange.getRequestPath()) || silenced(exchange)) {
+        if (t.isEmpty() || !t.get().covers(request.path()) || silenced(request.getExchange())) {
             // no opinion: same answer as the mechanisms that send no challenge of their own
-            return new ChallengeResult(true, 200);
+            return new Challenge(true, 200);
         }
 
-        var url = t.get().metadata().metadataUrl(exchange, t.get().mcpUri());
-        exchange.getResponseHeaders().add(Headers.WWW_AUTHENTICATE, "Bearer resource_metadata=\"" + url + "\"");
+        var url = t.get().metadata().metadataUrl(request.getExchange(), t.get().mcpUri());
+        response.headers().add("WWW-Authenticate", "Bearer resource_metadata=\"" + url + "\"");
 
-        return new ChallengeResult(true, 401);
+        return new Challenge(true, 401);
     }
 
     /**

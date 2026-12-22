@@ -315,7 +315,7 @@ public class InviteService implements JsonService {
      * configured claim name, supporting both {@link MongoRealmAccount} and
      * {@link JwtAccount} pipelines.
      */
-    private static String extractTeam(io.undertow.security.idm.Account account, String claimName) {
+    private static String extractTeam(org.restheart.security.Account account, String claimName) {
         return switch (account) {
             case MongoRealmAccount mra -> {
                 var props = mra.properties();

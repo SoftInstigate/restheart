@@ -45,7 +45,7 @@ import org.xnio.XnioWorker;
 import org.xnio.conduits.ConduitStreamSourceChannel;
 
 import io.undertow.connector.ByteBufferPool;
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 import io.undertow.server.AbstractServerConnection;
 import io.undertow.server.HttpHandler;
 import io.undertow.server.HttpServerExchange;

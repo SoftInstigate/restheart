@@ -33,7 +33,7 @@ import org.restheart.exchange.ExchangeKeys.METHOD;
 import org.restheart.handlers.PathTemplateRouter;
 import org.restheart.path.PathTemplateMatch;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.server.handlers.Cookie;
 import io.undertow.util.AttachmentKey;
@@ -513,8 +513,8 @@ public abstract class Request<T> extends Exchange<T> {
      * @return the authenticated account, or null if not authenticated
      */
     public Account account() {
-        return getWrappedExchange().getSecurityContext() != null
-                ? getWrappedExchange().getSecurityContext().getAuthenticatedAccount()
+        return securityContext(getWrappedExchange()) != null
+                ? securityContext(getWrappedExchange()).getAuthenticatedAccount()
                 : null;
     }
 

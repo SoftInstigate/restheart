@@ -398,6 +398,6 @@ public class MongoApiKeyAuthenticatorTest {
 
     @Test
     void aCredentialThatIsNotAKeyIsDeclined() {
-        assertNull(this.authenticator.verify(new io.undertow.security.idm.PasswordCredential("pwd".toCharArray())));
+        assertNull(this.authenticator.verify(new org.restheart.security.PasswordCredential("pwd".toCharArray())));
     }
 }

@@ -23,12 +23,12 @@ package org.restheart.security;
 
 import java.util.Arrays;
 
-import io.undertow.security.idm.Credential;
+import org.restheart.security.Credential;
 
 /**
  * An opaque, self-identifying API key.
  *
- * <p>Unlike a {@link io.undertow.security.idm.PasswordCredential}, this carries
+ * <p>Unlike a {@link PasswordCredential}, this carries
  * no principal alongside it: the key <em>is</em> the identifier, and the
  * Authenticator resolves the account from the key itself. That is why an
  * Authenticator verifying one implements {@code verify(Credential)} — the

@@ -19,7 +19,7 @@
  */
 package org.restheart.security;
 
-import io.undertow.security.idm.PasswordCredential;
+import org.restheart.security.PasswordCredential;
 import java.util.Set;
 
 /**
@@ -76,7 +76,7 @@ import java.util.Set;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  * @since 5.0.0
  * @see BaseAccount
- * @see io.undertow.security.idm.PasswordCredential
+ * @see PasswordCredential
  */
 public class PwdCredentialAccount extends BaseAccount {
     private static final long serialVersionUID = -5840334837968478775L;

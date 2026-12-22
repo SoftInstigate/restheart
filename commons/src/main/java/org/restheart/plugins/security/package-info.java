@@ -53,15 +53,15 @@
  * )
  * public class MyAuthMechanism implements AuthMechanism {
  *     &#64;Override
- *     public AuthenticationMechanismOutcome authenticate(HttpServerExchange exchange, SecurityContext securityContext) {
+ *     public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
  *         // Extract and validate credentials
- *         return AuthenticationMechanismOutcome.AUTHENTICATED;
+ *         return Outcome.AUTHENTICATED;
  *     }
  *     
  *     &#64;Override
- *     public ChallengeResult sendChallenge(HttpServerExchange exchange, SecurityContext securityContext) {
+ *     public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
  *         // Send authentication challenge
- *         return new ChallengeResult(true, 401);
+ *         return new Challenge(true, 401);
  *     }
  * }
  * </pre>

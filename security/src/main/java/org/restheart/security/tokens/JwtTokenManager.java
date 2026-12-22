@@ -70,9 +70,9 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.google.common.collect.Sets;
 
-import io.undertow.security.idm.Account;
-import io.undertow.security.idm.Credential;
-import io.undertow.security.idm.PasswordCredential;
+import org.restheart.security.Account;
+import org.restheart.security.Credential;
+import org.restheart.security.PasswordCredential;
 import io.undertow.server.HttpServerExchange;
 
 /**

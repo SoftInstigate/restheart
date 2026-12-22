@@ -30,7 +30,6 @@ import java.security.Principal;
 import java.util.List;
 
 import org.bson.BsonArray;
-import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
 import org.bson.BsonNull;
 import org.bson.BsonObjectId;
@@ -43,7 +42,7 @@ import org.restheart.plugins.accounts.Membership;
 import org.restheart.plugins.accounts.MembershipProvider;
 import org.restheart.security.EvaluationScope;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 /**
  * {@code @teams}: all the caller's teams, by id and by role (#832).

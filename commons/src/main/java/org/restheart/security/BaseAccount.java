@@ -20,7 +20,7 @@
 package org.restheart.security;
 
 import com.google.common.collect.Sets;
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 import java.security.Principal;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -61,7 +61,7 @@ import java.util.Set;
  * 
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  * @since 5.0.0
- * @see io.undertow.security.idm.Account
+ * @see org.restheart.security.Account
  * @see BasePrincipal
  */
 public class BaseAccount implements Account {

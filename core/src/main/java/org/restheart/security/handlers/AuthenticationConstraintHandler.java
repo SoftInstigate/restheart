@@ -73,7 +73,7 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
         if (isAuthenticationRequired(exchange)) {
-            exchange.getSecurityContext().setAuthenticationRequired();
+            org.restheart.exchange.Exchange.securityContext(exchange).setAuthenticationRequired();
         }
 
         next(exchange);

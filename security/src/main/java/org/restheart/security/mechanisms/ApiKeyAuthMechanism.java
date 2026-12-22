@@ -20,6 +20,7 @@
  */
 package org.restheart.security.mechanisms;
 
+import org.restheart.exchange.Response;
 import java.util.Map;
 
 import org.restheart.configuration.ConfigurationException;
@@ -35,9 +36,7 @@ import org.restheart.security.authenticators.MongoApiKeyAuthenticator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.security.api.SecurityContext;
-import io.undertow.server.HttpServerExchange;
-import static io.undertow.util.Headers.AUTHORIZATION;
+import org.restheart.security.SecurityContext;
 
 /**
  * Authenticates requests bearing a long-lived, opaque API key.
@@ -115,11 +114,11 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
     }
 
     @Override
-    public AuthenticationMechanismOutcome authenticate(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        final var authHeaders = exchange.getRequestHeaders().get(AUTHORIZATION);
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
+        final var authHeaders = request.headers().all("Authorization");
 
         if (authHeaders == null) {
-            return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+            return Outcome.NOT_ATTEMPTED;
         }
 
         for (final var current : authHeaders) {
@@ -142,12 +141,12 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
                 // database it resolves to (override-keys-db), so a key works only on its
                 // own tenant — as basicAuthMechanism does for mongoRealmAuthenticator.
                 final var account = this.authenticator instanceof final MongoApiKeyAuthenticator mauth
-                        ? mauth.verify(Request.of(exchange), credential)
+                        ? mauth.verify(request, credential)
                         : this.authenticator.verify(credential);
 
                 if (account != null) {
                     securityContext.authenticationComplete(account, getMechanismName(), false);
-                    return AuthenticationMechanismOutcome.AUTHENTICATED;
+                    return Outcome.AUTHENTICATED;
                 }
 
                 // The prefix said this is an API key, so we own the failure.
@@ -155,13 +154,13 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
                 // JWT — and would replace a truthful answer with a confusing one.
                 LOGGER.debug("API key not verified");
                 securityContext.authenticationFailed("API key not verified", getMechanismName());
-                return AuthenticationMechanismOutcome.NOT_AUTHENTICATED;
+                return Outcome.NOT_AUTHENTICATED;
             } finally {
                 credential.clear();
             }
         }
 
-        return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+        return Outcome.NOT_ATTEMPTED;
     }
 
     /**
@@ -171,7 +170,7 @@ public class ApiKeyAuthMechanism implements AuthMechanism {
      * still run.
      */
     @Override
-    public ChallengeResult sendChallenge(final HttpServerExchange exchange, final SecurityContext securityContext) {
-        return new ChallengeResult(true, 200);
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
+        return new Challenge(true, 200);
     }
 }

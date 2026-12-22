@@ -20,7 +20,6 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.security.api.AuthenticationMode;
 import io.undertow.server.HttpServerExchange;
 import java.util.Set;
 import org.restheart.handlers.PipelinedHandler;
@@ -272,14 +271,14 @@ public class SecurityHandler extends PipelinedHandler {
             constraintHandler.setNext(callHandler);
             authMechanismsHandler.setNext(constraintHandler);
 
-            return new SecurityInitialHandler(AuthenticationMode.PRO_ACTIVE, authMechanismsHandler);
+            return new SecurityInitialHandler(authMechanismsHandler);
 
         } else if (authorizers != null && !authorizers.isEmpty()) {
             // if no authentication mechanism is enabled and at least one authorizer is defined
             // just pipe the authorizers
             // this will make the request to be authorized without any authentication mechanism
             // see https://github.com/SoftInstigate/restheart/discussions/417
-            return new SecurityInitialHandler(AuthenticationMode.PRO_ACTIVE, new AuthorizersHandler(authorizers, service, next));
+            return new SecurityInitialHandler(new AuthorizersHandler(authorizers, service, next));
         } else {
             return next;
         }

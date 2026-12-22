@@ -15,7 +15,7 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.security.OAuthTokenIssuer;
 import org.restheart.security.BaseAccount;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 /**
  * Stands in for a deployment that issues its own token through the Authorization Code flow

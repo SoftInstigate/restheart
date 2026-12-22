@@ -20,7 +20,8 @@
  */
 package org.restheart.security.mechanisms;
 
-import java.io.IOException;
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
 import java.nio.charset.Charset;
 
 import org.restheart.configuration.ConfigurationException;
@@ -33,20 +34,14 @@ import org.restheart.plugins.security.TokenManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.security.api.SecurityContext;
-import io.undertow.security.idm.PasswordCredential;
-import io.undertow.security.impl.BasicAuthenticationMechanism;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.util.FlexBase64;
-import static io.undertow.util.Headers.AUTHORIZATION;
-import static io.undertow.util.Headers.BASIC;
-import static io.undertow.util.StatusCodes.UNAUTHORIZED;
+import org.restheart.security.SecurityContext;
+import org.restheart.security.PasswordCredential;
 
 /**
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  *
- * this extends the undertow BasicAuthenticationMechanism and authenticates
+ * this reads the Basic Authorization header and authenticates
  * requests using AuthTokenIdentityManager.
  *
  * if user already authenticated via a different mechanism, a token is
@@ -58,12 +53,13 @@ import static io.undertow.util.StatusCodes.UNAUTHORIZED;
         description = "authenticates the requests using the configured Token Manager",
         enabledByDefault = false,
         priority = Integer.MIN_VALUE)
-public class TokenBasicAuthMechanism extends BasicAuthenticationMechanism implements AuthMechanism {
+public class TokenBasicAuthMechanism implements AuthMechanism {
+    private static final int UNAUTHORIZED = 401;
     static final Logger LOGGER = LoggerFactory.getLogger(TokenBasicAuthMechanism.class);
 
     private static final Charset UTF_8 = Charset.forName("UTF-8");
 
-    private static final String BASIC_PREFIX = BASIC + " ";
+    private static final String BASIC_PREFIX = "Basic ";
     private static final int PREFIX_LENGTH = BASIC_PREFIX.length();
     private static final String COLON = ":";
 
@@ -85,7 +81,6 @@ public class TokenBasicAuthMechanism extends BasicAuthenticationMechanism implem
      * @throws org.restheart.configuration.ConfigurationException
      */
     public TokenBasicAuthMechanism() throws ConfigurationException {
-        super("RESTHeart Realm", "tokenBasicAuthMechanism", true);
     }
 
     @OnInit
@@ -99,21 +94,20 @@ public class TokenBasicAuthMechanism extends BasicAuthenticationMechanism implem
     }
 
     @Override
-    public AuthenticationMechanismOutcome authenticate(final HttpServerExchange exchange, final SecurityContext securityContext) {
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
         if (!this.enabled) {
-            return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+            return Outcome.NOT_ATTEMPTED;
         }
 
-        var authHeaders = exchange.getRequestHeaders().get(AUTHORIZATION);
+        var authHeaders = request.headers().all("Authorization");
         if (authHeaders != null) {
             for (var current : authHeaders) {
                 if (current.startsWith(BASIC_PREFIX)) {
                     var base64Challenge = current.substring(PREFIX_LENGTH);
                     String plainChallenge = null;
                     try {
-                        var decode = FlexBase64.decode(base64Challenge);
-                        plainChallenge = new String(decode.array(), decode.arrayOffset(), decode.limit(), UTF_8);
-                    } catch (IOException e) {
+                        plainChallenge = new String(java.util.Base64.getDecoder().decode(base64Challenge.trim()), java.nio.charset.StandardCharsets.UTF_8);
+                    } catch (IllegalArgumentException e) {
                         // nothing to do
                     }
                     int colonPos;
@@ -123,14 +117,14 @@ public class TokenBasicAuthMechanism extends BasicAuthenticationMechanism implem
 
                         var credential = new PasswordCredential(password);
                         try {
-                            final AuthenticationMechanismOutcome result;
+                            final Outcome result;
                             // this is where the token cache comes into play
                             var account = tokenManager.verify(userName, credential);
                             if (account != null) {
                                 securityContext.authenticationComplete(account, getMechanismName(), false);
-                                result = AuthenticationMechanismOutcome.AUTHENTICATED;
+                                result = Outcome.AUTHENTICATED;
                             } else {
-                                result = AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+                                result = Outcome.NOT_ATTEMPTED;
                             }
                             return result;
                         } finally {
@@ -138,26 +132,26 @@ public class TokenBasicAuthMechanism extends BasicAuthenticationMechanism implem
                         }
                     }
 
-                    return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+                    return Outcome.NOT_ATTEMPTED;
                 }
             }
         }
 
-        return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+        return Outcome.NOT_ATTEMPTED;
     }
 
     @Override
-    public ChallengeResult sendChallenge(final HttpServerExchange exchange, final SecurityContext securityContext) {
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
         if (!this.enabled) {
-            return new ChallengeResult(false);
+            return Challenge.NOT_SENT;
         }
 
-        var authHeader = exchange.getRequestHeaders().getFirst(AUTHORIZATION);
+        var authHeader = request.headers().first("Authorization");
 
         if (authHeader == null) {
-            return new ChallengeResult(false); // --> FORBIDDEN
+            return Challenge.NOT_SENT; // --> FORBIDDEN
         } else {
-            return new ChallengeResult(true, UNAUTHORIZED);
+            return new Challenge(true, UNAUTHORIZED);
         }
     }
 }

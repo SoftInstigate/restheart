@@ -20,8 +20,9 @@
  */
 package org.restheart.security.handlers;
 
-import io.undertow.security.api.SecurityContext;
-import io.undertow.server.HttpServerExchange;
+import org.restheart.exchange.Request;
+import org.restheart.exchange.Response;
+import org.restheart.security.SecurityContext;
 import org.restheart.logging.RequestPhaseContext;
 import org.restheart.logging.RequestPhaseContext.Phase;
 import org.restheart.plugins.security.AuthMechanism;
@@ -68,19 +69,19 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
     }
 
     @Override
-    public AuthenticationMechanismOutcome authenticate(HttpServerExchange exchange, SecurityContext securityContext) {
+    public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
         var mechanismName = wrapped.getMechanismName();
         var pluginName = PluginUtils.name(wrapped);
         var mechanismClass = wrapped.getClass().getSimpleName();
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
+        var requestPath = request.path();
+        var requestMethod = request.methodName();
         var authenticateStartTime = System.currentTimeMillis();
 
         RequestPhaseContext.setPhase(Phase.ITEM);
         LOGGER.debug("AUTH: {} ({})", mechanismName, mechanismClass);
 
         try {
-            var outcome = wrapped.authenticate(exchange, securityContext);
+            var outcome = wrapped.authenticate(request, securityContext);
             var authenticateDuration = System.currentTimeMillis() - authenticateStartTime;
             var account = securityContext.getAuthenticatedAccount();
 
@@ -88,7 +89,7 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
                 case NOT_AUTHENTICATED:
                     RequestPhaseContext.setPhase(Phase.SUBITEM);
                     LOGGER.debug("NOT_AUTHENTICATED → NOT_ATTEMPTED ({}ms)", authenticateDuration);
-                    return AuthenticationMechanismOutcome.NOT_ATTEMPTED;
+                    return Outcome.NOT_ATTEMPTED;
                 case AUTHENTICATED:
                     RequestPhaseContext.setPhase(Phase.SUBITEM);
                     LOGGER.debug("✓ AUTHENTICATED as '{}' ({}ms)",
@@ -111,16 +112,16 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
     }
 
     @Override
-    public ChallengeResult sendChallenge(HttpServerExchange exchange, SecurityContext securityContext) {
+    public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
         var mechanismName = wrapped.getMechanismName();
         var pluginName = PluginUtils.name(wrapped);
         var mechanismClass = wrapped.getClass().getSimpleName();
-        var requestPath = exchange.getRequestPath();
-        var requestMethod = exchange.getRequestMethod().toString();
+        var requestPath = request.path();
+        var requestMethod = request.methodName();
         var challengeStartTime = System.currentTimeMillis();
 
         try {
-            return wrapped.sendChallenge(exchange, securityContext);
+            return wrapped.sendChallenge(request, response, securityContext);
         } catch (Exception ex) {
             var challengeDuration = System.currentTimeMillis() - challengeStartTime;
             LOGGER.error("Error sending challenge for mechanism {} ({}) for {} {} after {}ms",

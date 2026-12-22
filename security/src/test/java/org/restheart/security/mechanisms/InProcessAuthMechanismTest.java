@@ -34,9 +34,9 @@ import org.junit.jupiter.api.Test;
 import org.restheart.security.BaseAccount;
 import org.restheart.utils.InProcessDispatcher;
 
-import io.undertow.security.api.AuthenticationMechanism.AuthenticationMechanismOutcome;
-import io.undertow.security.api.SecurityContext;
-import io.undertow.security.idm.Account;
+import org.restheart.plugins.security.AuthMechanism.Outcome;
+import org.restheart.security.SecurityContext;
+import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -55,7 +55,7 @@ public class InProcessAuthMechanismTest {
         exchange.putAttachment(InProcessDispatcher.PRINCIPAL, agent);
         var sc = mock(SecurityContext.class);
 
-        assertEquals(AuthenticationMechanismOutcome.NOT_ATTEMPTED, mechanism.authenticate(exchange, sc));
+        assertEquals(Outcome.NOT_ATTEMPTED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
         verify(sc, never()).authenticationComplete(any(), anyString(), anyBoolean());
     }
 
@@ -65,7 +65,7 @@ public class InProcessAuthMechanismTest {
         exchange.putAttachment(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
         var sc = mock(SecurityContext.class);
 
-        assertEquals(AuthenticationMechanismOutcome.NOT_ATTEMPTED, mechanism.authenticate(exchange, sc));
+        assertEquals(Outcome.NOT_ATTEMPTED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
         verify(sc, never()).authenticationComplete(any(), anyString(), anyBoolean());
     }
 
@@ -76,14 +76,14 @@ public class InProcessAuthMechanismTest {
         exchange.putAttachment(InProcessDispatcher.PRINCIPAL, agent);
         var sc = mock(SecurityContext.class);
 
-        assertEquals(AuthenticationMechanismOutcome.AUTHENTICATED, mechanism.authenticate(exchange, sc));
+        assertEquals(Outcome.AUTHENTICATED, mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), sc));
         verify(sc).authenticationComplete(agent, "InProcessAuthMechanism", false);
     }
 
     @Test
     public void itNeverChallenges() {
-        var result = mechanism.sendChallenge(new HttpServerExchange(), mock(SecurityContext.class));
+        var result = mechanism.sendChallenge(org.restheart.exchange.UninitializedRequest.of(new HttpServerExchange()), org.restheart.exchange.UninitializedResponse.of(new HttpServerExchange()), mock(SecurityContext.class));
 
-        assertEquals(false, result.isChallengeSent());
+        assertEquals(false, result.sent());
     }
 }

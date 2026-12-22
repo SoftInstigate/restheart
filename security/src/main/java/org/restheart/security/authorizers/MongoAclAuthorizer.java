@@ -27,7 +27,6 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -62,7 +61,7 @@ import com.mongodb.client.MongoClient;
 import static com.mongodb.client.model.Filters.eq;
 
 import org.restheart.predicate.Predicate;
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 import io.undertow.server.HttpServerExchange;
 
 /**
@@ -155,9 +154,9 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
         var exchange = req.getExchange();
 
         if (this.rootRole != null
-                && exchange.getSecurityContext() != null
-                && exchange.getSecurityContext().getAuthenticatedAccount() != null
-                && exchange.getSecurityContext().getAuthenticatedAccount().getRoles().contains(this.rootRole)) {
+                && org.restheart.exchange.Exchange.securityContext(exchange) != null
+                && org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount() != null
+                && org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount().getRoles().contains(this.rootRole)) {
             // Root user access granted
 
             // for root role add a mongo permissions that allows everything
@@ -330,7 +329,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
     }
 
     private Account account(HttpServerExchange exchange) {
-        final Account account = exchange.getSecurityContext().getAuthenticatedAccount();
+        final Account account = org.restheart.exchange.Exchange.securityContext(exchange).getAuthenticatedAccount();
         return isAuthenticated(account) ? account : new NotAuthenticatedAccount();
     }
 

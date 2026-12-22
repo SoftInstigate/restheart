@@ -71,7 +71,7 @@ import com.mongodb.client.gridfs.GridFSBuckets;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
 
-import io.undertow.security.idm.Account;
+import org.restheart.security.Account;
 
 import io.undertow.util.AttachmentKey;
 import io.undertow.util.HeaderMap;

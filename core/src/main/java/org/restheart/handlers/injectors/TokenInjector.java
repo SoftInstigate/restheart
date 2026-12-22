@@ -79,7 +79,7 @@ public class TokenInjector extends PipelinedHandler {
     public void handleRequest(HttpServerExchange exchange) throws Exception {
         var requestPath = exchange.getRequestPath();
         var requestMethod = exchange.getRequestMethod().toString();
-        var securityContext = exchange.getSecurityContext();
+        var securityContext = org.restheart.exchange.Exchange.securityContext(exchange);
         var isAuthenticated = securityContext != null && securityContext.isAuthenticated();
 
         if (this.tokenManager == null) {

@@ -7,8 +7,6 @@
 
 /basicAuthMechanism/authenticator: fileRealmAuthenticator
 
-/digestAuthMechanism/authenticator: fileRealmAuthenticator
-
 /jwtAuthenticationMechanism/enabled: true
 /jwtAuthenticationMechanism/usernameClaim: sub
 /jwtAuthenticationMechanism/rolesClaim: roles
