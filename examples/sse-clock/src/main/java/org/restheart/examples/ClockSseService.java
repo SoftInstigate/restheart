@@ -3,7 +3,7 @@ package org.restheart.examples;
 import java.time.Duration;
 import java.time.Instant;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.SseService;
 
@@ -39,13 +39,13 @@ import org.restheart.plugins.SseService;
 public class ClockSseService implements SseService {
 
     @Override
-    public void onConnect(ServerSentEventConnection conn, String lastEventId) {
-        conn.setKeepAliveTime(15_000);
+    public void onConnect(SseConnection conn, String lastEventId) {
+        conn.keepAlive(java.time.Duration.ofMillis(15_000));
 
         Thread.ofVirtual().start(() -> {
             try {
                 while (conn.isOpen()) {
-                    conn.send(Instant.now().toString(), "tick", null, null);
+                    conn.send(Instant.now().toString(), "tick", null);
                     Thread.sleep(Duration.ofSeconds(1));
                 }
             } catch (InterruptedException e) {
@@ -53,6 +53,6 @@ public class ClockSseService implements SseService {
             }
         });
 
-        conn.addCloseTask(c -> { /* cleanup if needed */ });
+        conn.onClose(() -> { /* cleanup if needed */ });
     }
 }

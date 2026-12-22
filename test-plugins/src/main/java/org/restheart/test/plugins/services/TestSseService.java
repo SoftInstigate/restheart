@@ -22,7 +22,7 @@ package org.restheart.test.plugins.services;
 
 import java.time.Instant;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.SseService;
 
@@ -46,19 +46,19 @@ import org.restheart.plugins.SseService;
 public class TestSseService implements SseService {
 
     @Override
-    public void onConnect(ServerSentEventConnection conn, String lastEventId) {
-        conn.setKeepAliveTime(30_000);
+    public void onConnect(SseConnection conn, String lastEventId) {
+        conn.keepAlive(java.time.Duration.ofMillis(30_000));
 
         // echo lastEventId so the test can verify forwarding
         if (lastEventId != null) {
-            conn.send(lastEventId, "last-event-id-echo", "0", null);
+            conn.send(lastEventId, "last-event-id-echo", "0");
         }
 
         Thread.ofVirtual().start(() -> {
             try {
                 int i = 0;
                 while (conn.isOpen()) {
-                    conn.send(Instant.now().toString(), "tick", String.valueOf(i++), null);
+                    conn.send(Instant.now().toString(), "tick", String.valueOf(i++));
                     Thread.sleep(100);
                 }
             } catch (InterruptedException e) {
@@ -66,7 +66,7 @@ public class TestSseService implements SseService {
             }
         });
 
-        conn.addCloseTask(c -> { /* close task registered for testing */
+        conn.onClose(() -> { /* close task registered for testing */
         });
     }
 }

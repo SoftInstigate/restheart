@@ -21,7 +21,6 @@
 
 package org.restheart.mqtt;
 
-import java.io.IOException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -57,7 +56,7 @@ import org.slf4j.LoggerFactory;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 
 /**
  * SSE service that streams MQTT topic messages as Server-Sent Events.
@@ -189,22 +188,22 @@ public class MqttSseService implements SseService {
     }
 
     @Override
-    public void onConnect(ServerSentEventConnection conn, String lastEventId) {
-        Map<String, String> params = parseQueryString(conn.getQueryString());
+    public void onConnect(SseConnection conn, String lastEventId) {
+        Map<String, String> params = parseQueryString(conn.exchange().queryString());
         String topicFilter = resolveTopicFilter(params);
         int qos = resolveQos(params);
 
         if (!tryAcquireConnectionSlot(topicFilter)) {
             LOGGER.warn("Max connections per topic filter ({}) reached for '{}'; rejecting new SSE connection",
                     maxConnectionsPerTopic, topicFilter);
-            closeQuietly(conn);
+            conn.close();
             return;
         }
 
         // Armed before anything is registered on this connection, so that whatever follows is
         // covered by the liveness check rather than depending on traffic to notice a dead peer.
         if (keepAliveMs > 0) {
-            conn.setKeepAliveTime(keepAliveMs);
+            conn.keepAlive(java.time.Duration.ofMillis(keepAliveMs));
         }
 
         LOGGER.debug("SSE client connected: topic={}, qos={}", topicFilter, qos);
@@ -264,13 +263,13 @@ public class MqttSseService implements SseService {
         });
 
         // Cleanup on disconnect
-        conn.addCloseTask(c -> {
+        conn.onClose(() -> {
             router.unsubscribe(topicFilter, listener);
             releaseConnectionSlot(topicFilter);
 
-            if (c.isOpen()) {
+            if (conn.isOpen()) {
                 for (MqttMessage flushed : pipeline.close()) {
-                    sendEvent(c, flushed, false, eventSequence);
+                    sendEvent(conn, flushed, false, eventSequence);
                 }
             }
 
@@ -398,10 +397,10 @@ public class MqttSseService implements SseService {
      *                 from the live stream
      * @param sequence the per-connection event sequence counter
      */
-    private void sendEvent(ServerSentEventConnection conn, MqttMessage message, boolean replay, AtomicLong sequence) {
+    private void sendEvent(SseConnection conn, MqttMessage message, boolean replay, AtomicLong sequence) {
         String payload = formatPayload(message, replay);
         String eventId = message.getTopic() + "-" + message.getReceivedAt().toEpochMilli() + "-" + sequence.getAndIncrement();
-        conn.send(payload, "mqtt-message", eventId, null);
+        conn.send(payload, "mqtt-message", eventId);
     }
 
     /**
@@ -476,20 +475,6 @@ public class MqttSseService implements SseService {
      */
     private int totalOpenConnections() {
         return connectionsPerTopic.values().stream().mapToInt(AtomicInteger::get).sum();
-    }
-
-    /**
-     * Closes a rejected connection, swallowing any {@link IOException} since the
-     * connection is being discarded anyway.
-     *
-     * @param conn the connection to close
-     */
-    private void closeQuietly(ServerSentEventConnection conn) {
-        try {
-            conn.close();
-        } catch (IOException e) {
-            LOGGER.debug("Error closing rejected SSE connection: {}", e.getMessage());
-        }
     }
 
     /**

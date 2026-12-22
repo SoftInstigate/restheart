@@ -41,7 +41,7 @@ import org.restheart.plugins.SseService;
 import org.restheart.plugins.StringService;
 import org.restheart.plugins.mcp.McpResource.Transport;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 
 public class TransportDeriverTest {
 
@@ -74,7 +74,7 @@ public class TransportDeriverTest {
 
     private static final class Sse implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection connection, String lastEventId) {
+        public void onConnect(SseConnection connection, String lastEventId) {
         }
     }
 

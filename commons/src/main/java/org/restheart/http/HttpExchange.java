@@ -170,6 +170,20 @@ public interface HttpExchange {
      */
     void onComplete(Runnable action);
 
+    /**
+     * Answers with a stream of Server-Sent Events, which stays open after the pipeline has ended.
+     *
+     * @param onConnect receives the connection once the headers of the response are sent
+     */
+    void acceptSse(java.util.function.Consumer<SseConnection> onConnect);
+
+    /**
+     * Completes the handshake of a WebSocket, which stays open after the pipeline has ended.
+     *
+     * @param onConnect receives the connection once the handshake is complete
+     */
+    void acceptWebSocket(java.util.function.Consumer<WebSocketConnection> onConnect);
+
     /** @return an identifier of the request, for logs and traces */
     String requestId();
 

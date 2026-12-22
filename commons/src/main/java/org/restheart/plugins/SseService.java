@@ -19,49 +19,48 @@
  */
 package org.restheart.plugins;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 
 /**
  * Plugin interface for Server-Sent Events (SSE) endpoints.
  *
  * <p>Implement this interface and annotate the class with {@link RegisterPlugin}
- * to expose an SSE endpoint. The framework wires the endpoint via Undertow's
- * {@code ServerSentEventHandler} and applies the auth/authz pipeline when
+ * to expose an SSE endpoint. The framework opens the stream on the HTTP server in use and applies the auth/authz pipeline when
  * {@code @RegisterPlugin(secure = true)}.
  *
  * <p>Unlike {@link Service}, there is no response object: the HTTP response
  * channel stays open and the plugin pushes events asynchronously via
- * {@link ServerSentEventConnection#send}. This plugin type works in standalone
+ * {@link SseConnection#send}. This plugin type works in standalone
  * mode with no MongoDB dependency.
  *
  * <p>Typical {@code onConnect} implementation:
  * <ol>
  *   <li>Store the connection in a registry for later broadcast</li>
  *   <li>Spawn a virtual thread to push events at a given cadence</li>
- *   <li>Register a close task via {@code connection.addCloseTask()} for cleanup</li>
+ *   <li>Register a close task via {@code connection.onClose()} for cleanup</li>
  * </ol>
  *
- * <p>The connection is backed by Undertow's non-blocking I/O; {@code send()} is
- * thread-safe and can be called from any thread.
+ * <p>{@code send()} is thread-safe, does not wait for the client and can be called
+ * from any thread.
  *
  * <p>Example:
  * <pre>{@code
  * @RegisterPlugin(name = "clockSse", description = "tick every second", defaultURI = "/sse/clock")
  * public class ClockSseService implements SseService {
  *     @Override
- *     public void onConnect(ServerSentEventConnection conn, String lastEventId) {
- *         conn.setKeepAliveTime(15_000);
+ *     public void onConnect(SseConnection conn, String lastEventId) {
+ *         conn.keepAlive(Duration.ofSeconds(15));
  *         Thread.ofVirtual().start(() -> {
  *             try {
  *                 while (conn.isOpen()) {
- *                     conn.send(Instant.now().toString(), "tick", null, null);
+ *                     conn.send(Instant.now().toString(), "tick", null);
  *                     Thread.sleep(Duration.ofSeconds(1));
  *                 }
  *             } catch (InterruptedException e) {
  *                 Thread.currentThread().interrupt();
  *             }
  *         });
- *         conn.addCloseTask(c -> { /* cleanup *\/ });
+ *         conn.onClose(() -> { /* cleanup *\/ });
  *     }
  * }
  * }</pre>
@@ -76,9 +75,9 @@ public interface SseService extends Plugin {
      * Called once when a client connects to the SSE endpoint.
      *
      * @param connection  the live SSE connection to the client; use
-     *                    {@link ServerSentEventConnection#send} to push events
+     *                    {@link SseConnection#send} to push events
      * @param lastEventId the {@code Last-Event-ID} header value sent by the
      *                    client on reconnect, or {@code null} on first connect
      */
-    void onConnect(ServerSentEventConnection connection, String lastEventId);
+    void onConnect(SseConnection connection, String lastEventId);
 }

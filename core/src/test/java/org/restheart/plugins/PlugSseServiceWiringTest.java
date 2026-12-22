@@ -50,7 +50,7 @@ import org.restheart.plugins.security.TokenManager;
 import ch.qos.logback.classic.Level;
 import io.undertow.server.HttpServerExchange;
 import org.restheart.handlers.PathRouter;
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import io.undertow.util.HttpString;
 
 /**
@@ -116,7 +116,7 @@ public class PlugSseServiceWiringTest {
         private final AtomicBoolean onConnectCalled = new AtomicBoolean(false);
 
         @Override
-        public void onConnect(ServerSentEventConnection connection, String lastEventId) {
+        public void onConnect(SseConnection connection, String lastEventId) {
             onConnectCalled.set(true);
         }
 

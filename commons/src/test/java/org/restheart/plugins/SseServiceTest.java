@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -40,7 +40,7 @@ public class SseServiceTest {
     )
     static class TestSseService implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection connection, String lastEventId) {
+        public void onConnect(SseConnection connection, String lastEventId) {
             // no-op for test
         }
     }

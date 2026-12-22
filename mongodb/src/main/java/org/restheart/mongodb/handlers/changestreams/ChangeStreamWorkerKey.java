@@ -31,12 +31,11 @@ import org.restheart.exchange.InvalidMetadataException;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.QueryNotFoundException;
 import org.restheart.exchange.QueryVariableNotBoundException;
+import org.restheart.http.HttpExchange;
 import org.restheart.mongodb.utils.StagesInterpolator;
 import org.restheart.utils.BsonUtils;
 import org.restheart.utils.URLUtils;
 
-import io.undertow.server.HttpServerExchange;
-import io.undertow.websockets.spi.WebSocketHttpExchange;
 
 /**
  * Identifies a ChangeStreamWorker: the URL of the stream, its resolved stages and the JSON mode.
@@ -58,26 +57,11 @@ public class ChangeStreamWorkerKey {
         this.jsonMode = jsonMode;
     }
 
-    public ChangeStreamWorkerKey(WebSocketHttpExchange exchange) {
-        if (!exchange.getQueryString().isEmpty()) {
-            var qstring = encode("?".concat(exchange.getQueryString()));
-            var uri = encode(exchange.getRequestURI());
-            uri = uri.replace(qstring, "");
+    public ChangeStreamWorkerKey(HttpExchange exchange) {
+        this.url = encode(exchange.path());
 
-            this.url = uri;
-        } else {
-            this.url = encode(exchange.getRequestURI());
-        }
-
-        this.stages = exchange.getAttachment(GetChangeStreamHandler.STAGES_ATTACHMENT_KEY);
-        this.jsonMode = exchange.getAttachment(GetChangeStreamHandler.JSON_MODE_ATTACHMENT_KEY);
-    }
-
-    public ChangeStreamWorkerKey(HttpServerExchange exchange) {
-        this.url = encode(exchange.getRequestPath());
-
-        this.stages = exchange.getAttachment(GetChangeStreamHandler.STAGES_ATTACHMENT_KEY);
-        this.jsonMode = exchange.getAttachment(GetChangeStreamHandler.JSON_MODE_ATTACHMENT_KEY);
+        this.stages = (BsonArray) exchange.attachments().get(GetChangeStreamHandler.STAGES_ATTACHMENT_KEY);
+        this.jsonMode = (JsonMode) exchange.attachments().get(GetChangeStreamHandler.JSON_MODE_ATTACHMENT_KEY);
     }
 
     /**

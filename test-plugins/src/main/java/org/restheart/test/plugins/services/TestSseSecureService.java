@@ -20,7 +20,7 @@
  */
 package org.restheart.test.plugins.services;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.plugins.SseService;
 
@@ -43,7 +43,7 @@ import org.restheart.plugins.SseService;
 public class TestSseSecureService implements SseService {
 
     @Override
-    public void onConnect(ServerSentEventConnection conn, String lastEventId) {
-        conn.send("connected", "auth", null, null);
+    public void onConnect(SseConnection conn, String lastEventId) {
+        conn.send("connected", "auth", null);
     }
 }

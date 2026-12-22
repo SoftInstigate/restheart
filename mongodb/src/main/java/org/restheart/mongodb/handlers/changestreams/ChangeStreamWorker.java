@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.handlers.changestreams;
 
-import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -33,6 +32,7 @@ import org.bson.BsonDocument;
 import org.bson.BsonNull;
 import org.bson.BsonString;
 import org.bson.Document;
+import org.restheart.http.SseConnection;
 import org.restheart.mongodb.RHMongoClients;
 import org.restheart.utils.BsonUtils;
 import org.restheart.utils.LambdaUtils;
@@ -46,11 +46,6 @@ import com.mongodb.client.ChangeStreamIterable;
 import com.mongodb.client.model.changestream.ChangeStreamDocument;
 import com.mongodb.client.model.changestream.FullDocument;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
-import io.undertow.util.AttachmentKey;
-import io.undertow.websockets.core.WebSocketCallback;
-import io.undertow.websockets.core.WebSocketChannel;
-import io.undertow.websockets.core.WebSockets;
 
 /**
  * ChangeStreamWorker initiates and monitors the MongoDB change stream
@@ -67,8 +62,6 @@ import io.undertow.websockets.core.WebSockets;
 public class ChangeStreamWorker implements Runnable {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ChangeStreamWorker.class);
-
-    public static final AttachmentKey<Map<String, BsonValue>> BOUND_VARS_KEY = AttachmentKey.create(Map.class);
 
     private final ChangeStreamWorkerKey key;
     private final List<BsonDocument> resolvedStages;
@@ -92,7 +85,7 @@ public class ChangeStreamWorker implements Runnable {
     private static final long REOPEN_DELAY_MS = 1_000;
 
     private final Set<WebSocketSession> websocketSessions = Collections.synchronizedSet(new HashSet<>());
-    private final Set<ServerSentEventConnection> sseSessions = Collections.synchronizedSet(new HashSet<>());
+    private final Set<SseConnection> sseSessions = Collections.synchronizedSet(new HashSet<>());
 
     private Thread handlingVirtualThread = null;
 
@@ -233,7 +226,7 @@ public class ChangeStreamWorker implements Runnable {
             this.websocketSessions.stream().forEach(session -> ThreadsUtils.virtualThreadsExecutor().execute(() -> {
                 try {
                     if (notifyWhenEvaluator == null || notifyWhenEvaluator.matches(doc, session.getBoundVars())) {
-                        this.send(session, msg);
+                        session.send(msg);
                         LOGGER.trace("Change event sent to WebSocket session {}", session.getId());
                     }
                 } catch (Throwable t) {
@@ -244,9 +237,9 @@ public class ChangeStreamWorker implements Runnable {
             // fan out to SSE sessions
             this.sseSessions.stream().forEach(conn -> ThreadsUtils.virtualThreadsExecutor().execute(() -> {
                 try {
-                    var boundVars = conn.getAttachment(BOUND_VARS_KEY);
+                    var boundVars = GetChangeStreamHandler.boundVars(conn.exchange());
                     if (notifyWhenEvaluator == null || notifyWhenEvaluator.matches(doc, boundVars)) {
-                        conn.send(msg, "change", eventId, null);
+                        conn.send(msg, "change", eventId);
                         LOGGER.trace("Change event sent to SSE connection");
                     }
                 } catch (Throwable t) {
@@ -267,27 +260,16 @@ public class ChangeStreamWorker implements Runnable {
         return this.websocketSessions;
     }
 
-    public Set<ServerSentEventConnection> sseSessions() {
+    public Set<SseConnection> sseSessions() {
         return this.sseSessions;
     }
 
-    private void send(WebSocketSession session, String message) {
-        WebSockets.sendText(message, session.getChannel(), new WebSocketCallback<Void>() {
-            @Override
-            public void complete(final WebSocketChannel channel, Void context) {
-            }
-
-            @Override
-            public void onError(final WebSocketChannel channel, Void context, Throwable throwable) {
-                try {
-                    session.close();
-                    var sid = session.getId();
-                    websocketSessions().removeIf(s -> s.getId().equals(sid));
-                } catch (IOException e) {
-                    LOGGER.warn("Error closing WebSocket session {}", session.getId(), e);
-                }
-            }
-        });
+    /** Ends the worker when its last session, WebSocket or SSE, has been closed. */
+    void terminateIfIdle() {
+        if (websocketSessions.isEmpty() && sseSessions.isEmpty() && handlingVirtualThread != null) {
+            LOGGER.debug("Terminating worker {}, its last session closed", handlingVirtualThread.getName());
+            handlingVirtualThread.interrupt();
+        }
     }
 
     /**
@@ -307,13 +289,9 @@ public class ChangeStreamWorker implements Runnable {
 
     void closeAllWebSocketSessions() {
         new HashSet<>(websocketSessions)
-                .forEach(wsk -> {
-                    try {
-                        wsk.close();
-                        websocketSessions.remove(wsk);
-                    } catch (IOException ioe) {
-                        LOGGER.warn("Error closing WebSocket session {}", wsk, ioe);
-                    }
+                .forEach(session -> {
+                    session.close();
+                    websocketSessions.remove(session);
                 });
     }
 

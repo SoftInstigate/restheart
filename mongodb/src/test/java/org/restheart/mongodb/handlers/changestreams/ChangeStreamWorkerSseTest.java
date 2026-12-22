@@ -33,7 +33,7 @@ import org.bson.json.JsonMode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 
 /**
  * Unit tests for SSE session management in {@link ChangeStreamWorker}.
@@ -61,7 +61,7 @@ public class ChangeStreamWorkerSseTest {
 
     @Test
     void addSseSession_sessionIsTracked() {
-        var conn = mock(ServerSentEventConnection.class);
+        var conn = mock(SseConnection.class);
 
         worker.sseSessions().add(conn);
 
@@ -70,7 +70,7 @@ public class ChangeStreamWorkerSseTest {
 
     @Test
     void removeSseSession_sessionIsGone() {
-        var conn = mock(ServerSentEventConnection.class);
+        var conn = mock(SseConnection.class);
         worker.sseSessions().add(conn);
 
         worker.sseSessions().remove(conn);
@@ -80,7 +80,7 @@ public class ChangeStreamWorkerSseTest {
 
     @Test
     void bothSetsEmpty_afterRemovingLastSseSession() {
-        var conn = mock(ServerSentEventConnection.class);
+        var conn = mock(SseConnection.class);
         worker.sseSessions().add(conn);
         worker.sseSessions().remove(conn);
 
@@ -90,8 +90,8 @@ public class ChangeStreamWorkerSseTest {
 
     @Test
     void closeAllSseSessions_callsShutdownOnEachConnection() {
-        var conn1 = mock(ServerSentEventConnection.class);
-        var conn2 = mock(ServerSentEventConnection.class);
+        var conn1 = mock(SseConnection.class);
+        var conn2 = mock(SseConnection.class);
         worker.sseSessions().add(conn1);
         worker.sseSessions().add(conn2);
 
@@ -116,7 +116,7 @@ public class ChangeStreamWorkerSseTest {
 
     @Test
     void mixedSessions_webSocketAndSse_bothTracked() {
-        var conn = mock(ServerSentEventConnection.class);
+        var conn = mock(SseConnection.class);
         // websocketSessions() returns a live set; we can verify cross-set independence
         worker.sseSessions().add(conn);
 

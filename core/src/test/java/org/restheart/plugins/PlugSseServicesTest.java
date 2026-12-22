@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -48,28 +48,28 @@ public class PlugSseServicesTest {
     @RegisterPlugin(name = "withExplicitUri", description = "has explicit defaultURI", defaultURI = "/sse/explicit")
     static class ExplicitUriSse implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection c, String id) {
+        public void onConnect(SseConnection c, String id) {
         }
     }
 
     @RegisterPlugin(name = "withoutUri", description = "defaultURI left empty, falls back to /name")
     static class NoUriSse implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection c, String id) {
+        public void onConnect(SseConnection c, String id) {
         }
     }
 
     @RegisterPlugin(name = "secureSse", description = "secured SSE service", defaultURI = "/sse/secure", secure = true)
     static class SecureSse implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection c, String id) {
+        public void onConnect(SseConnection c, String id) {
         }
     }
 
     @RegisterPlugin(name = "unsecureSse", description = "unsecured SSE service", defaultURI = "/sse/open", secure = false)
     static class UnsecureSse implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection c, String id) {
+        public void onConnect(SseConnection c, String id) {
         }
     }
 
@@ -110,7 +110,7 @@ public class PlugSseServicesTest {
         // a class without @RegisterPlugin should return null
         var plain = new SseService() {
             @Override
-            public void onConnect(ServerSentEventConnection c, String id) {
+            public void onConnect(SseConnection c, String id) {
             }
         };
         assertNull(plain.getClass().getDeclaredAnnotation(RegisterPlugin.class),

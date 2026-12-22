@@ -29,7 +29,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -64,8 +63,8 @@ import org.restheart.mqtt.pipeline.MqttEventPipeline;
 
 import com.hivemq.client.mqtt.MqttClient;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
-import org.xnio.ChannelListener;
+import org.restheart.http.SseConnection;
+import org.restheart.http.InMemoryExchange;
 
 /**
  * Unit tests for MqttSseService.
@@ -632,17 +631,17 @@ class MqttSseServiceTest {
     // *background* drain thread does is synchronised with a CountDownLatch
     // (park-based, not poll-based) counted down from a doAnswer on the mocked
     // send()/close() call; assertions about calls made synchronously on the
-    // *test* thread (subscribe, addCloseTask, the rejection-path close(), and
+    // *test* thread (subscribe, onClose, the rejection-path close(), and
     // directly invoking a captured close task) use plain, immediate verify().
 
     /**
-     * Builds a mocked {@link ServerSentEventConnection} whose {@code isOpen()}
-     * tracks the given flag and whose {@code getQueryString()} returns the given
+     * Builds a mocked {@link SseConnection} whose {@code isOpen()}
+     * tracks the given flag and whose exchange has the given
      * query string.
      */
-    private ServerSentEventConnection mockConnection(String queryString, AtomicBoolean open) {
-        ServerSentEventConnection conn = mock(ServerSentEventConnection.class);
-        when(conn.getQueryString()).thenReturn(queryString);
+    private SseConnection mockConnection(String queryString, AtomicBoolean open) {
+        SseConnection conn = mock(SseConnection.class);
+        when(conn.exchange()).thenReturn(new InMemoryExchange("GET", "/mqtt-sse?" + queryString, null));
         when(conn.isOpen()).thenAnswer(inv -> open.get());
         return conn;
     }
@@ -653,7 +652,7 @@ class MqttSseServiceTest {
      * itself, so no timeout is needed to observe it.
      */
     @SuppressWarnings("unchecked")
-    private Consumer<MqttMessage> onConnectAndCaptureListener(MqttMessageRouter mockRouter, ServerSentEventConnection conn) {
+    private Consumer<MqttMessage> onConnectAndCaptureListener(MqttMessageRouter mockRouter, SseConnection conn) {
         ArgumentCaptor<Consumer<MqttMessage>> captor = ArgumentCaptor.forClass(Consumer.class);
         service.onConnect(conn, null);
         verify(mockRouter).subscribe(anyString(), any(Qos.class), captor.capture());
@@ -675,13 +674,13 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         CountDownLatch sent = new CountDownLatch(1);
         doAnswer(inv -> {
             sent.countDown();
             return null;
-        }).when(conn).send(anyString(), anyString(), anyString(), any());
+        }).when(conn).send(anyString(), anyString(), anyString());
 
         Consumer<MqttMessage> listener = onConnectAndCaptureListener(mockRouter, conn);
         listener.accept(new MqttMessage("sensors/temp", "{}", 0, Instant.now()));
@@ -712,13 +711,13 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<ChannelListener<ServerSentEventConnection>> closeTaskCaptor = ArgumentCaptor.forClass(ChannelListener.class);
+        ArgumentCaptor<Runnable> closeTaskCaptor = ArgumentCaptor.forClass(Runnable.class);
 
         Consumer<MqttMessage> listener = onConnectAndCaptureListener(mockRouter, conn);
-        verify(conn).addCloseTask(closeTaskCaptor.capture());
+        verify(conn).onClose(closeTaskCaptor.capture());
 
         // The message is handed to the background drain thread via the queue;
         // give it a bounded moment to actually process it into the window
@@ -730,10 +729,10 @@ class MqttSseServiceTest {
         Thread.sleep(300);
 
         try {
-            closeTaskCaptor.getValue().handleEvent(conn);
+            closeTaskCaptor.getValue().run();
 
             ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
-            verify(conn).send(payloadCaptor.capture(), anyString(), anyString(), any());
+            verify(conn).send(payloadCaptor.capture(), anyString(), anyString());
             assertEquals("1", payloadCaptor.getValue(), "the single buffered message must be flushed as the aggregate");
         } finally {
             open.set(false);
@@ -752,21 +751,21 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open1 = new AtomicBoolean(true);
-        ServerSentEventConnection conn1 = mockConnection("topic=sensors/%23", open1);
+        SseConnection conn1 = mockConnection("topic=sensors/%23", open1);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<ChannelListener<ServerSentEventConnection>> closeTaskCaptor = ArgumentCaptor.forClass(ChannelListener.class);
+        ArgumentCaptor<Runnable> closeTaskCaptor = ArgumentCaptor.forClass(Runnable.class);
 
         // Every call below is made synchronously by onConnect() on this (the
         // test) thread, so plain, immediate verify() is enough - none of this
         // depends on the background drain thread ever being scheduled.
         service.onConnect(conn1, null);
         verify(mockRouter).subscribe(anyString(), any(Qos.class), any());
-        verify(conn1).addCloseTask(closeTaskCaptor.capture());
+        verify(conn1).onClose(closeTaskCaptor.capture());
 
         // Second connection on the same topic filter must be rejected: no subscribe, connection closed.
         AtomicBoolean open2 = new AtomicBoolean(true);
-        ServerSentEventConnection conn2 = mockConnection("topic=sensors/%23", open2);
+        SseConnection conn2 = mockConnection("topic=sensors/%23", open2);
         service.onConnect(conn2, null);
 
         verify(conn2).close();
@@ -775,10 +774,10 @@ class MqttSseServiceTest {
         // Close the first connection: its slot must be released, including
         // the fact that the rejected connection above never leaked a permit.
         open1.set(false);
-        closeTaskCaptor.getValue().handleEvent(conn1);
+        closeTaskCaptor.getValue().run();
 
         AtomicBoolean open3 = new AtomicBoolean(true);
-        ServerSentEventConnection conn3 = mockConnection("topic=sensors/%23", open3);
+        SseConnection conn3 = mockConnection("topic=sensors/%23", open3);
         try {
             service.onConnect(conn3, null);
             verify(mockRouter, times(2)).subscribe(anyString(), any(Qos.class), any());
@@ -805,10 +804,10 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
         try {
             service.onConnect(conn, null);
-            verify(conn).setKeepAliveTime(20_000L);
+            verify(conn).keepAlive(java.time.Duration.ofSeconds(20));
         } finally {
             open.set(false);
         }
@@ -826,10 +825,10 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
         try {
             service.onConnect(conn, null);
-            verify(conn, never()).setKeepAliveTime(anyLong());
+            verify(conn, never()).keepAlive(any());
         } finally {
             open.set(false);
         }
@@ -851,18 +850,18 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<ChannelListener<ServerSentEventConnection>> closeTaskCaptor
-                = ArgumentCaptor.forClass(ChannelListener.class);
+        ArgumentCaptor<Runnable> closeTaskCaptor
+                = ArgumentCaptor.forClass(Runnable.class);
 
         service.onConnect(conn, null);
-        verify(conn).addCloseTask(closeTaskCaptor.capture());
+        verify(conn).onClose(closeTaskCaptor.capture());
         assertEquals(1, totalOpenConnections(), "an open connection must be counted even when unlimited");
 
         open.set(false);
-        closeTaskCaptor.getValue().handleEvent(conn);
+        closeTaskCaptor.getValue().run();
         assertEquals(0, totalOpenConnections(), "closing must decrement the same counter");
     }
 
@@ -902,7 +901,7 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         try {
             service.onConnect(conn, null);
@@ -910,7 +909,7 @@ class MqttSseServiceTest {
             verify(mockRouter).getLastMessages("sensors/#");
 
             ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
-            verify(conn, times(2)).send(payloadCaptor.capture(), anyString(), anyString(), any());
+            verify(conn, times(2)).send(payloadCaptor.capture(), anyString(), anyString());
             for (String payload : payloadCaptor.getAllValues()) {
                 assertTrue(payload.contains("\"replay\":true"), "messages from the cache must be flagged replay=true");
             }
@@ -932,13 +931,13 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         try {
             service.onConnect(conn, null);
 
             verify(mockRouter, never()).getLastMessages(anyString());
-            verify(conn, never()).send(anyString(), anyString(), anyString(), any());
+            verify(conn, never()).send(anyString(), anyString(), anyString());
         } finally {
             open.set(false);
         }
@@ -955,7 +954,7 @@ class MqttSseServiceTest {
         injectMockRouter(mockRouter);
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         List<String> capturedIds = new CopyOnWriteArrayList<>();
         CountDownLatch bothSent = new CountDownLatch(2);
@@ -963,7 +962,7 @@ class MqttSseServiceTest {
             capturedIds.add(inv.getArgument(2));
             bothSent.countDown();
             return null;
-        }).when(conn).send(anyString(), anyString(), anyString(), any());
+        }).when(conn).send(anyString(), anyString(), anyString());
 
         Consumer<MqttMessage> listener = onConnectAndCaptureListener(mockRouter, conn);
 
@@ -999,19 +998,19 @@ class MqttSseServiceTest {
         long before = ((Number) Metrics.getGaugeValue(gaugeName)).longValue();
 
         AtomicBoolean open = new AtomicBoolean(true);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         @SuppressWarnings("unchecked")
-        ArgumentCaptor<ChannelListener<ServerSentEventConnection>> closeTaskCaptor = ArgumentCaptor.forClass(ChannelListener.class);
+        ArgumentCaptor<Runnable> closeTaskCaptor = ArgumentCaptor.forClass(Runnable.class);
 
         service.onConnect(conn, null);
-        verify(conn).addCloseTask(closeTaskCaptor.capture());
+        verify(conn).onClose(closeTaskCaptor.capture());
 
         assertEquals(before + 1, ((Number) Metrics.getGaugeValue(gaugeName)).longValue(),
                 "gauge must increase by one when a connection opens");
 
         open.set(false);
-        closeTaskCaptor.getValue().handleEvent(conn);
+        closeTaskCaptor.getValue().run();
 
         assertEquals(before, ((Number) Metrics.getGaugeValue(gaugeName)).longValue(),
                 "gauge must decrease back when the connection closes");
@@ -1035,7 +1034,7 @@ class MqttSseServiceTest {
         // immediately and nothing is ever polled off the queue: the offers below fill the
         // capacity-1 queue deterministically, with no race against the background thread.
         AtomicBoolean open = new AtomicBoolean(false);
-        ServerSentEventConnection conn = mockConnection("topic=sensors/%23", open);
+        SseConnection conn = mockConnection("topic=sensors/%23", open);
 
         Consumer<MqttMessage> listener = onConnectAndCaptureListener(mockRouter, conn);
 

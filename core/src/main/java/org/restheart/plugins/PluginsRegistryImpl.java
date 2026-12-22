@@ -58,6 +58,7 @@ import org.restheart.handlers.RequestLogger;
 import org.restheart.handlers.ResponseInterceptorsExecutor;
 import org.restheart.handlers.ResponseSender;
 import org.restheart.handlers.ServiceExchangeInitializer;
+import org.restheart.http.HttpExchange;
 import org.restheart.handlers.SseWildcardInterceptorsExecutor;
 import org.restheart.handlers.TracingInstrumentationHandler;
 import org.restheart.handlers.WorkingThreadsPoolDispatcher;
@@ -79,7 +80,6 @@ import org.restheart.utils.BootstrapLogger;
 import com.google.common.collect.Sets;
 
 import org.restheart.handlers.PathRouter;
-import io.undertow.server.handlers.sse.ServerSentEventHandler;
 import org.restheart.path.PathMatcher;
 
 /**
@@ -623,7 +623,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * <p>Builds a lightweight pipeline: ErrorHandler → PipelineInfoInjector →
      * TracingInstrumentationHandler → RequestLogger → SseWildcardInterceptorsExecutor
      * (REQUEST_BEFORE_AUTH) → SecurityHandler → SseWildcardInterceptorsExecutor
-     * (REQUEST_AFTER_AUTH) → ServerSentEventHandler. The SSE connection lifecycle
+     * (REQUEST_AFTER_AUTH) → the SSE service. The SSE connection lifecycle
      * (keep-alive, close tasks, event sending) is entirely managed by the plugin's
      * {@code onConnect} method.
      *
@@ -634,7 +634,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
      * than {@link RequestInterceptorsExecutor}, and why this pipeline does not include a
      * {@code QueryStringRebuilder}: {@code WildcardInterceptor}s mutate query parameters via
      * {@code Request#qparams()}, which is backed by the same live map that
-     * Undertow's {@code ServerSentEventConnection#qparams()} exposes to the SSE
+     * Undertow's {@code SseConnection#qparams()} exposes to the SSE
      * service, so any such mutation is visible downstream without rebuilding the raw query
      * string.
      *
@@ -674,9 +674,12 @@ public class PluginsRegistryImpl implements PluginsRegistry {
         }
 
         var sseService = srv.instance();
-        var sseHandler = new ServerSentEventHandler(
-                (connection, lastEventId) -> sseService.onConnect(connection, lastEventId)
-        );
+        var sseHandler = new PipelinedHandler() {
+            @Override
+            public void handleRequest(final HttpExchange exchange) {
+                exchange.acceptSse(connection -> sseService.onConnect(connection, exchange.requestHeaders().first("Last-Event-ID")));
+            }
+        };
 
         var _handler = pipe(
                 new ErrorHandler(),
@@ -686,7 +689,7 @@ public class PluginsRegistryImpl implements PluginsRegistry {
                 new SseWildcardInterceptorsExecutor(REQUEST_BEFORE_AUTH),
                 securityHandler,
                 new SseWildcardInterceptorsExecutor(REQUEST_AFTER_AUTH),
-                PipelinedWrappingHandler.wrap(sseHandler)
+                sseHandler
         );
 
         plugPipeline(uri, _handler, new PipelineInfo(PROXY, uri, MATCH_POLICY.PREFIX, srv.name()));

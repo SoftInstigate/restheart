@@ -23,7 +23,7 @@ package org.restheart.plugins;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -39,14 +39,14 @@ public class SseServiceSecurityTest {
     @RegisterPlugin(name = "secureSseRecord", description = "secured", defaultURI = "/sse/s", secure = true)
     static class SecureSseService implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection c, String id) {
+        public void onConnect(SseConnection c, String id) {
         }
     }
 
     @RegisterPlugin(name = "openSseRecord", description = "open", defaultURI = "/sse/o", secure = false)
     static class OpenSseService implements SseService {
         @Override
-        public void onConnect(ServerSentEventConnection c, String id) {
+        public void onConnect(SseConnection c, String id) {
         }
     }
 

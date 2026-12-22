@@ -156,6 +156,16 @@ public final class InMemoryExchange implements HttpExchange {
     }
 
     @Override
+    public void acceptSse(final java.util.function.Consumer<SseConnection> onConnect) {
+        throw new UnsupportedOperationException("an exchange in memory has no connection to keep open");
+    }
+
+    @Override
+    public void acceptWebSocket(final java.util.function.Consumer<WebSocketConnection> onConnect) {
+        throw new UnsupportedOperationException("an exchange in memory has no connection to keep open");
+    }
+
+    @Override
     public void onComplete(final Runnable action) {
         onComplete.add(action);
     }

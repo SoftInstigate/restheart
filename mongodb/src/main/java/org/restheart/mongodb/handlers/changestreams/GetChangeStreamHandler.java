@@ -20,12 +20,14 @@
  */
 package org.restheart.mongodb.handlers.changestreams;
 
-import org.restheart.exchange.UndertowHttpExchange;
 import org.restheart.http.HttpExchange;
-import java.io.IOException;
-import java.util.Arrays;
+import org.restheart.http.SseConnection;
+import org.restheart.http.WebSocketConnection;
+
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
@@ -53,12 +55,6 @@ import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.undertow.Handlers;
-import io.undertow.server.HttpHandler;
-import io.undertow.server.HttpServerExchange;
-import io.undertow.server.handlers.sse.ServerSentEventHandler;
-import io.undertow.util.AttachmentKey;
-import io.undertow.util.Headers;
 
 /**
  * Handles change stream requests over WebSocket or SSE.
@@ -87,13 +83,13 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(GetChangeStreamHandler.class);
     private final AggregationPipelineSecurityChecker securityChecker;
 
-    public static final AttachmentKey<BsonDocument> AVARS_ATTACHMENT_KEY = AttachmentKey.create(BsonDocument.class);
-    public static final AttachmentKey<JsonMode> JSON_MODE_ATTACHMENT_KEY = AttachmentKey.create(JsonMode.class);
+    public static final String AVARS_ATTACHMENT_KEY = "restheart.change-stream.avars";
+    public static final String JSON_MODE_ATTACHMENT_KEY = "restheart.change-stream.json-mode";
     /** Bound variables for {@code notify_when} filtering, keyed by variable name. */
-    public static final AttachmentKey<Map<String, BsonValue>> BOUND_VARS_EXCHANGE_KEY = AttachmentKey.create(Map.class);
+    public static final String BOUND_VARS_EXCHANGE_KEY = "restheart.change-stream.bound-vars";
 
     /** The resolved stages of the stream, part of the {@link ChangeStreamWorkerKey}. */
-    public static final AttachmentKey<BsonArray> STAGES_ATTACHMENT_KEY = AttachmentKey.create(BsonArray.class);
+    public static final String STAGES_ATTACHMENT_KEY = "restheart.change-stream.stages";
 
     /** What the client is told when a stream is refused for not segregating its events. */
     static final String NOT_ALLOWED = "not allowed";
@@ -103,25 +99,59 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             + "streams do not apply since 9.16: segregate the events with notify_when on a variable of the session, as @user._id, or in the stages, "
             + "or declare \"segregation\": \"none\" for a stream meant for every event";
 
-    private static final HttpHandler WEBSOCKET_HANDLER = Handlers.websocket((exchange, channel) -> {
-        var csKey = new ChangeStreamWorkerKey(exchange);
+    /** @return the bound variables of the request of a session, none if {@code notify_when} needs none */
+    @SuppressWarnings("unchecked")
+    static Map<String, BsonValue> boundVars(HttpExchange exchange) {
+        var boundVars = (Map<String, BsonValue>) exchange.attachments().get(BOUND_VARS_EXCHANGE_KEY);
+        return boundVars == null ? Map.of() : boundVars;
+    }
+
+    // A stream with nothing to report sends nothing at all, and a proxy or load balancer
+    // closes a connection idle for its timeout - often a minute. Something sent at this interval
+    // keeps the connection in use and lets the server notice a peer that went away without saying so.
+    private static void keepAlive(Consumer<Duration> connection) {
+        var keepAliveMs = MongoServiceConfiguration.get().getChangeStreamsKeepAliveMs();
+        if (keepAliveMs > 0) {
+            connection.accept(Duration.ofMillis(keepAliveMs));
+        }
+    }
+
+    private static void onWebSocket(WebSocketConnection connection) {
+        var csKey = new ChangeStreamWorkerKey(connection.exchange());
         var csw$ = ChangeStreamWorkers.getInstance().get(csKey);
 
         if (csw$.isPresent()) {
             var csw = csw$.get();
-            var boundVars = exchange.getAttachment(BOUND_VARS_EXCHANGE_KEY);
-            var wss = new WebSocketSession(channel, csw, boundVars);
+            keepAlive(connection::keepAlive);
+            var wss = new WebSocketSession(connection, csw, boundVars(connection.exchange()));
             csw.websocketSessions().add(wss);
             LOGGER.debug("New Change Stream WebSocket session, sessionkey={} for changeStreamKey={}", wss.getId(), csKey);
         } else {
             LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
-            try {
-                channel.close();
-            } catch (IOException ignored) {
-                // nothing to do — channel is already gone
-            }
+            connection.close();
         }
-    });
+    }
+
+    private static void onSse(SseConnection connection) {
+        var csKey = new ChangeStreamWorkerKey(connection.exchange());
+        var csw$ = ChangeStreamWorkers.getInstance().get(csKey);
+
+        if (csw$.isPresent()) {
+            var csw = csw$.get();
+            keepAlive(connection::keepAlive);
+            csw.sseSessions().add(connection);
+
+            connection.onClose(() -> {
+                csw.sseSessions().remove(connection);
+                csw.terminateIfIdle();
+            });
+
+            LOGGER.debug("New Change Stream SSE session for changeStreamKey={}", csKey);
+        } else {
+            LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
+            connection.shutdown();
+        }
+    }
 
     public GetChangeStreamHandler() {
         super();
@@ -130,13 +160,12 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     }
 
     @Override
-    public void handleRequest(final HttpExchange httpExchange) throws Exception {
-        final var exchange = UndertowHttpExchange.undertow(httpExchange);
-        var request = MongoRequest.of(httpExchange);
-        var response = MongoResponse.of(httpExchange);
+    public void handleRequest(final HttpExchange exchange) throws Exception {
+        var request = MongoRequest.of(exchange);
+        var response = MongoResponse.of(exchange);
 
         if (request.isInError()) {
-            next(httpExchange);
+            next(exchange);
             return;
         }
 
@@ -146,37 +175,37 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             var evaluator = NotifyWhenEvaluator.from(operation.getNotifyWhen());
             checkSegregation(request, operation, evaluator);
             var boundVars = extractBoundVars(request, evaluator);
-            exchange.putAttachment(BOUND_VARS_EXCHANGE_KEY, boundVars);
+            exchange.attachments().put(BOUND_VARS_EXCHANGE_KEY, boundVars);
 
             if (isWebSocketHandshakeRequest(exchange)) {
-                exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
+                exchange.attachments().put(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
 
                 var _avars = request.aggregationVars();
                 if (_avars == null) {
                     _avars = new BsonDocument();
                 }
                 StagesInterpolator.injectAvars(request, _avars);
-                exchange.putAttachment(AVARS_ATTACHMENT_KEY, _avars);
-                exchange.putAttachment(STAGES_ATTACHMENT_KEY, asArray(getResolvedStagesAsList(request)));
+                exchange.attachments().put(AVARS_ATTACHMENT_KEY, _avars);
+                exchange.attachments().put(STAGES_ATTACHMENT_KEY, asArray(getResolvedStagesAsList(request)));
 
                 initChangeStreamWorker(exchange, null, evaluator);
-                WEBSOCKET_HANDLER.handleRequest(org.restheart.exchange.UndertowHttpExchange.undertow(httpExchange));
+                exchange.acceptWebSocket(GetChangeStreamHandler::onWebSocket);
 
             } else if (isSseRequest(exchange)) {
-                exchange.putAttachment(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
+                exchange.attachments().put(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
 
                 var _avars = request.aggregationVars();
                 if (_avars == null) {
                     _avars = new BsonDocument();
                 }
                 StagesInterpolator.injectAvars(request, _avars);
-                exchange.putAttachment(AVARS_ATTACHMENT_KEY, _avars);
-                exchange.putAttachment(STAGES_ATTACHMENT_KEY, asArray(getResolvedStagesAsList(request)));
+                exchange.attachments().put(AVARS_ATTACHMENT_KEY, _avars);
+                exchange.attachments().put(STAGES_ATTACHMENT_KEY, asArray(getResolvedStagesAsList(request)));
 
                 // Last-Event-ID is not supported when notify_when is defined
                 BsonDocument resumeToken = null;
                 if (evaluator != null) {
-                    if (httpExchange.requestHeaders().first("Last-Event-ID") != null) {
+                    if (exchange.requestHeaders().first("Last-Event-ID") != null) {
                         LOGGER.warn("Last-Event-ID is not supported when notify_when is defined; ignoring");
                     }
                 } else {
@@ -184,22 +213,22 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                 }
 
                 initChangeStreamWorker(exchange, resumeToken, evaluator);
-                sseHandlerFor(exchange).handleRequest(exchange);
+                exchange.acceptSse(GetChangeStreamHandler::onSse);
 
             } else {
                 response.error(HttpStatus.SC_BAD_REQUEST,
                         "Change Stream requires WebSocket or SSE — send either 'Upgrade: websocket' or 'Accept: text/event-stream'");
-                next(httpExchange);
+                next(exchange);
             }
         } catch (QueryNotFoundException ex) {
             response.error(HttpStatus.SC_NOT_FOUND, "Change Stream does not exist");
             LOGGER.debug("Requested Change Stream {} does not exist", request.mongoResourceUri());
-            next(httpExchange);
+            next(exchange);
         } catch (QueryVariableNotBoundException ex) {
             response.error(HttpStatus.SC_BAD_REQUEST, ex.getMessage());
             LOGGER.warn("Cannot open change stream, the request does not specify the required variables "
                     + "in the avars query parameter: {}", ex.getMessage());
-            next(httpExchange);
+            next(exchange);
         } catch (IllegalStateException ise) {
             if (ise.getMessage() != null && ise.getMessage().contains("transport does not support HTTP upgrade")) {
                 var error = "Cannot open change stream: the AJP listener does not support WebSocket";
@@ -210,7 +239,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
             // a query parameter the stream reads contains operators
             response.error(HttpStatus.SC_BAD_REQUEST, iqve.getMessage());
             LOGGER.debug("Cannot open change stream: {}", iqve.getMessage());
-            next(httpExchange);
+            next(exchange);
         } catch (SecurityException se) {
             var error = "Cannot open change stream: " + se.getMessage();
             LOGGER.warn(error, se);
@@ -221,74 +250,26 @@ public class GetChangeStreamHandler extends PipelinedHandler {
         }
     }
 
-    private boolean isWebSocketHandshakeRequest(HttpServerExchange exchange) {
-        var chVals = exchange.getRequestHeaders().get(CONNECTION_HEADER_KEY);
-        var uhVals = exchange.getRequestHeaders().get(UPGRADE_HEADER_KEY);
+    private boolean isWebSocketHandshakeRequest(HttpExchange exchange) {
+        var chVals = exchange.requestHeaders().all(CONNECTION_HEADER_KEY);
+        var uhVals = exchange.requestHeaders().all(UPGRADE_HEADER_KEY);
 
         return chVals != null && uhVals != null &&
-                Arrays.stream(chVals.toArray()).anyMatch(val -> val.toLowerCase().contains(CONNECTION_HEADER_VALUE)) &&
-                Arrays.stream(uhVals.toArray()).anyMatch(val -> val.toLowerCase().contains(UPGRADE_HEADER_VALUE));
+                chVals.stream().anyMatch(val -> val.toLowerCase().contains(CONNECTION_HEADER_VALUE)) &&
+                uhVals.stream().anyMatch(val -> val.toLowerCase().contains(UPGRADE_HEADER_VALUE));
     }
 
-    private boolean isSseRequest(HttpServerExchange exchange) {
-        var accept = exchange.getRequestHeaders().getFirst(Headers.ACCEPT);
+    private boolean isSseRequest(HttpExchange exchange) {
+        var accept = exchange.requestHeaders().first("Accept");
         return accept != null && accept.contains("text/event-stream");
-    }
-
-    /**
-     * Returns a {@link ServerSentEventHandler} for the given exchange.
-     *
-     * <p>When a client connects, the callback looks up the already-initialised
-     * {@link ChangeStreamWorker} by key, registers the SSE connection in
-     * {@code sseSessions}, and adds a close task that removes the connection and
-     * interrupts the worker when all sessions (WebSocket and SSE) are gone.
-     */
-    private static HttpHandler sseHandlerFor(HttpServerExchange exchange) {
-        return new ServerSentEventHandler((connection, lastEventId) -> {
-            // A stream with nothing to report sends nothing at all, and a proxy or load balancer
-            // closes a connection idle for its timeout - often a minute. Undertow sends a comment
-            // line at this interval, which keeps the connection in use and lets the server notice
-            // a peer that went away without saying so.
-            var keepAliveMs = MongoServiceConfiguration.get().getChangeStreamsKeepAliveMs();
-            if (keepAliveMs > 0) {
-                connection.setKeepAliveTime(keepAliveMs);
-            }
-
-            // Attach bound vars so the worker can evaluate notify_when per-connection
-            var boundVars = exchange.getAttachment(BOUND_VARS_EXCHANGE_KEY);
-            connection.putAttachment(ChangeStreamWorker.BOUND_VARS_KEY, boundVars != null ? boundVars : Map.of());
-
-            var csKey = new ChangeStreamWorkerKey(exchange);
-            var csw$ = ChangeStreamWorkers.getInstance().get(csKey);
-
-            if (csw$.isPresent()) {
-                var csw = csw$.get();
-                csw.sseSessions().add(connection);
-
-                connection.addCloseTask(c -> {
-                    csw.sseSessions().remove(connection);
-
-                    if (csw.websocketSessions().isEmpty() && csw.sseSessions().isEmpty()
-                            && csw.handlingVirtualThread() != null) {
-                        LOGGER.debug("Terminating worker {} (last SSE session closed)", csw.handlingVirtualThread().getName());
-                        csw.handlingVirtualThread().interrupt();
-                    }
-                });
-
-                LOGGER.debug("New Change Stream SSE session for changeStreamKey={}", csKey);
-            } else {
-                LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
-                connection.shutdown();
-            }
-        });
     }
 
     /**
      * Parses the {@code Last-Event-ID} request header as a BSON resume token.
      * Returns {@code null} when the header is absent or cannot be parsed.
      */
-    private BsonDocument parseResumeToken(HttpServerExchange exchange) {
-        var lastEventId = exchange.getRequestHeaders().getFirst("Last-Event-ID");
+    private BsonDocument parseResumeToken(HttpExchange exchange) {
+        var lastEventId = exchange.requestHeaders().first("Last-Event-ID");
         if (lastEventId == null || lastEventId.isBlank()) {
             return null;
         }
@@ -302,7 +283,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
 
     private List<BsonDocument> getResolvedStagesAsList(MongoRequest request)
             throws InvalidMetadataException, QueryVariableNotBoundException, QueryNotFoundException, SecurityException {
-        var avars = request.getExchange().getAttachment(GetChangeStreamHandler.AVARS_ATTACHMENT_KEY);
+        var avars = (BsonDocument) request.http().attachments().get(AVARS_ATTACHMENT_KEY);
         var resolvedStages = resolveStages(request, avars);
 
         var stagesArray = new BsonArray();
@@ -440,12 +421,12 @@ public class GetChangeStreamHandler extends PipelinedHandler {
      * shared cursor continues from its current position). Otherwise a new worker is
      * created and started.
      */
-    private synchronized void initChangeStreamWorker(HttpServerExchange exchange,
+    private synchronized void initChangeStreamWorker(HttpExchange exchange,
                                                      BsonDocument resumeToken, NotifyWhenEvaluator evaluator)
             throws QueryVariableNotBoundException, QueryNotFoundException, InvalidMetadataException {
         var csKey = new ChangeStreamWorkerKey(exchange);
         var request = MongoRequest.of(exchange);
-        var resolvedStages = exchange.getAttachment(STAGES_ATTACHMENT_KEY).stream().map(BsonValue::asDocument).toList();
+        var resolvedStages = ((BsonArray) exchange.attachments().get(STAGES_ATTACHMENT_KEY)).stream().map(BsonValue::asDocument).toList();
 
         var existingWorker$ = ChangeStreamWorkers.getInstance().get(csKey);
 

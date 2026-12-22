@@ -33,7 +33,7 @@ import org.restheart.exchange.JsonResponse;
 import org.restheart.plugins.JsonService;
 import org.restheart.plugins.SseService;
 
-import io.undertow.server.handlers.sse.ServerSentEventConnection;
+import org.restheart.http.SseConnection;
 
 public class DefaultDescribeMcpTest {
 
@@ -71,7 +71,7 @@ public class DefaultDescribeMcpTest {
         }
 
         @Override
-        public void onConnect(ServerSentEventConnection connection, String lastEventId) {
+        public void onConnect(SseConnection connection, String lastEventId) {
         }
     }
 

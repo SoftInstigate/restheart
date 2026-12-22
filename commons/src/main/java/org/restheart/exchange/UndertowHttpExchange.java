@@ -285,6 +285,30 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public void acceptSse(final java.util.function.Consumer<org.restheart.http.SseConnection> onConnect) {
+        handle(new io.undertow.server.handlers.sse.ServerSentEventHandler(
+                (connection, lastEventId) -> onConnect.accept(new UndertowSseConnection(this, connection))));
+    }
+
+    @Override
+    public void acceptWebSocket(final java.util.function.Consumer<org.restheart.http.WebSocketConnection> onConnect) {
+        handle(io.undertow.Handlers.websocket(
+                (handshake, channel) -> UndertowWebSocketConnection.open(this, channel, onConnect)));
+    }
+
+    private void handle(final io.undertow.server.HttpHandler handler) {
+        try {
+            handler.handleRequest(exchange);
+        } catch (final RuntimeException e) {
+            throw e;
+        } catch (final java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } catch (final Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Override
     public void onComplete(final Runnable action) {
         exchange.addExchangeCompleteListener((ex, next) -> {
             try {
