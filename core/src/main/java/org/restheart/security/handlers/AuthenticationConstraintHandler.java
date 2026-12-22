@@ -65,9 +65,19 @@ public class AuthenticationConstraintHandler extends PipelinedHandler {
      * @return true if all enabled authorizers of type ALLOWER require authentication
      */
     protected boolean isAuthenticationRequired(final org.restheart.http.HttpExchange exchange) {
-        return this.allowers.isEmpty()
-                ? false
-                : allowers.stream().allMatch(a -> a.isAuthenticationRequired(Request.of(exchange)));
+        if (this.allowers.isEmpty()) {
+            return false;
+        }
+
+        // A loop, not a stream: this runs on every request, and in some runs the compiler of GraalVM
+        // compiled the stream and discarded the result over and over, with 25% fewer requests served
+        final var request = Request.of(exchange);
+        for (final var allower : this.allowers) {
+            if (!allower.isAuthenticationRequired(request)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
