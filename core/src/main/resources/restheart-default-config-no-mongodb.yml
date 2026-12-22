@@ -838,6 +838,15 @@ http-options:
   # true to allow unescaped characters in URL
   allow-unescaped-characters-in-url: true
 
+# vtServer, an HTTP server on virtual threads: each connection has its own. Linux only.
+# To use it, enable it and disable undertowServer: only one HTTP server can be enabled.
+vtServer:
+  enabled: false
+
+  # The body of a request for a non-blocking service (blocking = false) is read up to this size, in bytes,
+  # before the service is invoked. Larger bodies are left in the request, and the service reads them by itself.
+  non-blocking-content-limit: 1048576
+
 # Undertow, the default HTTP server
 # These settings are specific to Undertow: another HTTP server ignores them.
 undertowServer:

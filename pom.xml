@@ -103,6 +103,7 @@
         <module>commons</module>
         <module>mongoclient</module>
         <module>undertow</module>
+        <module>vtserver</module>
         <module>security</module>
         <module>mongodb</module>
         <module>graphql</module>
@@ -267,6 +268,11 @@
             <dependency>
                 <groupId>org.restheart</groupId>
                 <artifactId>restheart-undertow</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.restheart</groupId>
+                <artifactId>restheart-vtserver</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

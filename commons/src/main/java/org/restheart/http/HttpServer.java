@@ -67,6 +67,9 @@ public interface HttpServer extends ConfigurablePlugin {
     /**
      * Wraps the call to a service, for instance to compress its response.
      *
+     * <p>The handler returned takes the place of {@code service} in the pipeline: after calling it, it
+     * calls {@code next}, unless the response is complete, or nothing is sent to the client.</p>
+     *
      * @param service the handler that calls the service
      * @param sender sends the response RESTHeart prepared, for a request the wrapper refuses
      * @param configuration the configuration of RESTHeart

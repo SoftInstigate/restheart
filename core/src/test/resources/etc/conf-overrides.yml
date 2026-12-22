@@ -938,6 +938,7 @@
 # below max-body-size, so that NonBlockingBodyIT can send a body larger than this limit that
 # Undertow still accepts
 /undertowServer/non-blocking-content-limit: 262144
+/vtServer/non-blocking-content-limit: 262144
 
 # karate/js-sdk-conformance.feature: the configuration the sdkConfig reference plugin reads
 # with `import { config } from "restheart:sdk"`

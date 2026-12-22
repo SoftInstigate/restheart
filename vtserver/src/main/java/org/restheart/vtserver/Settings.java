@@ -1,0 +1,49 @@
+/*-
+ * ========================LICENSE_START=================================
+ * restheart-vtserver
+ * %%
+ * Copyright (C) 2026 SoftInstigate
+ * %%
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * =========================LICENSE_END==================================
+ */
+package org.restheart.vtserver;
+
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import org.restheart.configuration.Configuration;
+
+/** What the server reads from the configuration of RESTHeart: {@code http-options}, and {@code core} for the compression. */
+record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int maxHeaderSize, int maxHeaders, int maxParameters, int maxCookies,
+                Charset urlCharset, boolean allowUnescaped, boolean http2,
+                long idleTimeout, long parseTimeout, long noRequestTimeout, boolean compression, boolean forceCompression) {
+    static final int BUFFER_SIZE = 16 * 1024;
+
+    /** @return the size, in bytes, up to which the body is read in advance for a non-blocking service */
+    static int nonBlockingContentLimit(final Configuration configuration) {
+        return configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("non-blocking-content-limit") instanceof Number limit
+                ? limit.intValue()
+                : 1024 * 1024;
+    }
+
+    static Settings of(final Configuration configuration) {
+        final var http = configuration.httpOptions();
+        final var core = configuration.coreModule();
+        return new Settings(BUFFER_SIZE, http.maxBodySize(), http.maxMultipartBodySize(), http.maxHeaderSize(), http.maxHeaders(), http.maxParameters(),
+                http.maxCookies(), StandardCharsets.UTF_8, http.allowUnescapedCharsInUrl(), http.http2(),
+                http.idleTimeout(), http.requestParseTimeout(), http.noRequestTimeout(), core.responseCompression(), core.forceGzipEncoding());
+    }
+}

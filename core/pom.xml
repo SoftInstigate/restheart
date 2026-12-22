@@ -59,6 +59,12 @@
       <!-- found by the plugins scanner: core compiles without it -->
       <scope>runtime</scope>
     </dependency>
+    <!-- the HTTP server on virtual threads (#872), not enabled by default -->
+    <dependency>
+      <groupId>org.restheart</groupId>
+      <artifactId>restheart-vtserver</artifactId>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>org.restheart</groupId>
       <artifactId>restheart-commons</artifactId>
