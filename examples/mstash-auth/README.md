@@ -1,6 +1,6 @@
 # m-stash authentication for RESTHeart
 
-This local prototype verifies m-stash bearer tokens with `/v1/auth/verify` and authenticates a RESTHeart account for one configured m-stash app. It requires no changes to RESTHeart core or m-stash.
+This example verifies m-stash bearer tokens with `/v1/auth/verify` and authenticates a RESTHeart account for one configured m-stash app. It requires no changes to RESTHeart core or m-stash.
 
 **Authentication is not authorization.** The plugin grants every verified account the fixed `mstash-user` role; it does not grant that role access to any resource, scope documents to the user, or prevent users from changing ownership fields. Configure and test RESTHeart ACLs separately before exposing data. Do not use this prototype as a production authorization policy.
 
@@ -34,7 +34,7 @@ Copy `examples/mstash-auth/target/mstash-auth.jar` into RESTHeart's plugins dire
 
 The configured app key is sent to m-stash on every verification; m-stash binds the token to that app. Optionally, set `app-id` to an independently obtained ID for an additional check. The verification URL must be a trusted m-stash deployment and use HTTPS, except for localhost during development. Redirects are not followed.
 
-Verification makes a synchronous network request on every authentication attempt and is not cached. A five-second HTTP request and connection timeout is configured, and m-stash outages will cause authentication to fail. Consider the latency, availability and throughput implications before deployment.
+Verification makes a synchronous network request on every authentication attempt and is not cached. A five-second HTTP request and connection timeout is configured. If m-stash is unavailable or returns an invalid response, authentication fails with 401 and the server logs a warning without logging the token. Consider the latency, availability and throughput implications before deployment.
 
 Send `Authorization: Bearer <m-stash-token>` to RESTHeart. The plugin sends the configured app key and token to m-stash, rejects verification errors and app-ID mismatches, and exposes the verified `uid` and `appId` as `@user.uid` and `@user.appId` for ACLs. It deliberately does not map m-stash's `admin` role to a RESTHeart role.
 
@@ -77,4 +77,4 @@ An accepted token should return 200 for `/ping` and 403 for `/roles`. A missing 
 
 ## How it works
 
-`MStashAuthMechanism` implements RESTHeart's `AuthMechanism` plugin interface. On each bearer-token request it calls the configured verifier and accepts only an active response with nonempty string `uid` and `appId` claims. It assigns the verified identity the `mstash-user` role; it does not trust or map roles returned by m-stash.
+`MStashAuthMechanism` implements RESTHeart's `AuthMechanism` plugin interface. On each bearer-token request it calls the configured verifier and accepts only an active response with nonempty string `uid` and `appId` claims. It assigns the verified identity the `mstash-user` role; it does not trust or map roles returned by m-stash. Its Bearer challenge is added alongside challenges from other enabled mechanisms.

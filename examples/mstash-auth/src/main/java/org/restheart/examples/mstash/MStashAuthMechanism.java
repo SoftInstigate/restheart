@@ -149,28 +149,7 @@ public class MStashAuthMechanism implements AuthMechanism {
                 return reject(securityContext);
             }
 
-            var data = JsonParser.parseString(result.body()).getAsJsonObject();
-            if (!data.has("active") || !data.get("active").isJsonPrimitive()
-                    || !data.getAsJsonPrimitive("active").isBoolean() || !data.get("active").getAsBoolean()
-                    || !data.has("claims") || !data.get("claims").isJsonObject()) {
-                LOGGER.warn("m-stash token verification returned an invalid response");
-                return reject(securityContext);
-            }
-            var claims = data.getAsJsonObject("claims");
-            var uid = stringClaim(claims, "uid");
-            var verifiedAppId = stringClaim(claims, "appId");
-            if (uid == null || uid.isBlank() || verifiedAppId == null || verifiedAppId.isBlank()
-                    || (appId != null && !appId.equals(verifiedAppId))) {
-                LOGGER.warn("m-stash token verification returned invalid identity or application claims");
-                return reject(securityContext);
-            }
-
-            var properties = new JsonObject();
-            properties.addProperty("uid", uid);
-            properties.addProperty("appId", verifiedAppId);
-            var account = new JwtAccount(uid, Set.of("mstash-user"), properties.toString());
-            securityContext.authenticationComplete(account, mechanismName(), false);
-            return Outcome.AUTHENTICATED;
+            return authenticateVerifiedResponse(result.body(), securityContext);
         } catch (IOException ex) {
             LOGGER.warn("Could not verify m-stash token: verification service unavailable or response too large");
             return reject(securityContext);
@@ -182,6 +161,34 @@ public class MStashAuthMechanism implements AuthMechanism {
             LOGGER.warn("m-stash token verification returned malformed JSON");
             return reject(securityContext);
         }
+    }
+
+    private Outcome authenticateVerifiedResponse(String body, SecurityContext securityContext) {
+        var data = JsonParser.parseString(body).getAsJsonObject();
+        var active = data.get("active");
+        var claimsElement = data.get("claims");
+        if (active == null || !active.isJsonPrimitive()
+                || !active.getAsJsonPrimitive().isBoolean() || !active.getAsBoolean()
+                || claimsElement == null || !claimsElement.isJsonObject()) {
+            LOGGER.warn("m-stash token verification returned an invalid response");
+            return reject(securityContext);
+        }
+
+        var claims = claimsElement.getAsJsonObject();
+        var uid = stringClaim(claims, "uid");
+        var verifiedAppId = stringClaim(claims, "appId");
+        if (uid == null || uid.isBlank() || verifiedAppId == null || verifiedAppId.isBlank()
+                || (appId != null && !appId.equals(verifiedAppId))) {
+            LOGGER.warn("m-stash token verification returned invalid identity or application claims");
+            return reject(securityContext);
+        }
+
+        var properties = new JsonObject();
+        properties.addProperty("uid", uid);
+        properties.addProperty("appId", verifiedAppId);
+        var account = new JwtAccount(uid, Set.of("mstash-user"), properties.toString());
+        securityContext.authenticationComplete(account, mechanismName(), false);
+        return Outcome.AUTHENTICATED;
     }
 
     private static String stringClaim(JsonObject claims, String name) {
@@ -197,7 +204,7 @@ public class MStashAuthMechanism implements AuthMechanism {
 
     @Override
     public Challenge sendChallenge(Request<?> request, Response<?> response, SecurityContext securityContext) {
-        response.headers().set("WWW-Authenticate", "Bearer");
+        request.http().responseHeaders().add("WWW-Authenticate", "Bearer");
         return new Challenge(true, 401);
     }
 }

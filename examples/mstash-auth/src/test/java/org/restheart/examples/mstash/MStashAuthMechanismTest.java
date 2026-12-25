@@ -29,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -147,6 +148,21 @@ class MStashAuthMechanismTest {
     }
 
     @Test
+    void addsBearerChallengeWithoutDiscardingOtherChallenges() {
+        var exchange = new InMemoryExchange("GET", "/", null);
+        exchange.responseHeaders().add("WWW-Authenticate", "Basic realm=\"example\"");
+        var context = new SecurityContext(UninitializedRequest.of(exchange), null,
+                exchange::status, () -> false);
+        context.addAuthenticationMechanism(mechanism);
+        context.requireAuthentication();
+
+        assertFalse(context.authenticate());
+        assertEquals(401, exchange.status());
+        assertEquals(List.of("Basic realm=\"example\"", "Bearer"),
+                exchange.responseHeaders().all("WWW-Authenticate"));
+    }
+
+    @Test
     void rejectsRedirectsAndAnUnavailableVerifier() {
         status.set(302);
         assertFalse(authenticate("Bearer token").isAuthenticated());
@@ -161,8 +177,11 @@ class MStashAuthMechanismTest {
                 "{\"active\":false,\"claims\":{\"uid\":\"user-1\",\"appId\":\"app-1\"}}",
                 "{\"active\":true,\"claims\":{\"uid\":\"user-1\",\"appId\":\"other\"}}",
                 "{\"active\":true,\"claims\":{\"uid\":\"user-1\"}}",
+                "{\"active\":\"true\",\"claims\":{\"uid\":\"user-1\",\"appId\":\"app-1\"}}",
+                "{\"active\":true,\"claims\":{\"uid\":\"user-1\",\"appId\":null}}",
                 "{\"active\":true,\"claims\":{\"uid\":123,\"appId\":\"app-1\"}}",
                 "{\"active\":true,\"claims\":{\"uid\":\"\",\"appId\":\"app-1\"}}",
+                "null",
                 "not json",
                 "x".repeat(17 * 1024)
         }) {
