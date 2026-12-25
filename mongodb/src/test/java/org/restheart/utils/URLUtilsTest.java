@@ -21,8 +21,11 @@
 package org.restheart.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import org.bson.BsonBoolean;
 import org.bson.BsonDouble;
 import org.bson.BsonInt32;
 import org.bson.BsonObjectId;
@@ -30,6 +33,7 @@ import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
+import org.restheart.exchange.ExchangeKeys.DOC_ID_TYPE;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.UnsupportedDocumentIdException;
 import org.restheart.mongodb.utils.MongoURLUtils;
@@ -89,6 +93,19 @@ public class URLUtilsTest {
         String expResult = "/a/b/c";
         String result = MongoURLUtils.getParentPath(path);
         assertEquals(expResult, result);
+    }
+
+    @Test
+    public void testGetBooleanDocumentIdFromUri() throws UnsupportedDocumentIdException {
+        assertEquals(BsonBoolean.TRUE, MongoURLUtils.getDocumentIdFromURI("_true", DOC_ID_TYPE.BOOLEAN));
+        assertEquals(BsonBoolean.FALSE, MongoURLUtils.getDocumentIdFromURI("_FALSE", DOC_ID_TYPE.BOOLEAN));
+        assertNull(MongoURLUtils.getDocumentIdFromURI(null, DOC_ID_TYPE.BOOLEAN));
+    }
+
+    @Test
+    public void testRejectInvalidBooleanDocumentId() {
+        assertThrows(UnsupportedDocumentIdException.class,
+                () -> MongoURLUtils.getDocumentIdFromURI("invalid", DOC_ID_TYPE.BOOLEAN));
     }
 
     /**
