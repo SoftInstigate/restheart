@@ -204,7 +204,11 @@ public class MStashAuthMechanism implements AuthMechanism {
 
     @Override
     public Challenge sendChallenge(Request<?> request, Response<?> response, SecurityContext securityContext) {
-        request.http().responseHeaders().add("WWW-Authenticate", "Bearer");
+        var headers = request.http().responseHeaders();
+        if (headers == null) {
+            throw new IllegalStateException("m-stash authentication challenge requires response headers");
+        }
+        headers.add("WWW-Authenticate", "Bearer");
         return new Challenge(true, 401);
     }
 }

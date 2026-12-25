@@ -27,6 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.lang.reflect.Proxy;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -41,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import org.restheart.configuration.ConfigurationException;
 import org.restheart.exchange.UninitializedRequest;
 import org.restheart.exchange.UninitializedResponse;
+import org.restheart.http.HttpExchange;
 import org.restheart.http.InMemoryExchange;
 import org.restheart.security.JwtAccount;
 import org.restheart.security.SecurityContext;
@@ -160,6 +162,19 @@ class MStashAuthMechanismTest {
         assertEquals(401, exchange.status());
         assertEquals(List.of("Basic realm=\"example\"", "Bearer"),
                 exchange.responseHeaders().all("WWW-Authenticate"));
+    }
+
+    @Test
+    void failsExplicitlyWhenChallengeHeadersAreUnavailable() {
+        var exchange = new InMemoryExchange("GET", "/", null);
+        var noHeaders = (HttpExchange) Proxy.newProxyInstance(HttpExchange.class.getClassLoader(),
+                new Class<?>[] { HttpExchange.class },
+                (proxy, method, args) -> "responseHeaders".equals(method.getName())
+                        ? null : method.invoke(exchange, args));
+
+        var error = assertThrows(IllegalStateException.class,
+                () -> mechanism.sendChallenge(UninitializedRequest.of(noHeaders), null, null));
+        assertEquals("m-stash authentication challenge requires response headers", error.getMessage());
     }
 
     @Test
