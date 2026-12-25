@@ -343,7 +343,7 @@ public class MongoURLUtils extends URLUtils {
             return new BsonBoolean(false);
         }
 
-        return null;
+        throw new IllegalArgumentException("The id is not a valid boolean " + id);
     }
 
     private static BsonObjectId getIdAsObjectId(final String id) throws IllegalArgumentException {
