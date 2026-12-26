@@ -170,13 +170,9 @@ public class PluginUtils {
      * @return the plugin name
      */
     public static String name(Plugin plugin) {
-        var a = ANNOTATION_CACHE.getLoading(plugin.getClass()).orElse(null);
-
-        if (a == null) {
-            return findNameField(plugin.getClass(), plugin);
-        } else {
-            return a.name();
-        }
+        // asked at each request, for the authentication mechanisms: the name in the annotation is read once per class
+        final var name = ANNOTATED_NAME.get(plugin.getClass());
+        return name.isPresent() ? name.get() : findNameField(plugin.getClass(), plugin);
     }
 
     /**
@@ -283,13 +279,9 @@ public class PluginUtils {
             return null;
         }
 
-        var a = service.getClass().getDeclaredAnnotation(RegisterPlugin.class);
-
-        if (a == null) {
-            return new InterceptPoint[0];
-        } else {
-            return a.dontIntercept();
-        }
+        // asked at each request: the annotation is read once per class
+        final var points = DONT_INTERCEPT.get(service.getClass());
+        return points.length == 0 ? points : points.clone();
     }
 
     /**
@@ -390,6 +382,24 @@ public class PluginUtils {
      * name()/priority() are invoked once per interceptor per phase — this makes them O(1)
      * after the first lookup for a given class.
      */
+    /** The name in the @RegisterPlugin annotation of a class, empty if the class has no annotation. */
+    private static final ClassValue<Optional<String>> ANNOTATED_NAME = new ClassValue<>() {
+        @Override
+        protected Optional<String> computeValue(final Class<?> type) {
+            final var a = type.getDeclaredAnnotation(RegisterPlugin.class);
+            return a == null ? Optional.empty() : Optional.of(a.name());
+        }
+    };
+
+    /** The intercept points in the @RegisterPlugin annotation of a class, none if the class has no annotation. */
+    private static final ClassValue<InterceptPoint[]> DONT_INTERCEPT = new ClassValue<>() {
+        @Override
+        protected InterceptPoint[] computeValue(final Class<?> type) {
+            final var a = type.getDeclaredAnnotation(RegisterPlugin.class);
+            return a == null ? new InterceptPoint[0] : a.dontIntercept();
+        }
+    };
+
     private static final LoadingCache<Class<?>, RegisterPlugin> ANNOTATION_CACHE = CacheFactory.createHashMapLoadingCache(c -> c.getDeclaredAnnotation(RegisterPlugin.class));
 
     /** Cache for plugin request types to improve performance of type resolution. */
