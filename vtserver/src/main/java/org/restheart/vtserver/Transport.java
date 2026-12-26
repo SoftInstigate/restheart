@@ -41,8 +41,11 @@ interface Transport extends AutoCloseable {
     /** @return true if a read gives something without waiting for the socket */
     boolean hasInput();
 
-    /** Runs the task on a new thread when bytes arrive, or the connection closes. */
+    /** Runs the task when bytes arrive, or the connection closes. */
     void onReadable(Runnable task);
+
+    /** To be called before anything that may wait: see {@link Readiness#handOver()}. */
+    void mayWait();
 
     /** @return the protocol chosen with ALPN, or null */
     default String protocol() {
@@ -88,6 +91,11 @@ interface Transport extends AutoCloseable {
         @Override
         public void onReadable(final Runnable task) {
             readiness.onReadable(task);
+        }
+
+        @Override
+        public void mayWait() {
+            readiness.mayWait();
         }
 
         @Override

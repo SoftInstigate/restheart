@@ -57,6 +57,9 @@ final class Http1Connection {
     /** what is left of a refused body is read up to here, so that the client gets to read the response */
     private static final int MAX_DISCARDED = 1024 * 1024;
 
+    /** how many requests of a client that does not wait for the responses are served before the other connections */
+    private static final int MAX_IN_A_ROW = 32;
+
     private static final byte[] CONTINUE = "HTTP/1.1 100 Continue\r\n\r\n".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] LAST_CHUNK = "0\r\n\r\n".getBytes(StandardCharsets.US_ASCII);
 
@@ -96,7 +99,10 @@ final class Http1Connection {
 
     /** Serves the requests that have arrived. @return true if the connection stays open, waiting for another one */
     boolean serve() throws Throwable {
-        while (true) {
+        for (int served = 0; ; served++) {
+            if (served == MAX_IN_A_ROW) {
+                transport.mayWait(); // the other connections have waited enough
+            }
             final var exchange = next();
             if (exchange == null) {
                 return false;
@@ -302,6 +308,11 @@ final class Http1Connection {
             this.left = Math.max(0, this.length);
             this.bodyEnded = !chunked && left == 0;
             this.continueExpected = http11 && !bodyEnded && "100-continue".equalsIgnoreCase(headers.first("Expect"));
+        }
+
+        @Override
+        void mayWait() {
+            transport.mayWait();
         }
 
         @Override

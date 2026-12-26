@@ -181,6 +181,11 @@ final class TlsTransport implements Transport {
     }
 
     @Override
+    public void mayWait() {
+        socket.mayWait();
+    }
+
+    @Override
     public boolean isSecure() {
         return true;
     }

@@ -44,6 +44,7 @@ import org.restheart.configuration.ProxiedResource;
 import org.restheart.exchange.ByteArrayProxyResponse;
 import org.restheart.exchange.Exchange;
 import org.restheart.handlers.PipelinedHandler;
+import org.restheart.handlers.WorkingThreadsPoolDispatcher;
 import org.restheart.http.HttpExchange;
 import org.restheart.http.HttpServer;
 import org.restheart.http.WebSocketConnection;
@@ -56,8 +57,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The HTTP server of RESTHeart on virtual threads. When a request arrives, one starts that reads it, runs the
- * pipeline and writes the response with blocking calls; an idle connection has none, see {@link Readiness}.
+ * The HTTP server of RESTHeart on virtual threads. When a request arrives, one reads it, runs the pipeline and
+ * writes the response with blocking calls; an idle connection has none, see {@link Readiness}.
  * The protocols come from libraries that only work on bytes, see {@link Native}.
  */
 @RegisterPlugin(name = "vtServer",
@@ -81,7 +82,9 @@ public final class VtServer implements HttpServer {
     private volatile Settings settings;
     private volatile PipelinedHandler root;
     private volatile boolean stopping;
-    private volatile Readiness readiness;
+    private volatile Readiness[] readiness = {};
+    /** the connections accepted so far: each one goes to the next selector */
+    private final AtomicInteger accepted = new AtomicInteger();
 
     @Override
     public void start(final PipelinedHandler root, final Configuration configuration) throws Exception {
@@ -91,7 +94,11 @@ public final class VtServer implements HttpServer {
         // now, not at the first request: a server that cannot read a request must not start
         NativeLibrary.load(Settings.nativeLibraryDirectory(configuration));
         deadlines.start();
-        readiness = new Readiness();
+        final var selectors = new Readiness[Settings.selectors(configuration)];
+        for (int i = 0; i < selectors.length; i++) {
+            selectors[i] = new Readiness(Settings.nonBlockingOnSelector(configuration));
+        }
+        readiness = selectors;
 
         final var https = configuration.httpsListener();
         if (https.enabled()) {
@@ -105,9 +112,7 @@ public final class VtServer implements HttpServer {
 
     /** These properties count only if they are set before the first virtual thread runs, or waits for a socket. */
     private static void prepareVirtualThreads(final Configuration configuration) {
-        final int parallelism = configuration.coreModule().workersSchedulerParallelism();
-        System.setProperty("jdk.virtualThreadScheduler.parallelism",
-                String.valueOf(parallelism <= 0 ? Runtime.getRuntime().availableProcessors() : parallelism));
+        System.setProperty("jdk.virtualThreadScheduler.parallelism", String.valueOf(Settings.systemThreads(configuration)));
         System.setProperty("jdk.virtualThreadScheduler.maxPoolSize", String.valueOf(configuration.coreModule().workersSchedulerMaxPoolSize()));
     }
 
@@ -151,7 +156,8 @@ public final class VtServer implements HttpServer {
     private void connection(final SocketChannel channel, final SSLContext tls) {
         try {
             channel.setOption(StandardSocketOptions.TCP_NODELAY, true);
-            final Transport transport = tls == null ? new Transport.Plain(channel, readiness) : new TlsTransport(channel, readiness, tls, "http/1.1");
+            final var selector = readiness[Math.floorMod(accepted.getAndIncrement(), readiness.length)];
+            final Transport transport = tls == null ? new Transport.Plain(channel, selector) : new TlsTransport(channel, selector, tls, "http/1.1");
             final var deadline = deadlines.add(transport);
             deadline.in(settings.noRequestTimeout());
             transport.onReadable(() -> open(transport, deadline));
@@ -170,6 +176,7 @@ public final class VtServer implements HttpServer {
         final Http1Connection connection;
         try {
             if (transport instanceof TlsTransport t) {
+                t.mayWait(); // other messages of the client are needed, and the keys take time
                 deadline.in(settings.parseTimeout());
                 t.handshake();
             }
@@ -210,6 +217,13 @@ public final class VtServer implements HttpServer {
         return settings;
     }
 
+    /** To be called before anything that may wait, by a thread that may be serving a request. */
+    void mayWait() {
+        for (final var selector : readiness) {
+            selector.handOver();
+        }
+    }
+
     boolean isStopping() {
         return stopping;
     }
@@ -245,6 +259,7 @@ public final class VtServer implements HttpServer {
         }
 
         if (exchange.upgrade() != null) {
+            exchange.mayWait();
             try {
                 exchange.upgrade().run();
             } finally {
@@ -280,8 +295,8 @@ public final class VtServer implements HttpServer {
         }
         listeners.clear();
         deadlines.stop();
-        if (readiness != null) {
-            readiness.stop();
+        for (final var selector : readiness) {
+            selector.stop();
         }
     }
 
@@ -297,7 +312,7 @@ public final class VtServer implements HttpServer {
     @Override
     public List<PipelinedHandler> serviceEntry(final boolean blocking, final Configuration configuration) {
         if (blocking) {
-            return List.of();
+            return List.of(new WorkingThreadsPoolDispatcher());
         }
         final int limit = Settings.nonBlockingContentLimit(configuration);
         return List.of(new PipelinedHandler() {

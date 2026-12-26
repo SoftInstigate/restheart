@@ -631,6 +631,7 @@ abstract class AbstractExchange implements HttpExchange {
 
     @Override
     public void runBlocking(final BlockingTask task) {
+        mayWait();
         try {
             task.run();
         } catch (final Exception e) {
@@ -666,6 +667,10 @@ abstract class AbstractExchange implements HttpExchange {
 
     Upgrade upgrade() {
         return upgrade;
+    }
+
+    /** Called before anything that may wait: this thread may be the one that waits for the other connections. */
+    void mayWait() {
     }
 
     @Override

@@ -1493,6 +1493,15 @@ http-options:
 vtServer:
   enabled: false
 
+  # Number of selectors: the threads, virtual, that wait for the requests, each one for its part of the connections.
+  # If <= 0, or more than /core/workers-scheduler-parallelism, use as many as the system threads that run the virtual threads.
+  selectors: 0
+
+  # If true, the selector that receives a request for a non-blocking service (blocking = false) also runs it, with no
+  # other thread involved. Set it to false if a service declared non-blocking blocks, for instance on a database:
+  # each request has then its own virtual thread.
+  non-blocking-on-selector: true
+
   # At startup the native library of the server is copied to this directory, and loaded from there. The directory must
   # be writable, and not mounted with noexec, as the temporary directory of a container may be.
   # If null, use the temporary directory of the JVM (java.io.tmpdir).

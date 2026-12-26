@@ -24,7 +24,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.StandardSocketOptions;
+import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -32,7 +38,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -62,7 +70,7 @@ public class FairnessTest {
             final int port = server.port();
             final List<Callable<Long>> all = new ArrayList<>();
             for (int i = 0; i < CONNECTIONS; i++) {
-                all.add(() -> longestWait(port));
+                all.add(() -> longestWait(port, REQUEST));
             }
             long max = 0;
             for (final var wait : clients.invokeAll(all, WARM_UP + SECONDS + 20, TimeUnit.SECONDS)) {
@@ -77,19 +85,100 @@ public class FairnessTest {
         assertTrue(worst < 500, "a connection waited " + worst + " ms for its response");
     }
 
-    private static long longestWait(final int port) throws IOException {
+    /** The requests that never wait can take all the cpu there is: those that wait for a database must have their turn too. */
+    @Test
+    public void aRequestThatWaitsHasItsTurn(@TempDir final Path dir) throws Exception {
+        final var server = new TestServer(dir, "", exchange -> {
+            if (exchange.path().equals("/database")) {
+                exchange.runBlocking(() -> {
+                    Thread.sleep(1);
+                    exchange.end();
+                });
+                return;
+            }
+            final long end = System.nanoTime() + 50_000;
+            while (System.nanoTime() < end) {
+                Thread.onSpinWait();
+            }
+            exchange.end();
+        });
+
+        final var stop = new AtomicBoolean();
+        long worst = 0;
+        try (var clients = Executors.newCachedThreadPool()) {
+            try {
+                final int port = server.port();
+                for (int i = 0; i < 4; i++) {
+                    clients.submit(() -> flood(port, stop));
+                }
+                final var database = new ArrayList<Future<Long>>();
+                for (int i = 0; i < 4; i++) {
+                    database.add(clients.submit(() -> longestWait(port, new String(REQUEST, StandardCharsets.US_ASCII).replace("GET /", "GET /database").getBytes(StandardCharsets.US_ASCII))));
+                }
+                for (final var wait : database) {
+                    worst = Math.max(worst, wait.get(WARM_UP + SECONDS + 20, TimeUnit.SECONDS));
+                }
+            } finally {
+                stop.set(true);
+                server.close();
+            }
+        }
+        System.out.println("longest wait of the requests that wait: " + worst + " ms");
+        assertTrue(worst < 500, "a request waited " + worst + " ms");
+    }
+
+    /** A thread with many connections, that sends the next request on each one as soon as it has the response: the server always finds some. */
+    private static Void flood(final int port, final AtomicBoolean stop) throws IOException {
+        final int length;
+        try (var socket = new Socket("127.0.0.1", port)) {
+            length = response(new DataInputStream(socket.getInputStream()), socket, REQUEST);
+        }
+        final var channels = new ArrayList<SocketChannel>();
+        try (var selector = Selector.open()) {
+            for (int i = 0; i < CONNECTIONS; i++) {
+                final var channel = SocketChannel.open(new InetSocketAddress("127.0.0.1", port));
+                channels.add(channel);
+                channel.setOption(StandardSocketOptions.TCP_NODELAY, true);
+                channel.configureBlocking(false);
+                channel.register(selector, SelectionKey.OP_READ, ByteBuffer.allocate(length));
+                channel.write(ByteBuffer.wrap(REQUEST));
+            }
+            while (!stop.get()) {
+                selector.select(100);
+                for (final var key : selector.selectedKeys()) {
+                    final var channel = (SocketChannel) key.channel();
+                    final var response = (ByteBuffer) key.attachment();
+                    if (channel.read(response) < 0) {
+                        return null;
+                    }
+                    if (!response.hasRemaining()) {
+                        response.clear();
+                        channel.write(ByteBuffer.wrap(REQUEST));
+                    }
+                }
+                selector.selectedKeys().clear();
+            }
+        } finally {
+            for (final var channel : channels) {
+                channel.close();
+            }
+        }
+        return null;
+    }
+
+    private static long longestWait(final int port, final byte[] request) throws IOException {
         try (var socket = new Socket("127.0.0.1", port)) {
             socket.setTcpNoDelay(true);
             socket.setSoTimeout(20_000);
             final var in = new DataInputStream(socket.getInputStream());
-            final var first = new byte[response(in, socket)];
+            final var first = new byte[response(in, socket, request)];
             final var response = new byte[first.length];
             final long warm = System.nanoTime() + TimeUnit.SECONDS.toNanos(WARM_UP);
             final long end = warm + TimeUnit.SECONDS.toNanos(SECONDS);
             long max = 0;
             while (System.nanoTime() < end) {
                 final long from = System.nanoTime();
-                socket.getOutputStream().write(REQUEST);
+                socket.getOutputStream().write(request);
                 in.readFully(response);
                 if (from > warm) {
                     max = Math.max(max, System.nanoTime() - from);
@@ -101,8 +190,8 @@ public class FairnessTest {
     }
 
     /** Sends the first request. @return how long the response is: they are all the same */
-    private static int response(final DataInputStream in, final Socket socket) throws IOException {
-        socket.getOutputStream().write(REQUEST);
+    private static int response(final DataInputStream in, final Socket socket, final byte[] request) throws IOException {
+        socket.getOutputStream().write(request);
         int length = 0;
         for (int end = 0; end != 0x0d0a0d0a; length++) {
             end = end << 8 | in.readUnsignedByte();

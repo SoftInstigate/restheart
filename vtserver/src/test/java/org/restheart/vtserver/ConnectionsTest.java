@@ -140,4 +140,59 @@ public class ConnectionsTest {
             assertEquals(-1, silent.getInputStream().read(), "before any request");
         }
     }
+
+    private static final String ONE_SELECTOR = """
+            vtServer:
+              selectors: 1
+            """;
+
+    @Test
+    public void aRequestThatWaitsDoesNotStopTheOthers() throws Exception {
+        final var end = new CountDownLatch(1);
+        try (var server = new TestServer(dir, ONE_SELECTOR, exchange -> {
+            if (exchange.path().equals("/wait")) {
+                exchange.runBlocking(end::await);
+            }
+            exchange.send(new ByteBuffer[] {ByteBuffer.wrap(ascii("done"))});
+        }); var waiting = connect(server); var other = connect(server)) {
+            waiting.getOutputStream().write(ascii("GET /wait HTTP/1.1\r\nHost: a\r\n\r\n"));
+            Thread.sleep(100);
+            for (int i = 0; i < 5; i++) {
+                other.getOutputStream().write(ascii("GET / HTTP/1.1\r\nHost: a\r\n\r\n"));
+                assertEquals("done", new String(response(new DataInputStream(other.getInputStream())), StandardCharsets.US_ASCII));
+            }
+            end.countDown();
+            assertEquals("done", new String(response(new DataInputStream(waiting.getInputStream())), StandardCharsets.US_ASCII));
+        }
+    }
+
+    @Test
+    public void aClientThatDoesNotReceiveDoesNotStopTheOthers() throws Exception {
+        final var large = new byte[20 * 1024 * 1024];
+        try (var server = new TestServer(dir, ONE_SELECTOR, exchange -> exchange.send(new ByteBuffer[] {ByteBuffer.wrap(exchange.path().equals("/large") ? large : ascii("done"))}));
+                var slow = connect(server); var other = connect(server)) {
+            slow.getOutputStream().write(ascii("GET /large HTTP/1.1\r\nHost: a\r\n\r\n"));
+            Thread.sleep(100);
+            for (int i = 0; i < 5; i++) {
+                other.getOutputStream().write(ascii("GET / HTTP/1.1\r\nHost: a\r\n\r\n"));
+                assertEquals("done", new String(response(new DataInputStream(other.getInputStream())), StandardCharsets.US_ASCII));
+            }
+            assertEquals(large.length, response(new DataInputStream(slow.getInputStream())).length);
+        }
+    }
+
+    @Test
+    public void anInterruptOfARequestDoesNotStopTheServer() throws Exception {
+        try (var server = new TestServer(dir, ONE_SELECTOR, exchange -> {
+            exchange.send(new ByteBuffer[] {ByteBuffer.wrap(ascii("done"))});
+            Thread.currentThread().interrupt();
+        })) {
+            for (int i = 0; i < 3; i++) {
+                try (var socket = connect(server)) {
+                    socket.getOutputStream().write(ascii("GET / HTTP/1.1\r\nHost: a\r\n\r\n"));
+                    assertEquals("done", new String(response(new DataInputStream(socket.getInputStream())), StandardCharsets.US_ASCII));
+                }
+            }
+        }
+    }
 }

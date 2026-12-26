@@ -40,6 +40,23 @@ record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int max
                 : 1024 * 1024;
     }
 
+    /** @return how many threads wait for the connections, each one for its part of them */
+    static int selectors(final Configuration configuration) {
+        final int ret = configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("selectors") instanceof Number n ? n.intValue() : 0;
+        return ret > 0 ? Math.min(ret, systemThreads(configuration)) : systemThreads(configuration);
+    }
+
+    /** @return how many threads of the system run the virtual threads */
+    static int systemThreads(final Configuration configuration) {
+        final int ret = configuration.coreModule().workersSchedulerParallelism();
+        return ret > 0 ? ret : Runtime.getRuntime().availableProcessors();
+    }
+
+    /** @return true if the thread that waits for the connections also runs the non-blocking services */
+    static boolean nonBlockingOnSelector(final Configuration configuration) {
+        return !(configuration.toMap().get("vtServer") instanceof Map<?, ?> section && Boolean.FALSE.equals(section.get("non-blocking-on-selector")));
+    }
+
     /** @return the directory the native library is copied to before it is loaded, or null for the temporary one */
     static Path nativeLibraryDirectory(final Configuration configuration) {
         return configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("native-library-directory") instanceof String directory

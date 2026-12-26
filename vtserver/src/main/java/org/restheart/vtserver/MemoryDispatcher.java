@@ -76,6 +76,7 @@ final class MemoryDispatcher extends InProcessDispatcher {
             return null;
         });
         ThreadsUtils.virtualThreadsExecutor().execute(task);
+        server.mayWait();
         try {
             task.get(timeout().toMillis(), TimeUnit.MILLISECONDS);
         } catch (final InterruptedException e) {
