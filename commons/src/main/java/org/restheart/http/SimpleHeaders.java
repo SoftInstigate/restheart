@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 
 /**
  * Headers kept in a map, with no server behind: for tests and for requests built in memory. Not
@@ -93,6 +94,20 @@ public final class SimpleHeaders implements Headers {
     @Override
     public Collection<String> names() {
         return new ArrayList<>(map.keySet());
+    }
+
+    /**
+     * Goes through the map once, with no copy and no lookup by name. The action must not add or remove headers:
+     * a {@link java.util.ConcurrentModificationException} is thrown if it does.
+     */
+    @Override
+    public void forEach(final BiConsumer<String, String> action) {
+        for (final var header : map.entrySet()) {
+            final var values = header.getValue();
+            for (int i = 0; i < values.size(); i++) {
+                action.accept(header.getKey(), values.get(i));
+            }
+        }
     }
 
     @Override
