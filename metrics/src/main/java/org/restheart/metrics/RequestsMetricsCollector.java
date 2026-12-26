@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -105,15 +106,25 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
             // template string /{db}/{coll}
             // uri /foo/bar
 
-            final var matchedTemplates = this.include.stream()
-                    .map(ptm -> ptm.match(uri))
-                    .filter(pmr -> pmr != null)
-                    .collect(Collectors.toList());
+            // loops, not streams: this runs at each request
+            final var matchedTemplates = new ArrayList<PathMatchResult<Boolean>>(this.include.size());
+            for (final var ptm : this.include) {
+                final var pmr = ptm.match(uri);
+                if (pmr != null) {
+                    matchedTemplates.add(pmr);
+                }
+            }
 
-            LOGGER.debug("Matched path templates {}", matchedTemplates.stream().map(t -> t.getMatchedTemplate()).collect(Collectors.toList()));
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Matched path templates {}", matchedTemplates.stream().map(t -> t.getMatchedTemplate()).collect(Collectors.toList()));
+            }
 
             try {
-                exchange.onComplete(() -> matchedTemplates.forEach(mt -> addMetrics(mt, startTime, request, response)));
+                exchange.onComplete(() -> {
+                    for (final var mt : matchedTemplates) {
+                        addMetrics(mt, startTime, request, response);
+                    }
+                });
             } catch (Throwable t) {
                 LOGGER.warn("Error adding metric collector to request {} {}", request.method(), request.path(), t);
             }
@@ -132,7 +143,13 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         }
 
         var uri = request.path();
-        var matchInclude = this.include.stream().anyMatch(ptm -> ptm.match(uri) != null);
+        var matchInclude = false;
+        for (final var ptm : this.include) {
+            if (ptm.match(uri) != null) {
+                matchInclude = true;
+                break;
+            }
+        }
 
         if (matchInclude) {
             var matchExclude = this.exclude.match(uri);
@@ -161,15 +178,23 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         var method = new MetricLabel("request_method", request.method().toString());
         var matchedTemplate = new MetricLabel("path_template", pathTemplate.getMatchedTemplate());
 
-        var matchParams = pathTemplate.getParameters().entrySet().stream()
-                .filter(p -> !p.getKey().equals("*"))
-                .sorted()
-                .map(param -> new MetricLabel("path_template_param_".concat(param.getKey()), param.getValue()))
-                .collect(Collectors.toList());
-
         var t1wp = new ArrayList<MetricLabel>();
         t1wp.addAll(MetricLabel.collect(method, matchedTemplate, status));
-        t1wp.addAll(matchParams);
+
+        // the parameters of the path, by name: the name of the timer must not depend on the order in the template
+        final var parameters = pathTemplate.getParameters();
+        if (parameters.size() == 1) {
+            final var param = parameters.entrySet().iterator().next();
+            if (!param.getKey().equals("*")) {
+                t1wp.add(new MetricLabel("path_template_param_".concat(param.getKey()), param.getValue()));
+            }
+        } else if (!parameters.isEmpty()) {
+            for (final var param : new TreeMap<>(parameters).entrySet()) {
+                if (!param.getKey().equals("*")) {
+                    t1wp.add(new MetricLabel("path_template_param_".concat(param.getKey()), param.getValue()));
+                }
+            }
+        }
 
         // custom labels
         var customLabels = Metrics.getMetricLabels(request);
