@@ -11,6 +11,13 @@
 #include <string.h>
 #include "llhttp.h"
 
+/* The functions Java calls: the only ones the library exports. */
+#if defined(_WIN32)
+#define RH_EXPORT __declspec(dllexport)
+#else
+#define RH_EXPORT __attribute__((visibility("default")))
+#endif
+
 enum { METHOD_AT, METHOD_LEN, URL_AT, URL_LEN, MINOR, KEEP_ALIVE, CHUNKED, HEADERS, LENGTH_LOW, LENGTH_HIGH, FIRST_HEADER };
 enum { RH_TOO_MANY_HEADERS = -1000 };
 
@@ -98,10 +105,10 @@ __attribute__((constructor)) static void prepare(void) {
   settings.on_message_complete = on_message_complete;
 }
 
-int32_t rh_h1_size(void) { return (int32_t) sizeof(rh_h1); }
+RH_EXPORT int32_t rh_h1_size(void) { return (int32_t) sizeof(rh_h1); }
 
 /* Ready for the next request. */
-void rh_h1_reset(rh_h1 *c, int32_t *out) {
+RH_EXPORT void rh_h1_reset(rh_h1 *c, int32_t *out) {
   memset(c, 0, sizeof(*c));
   llhttp_init(&c->parser, HTTP_REQUEST, &settings);
   memset(out, 0, FIRST_HEADER * sizeof(int32_t));
@@ -112,7 +119,7 @@ void rh_h1_reset(rh_h1 *c, int32_t *out) {
  * previous call. Returns the offset after the head, 0 when more bytes are needed, a negative number when
  * the request is refused: minus the error of llhttp, or RH_TOO_MANY_HEADERS.
  */
-int64_t rh_h1_head(rh_h1 *c, const char *base, int64_t from, int64_t to, int32_t *out, int32_t capacity) {
+RH_EXPORT int64_t rh_h1_head(rh_h1 *c, const char *base, int64_t from, int64_t to, int32_t *out, int32_t capacity) {
   c->base = base;
   c->out = out;
   c->capacity = capacity;
@@ -127,7 +134,7 @@ int64_t rh_h1_head(rh_h1 *c, const char *base, int64_t from, int64_t to, int32_t
  * result[1] of those decoded, now at the start of data. Returns 1 at the end of the body, 0 when there is
  * more, a negative number for an error.
  */
-int32_t rh_h1_chunks(rh_h1 *c, char *data, int64_t len, int64_t *result) {
+RH_EXPORT int32_t rh_h1_chunks(rh_h1 *c, char *data, int64_t len, int64_t *result) {
   c->body = data;
   c->body_len = 0;
   if (llhttp_get_errno(&c->parser) == HPE_PAUSED) llhttp_resume(&c->parser);

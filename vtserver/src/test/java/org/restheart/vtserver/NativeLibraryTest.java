@@ -46,4 +46,19 @@ public class NativeLibraryTest {
         assertTrue(e.getMessage().contains(missing.toString()), e.getMessage());
         assertTrue(e.getMessage().contains("/vtServer/native-library-directory"), e.getMessage());
     }
+
+    @Test
+    public void eachPlatformHasItsFile() {
+        assertEquals("/native/linux-x86_64/librhhttp.so", NativeLibrary.resource("Linux", "amd64"));
+        assertEquals("/native/linux-aarch64/librhhttp.so", NativeLibrary.resource("Linux", "aarch64"));
+        assertEquals("/native/mac-aarch64/librhhttp.dylib", NativeLibrary.resource("Mac OS X", "aarch64"));
+        assertEquals("/native/mac-x86_64/librhhttp.dylib", NativeLibrary.resource("Mac OS X", "x86_64"));
+        assertEquals("/native/windows-x86_64/rhhttp.dll", NativeLibrary.resource("Windows 11", "amd64"));
+        assertEquals("/native/windows-aarch64/rhhttp.dll", NativeLibrary.resource("Windows 11", "aarch64"));
+    }
+
+    @Test
+    public void aPlatformWithoutLibraryIsNamedInTheError() {
+        assertEquals("/native/freebsd-riscv64/librhhttp.so", NativeLibrary.resource("FreeBSD", "riscv64"));
+    }
 }

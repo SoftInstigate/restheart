@@ -1,0 +1,95 @@
+# Builds the native library of vtServer for every platform, and checks on each one that RESTHeart loads it.
+#
+# The libraries are committed in vtserver/src/main/resources/native, so that a build of RESTHeart needs no
+# C compiler, and one jar has them all. After a change to the C sources:
+#
+#   gh run download <run id> -n vtserver-native -D vtserver/src/main/resources/native
+#
+# then commit the files. This workflow does not commit.
+name: vtServer native libraries
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "vtserver/src/main/native/**"
+      - ".github/workflows/vtserver-native.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    # the last platforms to be added may fail without hiding the result of the others
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x86_64, runner: ubuntu-24.04, arch: x86_64, test: true, experimental: false }
+          - { platform: linux-aarch64, runner: ubuntu-24.04-arm, arch: aarch64, test: true, experimental: false }
+          - { platform: mac-aarch64, runner: macos-15, arch: aarch64, test: true, experimental: false }
+          # built on Apple silicon for Intel: it is not loaded here
+          - { platform: mac-x86_64, runner: macos-15, arch: x86_64, test: false, experimental: false }
+          - { platform: windows-x86_64, runner: windows-2025, arch: x86_64, test: true, experimental: false }
+          - { platform: windows-aarch64, runner: windows-11-arm, arch: aarch64, test: true, experimental: true, cc: clang }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the library
+        env:
+          CC: ${{ matrix.cc }}
+        run: |
+          if [ -z "$CC" ]; then unset CC; fi
+          rm -rf vtserver/src/main/resources/native
+          vtserver/src/main/native/build.sh ${{ matrix.arch }}
+
+      - name: Load it where the C library is musl
+        if: startsWith(matrix.platform, 'linux')
+        run: |
+          docker run --rm -v "$PWD/vtserver/src/main/resources/native/${{ matrix.platform }}:/l:ro" alpine:3 sh -c \
+            'apk add -q python3 && python3 -c "import ctypes; print(ctypes.CDLL(\"/l/librhhttp.so\").rh_h1_size())"'
+
+      - uses: actions/setup-java@v4
+        if: matrix.test
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      - name: Load it from RESTHeart and serve requests with it
+        if: matrix.test
+        run: ./mvnw -B -ntp -pl vtserver -am test -Dtest='NativeLibraryTest,ConnectionsTest' -Dsurefire.failIfNoSpecifiedTests=false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.platform }}
+          path: vtserver/src/main/resources/native/${{ matrix.platform }}
+          if-no-files-found: error
+
+  collect:
+    name: all the libraries in one artifact
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: all
+      - name: One directory per platform
+        run: |
+          mkdir native
+          for d in all/native-*; do mv "$d" "native/${d#all/native-}"; done
+          ls -laR native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vtserver-native
+          path: native

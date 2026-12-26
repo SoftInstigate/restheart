@@ -57,26 +57,47 @@ final class NativeLibrary {
         return open(directory);
     }
 
-    static SymbolLookup open(final Path directory) {
-        final var os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-        final var arch = switch (System.getProperty("os.arch")) {
-            case "amd64", "x86_64" -> "x86_64";
+    /**
+     * @param osName the name of the operating system, as in the system property os.name
+     * @param osArch the architecture, as in the system property os.arch
+     * @return where in the jar the library for that platform is: native/&lt;os&gt;-&lt;arch&gt;/&lt;file&gt;
+     */
+    static String resource(final String osName, final String osArch) {
+        final var name = osName.toLowerCase(Locale.ROOT);
+        final var arch = switch (osArch.toLowerCase(Locale.ROOT)) {
+            case "amd64", "x86_64", "x64" -> "x86_64";
             case "aarch64", "arm64" -> "aarch64";
-            default -> System.getProperty("os.arch");
+            default -> osArch;
         };
-        final var resource = "/native/" + (os.startsWith("linux") ? "linux" : os) + "-" + arch + "/librhhttp.so";
+        if (name.startsWith("linux")) {
+            return "/native/linux-" + arch + "/librhhttp.so";
+        } else if (name.startsWith("mac") || name.startsWith("darwin")) {
+            return "/native/mac-" + arch + "/librhhttp.dylib";
+        } else if (name.startsWith("windows")) {
+            return "/native/windows-" + arch + "/rhhttp.dll";
+        } else {
+            return "/native/" + name.replace(' ', '-') + "-" + arch + "/librhhttp.so";
+        }
+    }
+
+    static SymbolLookup open(final Path directory) {
+        final var resource = resource(System.getProperty("os.name"), System.getProperty("os.arch"));
         final var target = directory == null ? Path.of(System.getProperty("java.io.tmpdir")) : directory;
 
         try (var in = NativeLibrary.class.getResourceAsStream(resource)) {
             if (in == null) {
                 throw new IllegalStateException("The vtServer has no native library for this platform: " + resource + " is missing. Use the undertowServer");
             }
-            final var file = Files.createTempFile(target, "librhhttp", ".so");
+            final var file = Files.createTempFile(target, "rhhttp", resource.substring(resource.lastIndexOf('.')));
             try {
                 Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
                 return SymbolLookup.libraryLookup(file, Arena.global());
             } finally {
-                Files.delete(file); // once loaded, it stays mapped
+                try {
+                    Files.delete(file); // once loaded, it stays mapped
+                } catch (final IOException e) {
+                    file.toFile().deleteOnExit(); // Windows does not delete a library that is loaded
+                }
             }
         } catch (final IOException | IllegalArgumentException e) {
             throw new IllegalStateException("The vtServer cannot load its native library from " + target
