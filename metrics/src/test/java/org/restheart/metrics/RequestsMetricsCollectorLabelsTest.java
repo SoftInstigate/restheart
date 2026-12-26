@@ -1,0 +1,58 @@
+/*-
+ * ========================LICENSE_START=================================
+ * restheart-metrics
+ * %%
+ * Copyright (C) 2023 - 2026 SoftInstigate
+ * %%
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * =========================LICENSE_END==================================
+ */
+package org.restheart.metrics;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * A request on a path template with two or more parameters must be counted: its labels used to be
+ * sorted as map entries, which are not comparable, so the collector threw a ClassCastException and
+ * no metric was recorded for the request.
+ */
+public class RequestsMetricsCollectorLabelsTest {
+    @Test
+    public void theParametersOfThePathBecomeLabels_inTheOrderOfTheirNames() {
+        var parameters = new LinkedHashMap<String, String>();
+        parameters.put("tenant", "acme");
+        parameters.put("coll", "todos");
+        parameters.put("*", "1/2");
+        parameters.put("doc", "1");
+
+        assertEquals(List.of(
+                new MetricLabel("path_template_param_coll", "todos"),
+                new MetricLabel("path_template_param_doc", "1"),
+                new MetricLabel("path_template_param_tenant", "acme")),
+                RequestsMetricsCollector.pathParamLabels(parameters));
+    }
+
+    @Test
+    public void onePathParameter_oneLabel() {
+        var parameters = new LinkedHashMap<String, String>();
+        parameters.put("tenant", "acme");
+
+        assertEquals(List.of(new MetricLabel("path_template_param_tenant", "acme")), RequestsMetricsCollector.pathParamLabels(parameters));
+    }
+}

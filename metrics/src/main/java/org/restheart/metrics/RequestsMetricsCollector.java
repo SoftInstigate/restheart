@@ -164,11 +164,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         var method = new MetricLabel("request_method", request.getMethod().toString());
         var matchedTemplate = new MetricLabel("path_template", pathTemplate.getMatchedTemplate());
 
-        var matchParams = pathTemplate.getParameters().entrySet().stream()
-                .filter(p -> !p.getKey().equals("*"))
-                .sorted()
-                .map(param -> new MetricLabel("path_template_param_".concat(param.getKey()), param.getValue()))
-                .collect(Collectors.toList());
+        var matchParams = pathParamLabels(pathTemplate.getParameters());
 
         var t1wp = new ArrayList<MetricLabel>();
         t1wp.addAll(MetricLabel.collect(method, matchedTemplate, status));
@@ -181,5 +177,17 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         }
 
         registry.timer(new MetricNameAndLabels("http_requests", t1wp).toString()).update(duration, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * @param parameters the parameters of the path template that matched the request, with their values
+     * @return a label for each parameter, the wildcard excluded, in the order of the names
+     */
+    static List<MetricLabel> pathParamLabels(Map<String, String> parameters) {
+        return parameters.entrySet().stream()
+                .filter(p -> !p.getKey().equals("*"))
+                .sorted(Map.Entry.comparingByKey())
+                .map(param -> new MetricLabel("path_template_param_".concat(param.getKey()), param.getValue()))
+                .collect(Collectors.toList());
     }
 }
