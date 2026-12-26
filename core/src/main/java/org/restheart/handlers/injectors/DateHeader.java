@@ -20,8 +20,8 @@
  */
 package org.restheart.handlers.injectors;
 
+import java.time.Instant;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
@@ -51,9 +51,29 @@ public class DateHeader implements WildcardInterceptor {
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern(RFC1123_PATTERN, Locale.US);
     private static final ZoneId GMT = ZoneId.of("GMT");
 
+    /** The text of a second: the header has no fractions, so all the responses of a second share it. */
+    private record Formatted(long second, String text) {
+    }
+
+    private static volatile Formatted last = new Formatted(-1, null);
+
     @Override
     public void handle(ServiceRequest<?> request, ServiceResponse<?> response) throws Exception {
-        response.headers().add(DATE, FORMATTER.format(ZonedDateTime.now(GMT)));
+        response.headers().add(DATE, date(System.currentTimeMillis()));
+    }
+
+    /**
+     * @param millis the time, in milliseconds since the epoch
+     * @return the value of the Date header for that time
+     */
+    static String date(final long millis) {
+        final long second = Math.floorDiv(millis, 1000);
+        var formatted = last;
+        if (formatted.second != second) {
+            formatted = new Formatted(second, FORMATTER.format(Instant.ofEpochSecond(second).atZone(GMT)));
+            last = formatted;
+        }
+        return formatted.text;
     }
 
     @Override
