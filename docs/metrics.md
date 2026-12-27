@@ -36,9 +36,11 @@ metrics:
 
 ### Request Metrics Collector
 
+Disabled by default: it adds work to every request. Set `enabled` to `true` to collect the metrics of the HTTP requests.
+
 ```yaml
 requestsMetricsCollector:
-  enabled: true
+  enabled: true                          # false by default
   include: ["/*"]                        # path patterns to track
   exclude: ["/metrics", "/metrics/*"]    # path patterns to skip (avoids feedback loop)
 ```
@@ -52,7 +54,7 @@ jvmMetricsCollector:
 
 ### Metrics UI (Static Resources)
 
-The dashboard is served as an embedded static resource:
+The dashboard is disabled by default. To enable it, enable the Request Metrics Collector above, which provides the data it shows, and add its entry to `static-resources` (in the default configuration file the entry is there, commented out):
 
 ```yaml
 static-resources:
@@ -62,11 +64,11 @@ static-resources:
     embedded: true
 ```
 
-No additional configuration is needed — the UI is built into the `restheart-metrics` JAR.
+Nothing has to be installed — the UI is built into the `restheart-metrics` JAR.
 
 ## Using the Metrics UI
 
-Open `/metrics-ui` in a browser while RESTHeart is running. The dashboard connects to the RESTHeart server and displays real-time metrics.
+Once enabled, open `/metrics-ui` in a browser while RESTHeart is running. The dashboard connects to the RESTHeart server and displays real-time metrics.
 
 ### Connection
 
