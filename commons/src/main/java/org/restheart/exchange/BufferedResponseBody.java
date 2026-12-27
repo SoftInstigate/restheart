@@ -63,12 +63,18 @@ public final class BufferedResponseBody implements ResponseBody {
     }
 
     /**
-     * Keeps an array of 1 KB or more as a chunk of its own, with no copy. The caller must not change
-     * it afterwards, as the contract of {@link ResponseBody#write(byte[])} says.
+     * Keeps an array as a chunk of its own, with no copy, when it is of 1 KB or more, or when it is the
+     * first thing written: most responses are one array, and copying a small one would cost a chunk of
+     * 1 KB for it. A small array written after something else is copied, so that many small pieces do not
+     * become as many chunks. The caller must not change the array afterwards, as the contract of
+     * {@link ResponseBody#write(byte[])} says.
      */
     @Override
     public void write(final byte[] data) throws java.io.IOException {
-        if (data.length < FIRST) {
+        if (data.length == 0) {
+            return;
+        }
+        if (data.length < FIRST && (current != null || !full.isEmpty())) {
             ResponseBody.super.write(data);
             return;
         }
