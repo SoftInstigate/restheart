@@ -21,11 +21,8 @@
 package org.restheart.mongodb.handlers.aggregation;
 
 import org.restheart.http.HttpExchange;
-import java.util.List;
-import java.util.Optional;
 import org.bson.BsonArray;
 import org.bson.BsonDocument;
-import org.bson.BsonValue;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.MongoResponse;
 import org.restheart.handlers.PipelinedHandler;
@@ -101,26 +98,13 @@ public class AggregationTransformer extends PipelinedHandler {
         }
     }
 
-    private BsonArray getAggregationMetadata(BsonDocument contentToTransform) {
-        List<Optional<BsonValue>> ___aggrs = BsonUtils.getPropsFromPath(contentToTransform,
-                "$." + AbstractAggregationOperation.AGGREGATIONS_ELEMENT_NAME);
-
-        if (___aggrs == null || ___aggrs.isEmpty()) {
-            return null;
-        }
-
-        Optional<BsonValue> __aggrs = ___aggrs.get(0);
-
-        if (__aggrs == null || !__aggrs.isPresent()) {
-            return null;
-        }
-
-        BsonValue _aggrs = __aggrs.get();
-
-        if (_aggrs.isArray()) {
-            return _aggrs.asArray();
-        } else {
-            return null;
-        }
+    /**
+     * @param contentToTransform a document
+     * @return the definitions of the aggregations of the document, or null if it has none. This runs for each
+     *         document of a response: the property is read straight from the document, where it is at the top level
+     */
+    static BsonArray getAggregationMetadata(BsonDocument contentToTransform) {
+        final var aggrs = contentToTransform.get(AbstractAggregationOperation.AGGREGATIONS_ELEMENT_NAME);
+        return aggrs != null && aggrs.isArray() ? aggrs.asArray() : null;
     }
 }
