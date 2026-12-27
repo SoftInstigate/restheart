@@ -68,7 +68,6 @@ public final class VtServer implements HttpServer {
     private static final Logger LOGGER = LoggerFactory.getLogger(VtServer.class);
     private static final Set<String> METHODS = Set.of("GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS");
     private static final int BACKLOG = 1024;
-    private static final int MAX_WEB_SOCKET_MESSAGE = 1024 * 1024;
 
     static {
         Proxy.allowHostHeader();
@@ -80,6 +79,7 @@ public final class VtServer implements HttpServer {
     private final AtomicInteger inProgress = new AtomicInteger();
     private final InProcessDispatcher inProcessDispatcher = new MemoryDispatcher(this);
     private volatile Settings settings;
+    private volatile int webSocketMaxMessageSize = 1024 * 1024;
     private volatile PipelinedHandler root;
     private volatile boolean stopping;
     private volatile Readiness[] readiness = {};
@@ -91,6 +91,7 @@ public final class VtServer implements HttpServer {
         prepareVirtualThreads(configuration);
         this.root = root;
         this.settings = Settings.of(configuration);
+        this.webSocketMaxMessageSize = Settings.webSocketMaxMessageSize(configuration);
         // now, not at the first request: a server that cannot read a request must not start
         NativeLibrary.load(Settings.nativeLibraryDirectory(configuration));
         deadlines.start();
@@ -269,7 +270,7 @@ public final class VtServer implements HttpServer {
     }
 
     void webSocket(final HttpExchange exchange, final java.io.InputStream in, final java.io.OutputStream out, final Runnable closer, final Consumer<WebSocketConnection> onConnect) {
-        final var stream = new WebSocketStream(exchange, in, out, closer, MAX_WEB_SOCKET_MESSAGE, (text, message) -> { });
+        final var stream = new WebSocketStream(exchange, in, out, closer, webSocketMaxMessageSize, (text, message) -> { });
         onConnect.accept(stream);
         stream.receive();
     }

@@ -40,6 +40,13 @@ record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int max
                 : 1024 * 1024;
     }
 
+    /** @return the size, in bytes, of the largest message a client can send on a WebSocket */
+    static int webSocketMaxMessageSize(final Configuration configuration) {
+        return configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("web-socket-max-message-size") instanceof Number limit && limit.intValue() > 0
+                ? limit.intValue()
+                : 1024 * 1024;
+    }
+
     /** @return how many threads wait for the connections, each one for its part of them */
     static int selectors(final Configuration configuration) {
         final int ret = configuration.toMap().get("vtServer") instanceof Map<?, ?> section && section.get("selectors") instanceof Number n ? n.intValue() : 0;

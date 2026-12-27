@@ -1516,6 +1516,11 @@ vtServer:
   # before the service is invoked. Larger bodies are left in the request, and the service reads them by itself.
   non-blocking-content-limit: 1048576
 
+  # The size, in bytes, of the largest message a client can send on a WebSocket. A larger one closes the
+  # connection with the status 1009. RESTHeart only sends on a WebSocket and drops what it receives, after
+  # checking it: the limit bounds the memory a client can make the server use. What RESTHeart sends has no limit.
+  web-socket-max-message-size: 1048576
+
 # Undertow, the default HTTP server
 # These settings are specific to Undertow: another HTTP server ignores them.
 undertowServer:
