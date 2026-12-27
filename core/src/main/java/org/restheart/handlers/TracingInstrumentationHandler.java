@@ -21,6 +21,7 @@
 package org.restheart.handlers;
 
 import org.restheart.http.HttpExchange;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
 import org.restheart.Bootstrapper;
@@ -51,15 +52,15 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
         if (emptyTraceHeaders) {
             // No tracing headers configured - use auto-generated trace ID (last 4 chars of requestId)
             var requestId = httpExchange.requestId();
-            MDC.put(
-                    "traceId",
-                    requestId.substring(Math.max(0, requestId.length() - 4))
-            );
+            final var traceId = requestId.substring(Math.max(0, requestId.length() - 4));
+            MDC.put("traceId", traceId);
 
-            // Save the MDC context (including traceId) for async operations
-            ByteArrayProxyResponse.of(httpExchange).mdcContext(
-                    MDC.getCopyOfContextMap()
-            );
+            // Save the MDC context (including traceId) for async operations. The map is built here with what
+            // this handler has just set: MDC.getCopyOfContextMap() copies the context twice at each request,
+            // and would also save what a previous request left in the context of this thread.
+            final var context = new HashMap<String, String>(4);
+            context.put("traceId", traceId);
+            ByteArrayProxyResponse.of(httpExchange).mdcContext(context);
             next(httpExchange);
         } else {
             var requestHeaders = httpExchange.requestHeaders();
@@ -69,20 +70,23 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
             var firstHeaderKey = traceHeaders.get(0);
             var traceIdFromHeader = requestHeaders.first(firstHeaderKey);
 
+            final var context = new HashMap<String, String>(8);
+
             if (traceIdFromHeader != null) {
                 // Use the first tracing header's value as the trace ID
                 MDC.put("traceId", traceIdFromHeader);
+                context.put("traceId", traceIdFromHeader);
                 // Also add it with its actual header name so it shows in logs
                 MDC.put(firstHeaderKey, traceIdFromHeader);
+                context.put(firstHeaderKey, traceIdFromHeader);
                 // Echo it back in response
                 responseHeaders.set(firstHeaderKey, traceIdFromHeader);
             } else {
                 // Fallback to auto-generated trace ID if header not present
                 var requestId = httpExchange.requestId();
-                MDC.put(
-                        "traceId",
-                        requestId.substring(Math.max(0, requestId.length() - 4))
-                );
+                final var traceId = requestId.substring(Math.max(0, requestId.length() - 4));
+                MDC.put("traceId", traceId);
+                context.put("traceId", traceId);
             }
 
             // Process remaining tracing headers (if any)
@@ -91,12 +95,13 @@ public class TracingInstrumentationHandler extends PipelinedHandler {
                 var value = requestHeaders.first(headerKey);
                 if (value != null) {
                     MDC.put(headerKey, value);
+                    context.put(headerKey, value);
                     responseHeaders.set(headerKey, value);
                 }
             }
 
             // Save the MDC context (including traceId and custom headers) for async operations
-            ByteArrayProxyResponse.of(httpExchange).mdcContext(MDC.getCopyOfContextMap());
+            ByteArrayProxyResponse.of(httpExchange).mdcContext(context);
 
             if (!httpExchange.isResponseComplete() && nextHandler() != null) {
                 next(httpExchange);
