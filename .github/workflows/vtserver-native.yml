@@ -24,30 +24,23 @@ jobs:
   build:
     name: ${{ matrix.platform }}
     runs-on: ${{ matrix.runner }}
-    # the last platforms to be added may fail without hiding the result of the others
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
+        # the platforms GraalVM Community is published for: RESTHeart runs on that JDK
         include:
-          - { platform: linux-x86_64, runner: ubuntu-24.04, arch: x86_64, test: true, experimental: false }
-          - { platform: linux-aarch64, runner: ubuntu-24.04-arm, arch: aarch64, test: true, experimental: false }
-          - { platform: mac-aarch64, runner: macos-15, arch: aarch64, test: true, experimental: false }
-          # built on Apple silicon for Intel: it is not loaded here
-          - { platform: mac-x86_64, runner: macos-15, arch: x86_64, test: false, experimental: false }
-          - { platform: windows-x86_64, runner: windows-2025, arch: x86_64, test: true, experimental: false }
-          - { platform: windows-aarch64, runner: windows-11-arm, arch: aarch64, test: true, experimental: true, cc: clang }
+          - { platform: linux-x86_64, runner: ubuntu-24.04, arch: x86_64 }
+          - { platform: linux-aarch64, runner: ubuntu-24.04-arm, arch: aarch64 }
+          - { platform: mac-aarch64, runner: macos-15, arch: aarch64 }
+          - { platform: windows-x86_64, runner: windows-2025, arch: x86_64 }
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Build the library
-        env:
-          CC: ${{ matrix.cc }}
         run: |
-          if [ -z "$CC" ]; then unset CC; fi
           rm -rf vtserver/src/main/resources/native
           vtserver/src/main/native/build.sh ${{ matrix.arch }}
 
@@ -57,15 +50,10 @@ jobs:
           docker run --rm -v "$PWD/vtserver/src/main/resources/native/${{ matrix.platform }}:/l:ro" alpine:3 sh -c \
             'apk add -q python3 && python3 -c "import ctypes; print(ctypes.CDLL(\"/l/librhhttp.so\").rh_h1_size())"'
 
-      - uses: actions/setup-java@v4
-        if: matrix.test
-        with:
-          distribution: temurin
-          java-version: 25
-          cache: maven
+      - name: Set up the GraalVM of the runtime image
+        uses: ./.github/actions/setup-graalvm-of-the-image
 
       - name: Load it from RESTHeart and serve requests with it
-        if: matrix.test
         run: ./mvnw -B -ntp -pl vtserver -am test -Dtest='NativeLibraryTest,ConnectionsTest' -Dsurefire.failIfNoSpecifiedTests=false
 
       - uses: actions/upload-artifact@v4
@@ -87,7 +75,7 @@ jobs:
       - name: One directory per platform
         run: |
           mkdir native
-          for d in all/native-*; do mv "$d" "native/${d#all/native-}"; done
+          for d in all/native-*; do [ -d "$d" ] && mv "$d" "native/${d#all/native-}"; done
           ls -laR native
       - uses: actions/upload-artifact@v4
         with:

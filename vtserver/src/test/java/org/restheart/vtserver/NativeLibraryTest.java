@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -35,7 +36,9 @@ public class NativeLibraryTest {
     public void isLoadedFromTheChosenDirectory(@TempDir final Path dir) throws Exception {
         assertTrue(NativeLibrary.open(dir).find("rh_h1_head").isPresent());
         try (var files = Files.list(dir)) {
-            assertEquals(0, files.count(), "the copy is deleted");
+            // Windows does not delete a library that is loaded: there the copy is deleted when the JVM exits
+            final boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
+            assertEquals(windows ? 1 : 0, files.count(), "the copy is deleted");
         }
     }
 
