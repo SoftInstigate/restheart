@@ -82,6 +82,8 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
     String aclDb;
     String aclCollection;
     private String rootRole = null;
+    /** the permission of the users with the root role: it allows everything */
+    private MongoAclPermission rootPermission = null;
     private boolean cacheEnabled = false;
     private Integer cacheSize = 1_000; // 1000 entries
     private Integer cacheTTL = 60 * 1_000; // 1 minute
@@ -106,6 +108,13 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
         this.aclDb = argOrDefault(config, "acl-db", "restheart");
         this.aclCollection = argOrDefault(config, "acl-collection", "acl");
         this.rootRole = argOrDefault(config, "root-role", null);
+
+        if (this.rootRole != null) {
+            // built once: it is the same for every request of a user with the root role
+            final Set<String> roles = Sets.newHashSet();
+            roles.add(this.rootRole);
+            this.rootPermission = new MongoAclPermission(new BsonObjectId(), "path-prefix('/')", roles, Integer.MAX_VALUE, new BsonDocument("mongo", ALLOW_ALL_MONGO_PERMISSIONS.asBson()));
+        }
 
         if (config != null && config.containsKey("cache-enabled")) {
             this.cacheEnabled = arg(config, "cache-enabled");
@@ -160,9 +169,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             // Root user access granted
 
             // for root role add a mongo permissions that allows everything
-            Set<String> roles = Sets.newHashSet();
-            roles.add(this.rootRole);
-            exchange.attachments().put(MATCHING_ACL_PERMISSION, new MongoAclPermission(new BsonObjectId(), "path-prefix('/')", roles, Integer.MAX_VALUE, new BsonDocument("mongo", ALLOW_ALL_MONGO_PERMISSIONS.asBson())));
+            exchange.attachments().put(MATCHING_ACL_PERMISSION, this.rootPermission);
             return true;
         }
 
