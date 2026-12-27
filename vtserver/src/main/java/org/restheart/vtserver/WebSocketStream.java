@@ -54,7 +54,8 @@ final class WebSocketStream extends LongLived implements WebSocketConnection {
     private final InputStream in;
     private final OutputStream out;
     private final int maxMessage;
-    private final Receiver receiver;
+    /** not private and not final: a test replaces it, to send back what the client sends */
+    Receiver receiver;
     private boolean closeSent;
 
     WebSocketStream(final HttpExchange exchange, final InputStream in, final OutputStream out, final Runnable closer, final int maxMessage, final Receiver receiver) {

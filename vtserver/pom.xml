@@ -102,4 +102,28 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- ./mvnw test -pl commons,vtserver -Dautobahn : only the Autobahn test suite of WebSocket, see AutobahnTest -->
+    <profile>
+      <id>autobahn</id>
+      <activation>
+        <property>
+          <name>autobahn</name>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <configuration>
+              <test>AutobahnTest</test>
+              <failIfNoSpecifiedTests>false</failIfNoSpecifiedTests>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
