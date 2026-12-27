@@ -21,7 +21,9 @@ package org.restheart.utils;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.ByteArrayRequest;
@@ -74,5 +76,22 @@ public class PluginUtilsNameTest {
         assertNotSame(points, PluginUtils.dontIntercept(new Annotated()));
         assertEquals(InterceptPoint.RESPONSE, PluginUtils.dontIntercept(new Annotated())[0]);
         assertEquals(0, PluginUtils.dontIntercept(new Plain()).length);
+    }
+
+    @RegisterPlugin(name = "notIntercepted", description = "a test service", dontIntercept = InterceptPoint.ANY)
+    private static class NotIntercepted implements ByteArrayService {
+        @Override
+        public void handle(final ByteArrayRequest request, final ByteArrayResponse response) {
+        }
+    }
+
+    @Test
+    public void aServiceIsNotInterceptedAtThePointsOfItsAnnotation_andAtNoneWithAny() {
+        assertTrue(PluginUtils.dontIntercept(new Annotated(), InterceptPoint.RESPONSE));
+        assertTrue(PluginUtils.dontIntercept(new Annotated(), InterceptPoint.REQUEST_AFTER_AUTH));
+        assertFalse(PluginUtils.dontIntercept(new Annotated(), InterceptPoint.REQUEST_BEFORE_EXCHANGE_INIT));
+        assertTrue(PluginUtils.dontIntercept(new NotIntercepted(), InterceptPoint.REQUEST_BEFORE_EXCHANGE_INIT));
+        assertFalse(PluginUtils.dontIntercept(new Plain(), InterceptPoint.RESPONSE));
+        assertFalse(PluginUtils.dontIntercept(null, InterceptPoint.RESPONSE));
     }
 }

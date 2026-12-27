@@ -22,7 +22,6 @@ package org.restheart.handlers;
 
 import org.restheart.http.HttpExchange;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,7 +30,6 @@ import org.restheart.exchange.UninitializedRequest;
 import org.restheart.exchange.UninitializedResponse;
 import org.restheart.logging.RequestPhaseContext;
 import org.restheart.logging.RequestPhaseContext.Phase;
-import static org.restheart.plugins.InterceptPoint.ANY;
 import static org.restheart.plugins.InterceptPoint.REQUEST_BEFORE_EXCHANGE_INIT;
 import org.restheart.plugins.InterceptorException;
 import org.restheart.plugins.PluginsRegistry;
@@ -117,8 +115,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         if (handlingPlugin != null) {
             // if the request is handled by a service set to not execute interceptors
             // at this interceptPoint, apply only required interceptors
-            var vip = PluginUtils.dontIntercept(handlingPlugin);
-            if (Arrays.stream(vip).anyMatch(REQUEST_BEFORE_EXCHANGE_INIT::equals) || Arrays.stream(vip).anyMatch(ANY::equals)) {
+            if (PluginUtils.dontIntercept(handlingPlugin, REQUEST_BEFORE_EXCHANGE_INIT)) {
                 interceptors = this.requiredWildCardInterceptors;
             }
         }

@@ -285,6 +285,29 @@ public class PluginUtils {
     }
 
     /**
+     * Tells whether the interceptors of an intercept point must be skipped on the requests handled by the
+     * given service: its @RegisterPlugin annotation lists that point, or {@link InterceptPoint#ANY}.
+     * Asked at each request: it allocates nothing.
+     *
+     * @param service the service that handles the request
+     * @param interceptPoint the intercept point
+     * @return true if the service asks not to be intercepted at that point
+     */
+    @SuppressWarnings("rawtypes")
+    public static boolean dontIntercept(Service service, InterceptPoint interceptPoint) {
+        if (service == null) {
+            return false;
+        }
+
+        for (final var point : DONT_INTERCEPT.get(service.getClass())) {
+            if (point == interceptPoint || point == InterceptPoint.ANY) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Retrieves the authorizer type from the @RegisterPlugin annotation.
      * Defaults to ALLOWER if the annotation is not present or authorizer is null.
      *
