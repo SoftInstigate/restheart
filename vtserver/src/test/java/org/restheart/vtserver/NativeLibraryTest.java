@@ -29,16 +29,21 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
 
 public class NativeLibraryTest {
     @Test
-    public void isLoadedFromTheChosenDirectory(@TempDir final Path dir) throws Exception {
+    // not cleaned up by JUnit: on Windows the copy cannot be deleted while the library is loaded, and the cleanup fails
+    public void isLoadedFromTheChosenDirectory(@TempDir(cleanup = CleanupMode.NEVER) final Path dir) throws Exception {
         assertTrue(NativeLibrary.open(dir).find("rh_h1_head").isPresent());
         try (var files = Files.list(dir)) {
             // Windows does not delete a library that is loaded: there the copy is deleted when the JVM exits
             final boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
             assertEquals(windows ? 1 : 0, files.count(), "the copy is deleted");
+        }
+        if (!System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows")) {
+            Files.delete(dir);
         }
     }
 
