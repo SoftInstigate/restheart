@@ -221,9 +221,9 @@ public class McpCallApiIT extends AbstactIT {
         assertFalse(headers.containsKey("Access-Control-Allow-Origin"), "no browser reads this: " + headers.toJson());
         assertFalse(headers.containsKey("Access-Control-Allow-Credentials"), "no browser reads this: " + headers.toJson());
 
-        var viaRest = Unirest.get(TEST_COLL + "/_size").basicAuth("admin", "secret").asString();
-        assertEquals("*", viaRest.getHeaders().getFirst("Access-Control-Allow-Origin"),
-                "the REST request must still get them");
+        var viaRest = Unirest.get(TEST_COLL + "/_size").basicAuth("admin", "secret").header("Origin", "https://app.example.com").asString();
+        assertEquals("https://app.example.com", viaRest.getHeaders().getFirst("Access-Control-Allow-Origin"),
+                "the REST request of a browser, which sends Origin, must still get them");
     }
 
     @Test

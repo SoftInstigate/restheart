@@ -167,6 +167,7 @@ Scenario: a maxCandidates cap the stage exceeds bounds the scan, and the respons
     And param avars = '{"q": [1, 0], "k": 10}'
     And param rep = 's'
     And param _ai-max-candidates-cap-override = '3'
+    And header Origin = 'https://app.example.com'
     When method GET
     Then status 200
     And assert response.length == 3

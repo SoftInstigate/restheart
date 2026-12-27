@@ -38,6 +38,8 @@ import org.restheart.utils.PluginUtils;
  *
  */
 public class CORSHandler extends PipelinedHandler {
+    private static final String ORIGIN = "Origin";
+
     /**
      * @param exchange the exchange of the request
      */
@@ -46,6 +48,12 @@ public class CORSHandler extends PipelinedHandler {
         // exist for a user agent that will never see them. Same condition RequestLogger and
         // requestsMetricsCollector use to tell an in-process request from a real one.
         if (Exchange.isInProcess(exchange)) {
+            return;
+        }
+
+        // A browser sends Origin with every request to another origin, and only a browser reads these
+        // headers: a request without it, from a script or from another server, does not get them.
+        if (!exchange.requestHeaders().contains(ORIGIN)) {
             return;
         }
 
