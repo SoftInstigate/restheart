@@ -149,7 +149,7 @@ class RoutersAgreeWithUndertowTest {
 
             var ourExchange = exchange(path);
             ours.handleRequest(UndertowHttpExchange.of(ourExchange));
-            var ourMatch = (org.restheart.path.PathTemplateMatch) UndertowHttpExchange.of(ourExchange).attachments().get(PathTemplateRouter.PATH_TEMPLATE_MATCH);
+            var ourMatch = UndertowHttpExchange.of(ourExchange).state().pathTemplateMatch;
 
             assertEquals(theirMatch == null, ourMatch == null, "a match is left for " + path);
             if (theirMatch != null) {

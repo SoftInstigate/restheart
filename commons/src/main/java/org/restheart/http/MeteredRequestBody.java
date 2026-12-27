@@ -31,8 +31,6 @@ import org.restheart.exchange.BufferedContent;
  * Both belong to the exchange, so every {@link HttpExchange#requestBody()} of a request sees them.
  */
 public final class MeteredRequestBody implements RequestBody {
-    private static final String METER = "restheart.request-body-meter";
-
     private static final class Meter {
         private volatile long max = -1;
         private volatile long read;
@@ -51,11 +49,15 @@ public final class MeteredRequestBody implements RequestBody {
     }
 
     private Meter meter() {
-        return (Meter) exchange.attachments().computeIfAbsent(METER, key -> new Meter());
+        final var state = exchange.state();
+        if (!(state.requestBodyMeter instanceof Meter)) {
+            state.requestBodyMeter = new Meter();
+        }
+        return (Meter) state.requestBodyMeter;
     }
 
     private long max() {
-        return exchange.attachments().get(METER) instanceof Meter meter ? meter.max : -1;
+        return exchange.state().requestBodyMeter instanceof Meter meter ? meter.max : -1;
     }
 
     @Override
@@ -69,7 +71,7 @@ public final class MeteredRequestBody implements RequestBody {
         if (buffered != null) {
             return buffered.length;
         }
-        return exchange.attachments().get(METER) instanceof Meter meter ? meter.read : 0;
+        return exchange.state().requestBodyMeter instanceof Meter meter ? meter.read : 0;
     }
 
     @Override

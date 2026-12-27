@@ -44,6 +44,7 @@ public class RequestFiltersSortTest {
     private static MongoRequest requestWith(Map<String, String> qparams) {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var queryParams = new HashMap<String, Deque<String>>();
         qparams.forEach((k, v) -> {
             var d = new ArrayDeque<String>();

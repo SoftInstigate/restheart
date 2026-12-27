@@ -46,7 +46,6 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.PluginsRegistry;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.security.BaseAclPermission;
-import static org.restheart.security.BaseAclPermission.MATCHING_ACL_PERMISSION;
 import static org.restheart.security.MongoPermissions.ALLOW_ALL_MONGO_PERMISSIONS;
 import org.restheart.security.utils.MongoUtils;
 import org.restheart.security.MongoPermissions;
@@ -169,7 +168,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
             // Root user access granted
 
             // for root role add a mongo permissions that allows everything
-            exchange.attachments().put(MATCHING_ACL_PERMISSION, this.rootPermission);
+            exchange.state().matchingAclPermission = this.rootPermission;
             return true;
         }
 
@@ -256,7 +255,7 @@ public class MongoAclAuthorizer implements Authorizer, PermissionEnumerator {
                 return false;
             }
 
-            exchange.attachments().put(MATCHING_ACL_PERMISSION, effective);
+            exchange.state().matchingAclPermission = effective;
             return true;
         }
     }

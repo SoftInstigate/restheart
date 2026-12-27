@@ -45,7 +45,7 @@ public abstract class ProxyRequest<T> extends Request<T> implements BufferedExch
      * @return the content of the request, or null if it is not in memory
      */
     public static MemorySegment content(final HttpExchange exchange) {
-        return (MemorySegment) exchange.attachments().get(CONTENT_KEY);
+        return exchange.state().proxyRequestContent;
     }
 
     /**
@@ -54,9 +54,9 @@ public abstract class ProxyRequest<T> extends Request<T> implements BufferedExch
      */
     public static void content(final HttpExchange exchange, final MemorySegment content) {
         if (content == null) {
-            exchange.attachments().remove(CONTENT_KEY);
+            exchange.state().proxyRequestContent = null;
         } else {
-            exchange.attachments().put(CONTENT_KEY, content);
+            exchange.state().proxyRequestContent = content;
         }
     }
 

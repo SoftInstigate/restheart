@@ -51,22 +51,6 @@ public abstract class InProcessDispatcher {
     }
 
     /**
-     * Marks an exchange that entered the handler chain through this dispatcher rather
-     * than through a listener. Handlers whose work only makes sense for an external
-     * client (request logging, CORS, metering) can step aside for such an exchange;
-     * authentication, authorization, interceptors and services must not look at it.
-     * Read it with {@code Exchange.isInProcess(exchange)}.
-     */
-    public static final String IN_PROCESS = "restheart.commons.InProcessDispatcher.in-process";
-
-    /**
-     * The identity an in-process request runs with, attached by {@link #dispatchAs} before the
-     * chain runs. Meaningful only together with {@link #IN_PROCESS}: an authentication mechanism
-     * must accept it on a marked exchange and ignore it everywhere else.
-     */
-    public static final String PRINCIPAL = "restheart.commons.InProcessDispatcher.principal";
-
-    /**
      * How long a dispatch waits for its response unless configured otherwise. Long on purpose:
      * the caller parks a virtual thread, so waiting costs nothing, and a dispatch may run a
      * write that calls an external service, such as an embedding provider, for every document.
@@ -115,7 +99,7 @@ public abstract class InProcessDispatcher {
      * @see #dispatch(String, String, Headers, byte[])
      */
     public final Response dispatchAs(final Account principal, final String method, final String target, final Headers headers, final byte[] body) throws IOException, TimeoutException {
-        return dispatch(method, target, headers, body, principal == null ? null : exchange -> exchange.attachments().put(PRINCIPAL, principal));
+        return dispatch(method, target, headers, body, principal == null ? null : exchange -> exchange.state().inProcessPrincipal = principal);
     }
 
     /**

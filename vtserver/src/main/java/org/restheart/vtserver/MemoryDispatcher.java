@@ -65,7 +65,7 @@ final class MemoryDispatcher extends InProcessDispatcher {
         } catch (final IllegalArgumentException e) {
             return new Response(400, new SimpleHeaders(), new byte[0]);
         }
-        exchange.attachments().put(IN_PROCESS, Boolean.TRUE);
+        exchange.state().inProcess = Boolean.TRUE;
         if (onExchange != null) {
             onExchange.accept(exchange);
         }

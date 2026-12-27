@@ -60,9 +60,6 @@ import org.restheart.http.ResponseBody;
  * @param <T> the type of content handled by this service response
  */
 public abstract class ServiceResponse<T> extends Response<T> {
-    /** Attachment key for storing the service response instance in the HTTP exchange. */
-    private static final String RESPONSE_KEY = "restheart.service-response";
-
     /** The content of the response. */
     protected T content;
 
@@ -105,15 +102,15 @@ public abstract class ServiceResponse<T> extends Response<T> {
         super(exchange);
 
         if (!dontAttach) {
-            if (((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY)) != null) {
+            if (exchange.state().response != null) {
                 throw new IllegalStateException("Error instantiating response object "
                         + getClass().getSimpleName()
                         + ", "
-                        + ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY)).getClass().getSimpleName()
+                        + exchange.state().response.getClass().getSimpleName()
                         + " already bound to the exchange");
             }
 
-            exchange.attachments().put(RESPONSE_KEY, this);
+            exchange.state().response = this;
         }
     }
 
@@ -122,7 +119,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ServiceResponse<?> of(final org.restheart.http.HttpExchange exchange) {
-        var ret = ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY));
+        var ret = exchange.state().response;
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");
@@ -153,7 +150,7 @@ public abstract class ServiceResponse<T> extends Response<T> {
      * @return the response
      */
     public static <R extends ServiceResponse<?>> R of(final org.restheart.http.HttpExchange exchange, final Class<R> type) {
-        var ret = ((ServiceResponse<?>) exchange.attachments().get(RESPONSE_KEY));
+        var ret = exchange.state().response;
 
         if (ret == null) {
             throw new IllegalStateException("Response not initialized");

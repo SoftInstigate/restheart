@@ -112,7 +112,7 @@ public class URLUtils {
      * @param exchange the request being served
      */
     public static String publicBaseUrl(String configured, HttpExchange exchange) {
-        var attached = ((Map<String, Object>) exchange.attachments().get(Request.ATTACHED_PARAMS_KEY));
+        var attached = exchange.state().attachedParams;
 
         if (attached != null && attached.get(PUBLIC_BASE_URL_OVERRIDE) instanceof String override && !override.isBlank()) {
             return override;

@@ -217,7 +217,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
         }
         // the chunker's writes go through whatever the uploader may do on the chunks collection
         aclRegistry.registerAllow(r -> Boolean.TRUE.equals(((Boolean) r.http().attachments().get(CHUNKER_WRITE)))
-                && Boolean.TRUE.equals(((Boolean) r.http().attachments().get(InProcessDispatcher.IN_PROCESS))));
+                && Boolean.TRUE.equals(r.http().state().inProcess));
     }
 
     @Override
@@ -266,7 +266,7 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
     /** Who uploaded, and where: what the chunker's own requests carry, captured while the exchange is there. */
     record Caller(String host, Account principal, Map<String, Object> attached, String base) {
         static Caller of(MongoRequest request) {
-            Map<String, Object> attached = ((Map<String, Object>) request.http().attachments().get(Request.ATTACHED_PARAMS_KEY));
+            Map<String, Object> attached = request.http().state().attachedParams;
             return new Caller(request.headers().first("Host"), request.account(),
                     attached == null ? Map.of() : java.util.Collections.unmodifiableMap(new HashMap<>(attached)), baseOf(request));
         }
@@ -679,10 +679,10 @@ public class DocumentChunkingInterceptor implements MongoInterceptor {
         return dispatcher.dispatch(method, target, headers, bytes, exchange -> {
             exchange.attachments().put(CHUNKER_WRITE, Boolean.TRUE);
             if (principal != null) {
-                exchange.attachments().put(InProcessDispatcher.PRINCIPAL, principal);
+                exchange.state().inProcessPrincipal = principal;
             }
             if (attached != null && !attached.isEmpty()) {
-                exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attached));
+                exchange.state().attachedParams = new HashMap<>(attached);
             }
         });
     }

@@ -68,9 +68,6 @@ import org.restheart.http.BodyTooLargeException;
 public abstract class ServiceRequest<T> extends Request<T> {
     private static final Logger LOGGER = LoggerFactory.getLogger(ServiceRequest.class);
 
-    /** Attachment key for storing the service request instance in the HTTP exchange. */
-    private static final String REQUEST_KEY = "restheart.service-request";
-
     /** The parsed content of the request. */
     protected T content;
 
@@ -114,15 +111,15 @@ public abstract class ServiceRequest<T> extends Request<T> {
         contentInjected(false);
 
         if (!dontAttach) {
-            if (((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY)) != null) {
+            if (exchange.state().request != null) {
                 throw new IllegalStateException("Error instantiating request object "
                         + getClass().getSimpleName()
                         + ", "
-                        + ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY)).getClass().getSimpleName()
+                        + exchange.state().request.getClass().getSimpleName()
                         + " already bound to the exchange");
             }
 
-            exchange.attachments().put(REQUEST_KEY, this);
+            exchange.state().request = this;
         }
     }
 
@@ -131,7 +128,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @return the same as {@link #of(org.restheart.http.HttpExchange)}
      */
     public static ServiceRequest<?> of(final org.restheart.http.HttpExchange exchange) {
-        var ret = ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY));
+        var ret = exchange.state().request;
 
         if (ret == null) {
             throw new IllegalStateException("Request not initialized");
@@ -162,7 +159,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @return the request
      */
     public static <R extends ServiceRequest<?>> R of(final org.restheart.http.HttpExchange exchange, final Class<R> type) {
-        var ret = ((ServiceRequest<?>) exchange.attachments().get(REQUEST_KEY));
+        var ret = exchange.state().request;
 
         if (ret == null) {
             throw new IllegalStateException("Request not initialized");
@@ -310,20 +307,6 @@ public abstract class ServiceRequest<T> extends Request<T> {
     }
 
     /**
-     * Attachment key for tracking whether request content has been injected.
-     * <p>
-     * CONTENT_INJECTED is true if the request body has been already injected/parsed.
-     * Calling content() and setFileInputStream() sets CONTENT_INJECTED to true.
-     * </p>
-     * <p>
-     * Calling content() or getFileInputStream() when CONTENT_INJECTED=false
-     * triggers content injection via MongoRequestContentInjector or similar mechanisms.
-     * This lazy loading approach optimizes performance by only parsing content when needed.
-     * </p>
-     */
-    public static final String CONTENT_INJECTED = "restheart.content-injected";
-
-    /**
      * Checks whether content has been injected/parsed for this request.
      * <p>
      * This method returns the current state of content injection, indicating
@@ -334,7 +317,7 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @return true if content has been injected, false if content parsing is still needed
      */
     public final boolean isContentInjected() {
-        return ((Boolean) http.attachments().get(CONTENT_INJECTED));
+        return http.state().contentInjected;
     }
 
     /**
@@ -348,6 +331,6 @@ public abstract class ServiceRequest<T> extends Request<T> {
      * @param value true to mark content as injected, false to mark as not injected
      */
     public final void contentInjected(boolean value) {
-        http.attachments().put(CONTENT_INJECTED, value);
+        http.state().contentInjected = value;
     }
 }

@@ -266,7 +266,7 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
                     : null;
         } else if (templateMongoMounts != null) {
             var tmm = templateMongoMounts.match(path);
-            exchange.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
+            exchange.state().pathTemplateMatch = tmm;
             return tmm != null
                     ? tmm.getValue()
                     : null;

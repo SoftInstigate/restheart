@@ -62,12 +62,6 @@ import java.util.TreeMap;
 public class QueryStringRebuilder extends PipelinedHandler {
 
     /**
-     * Attachment key for storing the original query string on the exchange.
-     * This allows handlers to access the query string as it was before any modifications.
-     */
-    static final String ORIGINAL_QUERY_STRING = "restheart.commons.QueryStringRebuilder.original-query-string";
-
-    /**
      * Creates a new instance of QueryStringRebuilder with a specified next handler.
      * 
      * <p>The handler will process the request by rebuilding the query string
@@ -98,7 +92,10 @@ public class QueryStringRebuilder extends PipelinedHandler {
      */
     @Override
     public void handleRequest(final HttpExchange exchange) throws Exception {
-        exchange.attachments().putIfAbsent(ORIGINAL_QUERY_STRING, exchange.queryString());
+        final var state = exchange.state();
+        if (state.originalQueryString == null) {
+            state.originalQueryString = exchange.queryString();
+        }
 
         final var rebuilt = new StringJoiner("&");
         new TreeMap<>(exchange.queryParameters()).forEach((name, values) -> {
@@ -117,6 +114,7 @@ public class QueryStringRebuilder extends PipelinedHandler {
      * @return the query string the client sent
      */
     public static String originalQueryString(final HttpExchange exchange) {
-        return (String) exchange.attachments().getOrDefault(ORIGINAL_QUERY_STRING, exchange.queryString());
+        final var original = exchange.state().originalQueryString;
+        return original != null ? original : exchange.queryString();
     }
 }

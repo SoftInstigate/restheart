@@ -213,7 +213,7 @@ final class UndertowInProcessDispatcher extends InProcessDispatcher {
                         // a pipe has no peer: give the exchange an address before anything reads it
                         exchange.setSourceAddress(LOOPBACK);
                         exchange.setDestinationAddress(LOOPBACK);
-                        UndertowHttpExchange.of(exchange).attachments().put(IN_PROCESS, Boolean.TRUE);
+                        UndertowHttpExchange.of(exchange).state().inProcess = Boolean.TRUE;
 
                         // the request in flight on this lane may have something to attach (its principal)
                         var onExchange = pendingOf(exchange);

@@ -177,7 +177,7 @@ public class MongoURLUtils extends URLUtils {
      * @return the request URL as a client outside the proxy would write it, without the query
      */
     public static String remappedRequestURL(final String instanceBaseUrl, final HttpExchange exchange) {
-        var attached = ((Map<String, Object>) exchange.attachments().get(Request.ATTACHED_PARAMS_KEY));
+        var attached = exchange.state().attachedParams;
 
         var ibu = attached != null && attached.get(INSTANCE_BASE_URL_OVERRIDE) instanceof String override && !override.isBlank()
                 ? override

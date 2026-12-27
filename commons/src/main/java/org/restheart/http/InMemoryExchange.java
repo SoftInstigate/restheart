@@ -44,6 +44,7 @@ public final class InMemoryExchange implements HttpExchange {
     private final Headers requestHeaders = new SimpleHeaders();
     private final Headers responseHeaders = new SimpleHeaders();
     private final byte[] requestBody;
+    private final ExchangeState state = new ExchangeState();
     private final Map<String, Object> attachments = new HashMap<>();
     private String relativePath;
     private String resolvedPath = "";
@@ -198,5 +199,6 @@ public final class InMemoryExchange implements HttpExchange {
     @Override public boolean isComplete() { return complete; }
     @Override public boolean isResponseComplete() { return complete; }
     @Override public String requestId() { return "in-memory"; }
+    @Override public ExchangeState state() { return state; }
     @Override public Map<String, Object> attachments() { return attachments; }
 }

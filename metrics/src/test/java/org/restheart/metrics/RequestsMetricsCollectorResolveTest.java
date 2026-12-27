@@ -53,7 +53,7 @@ public class RequestsMetricsCollectorResolveTest {
     private static ByteArrayRequest requestOn(String path, boolean inProcess) {
         var exchange = new InMemoryExchange("GET", path, null);
         if (inProcess) {
-            exchange.attachments().put(InProcessDispatcher.IN_PROCESS, Boolean.TRUE);
+            exchange.state().inProcess = Boolean.TRUE;
         }
         return ByteArrayRequest.init(exchange);
     }

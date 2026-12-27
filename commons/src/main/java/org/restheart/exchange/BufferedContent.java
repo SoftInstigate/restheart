@@ -52,9 +52,9 @@ public final class BufferedContent {
      */
     public static void set(final org.restheart.http.HttpExchange exchange, final byte[] content) {
         if (content == null) {
-            exchange.attachments().remove(KEY);
+            exchange.state().bufferedContent = null;
         } else {
-            exchange.attachments().put(KEY, content);
+            exchange.state().bufferedContent = content;
         }
     }
 
@@ -63,6 +63,6 @@ public final class BufferedContent {
      * @return the body already read or set, or null
      */
     public static byte[] get(final org.restheart.http.HttpExchange exchange) {
-        return (byte[]) exchange.attachments().get(KEY);
+        return exchange.state().bufferedContent;
     }
 }

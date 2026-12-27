@@ -72,15 +72,6 @@ import org.slf4j.LoggerFactory;
 public abstract class BaseAclPermission {
     private static final Logger LOGGER = LoggerFactory.getLogger(BaseAclPermission.class);
 
-    /**
-     * Attachment key for storing the matching ACL permission on the request exchange.
-     * 
-     * <p>When a permission successfully authorizes a request, it is attached to the exchange
-     * using this key. Downstream handlers and services can retrieve the matching permission
-     * to access its metadata or implement permission-specific logic.</p>
-     */
-    public static final String MATCHING_ACL_PERMISSION = "restheart.commons.BaseAclPermission.matching-acl-permission";
-
     private Predicate<Request<?>> predicate;
     private final Set<String> roles;
     private final int priority;
@@ -105,7 +96,7 @@ public abstract class BaseAclPermission {
      *         was attached (e.g., if the request was not subject to ACL authorization)
      */
     public static BaseAclPermission of(Request<?> request) {
-        return ((BaseAclPermission) request.http().attachments().get(MATCHING_ACL_PERMISSION));
+        return request.http().state().matchingAclPermission;
     }
 
     /**

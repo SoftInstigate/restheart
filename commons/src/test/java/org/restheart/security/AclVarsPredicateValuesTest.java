@@ -45,6 +45,7 @@ public class AclVarsPredicateValuesTest {
     public void aQueryParameterNeverChangesThePredicate(String value) {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var params = new HashMap<String, Deque<String>>();
         var values = new ArrayDeque<String>();
         values.add(value);

@@ -81,12 +81,6 @@ public abstract class Exchange<T> {
     /** MIME type for multipart form data (typically used for file uploads). */
     public static final String MULTIPART = "multipart/form-data";
 
-    /** Attachment key for tracking error state in the HTTP exchange. */
-    protected static final String IN_ERROR_KEY = "restheart.in-error";
-
-    /** Attachment key for tracking whether response interceptors have been executed. */
-    private static final String RESPONSE_INTERCEPTOR_EXECUTED = "restheart.response-interceptors-executed";
-
     /** Maximum content size allowed for request/response bodies (16 MB). */
     public static final int MAX_CONTENT_SIZE = 16 * 1024 * 1024; // 16Mbyte
 
@@ -111,20 +105,15 @@ public abstract class Exchange<T> {
      * @return true if the request is in error
      */
     public static boolean isInError(final org.restheart.http.HttpExchange exchange) {
-        return ((Boolean) exchange.attachments().get(IN_ERROR_KEY)) != null && ((Boolean) exchange.attachments().get(IN_ERROR_KEY));
+        return exchange.state().inError;
     }
-
-    /**
-     * The attachment that holds the security context of a request.
-     */
-    public static final String SECURITY_CONTEXT = "restheart.security-context";
 
     /**
      * @param exchange the exchange of the request
      * @return the security context of the request, or null before the security handlers ran
      */
     public static void securityContext(final org.restheart.http.HttpExchange exchange, final SecurityContext securityContext) {
-        exchange.attachments().put(SECURITY_CONTEXT, securityContext);
+        exchange.state().securityContext = securityContext;
     }
 
     /**
@@ -132,14 +121,14 @@ public abstract class Exchange<T> {
      * @return the security context of the request, or null before the security handlers ran
      */
     public static SecurityContext securityContext(final org.restheart.http.HttpExchange exchange) {
-        return (SecurityContext) exchange.attachments().get(SECURITY_CONTEXT);
+        return exchange.state().securityContext;
     }
 
     /**
      * @param exchange the exchange of the request, marked as in error
      */
     public static void markInError(final org.restheart.http.HttpExchange exchange) {
-        exchange.attachments().put(IN_ERROR_KEY, true);
+        exchange.state().inError = true;
     }
 
     /**
@@ -147,14 +136,14 @@ public abstract class Exchange<T> {
      * @return true if the response interceptors have already run
      */
     public static boolean responseInterceptorsExecuted(final org.restheart.http.HttpExchange exchange) {
-        return Boolean.TRUE.equals(exchange.attachments().get(RESPONSE_INTERCEPTOR_EXECUTED));
+        return exchange.state().responseInterceptorsExecuted;
     }
 
     /**
      * @param exchange the exchange of the request, whose response interceptors have run
      */
     public static void markResponseInterceptorsExecuted(final org.restheart.http.HttpExchange exchange) {
-        exchange.attachments().put(RESPONSE_INTERCEPTOR_EXECUTED, true);
+        exchange.state().responseInterceptorsExecuted = true;
     }
 
     /**
@@ -252,8 +241,7 @@ public abstract class Exchange<T> {
      * @return true if the exchange is in an error state, false otherwise
      */
     public boolean isInError() {
-        return ((Boolean) http.attachments().get(IN_ERROR_KEY)) != null
-                && (boolean) ((Boolean) http.attachments().get(IN_ERROR_KEY));
+        return http.state().inError;
     }
 
     /**
@@ -267,7 +255,7 @@ public abstract class Exchange<T> {
      * @param inError true to mark the exchange as errored, false to clear error state
      */
     public void inError(boolean inError) {
-        http.attachments().put(IN_ERROR_KEY, inError);
+        http.state().inError = inError;
     }
 
     /**
@@ -321,7 +309,7 @@ public abstract class Exchange<T> {
      * @return true if the request was dispatched by RESTHeart to itself
      */
     public static boolean isInProcess(final org.restheart.http.HttpExchange exchange) {
-        return Boolean.TRUE.equals(exchange.attachments().get(org.restheart.utils.InProcessDispatcher.IN_PROCESS));
+        return Boolean.TRUE.equals(exchange.state().inProcess);
     }
 
     /**

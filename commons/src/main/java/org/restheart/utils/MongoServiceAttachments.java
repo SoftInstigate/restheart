@@ -35,9 +35,6 @@ import org.restheart.http.HttpExchange;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
 public class MongoServiceAttachments {
-    /** Attachment key for storing BSON content in HTTP server exchanges. */
-    private static final String MONGO_REQUEST_CONTENT_KEY = "restheart.commons.MongoServiceAttachments.mongo-request-content-key";
-
     /**
      * Retrieves the BSON content attached to the HTTP server exchange.
      * This method returns the parsed BSON value that was previously attached
@@ -47,7 +44,7 @@ public class MongoServiceAttachments {
      * @return the BsonValue attached to the exchange, or null if no content is attached
      */
     public static BsonValue attachedBsonContent(HttpExchange exchange) {
-        return ((BsonValue) exchange.attachments().get(MONGO_REQUEST_CONTENT_KEY));
+        return exchange.state().mongoRequestContent;
     }
 
     /**
@@ -59,6 +56,6 @@ public class MongoServiceAttachments {
      * @param value the BsonValue to attach to the exchange
      */
     public static void attachBsonContent(HttpExchange exchange, BsonValue value) {
-        exchange.attachments().put(MONGO_REQUEST_CONTENT_KEY, value);
+        exchange.state().mongoRequestContent = value;
     }
 }

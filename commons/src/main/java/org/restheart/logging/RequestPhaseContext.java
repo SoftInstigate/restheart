@@ -32,8 +32,6 @@ import org.restheart.http.HttpExchange;
 public class RequestPhaseContext {
 
     private static final ScopedValue<HttpExchange> CURRENT_EXCHANGE = ScopedValue.newInstance();
-    private static final String PHASE_INFO_KEY = "restheart.commons.RequestPhaseContext.phase-info-key";
-
     // Fallback for bootstrap logging (when no exchange is bound)
     private static final ThreadLocal<PhaseInfo> BOOTSTRAP_PHASE = ThreadLocal.withInitial(PhaseInfo::new);
 
@@ -183,7 +181,7 @@ public class RequestPhaseContext {
             // Request-scoped: read from exchange attachment
             var exchange = CURRENT_EXCHANGE.get();
             if (exchange != null) {
-                var info = ((PhaseInfo) exchange.attachments().get(PHASE_INFO_KEY));
+                var info = ((PhaseInfo) exchange.state().phaseInfo);
                 if (info != null) {
                     return info.phase;
                 }
@@ -208,7 +206,7 @@ public class RequestPhaseContext {
             // Request-scoped: read from exchange attachment
             var exchange = CURRENT_EXCHANGE.get();
             if (exchange != null) {
-                var info = ((PhaseInfo) exchange.attachments().get(PHASE_INFO_KEY));
+                var info = ((PhaseInfo) exchange.state().phaseInfo);
                 if (info != null) {
                     return info.isLast;
                 }
@@ -234,7 +232,7 @@ public class RequestPhaseContext {
         if (CURRENT_EXCHANGE.isBound()) {
             var exchange = CURRENT_EXCHANGE.get();
             if (exchange != null) {
-                exchange.attachments().remove(PHASE_INFO_KEY);
+                exchange.state().phaseInfo = null;
             } else {
                 // Fallback to bootstrap if exchange is null
                 BOOTSTRAP_PHASE.remove();
@@ -283,10 +281,10 @@ public class RequestPhaseContext {
      *         so a phase change costs one attachment lookup instead of a lookup, an allocation and a put
      */
     private static PhaseInfo requestPhaseInfo(HttpExchange exchange) {
-        var info = ((PhaseInfo) exchange.attachments().get(PHASE_INFO_KEY));
+        var info = ((PhaseInfo) exchange.state().phaseInfo);
         if (info == null) {
             info = new PhaseInfo();
-            exchange.attachments().put(PHASE_INFO_KEY, info);
+            exchange.state().phaseInfo = info;
         }
         return info;
     }

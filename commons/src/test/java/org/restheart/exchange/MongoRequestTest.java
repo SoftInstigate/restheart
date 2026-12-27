@@ -245,7 +245,7 @@ public class MongoRequestTest {
         var tmm = templateMongoMounts.match(requestPath);
 
         var ex = new InMemoryExchange("", requestPath, null);
-        ex.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
+        ex.state().pathTemplateMatch = tmm;
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
@@ -271,7 +271,7 @@ public class MongoRequestTest {
         var tmm = templateMongoMounts.match(requestPath);
 
         var ex = new InMemoryExchange("", requestPath, null);
-        ex.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, tmm);
+        ex.state().pathTemplateMatch = tmm;
 
         MongoRequest request = MongoRequest.init(ex, whereUri, whatUri);
 
@@ -391,7 +391,7 @@ public class MongoRequestTest {
         ptm.add(PathTemplate.create(where), "");
 
         var match = ptm.match(path);
-        ex.attachments().put(PathTemplateRouter.PATH_TEMPLATE_MATCH, match);
+        ex.state().pathTemplateMatch = match;
 
         return MongoRequest.init(ex, where, what);
     }

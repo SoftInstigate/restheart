@@ -55,12 +55,6 @@ import java.util.Map;
 public abstract class Response<T> extends Exchange<T> {
     /** The response headers, as a view over those of the exchange. */
 
-    /** Attachment key for storing the HTTP status code in the exchange. */
-    private static final String STATUS_CODE = "restheart.status-code";
-
-    /** Attachment key for storing the MDC logging context in the exchange. */
-    private static final String MDC_CONTEXT_KEY = "restheart.mdc-context";
-
     /**
      * Constructs a new Response wrapping the given HTTP exchange.
      * <p>
@@ -200,7 +194,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the HTTP status code, or -1 if not explicitly set
      */
     public int status() {
-        final var status = http == null ? null : (Integer) http.attachments().get(STATUS_CODE);
+        final var status = http == null ? null : http.state().statusCode;
         return status == null ? -1 : status;
     }
 
@@ -215,7 +209,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param responseStatusCode the HTTP status code to set
      */
     public void status(int responseStatusCode) {
-        http.attachments().put(STATUS_CODE, responseStatusCode);
+        http.state().statusCode = responseStatusCode;
     }
 
     /**
@@ -279,7 +273,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @return the MDC context map, or null if no context has been set
      */
     public Map<String, String> mdcContext() {
-        return ((Map<String, String>) http.attachments().get(MDC_CONTEXT_KEY));
+        return http.state().mdcContext;
     }
 
     /**
@@ -288,7 +282,7 @@ public abstract class Response<T> extends Exchange<T> {
      */
     @SuppressWarnings("unchecked")
     public static Map<String, String> mdcContext(final org.restheart.http.HttpExchange exchange) {
-        return (Map<String, String>) exchange.attachments().get(MDC_CONTEXT_KEY);
+        return exchange.state().mdcContext;
     }
 
     /**
@@ -303,7 +297,7 @@ public abstract class Response<T> extends Exchange<T> {
      * @param mdcCtx the MDC context map to store
      */
     public void mdcContext(Map<String, String> mdcCtx) {
-        http.attachments().put(MDC_CONTEXT_KEY, mdcCtx);
+        http.state().mdcContext = mdcCtx;
     }
 
     /**

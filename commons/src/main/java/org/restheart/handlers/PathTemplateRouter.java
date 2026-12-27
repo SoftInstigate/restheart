@@ -39,9 +39,6 @@ import org.restheart.utils.HttpStatus;
  * parameters.</p>
  */
 public class PathTemplateRouter extends PipelinedHandler {
-    /** Where the match of the template is left in the exchange. */
-    public static final String PATH_TEMPLATE_MATCH = "restheart.path-template-match";
-
     private final PathTemplateMatcher<PipelinedHandler> matcher = new PathTemplateMatcher<>();
 
     @Override
@@ -53,7 +50,7 @@ public class PathTemplateRouter extends PipelinedHandler {
             return;
         }
 
-        httpExchange.attachments().put(PATH_TEMPLATE_MATCH, new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters()));
+        httpExchange.state().pathTemplateMatch = new PathTemplateMatch(match.getMatchedTemplate(), match.getParameters());
 
         match.getValue().handleRequest(httpExchange);
     }

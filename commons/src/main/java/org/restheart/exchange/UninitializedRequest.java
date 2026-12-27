@@ -60,9 +60,6 @@ import java.util.function.Consumer;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
 public class UninitializedRequest extends ServiceRequest<Object> {
-    /** Attachment key for storing custom request initializer functions in the HTTP exchange. */
-    static final String CUSTOM_REQUEST_INITIALIZER_KEY = "restheart.custom-request-initializer";
-
     /**
      * Constructs a new UninitializedRequest wrapping the given HTTP exchange.
      * <p>
@@ -187,7 +184,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @param customRequestInitializer the custom initializer function to use for request initialization
      */
     public void customRequestInitializer(Consumer<HttpExchange> customRequestInitializer) {
-        http.attachments().put(CUSTOM_REQUEST_INITIALIZER_KEY, customRequestInitializer);
+        http.state().customRequestInitializer = customRequestInitializer;
     }
 
     /**
@@ -201,7 +198,7 @@ public class UninitializedRequest extends ServiceRequest<Object> {
      * @return the custom initializer function, or null if no custom initializer has been set
      */
     public Consumer<HttpExchange> customRequestInitializer() {
-        return ((Consumer<HttpExchange>) http.attachments().get(CUSTOM_REQUEST_INITIALIZER_KEY));
+        return http.state().customRequestInitializer;
     }
 
     /**

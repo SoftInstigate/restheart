@@ -31,7 +31,8 @@ import java.util.Map;
  * {@link org.restheart.exchange.Response}, built on it.</p>
  *
  * <p>The request state that RESTHeart keeps between the handlers of the pipeline lives in
- * {@link #attachments()}, a map with string keys.</p>
+ * {@link #state()}, an object with a field for each piece of it. {@link #attachments()}, a map with
+ * string keys, is for what a plugin or a module adds to a request.</p>
  */
 public interface HttpExchange {
     // the request
@@ -208,6 +209,12 @@ public interface HttpExchange {
 
     // the state of the request in RESTHeart
 
-    /** @return the state RESTHeart keeps for this request, by name; never null */
+    /** @return the state RESTHeart keeps for this request; never null, and the same object at each call */
+    ExchangeState state();
+
+    /**
+     * @return what plugins and modules add to this request, by name, without a field in
+     *         {@link ExchangeState}; never null
+     */
     Map<String, Object> attachments();
 }

@@ -179,7 +179,7 @@ public class ApiKeyAuthMechanismTest {
         // PROXY so Request.of() can build the request here; a SERVICE one must already have
         // been initialised by the pipeline. The end-to-end path is api-key-auth.feature's.
         Request.pipelineInfo(exchange, new PipelineInfo(PipelineInfo.PIPELINE_TYPE.PROXY, "/anything", "anything"));
-        exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(Map.of(MongoApiKeyAuthenticator.OVERRIDE_KEYS_DB, "tenant_a")));
+        exchange.state().attachedParams = new HashMap<>(Map.of(MongoApiKeyAuthenticator.OVERRIDE_KEYS_DB, "tenant_a"));
 
         assertEquals(Outcome.AUTHENTICATED, this.mechanism.authenticate(org.restheart.exchange.UninitializedRequest.of(exchange), this.securityContext));
 

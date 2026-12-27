@@ -39,6 +39,7 @@ import java.util.function.Consumer;
 import org.restheart.exchange.BufferedContent;
 import org.restheart.http.BodyTooLargeException;
 import org.restheart.http.Headers;
+import org.restheart.http.ExchangeState;
 import org.restheart.http.HttpExchange;
 import org.restheart.http.MeteredRequestBody;
 import org.restheart.http.RequestBody;
@@ -67,6 +68,7 @@ abstract class AbstractExchange implements HttpExchange {
     private final String path;
     private final Headers requestHeaders;
     private final Headers responseHeaders = new SimpleHeaders();
+    private final ExchangeState state = new ExchangeState();
     private final Map<String, Object> attachments = new HashMap<>();
     private final List<Runnable> onComplete = new ArrayList<>(2);
     private String relativePath;
@@ -679,6 +681,11 @@ abstract class AbstractExchange implements HttpExchange {
             id = IDS.incrementAndGet();
         }
         return Long.toString(id, 36);
+    }
+
+    @Override
+    public ExchangeState state() {
+        return state;
     }
 
     @Override

@@ -47,7 +47,7 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      * @return the content of the response, or null if it is not in memory
      */
     public static MemorySegment content(final HttpExchange exchange) {
-        return (MemorySegment) exchange.attachments().get(CONTENT_KEY);
+        return exchange.state().proxyResponseContent;
     }
 
     /**
@@ -56,9 +56,9 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      */
     public static void content(final HttpExchange exchange, final MemorySegment content) {
         if (content == null) {
-            exchange.attachments().remove(CONTENT_KEY);
+            exchange.state().proxyResponseContent = null;
         } else {
-            exchange.attachments().put(CONTENT_KEY, content);
+            exchange.state().proxyResponseContent = content;
         }
     }
 

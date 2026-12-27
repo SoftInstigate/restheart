@@ -59,8 +59,6 @@ import org.slf4j.LoggerFactory;
 public class RequestContentInjector extends PipelinedHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RequestContentInjector.class);
-    private static final String INJECTED_KEY = "restheart.core.RequestContentInjector.injected-key";
-
     private final Policy policy;
 
     private final PluginsRegistry pluginsRegistry = PluginsRegistryImpl.getInstance();
@@ -154,11 +152,11 @@ public class RequestContentInjector extends PipelinedHandler {
     }
 
     private static void markInjected(final HttpExchange exchange) {
-        exchange.attachments().put(INJECTED_KEY, Boolean.TRUE);
+        exchange.state().contentInjectorRan = Boolean.TRUE;
     }
 
     private static boolean isAlreadyInjected(final HttpExchange exchange) {
-        return exchange.attachments().containsKey(INJECTED_KEY);
+        return exchange.state().contentInjectorRan != null;
     }
 
     public enum Policy {

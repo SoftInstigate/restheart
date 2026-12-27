@@ -49,7 +49,6 @@ import org.restheart.plugins.OnInit;
 import org.restheart.plugins.PluginsRegistry;
 import org.restheart.plugins.RegisterPlugin;
 import org.restheart.security.BaseAclPermission;
-import static org.restheart.security.BaseAclPermission.MATCHING_ACL_PERMISSION;
 import org.restheart.security.MongoPermissions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -224,7 +223,7 @@ public class FileAclAuthorizer extends FileConfigurablePlugin implements Authori
                 return false;
             }
 
-            exchange.attachments().put(MATCHING_ACL_PERMISSION, effective);
+            exchange.state().matchingAclPermission = effective;
             return true;
         }
     }

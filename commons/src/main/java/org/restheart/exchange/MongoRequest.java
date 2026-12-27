@@ -243,7 +243,7 @@ public class MongoRequest extends BsonRequest {
                 : whatUri.startsWith("/") || "*".equals(whatUri) ? whatUri
                 : "/" + whatUri);
 
-        if (exchange.attachments().get(PathTemplateRouter.PATH_TEMPLATE_MATCH) instanceof PathTemplateMatch match) {
+        if (exchange.state().pathTemplateMatch instanceof PathTemplateMatch match) {
             this.pathTemplateMatch = match;
 
             // add the host variables

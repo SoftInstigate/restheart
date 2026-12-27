@@ -53,7 +53,7 @@ public class InProcessAuthMechanism implements AuthMechanism {
             return Outcome.NOT_ATTEMPTED;
         }
 
-        var principal = ((org.restheart.security.Account) request.http().attachments().get(InProcessDispatcher.PRINCIPAL));
+        var principal = request.http().state().inProcessPrincipal;
 
         if (principal == null) {
             // an in-process request with no identity: let the other mechanisms have their say,

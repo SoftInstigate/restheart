@@ -24,6 +24,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.restheart.http.ExchangeState;
 import org.restheart.http.Headers;
 import org.restheart.http.HttpExchange;
 import org.restheart.http.MeteredRequestBody;
@@ -44,6 +45,7 @@ public final class UndertowHttpExchange implements HttpExchange {
     private static final AttachmentKey<UndertowHttpExchange> KEY = AttachmentKey.create(UndertowHttpExchange.class);
 
     private final HttpServerExchange exchange;
+    private final ExchangeState state = new ExchangeState();
     private final Map<String, Object> attachments = new HashMap<>(8);
     private Headers requestHeaders;
     private Headers responseHeaders;
@@ -350,6 +352,11 @@ public final class UndertowHttpExchange implements HttpExchange {
     @Override
     public String requestId() {
         return exchange.getRequestId();
+    }
+
+    @Override
+    public ExchangeState state() {
+        return state;
     }
 
     @Override

@@ -58,9 +58,6 @@ import java.util.function.Consumer;
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
 public class UninitializedResponse extends ServiceResponse<Object> {
-    /** Attachment key for storing custom response initializer functions in the HTTP exchange. */
-    static final String CUSTOM_RESPONSE_INITIALIZER_KEY = "restheart.custom-response-initializer";
-
     /**
      * Constructs a new UninitializedResponse wrapping the given HTTP exchange.
      * <p>
@@ -160,7 +157,7 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @param customResponseInitializer the custom initializer function to use for response initialization
      */
     public void customResponseInitializer(Consumer<HttpExchange> customResponseInitializer) {
-        http.attachments().put(CUSTOM_RESPONSE_INITIALIZER_KEY, customResponseInitializer);
+        http.state().customResponseInitializer = customResponseInitializer;
     }
 
     /**
@@ -174,6 +171,6 @@ public class UninitializedResponse extends ServiceResponse<Object> {
      * @return the custom initializer function, or null if no custom initializer has been set
      */
     public Consumer<HttpExchange> customResponseInitializer() {
-        return ((Consumer<HttpExchange>) http.attachments().get(CUSTOM_RESPONSE_INITIALIZER_KEY));
+        return http.state().customResponseInitializer;
     }
 }

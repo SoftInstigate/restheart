@@ -71,10 +71,10 @@ public final class AclBody {
         }
 
         var exchange = request.http();
-        var previous = ((BsonValue) exchange.attachments().get(ELEMENT));
+        var previous = exchange.state().aclElement;
         try {
             for (var element : whole(request).asArray()) {
-                exchange.attachments().put(ELEMENT, element);
+                exchange.state().aclElement = element;
                 if (!check.test(request)) {
                     return false;
                 }
@@ -82,9 +82,9 @@ public final class AclBody {
             return true;
         } finally {
             if (previous == null) {
-                exchange.attachments().remove(ELEMENT);
+                exchange.state().aclElement = null;
             } else {
-                exchange.attachments().put(ELEMENT, previous);
+                exchange.state().aclElement = previous;
             }
         }
     }
@@ -94,7 +94,7 @@ public final class AclBody {
      *         otherwise {@code null}
      */
     public static BsonValue element(Request<?> request) {
-        return request == null || request.http() == null ? null : ((BsonValue) request.http().attachments().get(ELEMENT));
+        return request == null || request.http() == null ? null : request.http().state().aclElement;
     }
 
     /**

@@ -228,6 +228,7 @@ public class AclVarsInterpolatorTest {
     public void testQparamsVariableSingleQuotes() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var queryParams = new HashMap<String, Deque<String>>();
         var otpDeque = new ArrayDeque<String>();
         otpDeque.add("abc123");
@@ -246,6 +247,7 @@ public class AclVarsInterpolatorTest {
     public void testQparamsVariableDoubleQuotes() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var queryParams = new HashMap<String, Deque<String>>();
         var tokenDeque = new ArrayDeque<String>();
         tokenDeque.add("xyz789");
@@ -264,6 +266,7 @@ public class AclVarsInterpolatorTest {
     public void testQparamsVariableMissing() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
         when(exchange.queryParameters()).thenReturn(new HashMap<>());
 
@@ -276,6 +279,7 @@ public class AclVarsInterpolatorTest {
     public void testQparamsVariableEmpty() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var queryParams = new HashMap<String, Deque<String>>();
         var otpDeque = new ArrayDeque<String>();
         otpDeque.add("");
@@ -294,6 +298,7 @@ public class AclVarsInterpolatorTest {
     public void testQparamsVariableMultipleValues() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var queryParams = new HashMap<String, Deque<String>>();
         var tagDeque = new ArrayDeque<String>();
         tagDeque.add("first");
@@ -315,6 +320,7 @@ public class AclVarsInterpolatorTest {
     public void testQparamsVariableNullQueryParams() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
         when(exchange.queryParameters()).thenReturn(null);
 
@@ -327,6 +333,7 @@ public class AclVarsInterpolatorTest {
     public void testInterpolateBsonWithRndAndQparams() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         var queryParams = new HashMap<String, Deque<String>>();
         var otpDeque = new ArrayDeque<String>();
         otpDeque.add("user-provided-otp");
@@ -400,6 +407,7 @@ public class AclVarsInterpolatorTest {
     public void testCustomResolverThroughInterpolatePredicate() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("customrole");
@@ -603,6 +611,7 @@ public class AclVarsInterpolatorTest {
         // flatten-based @user. mechanism, untouched by this refactor. Verifies no regression.
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
         var properties = new BsonDocument()
                 .append("_id", new BsonString("alice@example.com"))
@@ -640,6 +649,7 @@ public class AclVarsInterpolatorTest {
         // resolver other than @user/@request.body.
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("nested");
@@ -707,6 +717,7 @@ public class AclVarsInterpolatorTest {
     public void testMongoPermissionsVariableBareAndProperty() {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var bare = AclVarsInterpolator.interpolatePropValue(request, "k", "@mongoPermissions");
@@ -738,6 +749,7 @@ public class AclVarsInterpolatorTest {
     public void testNowVariableWorksInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
@@ -750,6 +762,7 @@ public class AclVarsInterpolatorTest {
     public void testRndVariableWorksInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
@@ -762,6 +775,7 @@ public class AclVarsInterpolatorTest {
     public void testMongoPermissionsVariableWorksInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var predicate = AclVarsInterpolator.interpolatePredicate(
@@ -781,6 +795,7 @@ public class AclVarsInterpolatorTest {
     public void testBooleanResolvedValueIsFormattedAsPlainTrueFalseInPredicate() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("boolvar");
@@ -808,6 +823,7 @@ public class AclVarsInterpolatorTest {
     public void testQuotedLiteralResemblingAVariableIsNotSubstituted() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("fakevar");
@@ -839,6 +855,7 @@ public class AclVarsInterpolatorTest {
     public void testResolverNameDoesNotMatchAsAPrefixOfALongerName() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var shortName = uniqueVarName("short");
@@ -883,6 +900,7 @@ public class AclVarsInterpolatorTest {
     public void testThrowingResolverInPredicateDeniesTheRequest() throws Exception {
         var request = mock(MongoRequest.class);
         var exchange = mock(org.restheart.http.HttpExchange.class);
+        when(exchange.state()).thenReturn(new org.restheart.http.ExchangeState());
         when(request.http()).thenReturn(exchange);
 
         var varName = uniqueVarName("boom");

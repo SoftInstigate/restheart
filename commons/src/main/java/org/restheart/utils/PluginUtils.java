@@ -375,7 +375,7 @@ public class PluginUtils {
         // response interceptors...) - cache it on the exchange after the first call. The
         // cached value is an Optional so "not yet computed" (attachment absent) can be told
         // apart from "computed, no service" (proxy requests legitimately have none).
-        var cached = (Optional<PluginRecord<Service<?, ?>>>) (Optional) ((Optional) exchange.attachments().get(HANDLING_SERVICE_KEY));
+        var cached = (Optional<PluginRecord<Service<?, ?>>>) (Optional) ((Optional) exchange.state().handlingService);
 
         if (cached != null) {
             return cached.orElse(null);
@@ -392,12 +392,10 @@ public class PluginUtils {
             }
         }
 
-        exchange.attachments().put(HANDLING_SERVICE_KEY, Optional.ofNullable(result));
+        exchange.state().handlingService = Optional.ofNullable(result);
 
         return result;
     }
-
-    private static final String HANDLING_SERVICE_KEY = "restheart.commons.PluginUtils.handling-service-key";
 
     /**
      * Cache for the @RegisterPlugin annotation of a plugin class, keyed by class.

@@ -345,12 +345,6 @@ public class Metrics {
     }
 
     /**
-     * Attachment for the user an authentication mechanism saw, when it is not the one the
-     * {@code Authorization} header shows, see {@link #attemptedUser(org.restheart.http.HttpExchange, String)}.
-     */
-    private static final String ATTEMPTED_USER = "restheart.commons.Metrics.attempted-user";
-
-    /**
      * Records the user a request tried to authenticate as, for a mechanism whose credentials do
      * not travel in the {@code Authorization} header (a cookie, a custom header, a form).
      *
@@ -359,7 +353,7 @@ public class Metrics {
      */
     public static void attemptedUser(final org.restheart.http.HttpExchange exchange, String user) {
         if (user != null && !user.isBlank()) {
-            exchange.attachments().put(ATTEMPTED_USER, user);
+            exchange.state().attemptedUser = user;
         }
     }
 
@@ -375,7 +369,7 @@ public class Metrics {
      * @return the user, empty when the request carries no credentials
      */
     public static Optional<String> attemptedUser(final org.restheart.http.HttpExchange exchange) {
-        var attached = ((String) exchange.attachments().get(ATTEMPTED_USER));
+        var attached = exchange.state().attemptedUser;
 
         if (attached != null) {
             return Optional.of(attached);
@@ -500,13 +494,6 @@ public class Metrics {
 
 
     /**
-     * Attachment key for storing custom metric labels on HTTP exchanges.
-     * This allows handlers and interceptors to attach metric labels that will be
-     * included when metrics are collected for the request.
-     */
-    private static final String CUSTOM_METRIC_LABELS = "restheart.commons.Metrics.custom-metric-labels";
-
-    /**
      * Attaches multiple metric labels to a request for enhanced metrics collection.
      * 
      * <p>Labels attached via this method will be included in any metrics collected
@@ -540,7 +527,7 @@ public class Metrics {
      * @see #getMetricLabels(Request)
      */
     public static void attachMetricLabels(Request<?> request, List<MetricLabel> labels) {
-        request.http().attachments().put(CUSTOM_METRIC_LABELS, labels);
+        request.http().state().customMetricLabels = labels;
     }
 
     /**
@@ -568,7 +555,7 @@ public class Metrics {
     public static void attachMetricLabel(Request<?> request, MetricLabel label) {
         var labels = new ArrayList<MetricLabel>();
         labels.add(label);
-        request.http().attachments().put(CUSTOM_METRIC_LABELS, labels);
+        request.http().state().customMetricLabels = labels;
     }
 
     /**
@@ -595,7 +582,7 @@ public class Metrics {
      * @see #attachMetricLabel(Request, MetricLabel)
      */
     public static List<MetricLabel> getMetricLabels(Request<?> request) {
-        return ((List<MetricLabel>) request.http().attachments().get(CUSTOM_METRIC_LABELS));
+        return request.http().state().customMetricLabels;
     }
 
     // ========== Custom Metrics ==========

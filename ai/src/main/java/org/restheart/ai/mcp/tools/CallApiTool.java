@@ -131,10 +131,10 @@ public final class CallApiTool {
 
         var response = dispatcher.dispatch(request.method(), request.target(), request.headers(), request.body(), exchange -> {
             if (principal != null) {
-                exchange.attachments().put(InProcessDispatcher.PRINCIPAL, principal);
+                exchange.state().inProcessPrincipal = principal;
             }
             if (attachedParams != null && !attachedParams.isEmpty()) {
-                exchange.attachments().put(Request.ATTACHED_PARAMS_KEY, new HashMap<>(attachedParams));
+                exchange.state().attachedParams = new HashMap<>(attachedParams);
             }
         });
 
