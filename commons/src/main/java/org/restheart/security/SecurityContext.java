@@ -51,7 +51,9 @@ public final class SecurityContext {
     private final Response<?> response;
     private final IntConsumer status;
     private final BooleanSupplier responseStarted;
-    private final List<AuthMechanism> mechanisms = new ArrayList<>(4);
+    /** the list given to addAuthenticationMechanisms, as it is, until a mechanism is added to it: then a copy */
+    private List<AuthMechanism> mechanisms = List.of();
+    private boolean ownMechanisms;
     private State state = State.NOT_ATTEMPTED;
     private boolean authenticationRequired;
     private Account account;
@@ -72,7 +74,29 @@ public final class SecurityContext {
     }
 
     public void addAuthenticationMechanism(final AuthMechanism mechanism) {
+        if (!ownMechanisms) {
+            final var copy = new ArrayList<AuthMechanism>(mechanisms.size() + 4);
+            copy.addAll(mechanisms);
+            mechanisms = copy;
+            ownMechanisms = true;
+        }
         mechanisms.add(mechanism);
+    }
+
+    /**
+     * Adds the mechanisms, in their order. The same list can be given to the context of each request: when no
+     * mechanism was added before, it is used as it is, with no copy, and it is never modified.
+     *
+     * @param mechanisms the mechanisms to try, in this order
+     */
+    public void addAuthenticationMechanisms(final List<AuthMechanism> mechanisms) {
+        if (!ownMechanisms && this.mechanisms.isEmpty()) {
+            this.mechanisms = mechanisms;
+        } else {
+            for (final var mechanism : mechanisms) {
+                addAuthenticationMechanism(mechanism);
+            }
+        }
     }
 
     public void requireAuthentication() {

@@ -161,4 +161,24 @@ class SecurityContextTest {
         assertFalse(c.sc().authenticate());
         assertEquals(401, c.response().code);
     }
+
+    @Test
+    void aListOfMechanismsIsUsedInItsOrder_andIsNotModifiedWhenAnotherMechanismIsAdded() {
+        var shared = List.of(mechanism("a", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_401, null),
+                mechanism("b", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_401, null));
+
+        var first = context();
+        first.sc().addAuthenticationMechanisms(shared);
+        first.sc().addAuthenticationMechanism(mechanism("c", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_401, null));
+        assertTrue(first.sc().authenticate());
+        assertEquals(List.of("a", "b", "c"), calls);
+        assertEquals(2, shared.size());
+
+        // the same list, for the context of another request
+        calls.clear();
+        var second = context(mechanism("z", AuthMechanism.Outcome.NOT_ATTEMPTED, SENT_401, null));
+        second.sc().addAuthenticationMechanisms(shared);
+        assertTrue(second.sc().authenticate());
+        assertEquals(List.of("z", "a", "b"), calls);
+    }
 }

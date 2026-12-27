@@ -23,6 +23,7 @@ package org.restheart.security.handlers;
 import org.restheart.http.HttpExchange;
 
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.restheart.handlers.PipelinedHandler;
@@ -45,6 +46,8 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger(AuthenticatorMechanismsHandler.class);
 
     private final Set<AuthenticatorMechanismWrapper> wrappedAuthenticatorMechanisms;
+    /** the same mechanisms, as the list that the security context of each request uses without copying it */
+    private final List<AuthMechanism> mechanisms;
 
     public AuthenticatorMechanismsHandler(final PipelinedHandler next, final Set<PluginRecord<AuthMechanism>> authenticatorMechanisms) {
         this(authenticatorMechanisms);
@@ -59,6 +62,7 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
         this.wrappedAuthenticatorMechanisms = authenticatorMechanisms.stream()
                 .map(mechanism -> new AuthenticatorMechanismWrapper(mechanism.instance()))
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+        this.mechanisms = List.copyOf(this.wrappedAuthenticatorMechanisms);
 
         if (logInitialization) {
             LOGGER.debug("AuthenticatorMechanismsHandler: {} mechanisms ({})",
@@ -90,9 +94,7 @@ public class AuthenticatorMechanismsHandler extends PipelinedHandler {
                 RequestPhaseContext.phase(Phase.PHASE_START);
                 LOGGER.debug("AUTHENTICATION");
 
-                wrappedAuthenticatorMechanisms.stream().forEachOrdered(wrappedMechanism -> {
-                    sc.addAuthenticationMechanism(wrappedMechanism);
-                });
+                sc.addAuthenticationMechanisms(mechanisms);
             }
 
             next(httpExchange);
