@@ -1,11 +1,8 @@
 # Builds the native library of vtServer for every platform, and checks on each one that RESTHeart loads it.
 #
 # The libraries are committed in vtserver/src/main/resources/native, so that a build of RESTHeart needs no
-# C compiler, and one jar has them all. After a change to the C sources:
-#
-#   gh run download <run id> -n vtserver-native -D vtserver/src/main/resources/native
-#
-# then commit the files. This workflow does not commit.
+# C compiler, and one jar has them all. This workflow does not commit: vtserver/README.md says how to
+# download the libraries it builds and update the committed ones.
 name: vtServer native libraries
 
 on:

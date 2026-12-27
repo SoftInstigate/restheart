@@ -47,6 +47,8 @@ It needs Docker, on Linux, and takes less than a minute once the image of the su
 
 It is not part of `./mvnw clean verify` and the CI does not run it: run it after a change to the WebSocket of vtServer, and before a release.
 
+How to compile the native library of vtServer, and how to update the committed ones, is in [vtserver/README.md](../vtserver/README.md).
+
 ## Test with FerretDB
 
 [FerretDB](https://www.ferretdb.com/) allows you to use MongoDB drivers seamlessly with __PostgreSQL__ as the database backend. Use all tools, drivers, UIs, and the same query language and stay open-source. 

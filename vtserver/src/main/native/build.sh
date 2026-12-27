@@ -3,8 +3,8 @@
 # usage: build.sh [arch]   arch: x86_64 or aarch64, by default that of this machine; the os is that of this machine.
 # Needs a C compiler: gcc on Linux and on Windows (MinGW), clang on macOS. CC chooses another one.
 # On Linux the library is linked to the C library, and loads with glibc and with musl (Alpine).
-# The results are committed: a build of RESTHeart does not need a C compiler. The workflow
-# .github/workflows/vtserver-native.yml builds them all, and checks that each one loads on its platform.
+# The committed libraries come from the workflow .github/workflows/vtserver-native.yml, which builds them all
+# and checks that each one loads on its platform: see vtserver/README.md. Do not commit the result of this script.
 set -euo pipefail
 cd "$(dirname "$0")"
 case "${1:-$(uname -m)}" in x86_64|amd64) arch=x86_64 ;; aarch64|arm64) arch=aarch64 ;; *) echo "unsupported: ${1:-$(uname -m)}"; exit 1 ;; esac
