@@ -32,7 +32,9 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import org.restheart.http.SseConnection;
@@ -77,6 +79,11 @@ final class Http1Connection {
     private ByteBuffer in;
     private MemorySegment inMemory;
     private ByteBuffer out;
+    /** the head of the response in progress: built here, on the heap, and copied to out in one piece */
+    private byte[] head = new byte[512];
+    private int headLength;
+    /** not a new one at each response */
+    private final BiConsumer<String, String> line = this::line;
 
     Http1Connection(final VtServer server, final Transport transport, final Deadline deadline) throws Throwable {
         this.server = server;
@@ -264,25 +271,76 @@ final class Http1Connection {
 
     // the head of a response
 
-    private void put(final byte[] bytes) {
-        if (out.remaining() < bytes.length + 4) {
-            final var larger = arena.allocate(2L * (out.capacity() + bytes.length), 8).asByteBuffer();
-            larger.put(out.flip());
-            out = larger;
+    /** The status line of HTTP/1.1 for each status code, as bytes: filled when first used. */
+    private static final byte[][] STATUS_LINES = new byte[600][];
+
+    private static byte[] statusLine(final boolean http11, final int status) {
+        if (http11 && status >= 0 && status < STATUS_LINES.length) {
+            var line = STATUS_LINES[status];
+            if (line == null) {
+                // two threads may fill the same slot: with the same bytes
+                line = statusLineBytes(true, status);
+                STATUS_LINES[status] = line;
+            }
+            return line;
         }
-        out.put(bytes);
+        return statusLineBytes(http11, status);
     }
 
-    private void put(final String text) {
-        put(text.getBytes(StandardCharsets.ISO_8859_1));
+    private static byte[] statusLineBytes(final boolean http11, final int status) {
+        final var reason = HttpStatus.getStatusText(status);
+        return ((http11 ? "HTTP/1.1 " : "HTTP/1.0 ") + status + " " + (reason == null ? "" : reason) + "\r\n").getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    private void need(final int length) {
+        if (head.length - headLength < length) {
+            head = Arrays.copyOf(head, Math.max(head.length * 2, headLength + length));
+        }
+    }
+
+    private void put(final byte[] bytes) {
+        need(bytes.length);
+        System.arraycopy(bytes, 0, head, headLength, bytes.length);
+        headLength += bytes.length;
+    }
+
+    /**
+     * Writes the text in ISO-8859-1 with no array allocated for it. A character outside the charset becomes a
+     * question mark, as the charset does: its low byte could be a line break.
+     *
+     * @param value true for the value of a header: a line break in it would start another header, that a client
+     *        may have chosen, and becomes a space
+     */
+    private void put(final String text, final boolean value) {
+        final int length = text.length();
+        need(length);
+        final var to = head;
+        int at = headLength;
+        for (int i = 0; i < length; i++) {
+            final char c = text.charAt(i);
+            to[at++] = c > 0xff ? (byte) '?' : value && (c == '\r' || c == '\n') ? (byte) ' ' : (byte) c;
+        }
+        headLength = at;
     }
 
     private void line(final String name, final String value) {
-        put(name);
-        out.put((byte) ':').put((byte) ' ');
-        // a line break in a value would start another header, that a client may have chosen
-        put(value.indexOf('\r') < 0 && value.indexOf('\n') < 0 ? value : value.replace('\r', ' ').replace('\n', ' '));
-        out.put((byte) '\r').put((byte) '\n');
+        put(name, false);
+        need(2);
+        head[headLength++] = ':';
+        head[headLength++] = ' ';
+        put(value, true);
+        need(2);
+        head[headLength++] = '\r';
+        head[headLength++] = '\n';
+    }
+
+    /** Copies the head to the buffer that is sent, in one piece, and leaves the buffer ready for the body. */
+    private void headToOut() {
+        out.clear();
+        if (out.capacity() < headLength) {
+            out = arena.allocate(2L * (out.capacity() + headLength), 8).asByteBuffer();
+        }
+        out.put(head, 0, headLength);
     }
 
     /** One request and its response. */
@@ -470,14 +528,9 @@ final class Http1Connection {
         }
 
         private void head(final boolean closing) {
-            out.clear();
-            put(http11 ? "HTTP/1.1 " : "HTTP/1.0 ");
-            put(Integer.toString(status()));
-            out.put((byte) ' ');
-            final var reason = HttpStatus.getStatusText(status());
-            put(reason == null ? "" : reason);
-            out.put((byte) '\r').put((byte) '\n');
-            responseHeaders().forEach(Http1Connection.this::line);
+            headLength = 0;
+            put(statusLine(http11, status()));
+            responseHeaders().forEach(line);
             if (!responseHeaders().contains("Connection")) {
                 if (closing) {
                     line("Connection", "close");
@@ -485,7 +538,10 @@ final class Http1Connection {
                     line("Connection", "keep-alive");
                 }
             }
-            out.put((byte) '\r').put((byte) '\n');
+            need(2);
+            head[headLength++] = '\r';
+            head[headLength++] = '\n';
+            headToOut();
         }
 
         private boolean closes() {
