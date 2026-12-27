@@ -112,6 +112,8 @@ import org.restheart.path.PathMatcher;
  * @see PipelineInfo
  */
 public class PluginsRegistryImpl implements PluginsRegistry {
+    private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger(PluginsRegistryImpl.class);
+
 
     private static final PathRouter ROOT_ROUTER = new PathRouter();
     private static final PathMatcher<PipelineInfo> PIPELINE_INFOS = new PathMatcher<>();
@@ -523,6 +525,10 @@ public class PluginsRegistryImpl implements PluginsRegistry {
 
     @Override
     public void plugPipeline(String path, PipelinedHandler handler, PipelineInfo info) {
+        if (LOGGER.isTraceEnabled()) {
+            LOGGER.trace("Pipeline of {} {}: {}", info.type(), path, handler.describe());
+        }
+
         if (info.uriMatchPolicy() == MATCH_POLICY.PREFIX) {
             ROOT_ROUTER.addPrefixPath(path, handler);
             PIPELINE_INFOS.addPrefixPath(path, info);

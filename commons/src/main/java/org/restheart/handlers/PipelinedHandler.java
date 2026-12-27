@@ -167,6 +167,50 @@ public abstract class PipelinedHandler {
      * @param exchange the HTTP server exchange to forward
      * @throws Exception if the next handler throws an exception during processing
      */
+    /**
+     * @return the handler this one runs inside itself, before the next one, or null if it runs none: a handler
+     *         that wraps another one overrides this, so that {@link #describe()} can show it
+     */
+    protected PipelinedHandler inner() {
+        return null;
+    }
+
+    /**
+     * @return the name of this handler in {@link #describe()}: the name of its class, without the package
+     */
+    protected String name() {
+        final var simple = getClass().getSimpleName();
+        if (!simple.isEmpty()) {
+            return simple;
+        }
+        // an anonymous class has no simple name: Outer$1
+        final var full = getClass().getName();
+        return full.substring(full.lastIndexOf('.') + 1);
+    }
+
+    /**
+     * Describes the pipeline that starts with this handler: the names of the handlers, in the order they
+     * run, with what a handler runs inside itself in parentheses, e.g.
+     * {@code ErrorHandler > RequestLogger > PipelinedWrappingHandler(ServiceWrapper[PingService]) > ResponseSender}.
+     * For the logs: it tells what a request goes through, and how deep the calls are when the service runs.
+     *
+     * @return the description of the pipeline
+     */
+    public final String describe() {
+        final var ret = new StringBuilder();
+        for (var handler = this; handler != null; handler = handler.nextHandler()) {
+            if (!ret.isEmpty()) {
+                ret.append(" > ");
+            }
+            ret.append(handler.name());
+            final var inner = handler.inner();
+            if (inner != null) {
+                ret.append('(').append(inner.describe()).append(')');
+            }
+        }
+        return ret.toString();
+    }
+
     protected void next(HttpExchange exchange) throws Exception {
         if (this.next != null) {
             this.next.handleRequest(exchange);

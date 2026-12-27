@@ -178,6 +178,10 @@ public class MongoService implements Service<MongoRequest, MongoResponse>, McpAw
                         new ETagPolicyInjector(),
                         RequestDispatcherHandler.getInstance())));
 
+        if (LOGGER.isTraceEnabled()) {
+            LOGGER.trace("Pipeline inside the MongoDB service, before the handlers of each kind of request: {}", _pipeline.describe());
+        }
+
         // check that all mounts are either all paths or all path templates
         var allPathTemplates = MongoServiceConfiguration.get().getMongoMounts()
                 .stream()

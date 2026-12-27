@@ -318,6 +318,11 @@ public final class VtServer implements HttpServer {
         final int limit = Settings.nonBlockingContentLimit(configuration);
         return List.of(new PipelinedHandler() {
             @Override
+            protected String name() {
+                return "NonBlockingRequestBody";
+            }
+
+            @Override
             public void handleRequest(final HttpExchange exchange) throws Exception {
                 if (exchange instanceof AbstractExchange e) {
                     e.bufferBody(limit);
@@ -338,6 +343,16 @@ public final class VtServer implements HttpServer {
             return service;
         }
         return new PipelinedHandler() {
+            @Override
+            protected String name() {
+                return "ResponseCompression";
+            }
+
+            @Override
+            protected PipelinedHandler inner() {
+                return service;
+            }
+
             @Override
             public void handleRequest(final HttpExchange exchange) throws Exception {
                 final var encoding = Encoding.negotiate(exchange.requestHeaders());

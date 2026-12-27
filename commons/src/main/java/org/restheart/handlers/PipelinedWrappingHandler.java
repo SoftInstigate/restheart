@@ -179,6 +179,11 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      * @throws Exception if the service or its transformers throw an exception
      */
     @Override
+    protected PipelinedHandler inner() {
+        return wrapped;
+    }
+
+    @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
         if (wrapped == null) {
             next(httpExchange);
@@ -225,6 +230,11 @@ class ServiceWrapper<R extends ServiceRequest<?>, S extends ServiceResponse<?>> 
     // read once: used only in log messages
     private final String serviceName;
     private final String serviceClass;
+
+    @Override
+    protected String name() {
+        return "ServiceWrapper[" + serviceClass + "]";
+    }
 
     @Override
     public void handleRequest(final HttpExchange httpExchange) throws Exception {
