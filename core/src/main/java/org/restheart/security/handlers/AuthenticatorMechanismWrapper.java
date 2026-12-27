@@ -26,7 +26,6 @@ import org.restheart.security.SecurityContext;
 import org.restheart.logging.RequestPhaseContext;
 import org.restheart.logging.RequestPhaseContext.Phase;
 import org.restheart.plugins.security.AuthMechanism;
-import org.restheart.utils.PluginUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -70,62 +69,48 @@ public class AuthenticatorMechanismWrapper implements AuthMechanism {
 
     @Override
     public Outcome authenticate(final Request<?> request, final SecurityContext securityContext) {
-        var mechanismName = wrapped.mechanismName();
-        var pluginName = PluginUtils.name(wrapped);
-        var mechanismClass = wrapped.getClass().getSimpleName();
-        var requestPath = request.path();
-        var requestMethod = request.methodName();
-        var authenticateStartTime = System.currentTimeMillis();
+        // This runs for each mechanism on each request: what only the logs need is computed only when it is logged.
+        final boolean debug = LOGGER.isDebugEnabled();
+        final long authenticateStartTime = System.currentTimeMillis();
 
         RequestPhaseContext.phase(Phase.ITEM);
-        LOGGER.debug("AUTH: {} ({})", mechanismName, mechanismClass);
+        if (debug) {
+            LOGGER.debug("AUTH: {} ({})", wrapped.mechanismName(), wrapped.getClass().getSimpleName());
+        }
 
         try {
-            var outcome = wrapped.authenticate(request, securityContext);
-            var authenticateDuration = System.currentTimeMillis() - authenticateStartTime;
-            var account = securityContext.account();
+            final var outcome = wrapped.authenticate(request, securityContext);
 
-            switch (outcome) {
-                case NOT_AUTHENTICATED:
-                    RequestPhaseContext.phase(Phase.SUBITEM);
-                    LOGGER.debug("NOT_AUTHENTICATED → NOT_ATTEMPTED ({}ms)", authenticateDuration);
-                    return Outcome.NOT_ATTEMPTED;
-                case AUTHENTICATED:
-                    RequestPhaseContext.phase(Phase.SUBITEM);
-                    LOGGER.debug("✓ AUTHENTICATED as '{}' ({}ms)",
-                            account.principal().getName(), authenticateDuration);
-                    return outcome;
-                case NOT_ATTEMPTED:
-                    RequestPhaseContext.phase(Phase.SUBITEM);
-                    LOGGER.debug("NOT_ATTEMPTED ({}ms)", authenticateDuration);
-                    return outcome;
-                default:
-                    return outcome;
+            RequestPhaseContext.phase(Phase.SUBITEM);
+            if (debug && outcome != null) {
+                final var authenticateDuration = System.currentTimeMillis() - authenticateStartTime;
+                switch (outcome) {
+                    case NOT_AUTHENTICATED -> LOGGER.debug("NOT_AUTHENTICATED → NOT_ATTEMPTED ({}ms)", authenticateDuration);
+                    case AUTHENTICATED -> LOGGER.debug("✓ AUTHENTICATED as '{}' ({}ms)", securityContext.account().principal().getName(), authenticateDuration);
+                    case NOT_ATTEMPTED -> LOGGER.debug("NOT_ATTEMPTED ({}ms)", authenticateDuration);
+                }
             }
+
+            return outcome == Outcome.NOT_AUTHENTICATED ? Outcome.NOT_ATTEMPTED : outcome;
         } catch (Exception ex) {
-            var authenticateDuration = System.currentTimeMillis() - authenticateStartTime;
             RequestPhaseContext.phase(Phase.SUBITEM);
             LOGGER.error("Error in authentication mechanism {} ({}) for {} {} after {}ms",
-                    mechanismName, mechanismClass, requestMethod, requestPath, authenticateDuration, ex);
+                    wrapped.mechanismName(), wrapped.getClass().getSimpleName(), request.methodName(), request.path(),
+                    System.currentTimeMillis() - authenticateStartTime, ex);
             throw ex;
         }
     }
 
     @Override
     public Challenge sendChallenge(final Request<?> request, final Response<?> response, final SecurityContext securityContext) {
-        var mechanismName = wrapped.mechanismName();
-        var pluginName = PluginUtils.name(wrapped);
-        var mechanismClass = wrapped.getClass().getSimpleName();
-        var requestPath = request.path();
-        var requestMethod = request.methodName();
-        var challengeStartTime = System.currentTimeMillis();
+        final long challengeStartTime = System.currentTimeMillis();
 
         try {
             return wrapped.sendChallenge(request, response, securityContext);
         } catch (Exception ex) {
-            var challengeDuration = System.currentTimeMillis() - challengeStartTime;
             LOGGER.error("Error sending challenge for mechanism {} ({}) for {} {} after {}ms",
-                    mechanismName, mechanismClass, requestMethod, requestPath, challengeDuration, ex);
+                    wrapped.mechanismName(), wrapped.getClass().getSimpleName(), request.methodName(), request.path(),
+                    System.currentTimeMillis() - challengeStartTime, ex);
             throw ex;
         }
     }
