@@ -534,7 +534,8 @@ final class Http1Connection {
             if (!responseHeaders().contains("Connection")) {
                 if (closing) {
                     line("Connection", "close");
-                } else {
+                } else if (!http11) {
+                    // HTTP/1.1 keeps the connection open unless told otherwise: only HTTP/1.0 has to be told
                     line("Connection", "keep-alive");
                 }
             }

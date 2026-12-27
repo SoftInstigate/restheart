@@ -96,4 +96,37 @@ public class ResponseHeadTest {
             }
         }
     }
+
+    /** Sends a request and returns the head of the response. */
+    private static String head(final TestServer server, final String request) throws IOException {
+        try (var socket = new Socket("127.0.0.1", server.port())) {
+            socket.setSoTimeout(10_000);
+            socket.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
+            final var in = socket.getInputStream();
+            final var head = new StringBuilder();
+            while (head.indexOf("\r\n\r\n") < 0) {
+                final int b = in.read();
+                if (b < 0) {
+                    break;
+                }
+                head.append((char) b);
+            }
+            return head.toString();
+        }
+    }
+
+    @Test
+    public void theConnectionHeaderIsSentOnlyWhenItSaysSomething(@TempDir final Path dir) throws Exception {
+        try (var server = new TestServer(dir, "", exchange -> exchange.send(new ByteBuffer[] {ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))}))) {
+            // HTTP/1.1 keeps the connection open by default: nothing to say
+            final var kept = head(server, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
+            assertTrue(kept.startsWith("HTTP/1.1 200"), kept);
+            assertFalse(kept.toLowerCase().contains("connection:"), kept);
+
+            assertTrue(head(server, "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n").contains("Connection: close\r\n"));
+
+            // HTTP/1.0 closes by default: a client that asked to keep the connection is told that it is kept
+            assertTrue(head(server, "GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n").contains("Connection: keep-alive\r\n"));
+        }
+    }
 }
