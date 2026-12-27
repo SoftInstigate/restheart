@@ -71,6 +71,8 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
 
     public static final String JWT_AUTH_HEADER_PREFIX = "Bearer ";
     private JWTVerifier jwtVerifier;
+    /** the tokens already verified, null if they are not remembered */
+    private VerifiedJwts verifiedJwts;
     private Consumer<Pair<Request<?>, DecodedJWT>> extraJwtVerifier = null;
 
     private boolean base64Encoded;
@@ -118,6 +120,13 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
         }
 
         this.jwtVerifier = v.build();
+
+        final boolean cacheEnabled = argOrDefault(config, "cache-enabled", true);
+        if (cacheEnabled) {
+            final Number cacheSize = argOrDefault(config, "cache-size", 1_000);
+            final Number cacheTTL = argOrDefault(config, "cache-ttl", 5 * 60 * 1_000);
+            this.verifiedJwts = new VerifiedJwts(this.jwtVerifier, cacheSize.longValue(), cacheTTL.longValue(), System::currentTimeMillis);
+        }
     }
 
     @Override
@@ -130,7 +139,7 @@ public class JwtAuthenticationMechanism implements AuthMechanism, ConsumingPlugi
                     token = StringUtils.newStringUtf8(Base64.getUrlDecoder().decode(token));
                 }
 
-                final var verifiedJwt = jwtVerifier.verify(token);
+                final var verifiedJwt = verifiedJwts != null ? verifiedJwts.verify(token) : jwtVerifier.verify(token);
 
                 final var subject = verifiedJwt.getClaim(usernameClaim).asString();
 
