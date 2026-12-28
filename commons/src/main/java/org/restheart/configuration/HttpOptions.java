@@ -33,7 +33,6 @@ import java.util.Map;
  * In version 10 an old name still works: it wins over the new one, since the default configuration
  * no longer has it, and a warning at startup says which name replaces it.</p>
  *
- * @param http2 whether HTTP/2 is enabled
  * @param maxHeaderSize maximum size of the headers of a request, in bytes
  * @param maxBodySize maximum size of the body of a request, in bytes
  * @param maxMultipartBodySize maximum size of a {@code multipart/form-data} body, in bytes, when
@@ -46,7 +45,7 @@ import java.util.Map;
  * @param noRequestTimeout after how long a connection with no request in progress is closed, in milliseconds
  * @param allowUnescapedCharsInUrl whether a URL may contain characters that should be escaped
  */
-public record HttpOptions(boolean http2, int maxHeaderSize, long maxBodySize, long maxMultipartBodySize, int maxHeaders,
+public record HttpOptions(int maxHeaderSize, long maxBodySize, long maxMultipartBodySize, int maxHeaders,
                           int maxParameters, int maxCookies, int idleTimeout, int requestParseTimeout, int noRequestTimeout,
                           boolean allowUnescapedCharsInUrl) {
     /** The section of the configuration. */
@@ -57,7 +56,6 @@ public record HttpOptions(boolean http2, int maxHeaderSize, long maxBodySize, lo
 
     /** The names of version 9, in connection-options, and those that replace them. */
     private static final Map<String, String> RENAMED = Map.of(
-            "ENABLE_HTTP2", "http2",
             "MAX_HEADER_SIZE", "max-header-size",
             "MAX_ENTITY_SIZE", "max-body-size",
             "MULTIPART_MAX_ENTITY_SIZE", "max-multipart-body-size",
@@ -92,7 +90,6 @@ public record HttpOptions(boolean http2, int maxHeaderSize, long maxBodySize, lo
         }
 
         return new HttpOptions(
-                flag(options, "http2", true),
                 (int) number(options, "max-header-size", 1024 * 1024),
                 number(options, "max-body-size", -1),
                 number(options, "max-multipart-body-size", -1),

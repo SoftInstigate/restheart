@@ -49,7 +49,6 @@ public class DefaultConfigurationTest {
 
             assertEquals(200, ((Map<?, ?>) conf.get("http-options")).get("max-headers"));
             assertEquals(16364, ((Map<?, ?>) conf.get("undertowServer")).get("buffer-size"));
-            assertTrue(configuration.httpOptions().http2());
             assertEquals(-1, configuration.httpOptions().maxBodySize());
         }
     }

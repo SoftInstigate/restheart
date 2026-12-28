@@ -34,7 +34,6 @@ public class HttpOptionsTest {
     public void defaults() {
         var options = HttpOptions.build(Map.of(), true);
 
-        assertTrue(options.http2());
         assertTrue(options.allowUnescapedCharsInUrl());
         assertEquals(-1, options.maxBodySize());
         assertEquals(200, options.maxHeaders());
@@ -43,13 +42,12 @@ public class HttpOptionsTest {
     @Test
     public void theNamesOfVersion9WinOverTheDefaultsOfTheNewOnes() {
         var options = HttpOptions.build(Map.of(
-                "http-options", Map.of("max-body-size", -1, "max-headers", 100, "http2", true),
-                "connection-options", Map.of("MAX_ENTITY_SIZE", 1048576, "ENABLE_HTTP2", false, "URL_CHARSET", "UTF-8"),
+                "http-options", Map.of("max-body-size", -1, "max-headers", 100),
+                "connection-options", Map.of("MAX_ENTITY_SIZE", 1048576, "URL_CHARSET", "UTF-8"),
                 "core", Map.of("allow-unescaped-characters-in-url", false)), true);
 
         assertEquals(1048576, options.maxBodySize());
         assertEquals(100, options.maxHeaders());
-        assertFalse(options.http2());
         assertFalse(options.allowUnescapedCharsInUrl());
     }
 

@@ -29,7 +29,7 @@ import org.restheart.configuration.Configuration;
 
 /** What the server reads from the configuration of RESTHeart: {@code http-options}, and {@code core} for the compression. */
 record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int maxHeaderSize, int maxHeaders, int maxParameters, int maxCookies,
-                Charset urlCharset, boolean allowUnescaped, boolean http2,
+                Charset urlCharset, boolean allowUnescaped,
                 long idleTimeout, long parseTimeout, long noRequestTimeout, boolean compression, boolean forceCompression) {
     static final int BUFFER_SIZE = 16 * 1024;
 
@@ -71,11 +71,20 @@ record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int max
                 : null;
     }
 
+    /**
+     * @return true if the configuration asks for HTTP/2 where it was a common option: this server speaks
+     * HTTP/1.1, and who set it has to know
+     */
+    static boolean http2Asked(final Configuration configuration) {
+        return configuration.toMap().get("http-options") instanceof Map<?, ?> http && Boolean.TRUE.equals(http.get("http2"))
+                || configuration.toMap().get("connection-options") instanceof Map<?, ?> old && Boolean.TRUE.equals(old.get("ENABLE_HTTP2"));
+    }
+
     static Settings of(final Configuration configuration) {
         final var http = configuration.httpOptions();
         final var core = configuration.coreModule();
         return new Settings(BUFFER_SIZE, http.maxBodySize(), http.maxMultipartBodySize(), http.maxHeaderSize(), http.maxHeaders(), http.maxParameters(),
-                http.maxCookies(), StandardCharsets.UTF_8, http.allowUnescapedCharsInUrl(), http.http2(),
+                http.maxCookies(), StandardCharsets.UTF_8, http.allowUnescapedCharsInUrl(),
                 http.idleTimeout(), http.requestParseTimeout(), http.noRequestTimeout(), core.responseCompression(), core.forceGzipEncoding());
     }
 }

@@ -815,12 +815,6 @@ core:
 # HTTP options, common to every HTTP server
 # Any server that runs RESTHeart applies these limits and timeouts, whichever plugin it is.
 http-options:
-  # Enable HTTP/2 support
-  # Note: HTTP2 as implemented by major browsers requires the use of TLS
-  # How to enable TLS https://restheart.org/docs/security/tls/
-  # How to check HTTP/2 protocol https://stackoverflow.com/a/54164719/4481670
-  http2: true
-
   # The maximum size of the headers of a request, in bytes.
   # If a client sends more than this the connection is closed.
   max-header-size: 1048576
@@ -884,6 +878,13 @@ vtServer:
 # These settings are specific to Undertow: another HTTP server ignores them.
 undertowServer:
   enabled: true
+
+  # Enable HTTP/2. Only Undertow speaks it: vtServer speaks HTTP/1.1.
+  # Browsers use HTTP/2 only over TLS, so it takes effect on the https listener.
+  # Behind a load balancer or an ingress that terminates TLS, the clients get HTTP/2 from it,
+  # and it usually talks to RESTHeart in HTTP/1.1.
+  # How to enable TLS https://restheart.org/docs/security/tls/
+  http2: true
 
   # Number of I/O threads. If <= 0, use the number of cores.
   io-threads: 0

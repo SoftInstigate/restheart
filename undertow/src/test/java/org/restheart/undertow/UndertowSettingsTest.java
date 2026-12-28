@@ -49,7 +49,7 @@ class UndertowSettingsTest {
     void defaults() throws Exception {
         final var conf = configuration("core:\n  name: test\n");
 
-        assertEquals(new UndertowSettings(0, true, 16364, true, 1024 * 1024, 64 * 1024), UndertowSettings.of(conf));
+        assertEquals(new UndertowSettings(true, 0, true, 16364, true, 1024 * 1024, 64 * 1024), UndertowSettings.of(conf));
         assertEquals(new UndertowSettings.Proxy(10, 0, 5, -1, 10),
                 UndertowSettings.Proxy.of(conf, new ProxiedResource("test", "/", List.of(), true)));
         assertTrue(UndertowSettings.warnings(conf).isEmpty());
@@ -105,5 +105,25 @@ class UndertowSettingsTest {
         assertEquals(7, ConnectionOptions.of(conf).get(UndertowOptions.MAX_QUEUED_READ_BUFFERS));
         assertEquals(1, UndertowSettings.warnings(conf).size());
         assertEquals(1, ConnectionOptions.warnings(conf).size(), "MAX_ENTITY_SIZE is common, HttpOptions reports it");
+    }
+
+    @Test
+    void http2IsASettingOfThisServer_andIsStillReadWhereItWasBefore() throws Exception {
+        assertTrue(UndertowSettings.of(configuration("core:\n  name: test\n")).http2());
+        assertTrue(ConnectionOptions.of(configuration("core:\n  name: test\n")).get(UndertowOptions.ENABLE_HTTP2));
+
+        final var here = configuration("undertowServer:\n  http2: false\n");
+        assertFalse(UndertowSettings.of(here).http2());
+        assertFalse(ConnectionOptions.of(here).get(UndertowOptions.ENABLE_HTTP2));
+        assertTrue(UndertowSettings.warnings(here).isEmpty());
+
+        // where it was in the first builds of version 10, and where it was in version 9: read, with a warning
+        for (final var before : List.of("http-options:\n  http2: false\n", "connection-options:\n  ENABLE_HTTP2: false\n")) {
+            final var conf = configuration(before + "undertowServer:\n  http2: true\n");
+            assertFalse(UndertowSettings.of(conf).http2(), before);
+            assertFalse(ConnectionOptions.of(conf).get(UndertowOptions.ENABLE_HTTP2), before);
+            assertEquals(1, UndertowSettings.warnings(conf).size(), before);
+            assertTrue(UndertowSettings.warnings(conf).get(0).contains("undertowServer/http2"), before);
+        }
     }
 }

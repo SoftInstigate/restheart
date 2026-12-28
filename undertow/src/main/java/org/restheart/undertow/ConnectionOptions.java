@@ -100,7 +100,7 @@ final class ConnectionOptions {
     static OptionMap of(final Configuration configuration) {
         final var http = configuration.httpOptions();
         final var builder = OptionMap.builder()
-                .set(UndertowOptions.ENABLE_HTTP2, http.http2())
+                .set(UndertowOptions.ENABLE_HTTP2, UndertowSettings.of(configuration).http2())
                 .set(UndertowOptions.MAX_HEADER_SIZE, http.maxHeaderSize())
                 .set(UndertowOptions.MAX_ENTITY_SIZE, http.maxBodySize())
                 .set(UndertowOptions.MULTIPART_MAX_ENTITY_SIZE, http.maxMultipartBodySize())

@@ -92,6 +92,10 @@ public final class VtServer implements HttpServer {
         this.root = root;
         this.settings = Settings.of(configuration);
         this.webSocketMaxMessageSize = Settings.webSocketMaxMessageSize(configuration);
+        if (Settings.http2Asked(configuration)) {
+            LOGGER.warn("The configuration enables HTTP/2, but vtServer speaks HTTP/1.1: for HTTP/2 enable undertowServer, and set it with undertowServer/http2");
+        }
+
         // now, not at the first request: a server that cannot read a request must not start
         NativeLibrary.load(Settings.nativeLibraryDirectory(configuration));
         deadlines.start();

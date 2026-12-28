@@ -35,6 +35,7 @@ import org.restheart.configuration.ProxiedResource;
  * <p>Until version 9 they were in {@code core}. In version 10 a setting that is still there works,
  * and wins, since the default configuration no longer has it there; {@link #warnings} names it.</p>
  *
+ * @param http2 whether HTTP/2 is enabled: only Undertow speaks it
  * @param ioThreads number of IO threads; 0 for as many as the processors
  * @param buffersPooling whether the IO threads reuse their buffers
  * @param bufferSize size of a buffer, in bytes
@@ -44,7 +45,7 @@ import org.restheart.configuration.ProxiedResource;
  * @param blockingContentPrebufferLimit request bodies of blocking services with a Content-Length up to this size,
  *        in bytes, are read on the IO thread before the dispatch to the virtual thread; 0 disables it
  */
-record UndertowSettings(int ioThreads, boolean buffersPooling, int bufferSize, boolean directBuffers,
+record UndertowSettings(boolean http2, int ioThreads, boolean buffersPooling, int bufferSize, boolean directBuffers,
                         int nonBlockingContentLimit, int blockingContentPrebufferLimit) {
     static final String SECTION = "undertowServer";
 
@@ -57,6 +58,7 @@ record UndertowSettings(int ioThreads, boolean buffersPooling, int bufferSize, b
         KEYS.stream().filter(key -> core.get(key) != null).forEach(key -> settings.put(key, core.get(key)));
 
         return new UndertowSettings(
+                http2(configuration, settings),
                 getOrDefault(settings, "io-threads", 0, true),
                 getOrDefault(settings, "buffers-pooling", true, true),
                 getOrDefault(settings, "buffer-size", 16364, true),
@@ -65,12 +67,34 @@ record UndertowSettings(int ioThreads, boolean buffersPooling, int bufferSize, b
                 getOrDefault(settings, "blocking-content-prebuffer-limit", 64 * 1024, true));
     }
 
+    /** Where HTTP/2 was enabled before it became a setting of this server: the common options, and those of version 9. */
+    private static final List<List<String>> HTTP2_BEFORE = List.of(List.of("http-options", "http2"), List.of("connection-options", "ENABLE_HTTP2"));
+
+    /**
+     * @return whether HTTP/2 is enabled: the setting of this section, or the one found where it was before,
+     * which wins as the other old settings do; true if there is none
+     */
+    private static boolean http2(final Configuration configuration, final Map<String, Object> settings) {
+        for (final var before : HTTP2_BEFORE) {
+            if (section(configuration, before.get(0)).get(before.get(1)) instanceof Boolean enabled) {
+                return enabled;
+            }
+        }
+        return getOrDefault(settings, "http2", true, true);
+    }
+
     /** @return the settings found where version 9 had them, as a message each */
     static List<String> warnings(final Configuration configuration) {
         final var core = section(configuration, "core");
-        return KEYS.stream().filter(key -> core.get(key) != null)
+        final var ret = new java.util.ArrayList<String>();
+        KEYS.stream().filter(key -> core.get(key) != null)
                 .map(key -> "The configuration parameter core/" + key + " is deprecated and will be removed in version 11: use " + SECTION + "/" + key)
-                .toList();
+                .forEach(ret::add);
+        HTTP2_BEFORE.stream().filter(before -> section(configuration, before.get(0)).get(before.get(1)) != null)
+                .map(before -> "The configuration parameter " + before.get(0) + "/" + before.get(1)
+                        + " is deprecated and will be removed in version 11: use " + SECTION + "/http2. HTTP/2 is a setting of Undertow, the only server that speaks it")
+                .forEach(ret::add);
+        return ret;
     }
 
     /** @return a section of the configuration, empty if it is not there */
