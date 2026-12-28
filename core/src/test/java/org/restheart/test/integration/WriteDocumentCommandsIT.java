@@ -65,10 +65,21 @@ public class WriteDocumentCommandsIT extends AbstactIT {
         RHMongoClients.mclient().getDatabase(DB).drop();
     }
 
+    /** @return the queries MongoDB has run on each collection, by namespace */
+    private static java.util.Map<String, Long> queries() {
+        var totals = RHMongoClients.mclient().getDatabase("admin").runCommand(new Document("top", 1)).get("totals", Document.class);
+        var ret = new java.util.TreeMap<String, Long>();
+        totals.forEach((namespace, counters) -> {
+            if (counters instanceof Document d && d.get("queries") instanceof Document q) {
+                ret.put(namespace, ((Number) q.get("count")).longValue());
+            }
+        });
+        return ret;
+    }
+
+    /** @return the finds on the collection of the test */
     private static long finds() {
-        var status = RHMongoClients.mclient().getDatabase("admin").runCommand(new Document("serverStatus", 1));
-        var find = status.get("metrics", Document.class).get("commands", Document.class).get("find", Document.class);
-        return find == null ? 0 : ((Number) find.get("total")).longValue();
+        return queries().getOrDefault(DB + "." + COLL, 0L);
     }
 
     private static String document(final String id) {
@@ -84,22 +95,25 @@ public class WriteDocumentCommandsIT extends AbstactIT {
         createDocuments();
         assertEquals(200, put("there", "", "{\"a\": 1}"));
 
-        // what the other requests of a write cost in finds, as the read of the account: a request that writes nothing
+        var all = queries();
         var before = finds();
-        for (int i = 0; i < WRITES; i++) {
-            assertEquals(200, Unirest.get(HTTP_HOST.toURI() + "/" + DB + "/" + COLL + "/_size").basicAuth("admin", "secret").asString().getStatus());
-        }
-        var findsOfARequest = finds() - before;
-
-        before = finds();
         for (int i = 0; i < WRITES; i++) {
             assertEquals(200, put("there", "", "{\"a\": " + i + "}"));
         }
-        var findsOfAReplacement = finds() - before;
+        var findsOfTheReplacements = finds() - before;
 
-        // with a read before each replacement they would be 20 more
-        assertTrue(findsOfAReplacement - findsOfARequest < WRITES / 2,
-                "finds during " + WRITES + " replacements: " + findsOfAReplacement + ", during as many requests that write nothing: " + findsOfARequest);
+        var elsewhere = new StringBuilder();
+        queries().forEach((namespace, count) -> {
+            var delta = count - all.getOrDefault(namespace, 0L);
+            if (delta > 0) {
+                elsewhere.append(' ').append(namespace).append('=').append(delta);
+            }
+        });
+
+        // with a read before each replacement they would be 20
+        assertTrue(findsOfTheReplacements < WRITES / 2,
+                "finds on the collection during " + WRITES + " replacements: " + findsOfTheReplacements + "; by collection:" + elsewhere);
+        System.out.println("queries during " + WRITES + " replacements, by collection:" + elsewhere);
     }
 
     @Test
