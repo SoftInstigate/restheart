@@ -57,16 +57,26 @@ public class BuffersUtils {
             return null;
         }
 
-        var dst = ByteBuffer.allocate(MAX_CONTENT_SIZE);
+        // The buffer is of the size of the content. It was of MAX_CONTENT_SIZE, 16 MB allocated and zeroed
+        // for each request with a body, however small: about 3 ms of CPU for a document of 200 bytes.
+        long size = 0;
+
+        for (var src : srcs) {
+            if (src != null) {
+                size += src.getBuffer().remaining();
+            }
+        }
+
+        if (size > MAX_CONTENT_SIZE) {
+            LOGGER.error("Request content exceeeded {} bytes limit", MAX_CONTENT_SIZE);
+            throw new IOException("Request content exceeeded " + MAX_CONTENT_SIZE + " bytes limit");
+        }
+
+        var dst = ByteBuffer.allocate((int) size);
 
         for (var src : srcs) {
             if (src != null) {
                 final var srcBuffer = src.getBuffer();
-
-                if (srcBuffer.remaining() > dst.remaining()) {
-                    LOGGER.error("Request content exceeeded {} bytes limit", MAX_CONTENT_SIZE);
-                    throw new IOException("Request content exceeeded " + MAX_CONTENT_SIZE + " bytes limit");
-                }
 
                 if (srcBuffer.hasRemaining()) {
                     Buffers.copy(dst, srcBuffer);
