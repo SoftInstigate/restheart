@@ -37,17 +37,35 @@ final class TestServer implements AutoCloseable {
     private final VtServer server = new VtServer();
 
     TestServer(final Path dir, final String options, final Handler handler) throws Exception {
+        this(dir, options, null, null, handler);
+    }
+
+    /**
+     * @param keystore a keystore with the certificate of the server, to listen with TLS on a second port; null for none
+     * @param password the password of the keystore and of the certificate
+     */
+    TestServer(final Path dir, final String options, final Path keystore, final String password, final Handler handler) throws Exception {
+        final var https = keystore == null
+                ? "  enabled: false"
+                : """
+                    enabled: true
+                    host: 127.0.0.1
+                    port: 0
+                    keystore-path: %s
+                    keystore-password: %s
+                    certificate-password: %s\
+                  """.formatted(keystore, password, password);
         final var file = Files.writeString(dir.resolve("conf.yml"), """
                 http-listener:
                   enabled: true
                   host: 127.0.0.1
                   port: 0
                 https-listener:
-                  enabled: false
+                %s
                 core:
                   workers-scheduler-parallelism: 2
                 %s
-                """.formatted(options));
+                """.formatted(https, options));
         server.start(new PipelinedHandler() {
             @Override
             public void handleRequest(final HttpExchange exchange) throws Exception {
@@ -56,8 +74,14 @@ final class TestServer implements AutoCloseable {
         }, Configuration.Builder.build(file, null, true, true));
     }
 
-    int port() {
+    /** @return the port of the listener with TLS, which is the first one the server opens */
+    int tlsPort() {
         return server.ports().getFirst();
+    }
+
+    int port() {
+        // the listener without TLS is the last one the server opens
+        return server.ports().getLast();
     }
 
     @Override
