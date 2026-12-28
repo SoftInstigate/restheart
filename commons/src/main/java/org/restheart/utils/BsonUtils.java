@@ -620,7 +620,9 @@ public class BsonUtils {
      */
     public static List<Optional<BsonValue>> getPropsFromPath(final BsonValue root, final String path)
             throws IllegalArgumentException {
-        final String[] pathTokens = path.split(Pattern.quote("."));
+        // "\\." and not Pattern.quote("."): String.split has a fast path for an escaped character, with no
+        // regular expression compiled at each call
+        final String[] pathTokens = path.split("\\.");
 
         if (pathTokens == null || pathTokens.length == 0 || !pathTokens[0].equals(DOLLAR)) {
             throw new IllegalArgumentException("wrong path. it must use the . notation and start with $");
@@ -701,8 +703,8 @@ public class BsonUtils {
         var ret = true;
 
         if (!right.startsWith(left)) {
-            final String[] leftPathTokens = left.split(Pattern.quote("."));
-            final String[] rightPathTokens = right.split(Pattern.quote("."));
+            final String[] leftPathTokens = left.split("\\.");
+            final String[] rightPathTokens = right.split("\\.");
 
             if (leftPathTokens.length > rightPathTokens.length) {
                 ret = false;
