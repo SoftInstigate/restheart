@@ -39,7 +39,7 @@ import org.restheart.http.ResponseBody;
  * driver, so its form cannot differ.</p>
  */
 final class BsonJsonWriter {
-    private static final int FIRST = 4 * 1024;
+    private static final int FIRST = 1024;
     private static final int MAX = 64 * 1024;
     /** the longest thing written with one check of the room: a character as an escape, or a number */
     private static final int ROOM = 24;
@@ -76,6 +76,10 @@ final class BsonJsonWriter {
     private final org.bson.json.JsonMode mode;
     private byte[] buf = new byte[FIRST];
     private int pos;
+    /** the bytes already handed to the body */
+    private long handed;
+    /** the size the whole JSON is expected to have, 0 when there is no estimate */
+    private long expected;
 
     /**
      * @param out where the JSON goes
@@ -102,12 +106,42 @@ final class BsonJsonWriter {
      * @throws IOException if the body fails
      */
     void write(final BsonValue bson) throws IOException {
-        value(bson);
+        if (bson.isArray() && bson.asArray().size() > 1) {
+            items(bson.asArray());
+        } else {
+            value(bson);
+        }
         if (pos > 0) {
             out.write(buf, 0, pos);
             buf = null;
             pos = 0;
         }
+    }
+
+    /**
+     * Writes the array that is the whole response, usually the documents of a page, which are alike: the
+     * size of the first one gives an estimate of the whole, and the next array is made of that size, in
+     * place of arrays that double each time, the last of which is left half empty.
+     */
+    private void items(final BsonArray array) throws IOException {
+        room(1);
+        buf[pos++] = '[';
+        boolean first = true;
+        for (final var item : array) {
+            room(2);
+            if (first) {
+                value(item);
+                // an eighth more than as many times the first item, separators included
+                expected = (handed + pos + 2) * array.size() * 9 / 8;
+                first = false;
+            } else {
+                buf[pos++] = ',';
+                buf[pos++] = ' ';
+                value(item);
+            }
+        }
+        room(1);
+        buf[pos++] = ']';
     }
 
     private void value(final BsonValue value) throws IOException {
@@ -308,8 +342,11 @@ final class BsonJsonWriter {
     /** Makes room for some bytes: when the array has not got it, it goes to the body and a larger one takes its place. */
     private void room(final int bytes) throws IOException {
         if (buf.length - pos < bytes) {
-            final int next = Math.min(buf.length * 2, MAX);
             out.write(buf, 0, pos);
+            handed += pos;
+            final long left = expected - handed;
+            // what is expected to be left, if there is an estimate and it still holds; twice as much as before otherwise
+            final int next = left >= FIRST ? (int) Math.min(left, MAX) : Math.min(buf.length * 2, MAX);
             buf = new byte[next];
             pos = 0;
         }

@@ -166,7 +166,7 @@ public class BsonJsonWriterTest {
             same(doc("x".repeat(length), new BsonInt32(1)));
         }
         // every position of the end of an array, with what is written with one check of the room
-        for (int pad = 4000; pad < 4200; pad++) {
+        for (int pad = 850; pad < 4200; pad += pad == 1100 ? 900 : pad == 2150 ? 1850 : 1) {
             same(new BsonDocument("p", new BsonString("p".repeat(pad)))
                     .append("n", new BsonInt64(Long.MIN_VALUE + 1))
                     .append("e", new BsonString("\u0001\u20ac\"è"))
@@ -176,6 +176,19 @@ public class BsonJsonWriterTest {
                     .append("t", BsonBoolean.TRUE)
                     .append("z", BsonNull.VALUE)
                     .append("a", new BsonArray(List.of(new BsonInt32(-1), new BsonDocument()))));
+        }
+        // arrays whose items are alike, and arrays whose first item is much smaller or much larger than the others
+        for (final int count : new int[] {2, 3, 20, 100, 1000}) {
+            for (final int firstLength : new int[] {0, 10, 230, 2000, 100_000}) {
+                for (final int otherLength : new int[] {0, 10, 230, 2000, 9000}) {
+                    final var items = new BsonArray();
+                    items.add(doc("t", new BsonString("f".repeat(firstLength))));
+                    for (int i = 1; i < count; i++) {
+                        items.add(doc("t", new BsonString("o".repeat(otherLength))).append("n", new BsonInt32(i)));
+                    }
+                    same(items);
+                }
+            }
         }
         final var many = new BsonArray();
         for (int i = 0; i < 20_000; i++) {
