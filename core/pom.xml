@@ -734,12 +734,7 @@
           <artifactId>js-language</artifactId>
           <scope>runtime</scope>
         </dependency>
-        <!-- uncomment to add test plugins to the native image -->
-        <!-- <dependency>
-         <groupId>org.restheart</groupId>
-         <artifactId>restheart-test-plugins</artifactId>
-          <version>${project.version}</version>
-        </dependency> -->
+        <!-- the test plugins are added to the native image by the profile test-native: -Pnative,test-native -->
       </dependencies>
       <build>
         <plugins>
