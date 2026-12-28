@@ -101,8 +101,10 @@ public class VerifiedJwtsTest {
         verified.verify(good);
         assertThrows(SignatureVerificationException.class, () -> verified.verify(forged));
         assertThrows(SignatureVerificationException.class, () -> verified.verify(forged));
-        // the same header and payload, with the last character of the signature changed
-        final var tampered = good.substring(0, good.length() - 1) + (good.endsWith("A") ? "B" : "A");
+        // the same header and payload, with the first character of the signature changed. Not the last one:
+        // it carries two bits that are not part of the signature, and changing only those leaves it valid
+        final int dot = good.lastIndexOf('.') + 1;
+        final var tampered = good.substring(0, dot) + (good.charAt(dot) == 'A' ? "B" : "A") + good.substring(dot + 1);
         assertThrows(JWTVerificationException.class, () -> verified.verify(tampered));
         assertEquals(4, verifier.verifications.get(), "a refused token is not remembered");
     }
