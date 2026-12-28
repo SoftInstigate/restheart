@@ -81,4 +81,17 @@ public interface ResponseBody {
     default void write(final byte[] data) throws IOException {
         write(MemorySegment.ofArray(data));
     }
+
+    /**
+     * Writes a part of an array. As for {@link #write(byte[])}, the caller must not change the array
+     * afterwards: an implementation may keep it, with no copy.
+     *
+     * @param data the array
+     * @param offset where the bytes to write start
+     * @param length how many they are
+     * @throws IOException if the body cannot be written
+     */
+    default void write(final byte[] data, final int offset, final int length) throws IOException {
+        write(MemorySegment.ofArray(data).asSlice(offset, length));
+    }
 }

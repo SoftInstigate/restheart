@@ -21,7 +21,6 @@ package org.restheart.exchange;
 
 import java.io.IOException;
 import org.restheart.http.ResponseBody;
-import org.restheart.http.Utf8Writer;
 import com.google.common.net.HttpHeaders;
 import com.mongodb.client.MongoClient;
 import com.mongodb.MongoCommandException;
@@ -139,9 +138,7 @@ public class MongoResponse extends BsonResponse {
         }
 
         if (tosend != null) {
-            try (var writer = new Utf8Writer(out)) {
-                BsonUtils.toJson(tosend, request instanceof MongoRequest mr ? mr.jsonMode() : null, writer);
-            }
+            BsonUtils.toJson(tosend, request instanceof MongoRequest mr ? mr.jsonMode() : null, out);
         }
     }
 

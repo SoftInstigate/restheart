@@ -86,6 +86,27 @@ public final class BufferedResponseBody implements ResponseBody {
         size += data.length;
     }
 
+    /**
+     * Keeps the part of the array as a chunk of its own, with no copy, when it is of 1 KB or more or the
+     * first thing written, as {@link #write(byte[])} does.
+     */
+    @Override
+    public void write(final byte[] data, final int offset, final int length) throws java.io.IOException {
+        if (length == 0) {
+            return;
+        }
+        if (length < FIRST && (current != null || !full.isEmpty())) {
+            ResponseBody.super.write(data, offset, length);
+            return;
+        }
+        if (current != null && current.position() > 0) {
+            full.add(current.flip());
+        }
+        current = null;
+        full.add(ByteBuffer.wrap(data, offset, length).slice());
+        size += length;
+    }
+
     /** @return how many bytes were written */
     public long size() {
         return size;

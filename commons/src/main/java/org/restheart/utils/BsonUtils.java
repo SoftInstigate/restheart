@@ -853,6 +853,29 @@ public class BsonUtils {
         }
     }
 
+    /**
+     * Writes the JSON of a BSON value into a response body, in UTF-8, with the same text
+     * {@link #toJson(BsonValue, JsonMode)} returns. A document or an array in the default mode of RESTHeart
+     * or in the relaxed mode is written by {@link BsonJsonWriter}, with no Writer in between.
+     *
+     * @param bson the value, nothing is written if null
+     * @param mode the JSON mode, null for the default of RESTHeart
+     * @param out where the JSON goes
+     * @throws IOException if the body fails
+     */
+    public static void toJson(final BsonValue bson, final JsonMode mode, final org.restheart.http.ResponseBody out) throws IOException {
+        if (bson == null) {
+            return;
+        }
+        if (BsonJsonWriter.writes(mode) && (bson.isDocument() || bson.isArray())) {
+            new BsonJsonWriter(out, mode).write(bson);
+        } else {
+            try (var writer = new org.restheart.http.Utf8Writer(out)) {
+                toJson(bson, mode, writer);
+            }
+        }
+    }
+
     /** Skips the first characters written to it and holds back the last one, which is dropped. */
     private static final class TrimmingWriter extends java.io.Writer {
         private final java.io.Writer out;
