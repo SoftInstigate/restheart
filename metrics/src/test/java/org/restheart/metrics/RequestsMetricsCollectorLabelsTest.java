@@ -55,4 +55,24 @@ public class RequestsMetricsCollectorLabelsTest {
 
         assertEquals(List.of(new MetricLabel("path_template_param_tenant", "acme")), RequestsMetricsCollector.pathParamLabels(parameters));
     }
+
+    @org.junit.jupiter.api.Test
+    public void theNameOfATimerIsBuiltAsBefore() {
+        // Prometheus reads the labels from the name: it must not change
+        final var expected = new MetricNameAndLabels("http_requests", java.util.List.of(
+                new MetricLabel("request_method", "GET"),
+                new MetricLabel("path_template", "/{tenant}/{coll}"),
+                new MetricLabel("response_status_code", "200"),
+                new MetricLabel("path_template_param_coll", "todos"),
+                new MetricLabel("path_template_param_tenant", "acme"),
+                new MetricLabel("plan", "free"))).toString();
+
+        final var parameters = new java.util.LinkedHashMap<String, String>();
+        parameters.put("tenant", "acme");
+        parameters.put("coll", "todos");
+        parameters.put("*", "rest");
+
+        org.junit.jupiter.api.Assertions.assertEquals(expected, RequestsMetricsCollector.timerName("/{tenant}/{coll}", parameters, "GET", 200,
+                java.util.List.of(new MetricLabel("plan", "free"))));
+    }
 }

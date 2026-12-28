@@ -35,12 +35,14 @@ import org.restheart.plugins.WildcardInterceptor;
 import static org.restheart.metrics.MetricsService.METRICS_REGISTRIES_PREFIX;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.SharedMetricRegistries;
+import com.codahale.metrics.Timer;
+import io.undertow.util.AttachmentKey;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -55,7 +57,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
     private Map<String, Object> config;
 
     // include is a set because we want to check all path templates that match the request
-    private final Set<PathTemplateMatcher<Boolean>> include = new HashSet<>();
+    private final List<PathTemplateMatcher<Boolean>> include = new ArrayList<>();
     private final PathTemplateMatcher<Boolean> exclude = new PathTemplateMatcher<>();
 
     @OnInit
@@ -105,16 +107,18 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
             // template string /{db}/{coll}
             // uri /foo/bar
 
-            final var matchedTemplates = this.include.stream()
-                    .map(ptm -> ptm.match(uri))
-                    .filter(pmr -> pmr != null)
-                    .collect(Collectors.toList());
+            // the path was matched with the templates by resolve(), which runs just before this for the same request
+            final var matchedTemplates = matched(exchange, uri);
 
-            LOGGER.debug("Matched path templates {}", matchedTemplates.stream().map(t -> t.getMatchedTemplate()).collect(Collectors.toList()));
+            if (LOGGER.isDebugEnabled()) {
+                LOGGER.debug("Matched path templates {}", matchedTemplates.stream().map(t -> t.getMatchedTemplate()).collect(Collectors.toList()));
+            }
 
             try {
                 exchange.addExchangeCompleteListener((httpServerExchange, nextListener) -> {
-                    matchedTemplates.forEach(mt -> addMetrics(mt, startTime, request, response));
+                    for (final var mt : matchedTemplates) {
+                        addMetrics(mt, startTime, request, response);
+                    }
                     nextListener.proceed();
                 });
             } catch (Throwable t) {
@@ -135,7 +139,10 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         }
 
         var uri = request.getPath();
-        var matchInclude = this.include.stream().anyMatch(ptm -> ptm.match(uri) != null);
+        // all the templates that match are kept for handle(): the path is matched once for each request
+        final var matchedTemplates = match(uri);
+        request.getExchange().putAttachment(MATCHED, matchedTemplates);
+        var matchInclude = !matchedTemplates.isEmpty();
 
         if (matchInclude) {
             var matchExclude = this.exclude.match(uri);
@@ -154,29 +161,82 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         return false;
     }
 
+    private static final AttachmentKey<List<PathMatchResult<Boolean>>> MATCHED = AttachmentKey.create(List.class);
+
+    /** @return the templates of the included paths that the path matches */
+    private List<PathMatchResult<Boolean>> match(final String uri) {
+        List<PathMatchResult<Boolean>> ret = null;
+        for (final var ptm : this.include) {
+            final var pmr = ptm.match(uri);
+            if (pmr != null) {
+                if (ret == null) {
+                    ret = new ArrayList<>(this.include.size());
+                }
+                ret.add(pmr);
+            }
+        }
+        return ret == null ? List.of() : ret;
+    }
+
+    /** @return what resolve() matched for this request, or the match made now if it did not run */
+    private List<PathMatchResult<Boolean>> matched(final io.undertow.server.HttpServerExchange exchange, final String uri) {
+        final var matched = exchange.removeAttachment(MATCHED);
+        return matched != null ? matched : match(uri);
+    }
+
+    /**
+     * What makes a timer: a request with the same template, method, status, parameters of the path and custom
+     * labels is timed by the same timer. It is the key that finds the timer, in place of its name, a string
+     * that was built from these at each request.
+     */
+    private record TimerKey(String template, Object method, int status, Map<String, String> parameters, List<MetricLabel> customLabels) {
+    }
+
+    /** A timer and the registry it is in, to see that the registry is still the one in use. */
+    private record RegisteredTimer(String registryName, MetricRegistry registry, Timer timer) {
+    }
+
+    private final ConcurrentHashMap<TimerKey, RegisteredTimer> timers = new ConcurrentHashMap<>();
+
     private void addMetrics(PathMatchResult<Boolean> pathTemplate, long startTime, ServiceRequest<?> request, ServiceResponse<?> response) {
-        var registyName = METRICS_REGISTRIES_PREFIX.concat(pathTemplate.getMatchedTemplate());
-        var registry = SharedMetricRegistries.getOrCreate(registyName);
         var duration = System.currentTimeMillis() - startTime;
-        var _status = response.getStatusCode() > 0 ? response.getStatusCode() : 200;
+        var status = response.getStatusCode() > 0 ? response.getStatusCode() : 200;
+        var customLabels = Metrics.getMetricLabels(request);
 
+        final var key = new TimerKey(pathTemplate.getMatchedTemplate(), request.getMethod(), status, pathTemplate.getParameters(), customLabels);
+        var registered = timers.get(key);
+
+        // a registry that was removed and made again does not hold the timer any more
+        if (registered == null || SharedMetricRegistries.getOrCreate(registered.registryName()) != registered.registry()) {
+            final var registryName = METRICS_REGISTRIES_PREFIX.concat(pathTemplate.getMatchedTemplate());
+            final var registry = SharedMetricRegistries.getOrCreate(registryName);
+            final var name = timerName(pathTemplate.getMatchedTemplate(), pathTemplate.getParameters(), request.getMethod().toString(), status, customLabels);
+            registered = new RegisteredTimer(registryName, registry, registry.timer(name));
+            // the key that is kept does not share lists and maps with the request
+            timers.put(new TimerKey(key.template(), key.method(), status, Map.copyOf(key.parameters()), customLabels == null ? null : List.copyOf(customLabels)), registered);
+        }
+
+        registered.timer().update(duration, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * @return the name of the timer of a request, with its labels: it is built once for each timer
+     */
+    static String timerName(String template, Map<String, String> parameters, String _method, int _status, List<MetricLabel> customLabels) {
         var status = new MetricLabel("response_status_code", _status + "");
-        var method = new MetricLabel("request_method", request.getMethod().toString());
-        var matchedTemplate = new MetricLabel("path_template", pathTemplate.getMatchedTemplate());
-
-        var matchParams = pathParamLabels(pathTemplate.getParameters());
+        var method = new MetricLabel("request_method", _method);
+        var matchedTemplate = new MetricLabel("path_template", template);
 
         var t1wp = new ArrayList<MetricLabel>();
         t1wp.addAll(MetricLabel.collect(method, matchedTemplate, status));
-        t1wp.addAll(matchParams);
+        t1wp.addAll(pathParamLabels(parameters));
 
         // custom labels
-        var customLabels = Metrics.getMetricLabels(request);
         if (customLabels != null) {
             t1wp.addAll(customLabels);
         }
 
-        registry.timer(new MetricNameAndLabels("http_requests", t1wp).toString()).update(duration, TimeUnit.MILLISECONDS);
+        return new MetricNameAndLabels("http_requests", t1wp).toString();
     }
 
     /**
