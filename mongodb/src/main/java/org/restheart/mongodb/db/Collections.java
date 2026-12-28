@@ -20,6 +20,7 @@
  */
 package org.restheart.mongodb.db;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -51,7 +52,6 @@ import org.restheart.utils.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.collect.Lists;
 import com.mongodb.MongoCommandException;
 import com.mongodb.client.ClientSession;
 import com.mongodb.client.FindIterable;
@@ -293,6 +293,14 @@ class Collections {
         }
     }
 
+    /**
+     * The documents of the current batch of a cursor that it has not handed out yet. The driver keeps the
+     * batch in a list and sets to null the place of each document it hands out.
+     *
+     * @param cursor the cursor
+     * @return the documents still in the batch, empty if the batch was handed out to the end; null if the
+     * batch cannot be read, because the driver has changed
+     */
     @SuppressWarnings("unchecked")
     private List<BsonDocument> cursorDocs(MongoCursor<?> cursor) {
         try {
@@ -300,19 +308,13 @@ class Collections {
             _batchCursor.setAccessible(true);
             var curBatch = (List<BsonDocument>) _batchCursor.get(cursor);
 
-            // Make an immediate defensive copy - the driver's internal list may use weak references
-            // or be cleared/reused after the cursor advances
-            if (curBatch != null) {
-                // Create a new List with copies of non-null documents
-                // This ensures the documents are not garbage collected if the driver uses weak refs
-                return curBatch.stream()
-                        .filter(Objects::nonNull).collect(Collectors.toList());
-            }
-
-            return null;
-        } catch (NoSuchFieldException | IllegalAccessException ex) {
+            // a copy: the driver goes on changing its list
+            return curBatch == null
+                ? new ArrayList<>()
+                : curBatch.stream().filter(Objects::nonNull).collect(Collectors.toCollection(ArrayList::new));
+        } catch (NoSuchFieldException | IllegalAccessException | ClassCastException | IllegalArgumentException ex) {
             LOGGER.warn("cannot access field Cursor.curBatch ", ex);
-            return Lists.newArrayList();
+            return null;
         }
     }
 
@@ -345,35 +347,24 @@ class Collections {
                 }
             }
 
-            // cache the cursor
+            // cache the page and the documents that MongoDB sent with it
             if (useCache) {
-                var cursorDocs = cursorDocs(cursor);
-                var count = cursorDocs != null ? cursorDocs.size() : 0;
-                var to = from + count;
-                var exhausted = count < GET_COLLECTION_CACHE_BATCH_SIZE;
+                var remaining = cursorDocs(cursor);
 
-                if (cursorDocs == null && !exhausted) {
-                    // this should never happen
-                    LOGGER.debug("cannot cache data, cursor does not contain documents and it is not exhausted");
-                } else if (cursorDocs == null) {
-                    // cursorDocs(cursor) returns null when the cursor is exhausted
-                    // add to _cursorDocs all docs in ret
-                    var _cursorDocs = ret.getValues().stream().map(v -> (BsonDocument) v).collect(Collectors.toList());
-                    // add to _cursorDocs all remaining documents in the batch
-                    cursor.forEachRemaining(_cursorDocs::add);
-
-                    var actualTo = from + _cursorDocs.size();
-                    var newkey = new GetCollectionCacheKey(cs, coll, sortBy, filters, keys, hints, from, actualTo, System.nanoTime(), exhausted);
-                    LOGGER.debug("{} entry in collection cache: {}", ansi().fg(YELLOW).bold().a("new").reset().toString(), newkey);
-                    GetCollectionCache.getInstance().put(newkey, _cursorDocs);
+                if (remaining == null) {
+                    LOGGER.debug("cannot cache data, the documents of the cursor cannot be read");
                 } else {
-                    // cursorDocs() already made a defensive copy of the batch
-                    // The batch should be safe to cache now
-                    var actualTo = from + cursorDocs.size();
-                    var actualExhausted = cursorDocs.size() < GET_COLLECTION_CACHE_BATCH_SIZE;
-                    var newkey = new GetCollectionCacheKey(cs, coll, sortBy, filters, keys, hints, from, actualTo, System.nanoTime(), actualExhausted);
+                    // The entry starts at the first document of the page: the page, that the cursor has
+                    // already handed out, then the documents of the batch that follow it.
+                    var docs = new ArrayList<BsonDocument>(ret.size() + remaining.size());
+                    ret.forEach(doc -> docs.add(doc.asDocument()));
+                    docs.addAll(remaining);
+
+                    // with no cursor left on the server, these are all the documents from the page on
+                    var exhausted = cursor.getServerCursor() == null;
+                    var newkey = new GetCollectionCacheKey(cs, coll, sortBy, filters, keys, hints, from, from + docs.size(), System.nanoTime(), exhausted);
                     LOGGER.debug("{} entry in collection cache: {}", ansi().fg(YELLOW).bold().a("new").reset().toString(), newkey);
-                    GetCollectionCache.getInstance().put(newkey, cursorDocs);
+                    GetCollectionCache.getInstance().put(newkey, docs);
                 }
             }
         }
