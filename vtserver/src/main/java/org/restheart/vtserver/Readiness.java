@@ -21,7 +21,6 @@
 package org.restheart.vtserver;
 
 import java.io.IOException;
-import java.lang.management.ManagementFactory;
 import java.nio.channels.CancelledKeyException;
 import java.nio.channels.ClosedByInterruptException;
 import java.nio.channels.ClosedChannelException;
@@ -30,9 +29,11 @@ import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
 import java.util.ArrayDeque;
+import java.lang.management.ManagementFactory;
+import java.util.concurrent.atomic.LongAdder;
 import java.util.concurrent.locks.LockSupport;
-
 import jdk.management.VirtualThreadSchedulerMXBean;
+
 
 import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
@@ -63,7 +64,40 @@ final class Readiness {
      */
     private static final long PAUSE = 50_000;
 
-    private static final VirtualThreadSchedulerMXBean SCHEDULER = ManagementFactory.getPlatformMXBean(VirtualThreadSchedulerMXBean.class);
+    /**
+     * What tells how many virtual threads wait for a thread to run on: when there are some, the leader pauses at
+     * the end of its turn to let them run. Null where it is not available: the native image has no such management
+     * interface, and there the server counts by itself, see {@link #ON_THEIR_OWN}.
+     */
+    private static final VirtualThreadSchedulerMXBean SCHEDULER = scheduler();
+
+    /** true if the server counts by itself the requests the leader makes room for: decided once, at startup */
+    private static final boolean COUNTS = SCHEDULER == null;
+
+    /**
+     * How many requests are going on in threads of their own: those that left the lead because they may wait, and
+     * those that never had it. Kept only where the scheduler cannot be asked. A LongAdder, because the count is
+     * written by many threads at once and read once in a turn, where a late value does no harm.
+     */
+    private static final LongAdder ON_THEIR_OWN = new LongAdder();
+
+    private static VirtualThreadSchedulerMXBean scheduler() {
+        // to count also where the scheduler could be asked, as the tests do: -Dorg.restheart.vtserver.counts=true
+        if (Boolean.getBoolean("org.restheart.vtserver.counts")) {
+            return null;
+        }
+        try {
+            return ManagementFactory.getPlatformMXBean(VirtualThreadSchedulerMXBean.class);
+        } catch (final RuntimeException | LinkageError unavailable) {
+            LOGGER.debug("The scheduler of the virtual threads cannot be asked how many wait: the server counts the requests by itself", unavailable);
+            return null;
+        }
+    }
+
+    /** @return true if there are threads that the leader has to make room for */
+    private static boolean othersWait() {
+        return COUNTS ? ON_THEIR_OWN.sum() > 0 : SCHEDULER.getQueuedVirtualThreadCount() > 0;
+    }
 
     private final Selector selector;
     /** if false each request has its thread from the start */
@@ -167,7 +201,18 @@ final class Readiness {
                 if (leaderServes && Thread.currentThread() == leader) {
                     arrived.add(task);
                 } else {
-                    ThreadsUtils.virtualThreadsExecutor().execute(task);
+                    if (COUNTS) {
+                        ON_THEIR_OWN.increment();
+                        ThreadsUtils.virtualThreadsExecutor().execute(() -> {
+                            try {
+                                task.run();
+                            } finally {
+                                ON_THEIR_OWN.decrement();
+                            }
+                        });
+                    } else {
+                        ThreadsUtils.virtualThreadsExecutor().execute(task);
+                    }
                 }
             }
             final var waiting = reader;
@@ -196,6 +241,10 @@ final class Readiness {
     void handOver() {
         if (Thread.currentThread() == leader) {
             leader = null;
+            if (COUNTS) {
+                // from here to the end of its request this thread is one of those the new leader makes room for
+                ON_THEIR_OWN.increment();
+            }
             ThreadsUtils.virtualThreadsExecutor().execute(this::lead);
         }
     }
@@ -207,7 +256,7 @@ final class Readiness {
         while (leader == me && selector.isOpen()) {
             try {
                 if (System.nanoTime() - turn >= TURN) {
-                    if (SCHEDULER.getQueuedVirtualThreadCount() > 0) {
+                    if (othersWait()) {
                         // not Thread.yield(): the scheduler takes the tasks of a queue until it is empty, and this
                         // thread would go back to the same one, never empty, with the others waiting in another
                         LockSupport.parkNanos(PAUSE);
@@ -227,6 +276,10 @@ final class Readiness {
             } catch (final Throwable t) {
                 LOGGER.error("Error waiting for the connections", t);
             }
+        }
+        if (COUNTS && leader != me) {
+            // this thread left the lead to run its request, which has ended
+            ON_THEIR_OWN.decrement();
         }
     }
 
