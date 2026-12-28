@@ -109,6 +109,12 @@ public class DbUtils {
      */
     public final static FindOneAndReplaceOptions FOR_AFTER_NOT_UPSERT_OPS = new FindOneAndReplaceOptions().upsert(false).returnDocument(ReturnDocument.AFTER);
 
+    /** replaces a document and returns it as it was before, or null if there was none: it is created */
+    public final static FindOneAndReplaceOptions FOR_BEFORE_UPSERT_OPS = new FindOneAndReplaceOptions().upsert(true).returnDocument(ReturnDocument.BEFORE);
+
+    /** replaces a document and returns it as it was before, or null if there was none: nothing is written */
+    public final static FindOneAndReplaceOptions FOR_BEFORE_NOT_UPSERT_OPS = new FindOneAndReplaceOptions().upsert(false).returnDocument(ReturnDocument.BEFORE);
+
     /**
      *
      */
@@ -192,14 +198,47 @@ public class DbUtils {
             return new OperationResult(HttpStatus.SC_BAD_REQUEST);
         }
 
+        // A document that is replaced needs no read before the write: the command that replaces it returns it
+        // as it was, and the new one is the replacement. A document that is updated with operators is read
+        // first, because its new state is known only to MongoDB.
+        final var replacedByOneCommand = writeMode != WRITE_MODE.INSERT
+            && (method == METHOD.PUT || method == METHOD.POST)
+            && documentId.isPresent()
+            && data.isDocument();
+
         // get the oldDocument depending on the request method
-        var oldDocument = switch (writeMode) {
+        var oldDocument = replacedByOneCommand ? null : switch (writeMode) {
             case INSERT -> null;
             case UPDATE -> cs.isPresent() ? coll.find(cs.get(), query).first() : coll.find(query).first() ;
             case UPSERT -> documentId.isPresent()
                 ? cs.isPresent() ? coll.find(cs.get(), query).first() : coll.find(query).first()
                 : null;
         };
+
+        if (replacedByOneCommand) {
+            try {
+                final var replacement = getReplaceDocument(data.asDocument());
+
+                if (!filledByMongoDB(replacement)) {
+                    final var ops = writeMode == WRITE_MODE.UPSERT ? FOR_BEFORE_UPSERT_OPS : FOR_BEFORE_NOT_UPSERT_OPS;
+                    final var replaced = cs.isPresent()
+                        ? coll.findOneAndReplace(cs.get(), query, replacement, ops)
+                        : coll.findOneAndReplace(query, replacement, ops);
+
+                    if (writeMode == WRITE_MODE.UPDATE && replaced == null) {
+                        // no document to replace: nothing was written
+                        return new OperationResult(HttpStatus.SC_NOT_FOUND);
+                    }
+
+                    return new OperationResult(-1, replaced, asStored(replaced, documentId.get(), replacement));
+                }
+            } catch (IllegalArgumentException iae) {
+                return new OperationResult(HttpStatus.SC_BAD_REQUEST, null, iae);
+            }
+
+            // MongoDB will change the replacement: the document is read before and after, as for an update
+            oldDocument = cs.isPresent() ? coll.find(cs.get(), query).first() : coll.find(query).first();
+        }
 
         if (writeMode == WRITE_MODE.UPDATE && oldDocument == null) {
             return new OperationResult(HttpStatus.SC_NOT_FOUND);
@@ -292,6 +331,44 @@ public class DbUtils {
                 default -> throw new UnsupportedOperationException("unsupported method " + method);
             };
         };
+    }
+
+    /**
+     * @param replacement a document that replaces another
+     * @return true if MongoDB stores it changed: a timestamp of value 0 in a field of the document is
+     * replaced with the current one
+     */
+    private static boolean filledByMongoDB(final BsonDocument replacement) {
+        for (final var value : replacement.values()) {
+            if (value.isTimestamp() && value.asTimestamp().getValue() == 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The document that MongoDB stores when a document is replaced: the _id first, then the fields of the
+     * replacement. The _id is the one of the replacement if it has one, which MongoDB accepts only if it is
+     * equal to the one of the document; otherwise the one of the document that was there, which keeps it, or
+     * the one of the request when the document is created.
+     *
+     * @param replaced the document that was replaced, null if there was none
+     * @param documentId the id of the request
+     * @param replacement the document that replaces it
+     * @return the document as it is stored
+     */
+    private static BsonDocument asStored(final BsonDocument replaced, final BsonValue documentId, final BsonDocument replacement) {
+        final var id = replacement.containsKey("_id") ? replacement.get("_id")
+            : replaced != null && replaced.containsKey("_id") ? replaced.get("_id")
+            : documentId;
+        final var ret = new BsonDocument("_id", id);
+        replacement.forEach((name, value) -> {
+            if (!"_id".equals(name)) {
+                ret.put(name, value);
+            }
+        });
+        return ret;
     }
 
     /**
