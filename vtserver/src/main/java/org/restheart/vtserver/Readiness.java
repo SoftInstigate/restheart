@@ -94,9 +94,20 @@ final class Readiness {
         }
     }
 
-    /** @return true if there are threads that the leader has to make room for */
+    /**
+     * The threads of the system that run the virtual threads. A request that runs on its own thread waits for
+     * one of them only when the requests are as many as these or more: with fewer, each has one for itself.
+     */
+    private static final int SYSTEM_THREADS = Integer.getInteger("jdk.virtualThreadScheduler.parallelism", Runtime.getRuntime().availableProcessors());
+
+    /**
+     * @return true if there are threads that the leader has to make room for. Where the server counts by itself,
+     * it is an estimate: as many requests on their own threads as the threads of the system, or more. Some of
+     * them may be waiting for the database and need no thread, so the leader may still pause for nothing; with
+     * fewer requests than threads it never does.
+     */
     private static boolean othersWait() {
-        return COUNTS ? ON_THEIR_OWN.sum() > 0 : SCHEDULER.getQueuedVirtualThreadCount() > 0;
+        return COUNTS ? ON_THEIR_OWN.sum() >= SYSTEM_THREADS : SCHEDULER.getQueuedVirtualThreadCount() > 0;
     }
 
     private final Selector selector;
