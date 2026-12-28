@@ -207,9 +207,9 @@ class Collections {
      * @return
      * @throws JsonParseException
      */
-    FindIterable<BsonDocument> findIterable(
+    <T extends BsonDocument> FindIterable<T> findIterable(
             final Optional<ClientSession> cs,
-            final MongoCollection<BsonDocument> coll,
+            final MongoCollection<T> coll,
             final BsonDocument sortBy,
             final BsonDocument filters,
             final BsonArray hints,
@@ -318,6 +318,20 @@ class Collections {
         }
     }
 
+    private static volatile org.bson.codecs.configuration.CodecRegistry bytesRegistry;
+
+    /** @return the collection, read with its documents left in bytes */
+    private static MongoCollection<org.restheart.utils.LazyBsonDocument> asBytes(final MongoCollection<BsonDocument> coll) {
+        var registry = bytesRegistry;
+        if (registry == null) {
+            registry = org.bson.codecs.configuration.CodecRegistries.fromRegistries(
+                org.bson.codecs.configuration.CodecRegistries.fromCodecs(new org.restheart.utils.LazyBsonDocument.LazyCodec()),
+                coll.getCodecRegistry());
+            bytesRegistry = registry;
+        }
+        return coll.withDocumentClass(org.restheart.utils.LazyBsonDocument.class).withCodecRegistry(registry);
+    }
+
     private BsonArray getCollectionDataFromDb(final Optional<ClientSession> cs,
                                               final MongoCollection<BsonDocument> coll,
                                               final Optional<RSOps> rsOps,
@@ -335,7 +349,11 @@ class Collections {
 
         var batchSize = useCache ? GET_COLLECTION_CACHE_BATCH_SIZE : pagesize;
 
-        var find = findIterable(cs, coll, sortBy, filters, hints, keys, batchSize).skip(from);
+        // The documents of a page that is not cached are kept as the bytes MongoDB sent: most of them are only
+        // written to the response, and the map of each is built only if someone looks inside it.
+        final MongoCollection<? extends BsonDocument> source = useCache ? coll : asBytes(coll);
+
+        var find = findIterable(cs, source, sortBy, filters, hints, keys, batchSize).skip(from);
 
         if (!useCache && pagesize > 0) {
             // Without the limit MongoDB keeps the cursor open when the page is full, and closing it takes a

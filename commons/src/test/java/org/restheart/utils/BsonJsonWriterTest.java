@@ -72,6 +72,56 @@ public class BsonJsonWriterTest {
         for (final var mode : MODES) {
             assertEquals(BsonUtils.toJson(value, mode), written(value, mode), () -> "mode " + mode);
         }
+        sameFromBytes(value);
+    }
+
+    /** @return the document as MongoDB would send it: its bytes, with no one having looked inside */
+    static LazyBsonDocument bytesOf(final BsonDocument document) {
+        final var buffer = new org.bson.io.BasicOutputBuffer();
+        new org.bson.codecs.BsonDocumentCodec().encode(new org.bson.BsonBinaryWriter(buffer), document, org.bson.codecs.EncoderContext.builder().build());
+        // not at the start of the array, to check that the offset is honoured
+        final var bytes = new byte[buffer.getPosition() + 3];
+        System.arraycopy(buffer.getInternalBuffer(), 0, bytes, 3, buffer.getPosition());
+        return new LazyBsonDocument(bytes, 3, buffer.getPosition());
+    }
+
+    /**
+     * The same value with its documents still in bytes: the JSON written from the bytes is the one the driver
+     * writes for the document it builds from them.
+     */
+    private static void sameFromBytes(final BsonValue value) throws IOException {
+        final BsonValue lazy;
+        final BsonValue tree;
+        if (value.isDocument()) {
+            lazy = bytesOf(value.asDocument());
+            tree = new BsonDocument(bytesOf(value.asDocument()).entrySet().stream().map(e -> new org.bson.BsonElement(e.getKey(), e.getValue())).toList());
+        } else if (value.isArray()) {
+            final var lazyItems = new BsonArray();
+            final var treeItems = new BsonArray();
+            for (final var item : value.asArray()) {
+                if (item.isDocument()) {
+                    lazyItems.add(bytesOf(item.asDocument()));
+                    treeItems.add(bytesOf(item.asDocument()).clone());
+                } else {
+                    lazyItems.add(item);
+                    treeItems.add(item);
+                }
+            }
+            lazy = lazyItems;
+            tree = treeItems;
+        } else {
+            return;
+        }
+        for (final var mode : MODES) {
+            assertEquals(BsonUtils.toJson(tree, mode), written(lazy, mode), () -> "from the bytes, mode " + mode);
+        }
+        if (value.isDocument()) {
+            // in the modes that RESTHeart writes by itself the map is not built; in the others the driver builds it
+            final var fresh = bytesOf(value.asDocument());
+            written(fresh, null);
+            written(fresh, JsonMode.RELAXED);
+            org.junit.jupiter.api.Assertions.assertTrue(fresh.untouched(), "writing the JSON does not build the map");
+        }
     }
 
     private static BsonDocument doc(final String name, final BsonValue value) {

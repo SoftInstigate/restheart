@@ -146,7 +146,13 @@ final class BsonJsonWriter {
 
     private void value(final BsonValue value) throws IOException {
         switch (value.getBsonType()) {
-            case DOCUMENT -> document(value.asDocument());
+            case DOCUMENT -> {
+                if (value instanceof LazyBsonDocument lazy && lazy.untouched()) {
+                    raw(lazy.bytes(), lazy.offset(), false);
+                } else {
+                    document(value.asDocument());
+                }
+            }
             case ARRAY -> array(value.asArray());
             case STRING -> string(value.asString().getValue());
             case INT32 -> number(value.asInt32().getValue());
@@ -221,6 +227,167 @@ final class BsonJsonWriter {
         buf[pos++] = ']';
     }
 
+    // a document still in bytes, as MongoDB sent it: the JSON is written from them
+
+    private static int int32(final byte[] b, final int p) {
+        return (b[p] & 0xff) | (b[p + 1] & 0xff) << 8 | (b[p + 2] & 0xff) << 16 | (b[p + 3] & 0xff) << 24;
+    }
+
+    private static long int64(final byte[] b, final int p) {
+        return (int32(b, p) & 0xffffffffL) | (long) int32(b, p + 4) << 32;
+    }
+
+    /**
+     * Writes a document or an array from its BSON bytes: its size, then for each field a byte for the type, the
+     * name ended by a zero and the value, then a zero. An array is a document whose names are the indexes.
+     *
+     * @return the position after it
+     */
+    private int raw(final byte[] b, int p, final boolean array) throws IOException {
+        final int end = p + int32(b, p) - 1;
+        p += 4;
+        room(1);
+        buf[pos++] = (byte) (array ? '[' : '{');
+        boolean first = true;
+        while (p < end) {
+            final int type = b[p++] & 0xff;
+            final int name = p;
+            while (b[p] != 0) {
+                p++;
+            }
+            room(2);
+            if (first) {
+                first = false;
+            } else {
+                buf[pos++] = ',';
+                buf[pos++] = ' ';
+            }
+            if (!array) {
+                rawString(b, name, p - name);
+                room(2);
+                buf[pos++] = ':';
+                buf[pos++] = ' ';
+            }
+            p = rawValue(type, b, p + 1);
+        }
+        room(1);
+        buf[pos++] = (byte) (array ? ']' : '}');
+        return end + 1;
+    }
+
+    /** @return the position after the value */
+    private int rawValue(final int type, final byte[] b, final int p) throws IOException {
+        switch (type) {
+            case 0x01 -> {
+                final double d = Double.longBitsToDouble(int64(b, p));
+                final var text = Double.isNaN(d) || Double.isInfinite(d) ? null : Double.toString(d);
+                if (text == null || text.indexOf('E') >= 0) {
+                    byDriver(new org.bson.BsonDouble(d));
+                } else {
+                    ascii(text);
+                }
+                return p + 8;
+            }
+            case 0x02 -> {
+                final int length = int32(b, p);
+                rawString(b, p + 4, length - 1);
+                return p + 4 + length;
+            }
+            case 0x03 -> {
+                return raw(b, p, false);
+            }
+            case 0x04 -> {
+                return raw(b, p, true);
+            }
+            case 0x07 -> {
+                bytes(OID);
+                room(ROOM);
+                for (int i = p; i < p + 12; i++) {
+                    buf[pos++] = HEX[(b[i] >> 4) & 0xf];
+                    buf[pos++] = HEX[b[i] & 0xf];
+                }
+                bytes(OID_END);
+                return p + 12;
+            }
+            case 0x08 -> {
+                bytes(b[p] != 0 ? TRUE : FALSE);
+                return p + 1;
+            }
+            case 0x09 -> {
+                if (restheartDates) {
+                    bytes(DATE);
+                    number(int64(b, p));
+                    bytes(DATE_END);
+                } else {
+                    byDriver(new org.bson.BsonDateTime(int64(b, p)));
+                }
+                return p + 8;
+            }
+            case 0x0a -> {
+                bytes(NULL);
+                return p;
+            }
+            case 0x10 -> {
+                number(int32(b, p));
+                return p + 4;
+            }
+            case 0x12 -> {
+                number(int64(b, p));
+                return p + 8;
+            }
+            default -> {
+                // a type that is left to the driver: the value is read by it from a document of one field
+                final int size = LazyBsonDocument.skip(type, b, p) - p;
+                final var one = new byte[4 + 1 + 2 + size + 1];
+                one[0] = (byte) one.length;
+                one[1] = (byte) (one.length >> 8);
+                one[2] = (byte) (one.length >> 16);
+                one[3] = (byte) (one.length >> 24);
+                one[4] = (byte) type;
+                one[5] = 'x';
+                System.arraycopy(b, p, one, 7, size);
+                byDriver(new org.bson.RawBsonDocument(one).get("x"));
+                return p + size;
+            }
+        }
+    }
+
+    /** Writes, between quotes, a string that is in the bytes as UTF-8. */
+    private void rawString(final byte[] b, int p, final int length) throws IOException {
+        final int end = p + length;
+        room(1);
+        buf[pos++] = '"';
+        while (p < end) {
+            // the plain part is copied as it is
+            final int stop = Math.min(end, p + buf.length - pos);
+            final var out = buf;
+            int o = pos;
+            byte c = 0;
+            while (p < stop && (c = b[p]) >= 0x20 && c < 0x7f && c != '"' && c != '\\') {
+                out[o++] = c;
+                p++;
+            }
+            pos = o;
+            if (p == end) {
+                break;
+            }
+            if (p < stop) {
+                if (c < 0) {
+                    // not ASCII from here: the rest is decoded and written as a string is
+                    chars(new String(b, p, end - p, StandardCharsets.UTF_8));
+                    break;
+                }
+                room(ROOM);
+                special((char) c);
+                p++;
+            } else {
+                room(ROOM);
+            }
+        }
+        room(1);
+        buf[pos++] = '"';
+    }
+
     /** Writes a value in the form the driver gives it: the driver writes {"x": value}, and the value is taken out. */
     private void byDriver(final BsonValue value) throws IOException {
         final var json = BsonUtils.toJson(new BsonDocument("x", value), mode);
@@ -228,9 +395,16 @@ final class BsonJsonWriter {
     }
 
     private void string(final String s) throws IOException {
-        final int length = s.length();
         room(1);
         buf[pos++] = '"';
+        chars(s);
+        room(1);
+        buf[pos++] = '"';
+    }
+
+    /** Writes the characters of a string, each as it is or as its escape. */
+    private void chars(final String s) throws IOException {
+        final int length = s.length();
         int i = 0;
         while (i < length) {
             // the plain part: as many characters as there is room for, with no check at each one
@@ -252,8 +426,6 @@ final class BsonJsonWriter {
                 i++;
             }
         }
-        room(1);
-        buf[pos++] = '"';
     }
 
     /** A character that is not plain ASCII: an escape, or its UTF-8 bytes. There is room for it. */
