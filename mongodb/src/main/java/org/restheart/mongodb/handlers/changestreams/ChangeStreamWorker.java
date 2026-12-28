@@ -97,6 +97,14 @@ public class ChangeStreamWorker implements Runnable {
     private Thread handlingVirtualThread = null;
 
     /**
+     * true once the worker has ended or has been told to: from then on it takes no session. Guarded by this,
+     * as the sessions that join and the end of the worker are: a session that arrives while the worker ends
+     * either joins before, and keeps it alive, or is refused, and gets another worker. Without this a session
+     * could join a worker that was ending, and receive nothing for ever.
+     */
+    private boolean ended = false;
+
+    /**
      * Creates a worker without a resume token (stream starts from now).
      */
     public ChangeStreamWorker(ChangeStreamWorkerKey key, List<BsonDocument> resolvedStages, String dbName, String collName) {
@@ -150,7 +158,12 @@ public class ChangeStreamWorker implements Runnable {
 
     @Override
     public void run() {
-        if (Thread.currentThread().isVirtual()) {
+        synchronized (this) {
+            if (ended) {
+                // told to end before it started
+                ChangeStreamWorkers.getInstance().remove(this);
+                return;
+            }
             this.handlingVirtualThread = Thread.currentThread();
         }
 
@@ -168,7 +181,13 @@ public class ChangeStreamWorker implements Runnable {
             closeAllWebSocketSessions();
             closeAllSseSessions();
         } finally {
-            ChangeStreamWorkers.getInstance().remove(key);
+            synchronized (this) {
+                ended = true;
+                ChangeStreamWorkers.getInstance().remove(this);
+            }
+            // a stream that ended by itself, as when its collection is dropped: who listens has to know
+            closeAllWebSocketSessions();
+            closeAllSseSessions();
             LOGGER.debug("Change stream worker ended");
         }
     }
@@ -295,8 +314,48 @@ public class ChangeStreamWorker implements Runnable {
      * the handling virtual thread. Called on graceful shutdown or when the stream
      * definition is invalidated.
      */
+    /**
+     * @param session a session that wants the events of this stream
+     * @return false if the worker has ended or is ending: the session needs another worker
+     */
+    synchronized boolean join(WebSocketSession session) {
+        if (ended) {
+            return false;
+        }
+        websocketSessions.add(session);
+        return true;
+    }
+
+    /**
+     * @param connection a connection that wants the events of this stream
+     * @return false if the worker has ended or is ending: the connection needs another worker
+     */
+    synchronized boolean join(ServerSentEventConnection connection) {
+        if (ended) {
+            return false;
+        }
+        sseSessions.add(connection);
+        return true;
+    }
+
+    /** Ends the worker if it has no session left. */
+    synchronized void terminateIfIdle() {
+        if (!ended && websocketSessions.isEmpty() && sseSessions.isEmpty()) {
+            // from here no session can join, and the next one finds no worker and starts its own
+            ended = true;
+            ChangeStreamWorkers.getInstance().remove(this);
+            if (handlingVirtualThread != null) {
+                LOGGER.debug("Terminating worker {}, its last session closed", handlingVirtualThread.getName());
+                handlingVirtualThread.interrupt();
+            }
+        }
+    }
+
     void close() {
-        ChangeStreamWorkers.getInstance().remove(key);
+        synchronized (this) {
+            ended = true;
+            ChangeStreamWorkers.getInstance().remove(this);
+        }
         closeAllWebSocketSessions();
         closeAllSseSessions();
 

@@ -47,16 +47,16 @@ public class WebSocketSession {
 
     private final String id;
     private final WebSocketChannel channel;
-    private final ChangeStreamWorker changeStreamWorker;
+    /** the worker the session has joined, null until it has */
+    private volatile ChangeStreamWorker changeStreamWorker;
     private final Map<String, BsonValue> boundVars;
     private final XnioExecutor.Key keepAlive;
 
-    public WebSocketSession(WebSocketChannel channel, ChangeStreamWorker csw, Map<String, BsonValue> boundVars) {
+    public WebSocketSession(WebSocketChannel channel, Map<String, BsonValue> boundVars) {
         this.id = new SecureRandomSessionIdGenerator().createSessionId();
         this.channel = channel;
         this.channel.getReceiveSetter().set(new ClientFramesListener());
         this.channel.resumeReceives(); // required to get close messages and pings from client
-        this.changeStreamWorker = csw;
         this.boundVars = boundVars != null ? Map.copyOf(boundVars) : Map.of();
         this.keepAlive = scheduleKeepAlive(channel);
 
@@ -65,16 +65,10 @@ public class WebSocketSession {
                 this.keepAlive.remove();
             }
 
-            this.changeStreamWorker.websocketSessions().removeIf(s -> s.getId().equals(id));
-
-            if (this.changeStreamWorker.websocketSessions().isEmpty()
-                    && this.changeStreamWorker.sseSessions().isEmpty()) {
-                if (this.changeStreamWorker.handlingVirtualThread() != null) {
-                    LOGGER.debug("Terminating worker {}", this.changeStreamWorker.handlingVirtualThread().getName());
-                    this.changeStreamWorker.handlingVirtualThread().interrupt();
-                } else {
-                    LOGGER.warn("Cannot terminate worker since handlingVirtualThread is null");
-                }
+            final var worker = this.changeStreamWorker;
+            if (worker != null) {
+                worker.websocketSessions().removeIf(s -> s.getId().equals(id));
+                worker.terminateIfIdle();
             }
 
             try {
@@ -83,6 +77,16 @@ public class WebSocketSession {
                 // nothing to do
             }
         });
+    }
+
+    /** The session has joined a worker: when it closes, it leaves it. */
+    void joined(ChangeStreamWorker worker) {
+        this.changeStreamWorker = worker;
+        if (!this.channel.isOpen()) {
+            // closed while it was joining: the close task found no worker to leave
+            worker.websocketSessions().removeIf(s -> s.getId().equals(id));
+            worker.terminateIfIdle();
+        }
     }
 
     /**
