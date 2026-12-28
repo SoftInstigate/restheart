@@ -335,7 +335,15 @@ class Collections {
 
         var batchSize = useCache ? GET_COLLECTION_CACHE_BATCH_SIZE : pagesize;
 
-        try (var cursor = findIterable(cs, coll, sortBy, filters, hints, keys, batchSize).skip(from).cursor()) {
+        var find = findIterable(cs, coll, sortBy, filters, hints, keys, batchSize).skip(from);
+
+        if (!useCache && pagesize > 0) {
+            // Without the limit MongoDB keeps the cursor open when the page is full, and closing it takes a
+            // second command, killCursors, at each request. For MongoDB a limit of 0 is no limit.
+            find = find.limit(pagesize);
+        }
+
+        try (var cursor = find.cursor()) {
             int added = 0;
             while (added < pagesize) {
                 var next = cursor.tryNext();
