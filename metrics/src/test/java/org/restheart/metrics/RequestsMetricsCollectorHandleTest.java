@@ -70,4 +70,63 @@ public class RequestsMetricsCollectorHandleTest {
         assertTrue(name.contains("acme") && name.contains("todos"), name);
         assertEquals(1, SharedMetricRegistries.getOrCreate(METRICS_REGISTRIES_PREFIX.concat("/*")).getTimers().values().iterator().next().getCount());
     }
+
+    private static void request(final RequestsMetricsCollector collector, final String method, final String path, final int status, final boolean resolveFirst) throws Exception {
+        final var exchange = new InMemoryExchange(method, path, null);
+        final var request = ByteArrayRequest.init(exchange);
+        final var response = ByteArrayResponse.init(exchange);
+        if (resolveFirst) {
+            assertTrue(collector.resolve(request, response));
+        }
+        collector.handle(request, response);
+        response.status(status);
+        exchange.end();
+    }
+
+    @Test
+    public void theRequestsAlikeAreTimedByOneTimer_whoseNameIsBuiltAsBefore() throws Exception {
+        final var template = "/alike/{coll}";
+        final var registry = METRICS_REGISTRIES_PREFIX.concat(template);
+        SharedMetricRegistries.remove(registry);
+        final var collector = collector(template);
+
+        for (int i = 0; i < 5; i++) {
+            request(collector, "GET", "/alike/todos", 200, true);
+        }
+        // without resolve(): the path is matched by handle()
+        request(collector, "GET", "/alike/todos", 200, false);
+        request(collector, "GET", "/alike/todos", 404, true);
+        request(collector, "POST", "/alike/todos", 200, true);
+        request(collector, "GET", "/alike/notes", 200, true);
+
+        final var timers = SharedMetricRegistries.getOrCreate(registry).getTimers();
+        assertEquals(4, timers.size(), "a timer for each method, status and collection: " + timers.keySet());
+
+        // the name is the one the collector has always given: Prometheus reads the labels from it
+        final var name = new org.restheart.metrics.MetricNameAndLabels("http_requests", List.of(
+                new org.restheart.metrics.MetricLabel("request_method", "GET"),
+                new org.restheart.metrics.MetricLabel("path_template", template),
+                new org.restheart.metrics.MetricLabel("response_status_code", "200"),
+                new org.restheart.metrics.MetricLabel("path_template_param_coll", "todos"))).toString();
+        assertTrue(timers.containsKey(name), name + " in " + timers.keySet());
+        assertEquals(6, timers.get(name).getCount());
+    }
+
+    @Test
+    public void whenTheRegistryIsRemovedTheRequestsAreTimedInTheNewOne() throws Exception {
+        final var template = "/removed/*";
+        final var registry = METRICS_REGISTRIES_PREFIX.concat(template);
+        SharedMetricRegistries.remove(registry);
+        final var collector = collector(template);
+
+        request(collector, "GET", "/removed/a", 200, true);
+        request(collector, "GET", "/removed/a", 200, true);
+        assertEquals(2, SharedMetricRegistries.getOrCreate(registry).getTimers().values().iterator().next().getCount());
+
+        SharedMetricRegistries.remove(registry);
+        request(collector, "GET", "/removed/a", 200, true);
+        final var timers = SharedMetricRegistries.getOrCreate(registry).getTimers();
+        assertEquals(1, timers.size());
+        assertEquals(1, timers.values().iterator().next().getCount());
+    }
 }
