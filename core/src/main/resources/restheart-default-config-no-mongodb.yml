@@ -82,6 +82,15 @@ jwtAuthenticationMechanism:
   usernameClaim: sub
   rolesClaim: roles
   fixedRoles: []
+  # A client sends the same token with each request. With cache-enabled: true a token is decoded and its
+  # signature verified the first time, and remembered: at the following requests only its expiration is
+  # checked. A token that is not valid is never remembered, and one that has expired is refused as without
+  # the cache. A token is valid until it expires in both cases: there is no list of revoked tokens.
+  cache-enabled: true
+  # how many verified tokens are remembered at most: each one takes about 2 KB of memory
+  cache-size: 1_000
+  # for how long a verified token is remembered at most, in milliseconds
+  cache-ttl: 300_000
 
 # On a 401 from the MCP server, adds WWW-Authenticate: Bearer resource_metadata="…" pointing at
 # the OAuth protected resource metadata, beside the other challenges (Basic stays). MCP 2025-06-18
