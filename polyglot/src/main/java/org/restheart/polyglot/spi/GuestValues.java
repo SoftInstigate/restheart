@@ -20,6 +20,10 @@
  */
 package org.restheart.polyglot.spi;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import com.google.gson.internal.LazilyParsedNumber;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -403,10 +407,120 @@ public final class GuestValues {
      * @return the element
      */
     public static JsonElement bsonToJson(BsonValue b) {
-        if (b == null || b.isNull()) {
+        if (b == null) {
             return JsonNull.INSTANCE;
         }
-        return JsonParser.parseString(new BsonDocument("x", b).toJson()).getAsJsonObject().get("x");
+        // Each type becomes its element here, in relaxed extended JSON, as the driver writes it and RESTHeart answers.
+        // There is no text in between: a document read from MongoDB that a plugin answers as it is was written as
+        // JSON text by the driver, parsed, and written again.
+        switch (b.getBsonType()) {
+            case NULL:
+                return JsonNull.INSTANCE;
+            case DOCUMENT: {
+                final var o = new JsonObject();
+                for (final var e : b.asDocument().entrySet()) {
+                    o.add(e.getKey(), bsonToJson(e.getValue()));
+                }
+                return o;
+            }
+            case ARRAY: {
+                final var values = b.asArray().getValues();
+                final var a = new JsonArray(values.size());
+                for (final var v : values) {
+                    a.add(bsonToJson(v));
+                }
+                return a;
+            }
+            case STRING:
+                return new JsonPrimitive(b.asString().getValue());
+            case BOOLEAN:
+                return new JsonPrimitive(b.asBoolean().getValue());
+            case INT32:
+                return new JsonPrimitive(b.asInt32().getValue());
+            case INT64:
+                return new JsonPrimitive(b.asInt64().getValue());
+            case DOUBLE: {
+                final double d = b.asDouble().getValue();
+                if (!Double.isFinite(d)) {
+                    return wrapper("$numberDouble", new JsonPrimitive(Double.toString(d)));
+                }
+                final var text = Double.toString(d);
+                final int e = text.indexOf('E');
+                if (e < 0) {
+                    return new JsonPrimitive(d);
+                }
+                // the driver writes a positive exponent with its sign, 1.0E+20: the number keeps that text
+                return new JsonPrimitive(new LazilyParsedNumber(text.charAt(e + 1) == '-' ? text : text.substring(0, e + 1) + '+' + text.substring(e + 1)));
+            }
+            case OBJECT_ID:
+                return wrapper("$oid", new JsonPrimitive(b.asObjectId().getValue().toHexString()));
+            case DATE_TIME: {
+                final long millis = b.asDateTime().getValue();
+                // a date the ISO form can write, from 1970 to the year 9999, is a string; the others are their milliseconds
+                return wrapper("$date", millis >= 0 && millis <= LAST_MS_OF_YEAR_9999
+                        ? new JsonPrimitive(ZonedDateTime.ofInstant(Instant.ofEpochMilli(millis), UTC).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+                        : wrapper("$numberLong", new JsonPrimitive(Long.toString(millis))));
+            }
+            case DECIMAL128:
+                return wrapper("$numberDecimal", new JsonPrimitive(b.asDecimal128().getValue().toString()));
+            case BINARY: {
+                final var binary = b.asBinary();
+                final var o = new JsonObject();
+                o.addProperty("base64", Base64.getEncoder().encodeToString(binary.getData()));
+                o.addProperty("subType", String.format("%02X", binary.getType()));
+                return wrapper("$binary", o);
+            }
+            case REGULAR_EXPRESSION: {
+                final var regex = b.asRegularExpression();
+                final var o = new JsonObject();
+                o.addProperty("pattern", regex.getPattern());
+                o.addProperty("options", regex.getOptions());
+                return wrapper("$regularExpression", o);
+            }
+            case TIMESTAMP: {
+                final var timestamp = b.asTimestamp();
+                final var o = new JsonObject();
+                o.addProperty("t", Integer.toUnsignedLong(timestamp.getTime()));
+                o.addProperty("i", Integer.toUnsignedLong(timestamp.getInc()));
+                return wrapper("$timestamp", o);
+            }
+            case MIN_KEY:
+                return wrapper("$minKey", new JsonPrimitive(1));
+            case MAX_KEY:
+                return wrapper("$maxKey", new JsonPrimitive(1));
+            case UNDEFINED:
+                return wrapper("$undefined", new JsonPrimitive(true));
+            case SYMBOL:
+                return wrapper("$symbol", new JsonPrimitive(b.asSymbol().getSymbol()));
+            case JAVASCRIPT:
+                return wrapper("$code", new JsonPrimitive(b.asJavaScript().getCode()));
+            case JAVASCRIPT_WITH_SCOPE: {
+                final var o = new JsonObject();
+                o.addProperty("$code", b.asJavaScriptWithScope().getCode());
+                o.add("$scope", bsonToJson(b.asJavaScriptWithScope().getScope()));
+                return o;
+            }
+            case DB_POINTER: {
+                final var pointer = b.asDBPointer();
+                final var o = new JsonObject();
+                o.addProperty("$ref", pointer.getNamespace());
+                o.add("$id", wrapper("$oid", new JsonPrimitive(pointer.getId().toHexString())));
+                return o; // the driver writes it as a reference, with no $dbPointer around it
+            }
+            default:
+                // no type of a value is left: the text of the driver, should one be added
+                return JsonParser.parseString(new BsonDocument("x", b).toJson()).getAsJsonObject().get("x");
+        }
+    }
+
+    private static final long LAST_MS_OF_YEAR_9999 = 253402300799999L;
+    private static final ZoneId UTC = ZoneId.of("Z");
+
+    /** @return the object with one key that extended JSON has for a type with no form in JSON, as { $oid: "..." } */
+    private static JsonObject wrapper(final String key, final JsonElement value) {
+        final var o = new JsonObject();
+        o.add(key, value);
+        return o;
     }
 
     private static JsonElement mapToJson(Map<?, ?> m) {

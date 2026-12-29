@@ -223,4 +223,52 @@ class GuestValuesTest {
         var e = assertThrows(IllegalArgumentException.class, () -> GuestValues.string(js("({})"), "to"));
         assertTrue(e.getMessage().startsWith("to must be a string"), e.getMessage());
     }
+
+    /**
+     * A BSON value becomes a Gson element without passing through text. The JSON it writes is the one the text
+     * gave: relaxed extended JSON, as the driver writes it.
+     */
+    @Test
+    void jsonOfABsonValueIsWhatItsRelaxedExtendedJsonTextParses() {
+        var doc = BsonDocument.parse("""
+                { "_id": { "$oid": "507f1f77bcf86cd799439011" },
+                  "int": 42, "negative": -7, "long": { "$numberLong": "9007199254740993" }, "small long": { "$numberLong": "5" },
+                  "double": 1.5, "whole double": 3.0, "large double": 1.0E20, "tiny double": 1.0E-7, "minus zero": -0.0, "just under the exponent": 9999999.5, "at the exponent": 1.0E7, "small": 0.001, "smaller": 0.00099,
+                  "nan": { "$numberDouble": "NaN" }, "infinite": { "$numberDouble": "-Infinity" },
+                  "yes": true, "no": false, "nothing": null, "empty": {}, "none": [],
+                  "date": { "$date": "2026-12-29T10:11:12.120Z" }, "old date": { "$date": { "$numberLong": "-62135596800000" } },
+                  "decimal": { "$numberDecimal": "12.3400" }, "binary": { "$binary": { "base64": "aGVsbG8=", "subType": "00" } },
+                  "regex": { "$regularExpression": { "pattern": "^a", "options": "i" } }, "ts": { "$timestamp": { "t": 5, "i": 1 } },
+                  "min": { "$minKey": 1 }, "max": { "$maxKey": 1 }, "undefined": { "$undefined": true },
+                  "nested": { "list": [ 1, "two", { "three": [ 3.5, { "$oid": "507f1f77bcf86cd799439012" }, null ] } ] } }
+                """);
+
+        doc.put("symbol", new org.bson.BsonSymbol("sym"));
+        doc.put("code", new org.bson.BsonJavaScript("function() { return 1; }"));
+        doc.put("code with scope", new org.bson.BsonJavaScriptWithScope("x + 1", BsonDocument.parse("{ \"x\": 1, \"when\": { \"$date\": 0 } }")));
+        doc.put("pointer", new org.bson.BsonDbPointer("db.coll", new org.bson.types.ObjectId("507f1f77bcf86cd799439013")));
+        doc.put("binary of a kind", new org.bson.BsonBinary((byte) 0x80, new byte[]{1, 2, 3}));
+        doc.put("uuid", new org.bson.BsonBinary(java.util.UUID.fromString("00112233-4455-6677-8899-aabbccddeeff")));
+        doc.put("large timestamp", new org.bson.BsonTimestamp(-1, -2));
+        for (var millis : new long[]{0, 1, 999, 1_000, 1_767_225_600_000L, 1_767_225_600_120L, 253402300799999L, 253402300800000L, -1, Long.MAX_VALUE, Long.MIN_VALUE}) {
+            doc.put("date " + millis, new org.bson.BsonDateTime(millis));
+        }
+        for (var d : new double[]{0.0, 1e7, 1.2345e7, 1e-3, 9.99e-4, 1e21, -1e21, 1.5e-10, -2.5e-300, Double.MAX_VALUE, Double.MIN_VALUE, Double.NaN, Double.POSITIVE_INFINITY, 123456.789, 0.1 + 0.2}) {
+            doc.put("double " + d, new org.bson.BsonDouble(d));
+        }
+        for (var l : new long[]{Long.MAX_VALUE, Long.MIN_VALUE, 0, -1}) {
+            doc.put("long " + l, new org.bson.BsonInt64(l));
+        }
+        doc.put("name", new org.bson.BsonString("a \"quoted\" name, with \u00e8, a \\ and a line\nbreak"));
+
+        var expected = com.google.gson.JsonParser.parseString(doc.toJson());
+        var actual = GuestValues.bsonToJson(doc);
+
+        assertEquals(expected.toString(), actual.toString(), "the same JSON text");
+        assertEquals(expected, actual, "and the same elements, for who compares them");
+        for (var key : doc.keySet()) {
+            assertEquals(expected.getAsJsonObject().get(key).toString(), GuestValues.bsonToJson(doc.get(key)).toString(), key);
+        }
+        assertEquals(com.google.gson.JsonNull.INSTANCE, GuestValues.bsonToJson(null));
+    }
 }
