@@ -75,4 +75,24 @@ public class RequestsMetricsCollectorLabelsTest {
         org.junit.jupiter.api.Assertions.assertEquals(expected, RequestsMetricsCollector.timerName("/{tenant}/{coll}", parameters, "GET", 200,
                 java.util.List.of(new MetricLabel("plan", "free"))));
     }
+
+    /**
+     * The key that finds the timer of a request has the parameters that are in its name, not the wildcard: that is
+     * the rest of the path, and with it each path would have a key of its own, kept for ever.
+     */
+    @Test
+    public void theRestOfThePathIsNotInTheKeyOfATimer() {
+        assertEquals(java.util.Map.of(), RequestsMetricsCollector.namedParameters(java.util.Map.of("*", "todos/1")));
+        assertEquals(java.util.Map.of("coll", "todos"), RequestsMetricsCollector.namedParameters(java.util.Map.of("coll", "todos", "*", "1/2")));
+
+        final var named = java.util.Map.of("coll", "todos", "doc", "1");
+        org.junit.jupiter.api.Assertions.assertSame(named, RequestsMetricsCollector.namedParameters(named), "no copy when there is no wildcard");
+
+        // a thousand paths under a wildcard make one key
+        final var keys = new java.util.HashSet<java.util.Map<String, String>>();
+        for (int i = 0;i < 1000;i++) {
+            keys.add(RequestsMetricsCollector.namedParameters(java.util.Map.of("*", "doc" + i)));
+        }
+        assertEquals(1, keys.size());
+    }
 }

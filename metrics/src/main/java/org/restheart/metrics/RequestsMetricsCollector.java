@@ -40,6 +40,7 @@ import com.codahale.metrics.SharedMetricRegistries;
 import com.codahale.metrics.Timer;
 import io.undertow.util.AttachmentKey;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -188,6 +189,8 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
      * What makes a timer: a request with the same template, method, status, parameters of the path and custom
      * labels is timed by the same timer. It is the key that finds the timer, in place of its name, a string
      * that was built from these at each request.
+     * The parameters are those in the name, so not the wildcard {@code *}, which is the rest of the path: with it
+     * each path would have a key of its own, kept for ever.
      */
     private record TimerKey(String template, Object method, int status, Map<String, String> parameters, List<MetricLabel> customLabels) {
     }
@@ -198,12 +201,30 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
 
     private final ConcurrentHashMap<TimerKey, RegisteredTimer> timers = new ConcurrentHashMap<>();
 
+    /** @return the parameters that are labels of the timer: all but the wildcard; the same map when it has none */
+    static Map<String, String> namedParameters(final Map<String, String> parameters) {
+        if (!parameters.containsKey("*")) {
+            return parameters;
+        }
+        if (parameters.size() == 1) {
+            return Map.of();
+        }
+        final var ret = new HashMap<>(parameters);
+        ret.remove("*");
+        return ret;
+    }
+
+    /** @return how many timers are known by their key */
+    int knownTimers() {
+        return timers.size();
+    }
+
     private void addMetrics(PathMatchResult<Boolean> pathTemplate, long startTime, ServiceRequest<?> request, ServiceResponse<?> response) {
         var duration = System.currentTimeMillis() - startTime;
         var status = response.getStatusCode() > 0 ? response.getStatusCode() : 200;
         var customLabels = Metrics.getMetricLabels(request);
 
-        final var key = new TimerKey(pathTemplate.getMatchedTemplate(), request.getMethod(), status, pathTemplate.getParameters(), customLabels);
+        final var key = new TimerKey(pathTemplate.getMatchedTemplate(), request.getMethod(), status, namedParameters(pathTemplate.getParameters()), customLabels);
         var registered = timers.get(key);
 
         // a registry that was removed and made again does not hold the timer any more
