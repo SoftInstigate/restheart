@@ -116,41 +116,47 @@ public class GetChangeStreamHandler extends PipelinedHandler {
         }
     }
 
-    private static void onWebSocket(WebSocketConnection connection) {
-        var csKey = new ChangeStreamWorkerKey(connection.exchange());
-        var csw$ = ChangeStreamWorkers.getInstance().get(csKey);
+    /** A session is refused by a worker that is ending: it is rare, and the next worker takes it. */
+    private static final int JOIN_ATTEMPTS = 5;
 
-        if (csw$.isPresent()) {
-            var csw = csw$.get();
-            keepAlive(connection::keepAlive);
-            var wss = new WebSocketSession(connection, csw, boundVars(connection.exchange()));
-            csw.websocketSessions().add(wss);
-            LOGGER.debug("New Change Stream WebSocket session, sessionkey={} for changeStreamKey={}", wss.getId(), csKey);
-        } else {
-            LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
-            connection.close();
+    private static void onWebSocket(WebSocketConnection connection, NotifyWhenEvaluator evaluator) {
+        var csKey = new ChangeStreamWorkerKey(connection.exchange());
+        var wss = new WebSocketSession(connection, boundVars(connection.exchange()));
+
+        for (int attempt = 0; attempt < JOIN_ATTEMPTS; attempt++) {
+            var csw = changeStreamWorker(connection.exchange(), null, evaluator);
+            if (csw.join(wss)) {
+                keepAlive(connection::keepAlive);
+                wss.joined(csw);
+                LOGGER.debug("New Change Stream WebSocket session, sessionkey={} for changeStreamKey={}", wss.getId(), csKey);
+                return;
+            }
         }
+
+        LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
+        connection.close();
     }
 
-    private static void onSse(SseConnection connection) {
+    private static void onSse(SseConnection connection, BsonDocument resumeToken, NotifyWhenEvaluator evaluator) {
         var csKey = new ChangeStreamWorkerKey(connection.exchange());
-        var csw$ = ChangeStreamWorkers.getInstance().get(csKey);
 
-        if (csw$.isPresent()) {
-            var csw = csw$.get();
-            keepAlive(connection::keepAlive);
-            csw.sseSessions().add(connection);
+        for (int attempt = 0; attempt < JOIN_ATTEMPTS; attempt++) {
+            var csw = changeStreamWorker(connection.exchange(), resumeToken, evaluator);
+            if (csw.join(connection)) {
+                keepAlive(connection::keepAlive);
 
-            connection.onClose(() -> {
-                csw.sseSessions().remove(connection);
-                csw.terminateIfIdle();
-            });
+                connection.onClose(() -> {
+                    csw.sseSessions().remove(connection);
+                    csw.terminateIfIdle();
+                });
 
-            LOGGER.debug("New Change Stream SSE session for changeStreamKey={}", csKey);
-        } else {
-            LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
-            connection.shutdown();
+                LOGGER.debug("New Change Stream SSE session for changeStreamKey={}", csKey);
+                return;
+            }
         }
+
+        LOGGER.error("Cannot find Change Stream Worker changeStreamKey={}", csKey);
+        connection.shutdown();
     }
 
     public GetChangeStreamHandler() {
@@ -188,8 +194,8 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                 exchange.attachments().put(AVARS_ATTACHMENT_KEY, _avars);
                 exchange.attachments().put(STAGES_ATTACHMENT_KEY, asArray(getResolvedStagesAsList(request)));
 
-                initChangeStreamWorker(exchange, null, evaluator);
-                exchange.acceptWebSocket(GetChangeStreamHandler::onWebSocket);
+                changeStreamWorker(exchange, null, evaluator);
+                exchange.acceptWebSocket(connection -> onWebSocket(connection, evaluator));
 
             } else if (isSseRequest(exchange)) {
                 exchange.attachments().put(JSON_MODE_ATTACHMENT_KEY, request.jsonMode());
@@ -212,8 +218,9 @@ public class GetChangeStreamHandler extends PipelinedHandler {
                     resumeToken = parseResumeToken(exchange);
                 }
 
-                initChangeStreamWorker(exchange, resumeToken, evaluator);
-                exchange.acceptSse(GetChangeStreamHandler::onSse);
+                changeStreamWorker(exchange, resumeToken, evaluator);
+                final var from = resumeToken;
+                exchange.acceptSse(connection -> onSse(connection, from, evaluator));
 
             } else {
                 response.error(HttpStatus.SC_BAD_REQUEST,
@@ -414,35 +421,18 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     }
 
     /**
-     * Ensures a {@link ChangeStreamWorker} exists for the given exchange.
-     *
-     * <p>If a worker with the same {@link ChangeStreamWorkerKey} already exists it
-     * is reused (the {@code resumeToken} and {@code evaluator} are ignored — the
-     * shared cursor continues from its current position). Otherwise a new worker is
-     * created and started.
+     * @return the worker of the stream of the request, started now if there was none. If one exists already it
+     * is the one returned: the {@code resumeToken} and the {@code evaluator} are ignored, the shared cursor
+     * goes on from where it is.
      */
-    private synchronized void initChangeStreamWorker(HttpExchange exchange,
-                                                     BsonDocument resumeToken, NotifyWhenEvaluator evaluator)
-            throws QueryVariableNotBoundException, QueryNotFoundException, InvalidMetadataException {
+    private static ChangeStreamWorker changeStreamWorker(HttpExchange exchange, BsonDocument resumeToken, NotifyWhenEvaluator evaluator) {
         var csKey = new ChangeStreamWorkerKey(exchange);
-        var request = MongoRequest.of(exchange);
-        var resolvedStages = ((BsonArray) exchange.attachments().get(STAGES_ATTACHMENT_KEY)).stream().map(BsonValue::asDocument).toList();
 
-        var existingWorker$ = ChangeStreamWorkers.getInstance().get(csKey);
-
-        if (existingWorker$.isEmpty()) {
-            var changeStreamWorker = new ChangeStreamWorker(csKey,
-                    resolvedStages,
-                    request.dbName(),
-                    request.collectionName(),
-                    resumeToken,
-                    evaluator);
-
-            ChangeStreamWorkers.getInstance().put(changeStreamWorker);
-            ThreadsUtils.virtualThreadsExecutor().execute(changeStreamWorker);
-            LOGGER.debug("Started Change Stream Worker, {}", csKey);
-        } else {
-            LOGGER.debug("Change Stream Worker already exists, {}", csKey);
-        }
+        return ChangeStreamWorkers.getInstance().getOrStart(csKey, () -> {
+            var request = MongoRequest.of(exchange);
+            var resolvedStages = ((BsonArray) exchange.attachments().get(STAGES_ATTACHMENT_KEY)).stream().map(BsonValue::asDocument).toList();
+            LOGGER.debug("Starting Change Stream Worker, {}", csKey);
+            return new ChangeStreamWorker(csKey, resolvedStages, request.dbName(), request.collectionName(), resumeToken, evaluator);
+        });
     }
 }

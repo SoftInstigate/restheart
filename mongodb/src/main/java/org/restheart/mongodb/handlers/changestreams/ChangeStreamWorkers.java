@@ -57,6 +57,31 @@ public class ChangeStreamWorkers {
         return CHANGE_STREAM_WORKERS.remove(key) == null;
     }
 
+    /**
+     * Removes a worker, if it is the one registered for its stream. A worker that ends must not remove the
+     * one that has taken its place in the meantime.
+     *
+     * @param worker the worker
+     * @return true if it was registered, and no longer is
+     */
+    boolean remove(ChangeStreamWorker worker) {
+        return CHANGE_STREAM_WORKERS.remove(worker.getKey(), worker);
+    }
+
+    /**
+     * @param key the stream
+     * @param worker makes the worker of the stream, if there is none
+     * @return the worker registered for the stream, started if it was made now
+     */
+    ChangeStreamWorker getOrStart(ChangeStreamWorkerKey key, java.util.function.Supplier<ChangeStreamWorker> worker) {
+        final var made = new ChangeStreamWorker[1];
+        final var ret = CHANGE_STREAM_WORKERS.computeIfAbsent(key, k -> made[0] = worker.get());
+        if (made[0] != null) {
+            org.restheart.utils.ThreadsUtils.virtualThreadsExecutor().execute(made[0]);
+        }
+        return ret;
+    }
+
     public Set<ChangeStreamWorker> getWorkersOnDb(String db) {
         if (db == null) {
             return new HashSet<>();

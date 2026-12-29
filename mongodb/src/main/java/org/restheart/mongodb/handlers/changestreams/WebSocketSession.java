@@ -40,10 +40,13 @@ public class WebSocketSession {
     private final WebSocketConnection connection;
     private final Map<String, BsonValue> boundVars;
 
-    public WebSocketSession(WebSocketConnection connection, ChangeStreamWorker worker, Map<String, BsonValue> boundVars) {
+    public WebSocketSession(WebSocketConnection connection, Map<String, BsonValue> boundVars) {
         this.connection = connection;
         this.boundVars = boundVars != null ? Map.copyOf(boundVars) : Map.of();
+    }
 
+    /** The session has joined a worker: when it closes, it leaves it. */
+    void joined(ChangeStreamWorker worker) {
         connection.onClose(() -> {
             worker.websocketSessions().remove(this);
             worker.terminateIfIdle();
