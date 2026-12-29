@@ -776,6 +776,18 @@ http-client:
 in-process-dispatcher:
   timeout-seconds: 600
 
+# The JavaScript plugins. A plugin runs each request in a context of its own, that takes one request at a
+# time and is expensive to create, so each plugin keeps its contexts ready: one per CPU at the start, and
+# as many as its requests that run at the same time, since a plugin that waits for MongoDB or for an HTTP
+# call holds its context meanwhile.
+# contexts-idle-timeout: after how many seconds without use a context beyond the first ones is closed,
+# to give its memory back after a peak. -1 for never.
+# max-contexts: the most contexts a plugin may have. A request that finds them all in use waits for one;
+# it parks a virtual thread, so waiting costs nothing. -1 for no limit. Set it where memory is scarce.
+polyglotDeployer:
+  contexts-idle-timeout: 300
+  max-contexts: -1
+
 # Base configuration for core module
 core:
   # The name of this instance. Displayed in log, also allows to implement instance specific custom code

@@ -23,7 +23,12 @@ package org.restheart.polyglot;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
@@ -35,6 +40,7 @@ import org.restheart.configuration.Configuration;
 import org.restheart.polyglot.spi.PluginModule;
 import org.restheart.polyglot.spi.RhRuntime;
 import org.restheart.polyglot.spi.SdkFileSystem;
+import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,15 +51,19 @@ import com.mongodb.client.MongoClient;
  *
  * <p>Performance Optimizations:</p>
  * <ul>
- *   <li><b>Context Pooling:</b> Maintains a pool of pre-initialized contexts (one per CPU core)
- *       for reuse. When pool is empty, creates context on-demand to avoid blocking virtual threads</li>
+ *   <li><b>Context Pooling:</b> a context is expensive to create, and takes one request at a time. The pool
+ *       starts with one context per CPU core and grows to as many as the requests that run at the same time:
+ *       a context that comes back is kept, not closed. A plugin that waits, for MongoDB or for an HTTP call,
+ *       holds its context meanwhile, so its pool settles on the number of its concurrent requests. The
+ *       contexts beyond the first ones are closed when they have not been used for a while, and their number
+ *       can be limited: see {@link #IDLE_TIMEOUT_KEY} and {@link #MAX_CONTEXTS_KEY}</li>
  *   <li><b>Module Caching:</b> The plugin module is imported once per context and its namespace
  *       kept in the context bindings, see {@link PluginModule#namespace}</li>
  *   <li><b>Value Sharing:</b> Contexts are created with {@code allowValueSharing(true)} to enable
  *       efficient value passing between Java and JavaScript without expensive marshalling. This is
  *       safe because plugin code is immutable and contexts don't share mutable state.</li>
- *   <li><b>Virtual Thread Friendly:</b> Non-blocking pool with on-demand context creation ensures
- *       virtual threads never block waiting for contexts</li>
+ *   <li><b>Virtual Thread Friendly:</b> with no limit a request never waits for a context; with a limit it
+ *       waits for one to come back, which on a virtual thread holds no system thread</li>
  * </ul>
  *
  * <p>Every context gets the SDK: the {@link RhRuntime} of the plugin as the global
@@ -66,8 +76,38 @@ import com.mongodb.client.MongoClient;
 public class ContextQueue {
     private static final Logger LOGGER = LoggerFactory.getLogger(ContextQueue.class);
 
+    /** The section of the configuration with the two options of the pool: the name of the plugin that deploys the plugins. */
+    public static final String CONFIGURATION_SECTION = "polyglotDeployer";
+    /** After how many seconds without use a context beyond the first ones is closed; not positive for never. */
+    public static final String IDLE_TIMEOUT_KEY = "contexts-idle-timeout";
+    /** The most contexts a plugin may have, the ones in use included; not positive for no limit. */
+    public static final String MAX_CONTEXTS_KEY = "max-contexts";
+    private static final int DEFAULT_IDLE_TIMEOUT = 300;
+    private static final long SWEEP_EVERY_MILLIS = 10_000;
+
+    /** A context of the pool, with the time it came back: the same object goes in and out, none is made at each request. */
+    private static final class Pooled {
+        final Context context;
+        volatile long idleSince;
+
+        Pooled(final Context context) {
+            this.context = context;
+        }
+    }
+
+    /** the queues with contexts that may have to be closed for inactivity */
+    private static final Set<ContextQueue> QUEUES = ConcurrentHashMap.newKeySet();
+    private static final AtomicBoolean SWEEPING = new AtomicBoolean();
+
+    /** the contexts that are always kept, created at the start */
     private final int POOL_SIZE = 1 * Runtime.getRuntime().availableProcessors();
-    private final ConcurrentLinkedQueue<Context> pool = new ConcurrentLinkedQueue<>();
+    // the last one that came back is the first one taken: those that are not needed stay at the end, and grow old
+    private final ConcurrentLinkedDeque<Pooled> pool = new ConcurrentLinkedDeque<>();
+    private final AtomicInteger idle = new AtomicInteger();
+    private final long idleTimeoutMillis;
+    /** one permit for each context the plugin may have; null with no limit */
+    private final Semaphore permits;
+    private volatile boolean closed;
 
     // Context creation parameters - stored for on-demand creation
     private final Engine engine;
@@ -97,6 +137,18 @@ public class ContextQueue {
      * @param OPTS the context options
      */
     public ContextQueue(Engine engine, RhRuntime runtime, String name, Configuration conf, Logger logger, Optional<MongoClient> mclient, Map<String, String> OPTS) {
+        this(engine, runtime, name, conf, logger, mclient, OPTS, number(pooling(conf).get(IDLE_TIMEOUT_KEY), DEFAULT_IDLE_TIMEOUT), number(pooling(conf).get(MAX_CONTEXTS_KEY), -1));
+    }
+
+    private static Map<String, Object> pooling(final Configuration conf) {
+        return conf == null ? Map.of() : conf.getOrDefault(CONFIGURATION_SECTION, Map.of());
+    }
+
+    /**
+     * @param idleTimeoutSeconds after how long without use a context beyond the first ones is closed; not positive for never
+     * @param maxContexts the most contexts of the plugin; not positive for no limit
+     */
+    ContextQueue(Engine engine, RhRuntime runtime, String name, Configuration conf, Logger logger, Optional<MongoClient> mclient, Map<String, String> OPTS, int idleTimeoutSeconds, int maxContexts) {
         this.engine = engine;
         this.runtime = runtime;
         this.name = name;
@@ -104,6 +156,8 @@ public class ContextQueue {
         this.logger = logger;
         this.mclient = mclient;
         this.OPTS = OPTS;
+        this.idleTimeoutMillis = 1000L * idleTimeoutSeconds;
+        this.permits = maxContexts > 0 ? new Semaphore(maxContexts) : null;
 
         // Pre-populate the pool: each Context is created, entered, bound, left and offered.
         // Truffle operations need the plugins classloader, see PolyglotThreadUtils.
@@ -117,64 +171,128 @@ public class ContextQueue {
         }
     }
 
+    private static int number(final Object value, final int otherwise) {
+        return value instanceof Number n ? n.intValue() : otherwise;
+    }
+
     private void populatePool() {
         for (var c = 0;c < POOL_SIZE;c++) {
-            pool.offer(newContext());
+            pool.addFirst(new Pooled(newContext()));
+            idle.incrementAndGet();
+        }
+        if (idleTimeoutMillis > 0) {
+            QUEUES.add(this);
+            if (SWEEPING.compareAndSet(false, true)) {
+                ThreadsUtils.virtualThreadsExecutor().execute(ContextQueue::sweep);
+            }
+        }
+    }
+
+    /** One thread for the queues of every plugin: closes the contexts that nobody has used for the time given. */
+    private static void sweep() {
+        try {
+            while (true) {
+                Thread.sleep(SWEEP_EVERY_MILLIS);
+                final long now = System.currentTimeMillis();
+                for (final var queue : QUEUES) {
+                    queue.closeIdle(now);
+                }
+            }
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Closes the contexts beyond the first ones that came back before {@code now} minus the idle timeout. */
+    void closeIdle(final long now) {
+        while (idle.get() > POOL_SIZE) {
+            final var oldest = pool.peekLast();
+            if (oldest == null || now - oldest.idleSince < idleTimeoutMillis || !pool.removeLastOccurrence(oldest)) {
+                return; // the oldest one is not old, or a request took it meanwhile
+            }
+            idle.decrementAndGet();
+            closeContext(oldest.context);
+            LOGGER.trace("Closed a context of {} not used for {} ms", name, now - oldest.idleSince);
+        }
+    }
+
+    /** @return how many contexts wait for a request */
+    int idle() {
+        return idle.get();
+    }
+
+    private static void closeContext(final Context ctx) {
+        try {
+            PolyglotThreadUtils.run(() -> {
+                ctx.close(true);
+                return null;
+            });
+        } catch (Exception e) {
+            LOGGER.warn("Error closing context", e);
         }
     }
 
     /**
-     * Gets a context from the pool, or creates a new one if pool is empty.
-     * Never blocks - virtual thread friendly.
+     * Takes a context from the pool, or creates one if the pool is empty. With a limit on the contexts of the
+     * plugin, waits for one to come back when they are all in use.
      *
      * @return a context ready for use
      */
-    private Context acquire() {
-        Context ctx = pool.poll();
-        if (ctx == null) {
-            LOGGER.debug("Pool empty, creating context on-demand");
-            ctx = newContext();
+    private Pooled acquire() throws InterruptedException {
+        if (permits != null) {
+            permits.acquire();
         }
-        return ctx;
+        final var pooled = pool.pollFirst();
+        if (pooled != null) {
+            idle.decrementAndGet();
+            return pooled;
+        }
+        LOGGER.trace("Pool of {} empty, creating a context", name);
+        try {
+            return new Pooled(newContext());
+        } catch (RuntimeException | Error e) {
+            if (permits != null) {
+                permits.release();
+            }
+            throw e;
+        }
     }
 
     /**
-     * Returns a context to the pool if there's space, otherwise closes it.
+     * Gives a context back to the pool, which keeps it: creating one costs far more than a request, and closing
+     * the ones beyond a fixed size made a plugin that waits create a context at each request. Those that are no
+     * longer needed are closed later, see {@link #closeIdle(long)}.
      *
-     * <p>The queue is unbounded, so the bound is checked here: without it a burst of requests
-     * beyond the pool size would leave its on-demand contexts in the pool for good.</p>
-     *
-     * @param ctx the context to release
+     * @param pooled the context to give back
      */
-    private void release(Context ctx) {
-        if (pool.size() >= POOL_SIZE || !pool.offer(ctx)) {
-            try {
-                PolyglotThreadUtils.run(() -> {
-                    ctx.close();
-                    return null;
-                });
-                LOGGER.debug("Pool full, closed excess context");
-            } catch (Exception e) {
-                LOGGER.warn("Error closing excess context", e);
+    private void release(final Pooled pooled) {
+        if (closed) {
+            closeContext(pooled.context); // the plugin was undeployed while the request ran
+        } else {
+            pooled.idleSince = System.currentTimeMillis();
+            pool.addFirst(pooled);
+            idle.incrementAndGet();
+            if (closed && pool.remove(pooled)) {
+                idle.decrementAndGet();
+                closeContext(pooled.context);
             }
         }
+        if (permits != null) {
+            permits.release();
+        }
     }
 
     /**
-     * Closes every pooled context, when the plugin is undeployed.
+     * Closes every pooled context, when the plugin is undeployed. A context in use is closed when its request
+     * gives it back.
      */
     public void close() {
-        Context ctx;
-        while ((ctx = pool.poll()) != null) {
-            var c = ctx;
-            try {
-                PolyglotThreadUtils.run(() -> {
-                    c.close(true);
-                    return null;
-                });
-            } catch (Exception e) {
-                LOGGER.warn("Error closing context of {}", name, e);
-            }
+        closed = true;
+        QUEUES.remove(this);
+        Pooled pooled;
+        while ((pooled = pool.pollFirst()) != null) {
+            idle.decrementAndGet();
+            closeContext(pooled.context);
         }
     }
 
@@ -192,7 +310,8 @@ public class ContextQueue {
         // On the calling thread, the request's virtual thread included: only the classloader is
         // set around the Truffle operations, see PolyglotThreadUtils.
         return PolyglotThreadUtils.run(() -> {
-            Context ctx = acquire();
+            final var pooled = acquire();
+            final var ctx = pooled.context;
             try {
                 ctx.enter();
                 try {
@@ -201,7 +320,7 @@ public class ContextQueue {
                     ctx.leave();
                 }
             } finally {
-                release(ctx);
+                release(pooled);
             }
         });
     }
@@ -214,7 +333,8 @@ public class ContextQueue {
      */
     public void executeWithContext(VoidContextTask task) throws Exception {
         PolyglotThreadUtils.run(() -> {
-            Context ctx = acquire();
+            final var pooled = acquire();
+            final var ctx = pooled.context;
             try {
                 ctx.enter();
                 try {
@@ -223,7 +343,7 @@ public class ContextQueue {
                     ctx.leave();
                 }
             } finally {
-                release(ctx);
+                release(pooled);
             }
             return null;
         });

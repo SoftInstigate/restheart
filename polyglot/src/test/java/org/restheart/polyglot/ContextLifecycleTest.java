@@ -240,4 +240,115 @@ class ContextLifecycleTest {
             pltEngine.close();
         }
     }
+
+    /** Runs as many tasks at once as {@code users}, each one holding its context until all have one. */
+    private static java.util.Set<org.graalvm.polyglot.Context> together(ContextQueue cq, int users) throws Exception {
+        var gate = new CountDownLatch(users);
+        var used = java.util.concurrent.ConcurrentHashMap.<org.graalvm.polyglot.Context>newKeySet();
+        var failure = new AtomicReference<Throwable>();
+        var threads = IntStream.range(0, users).mapToObj(i -> Thread.ofVirtual().unstarted(() -> {
+            try {
+                cq.executeWithContext((ContextQueue.VoidContextTask) ctx -> {
+                    used.add(ctx);
+                    gate.countDown();
+                    gate.await(10, TimeUnit.SECONDS);
+                });
+            } catch (Throwable t) {
+                failure.compareAndSet(null, t);
+            }
+        })).toList();
+        for (var t : threads) t.start();
+        for (var t : threads) t.join();
+        assertNull(failure.get(), () -> "a task failed: " + failure.get());
+        return used;
+    }
+
+    /**
+     * A plugin that waits holds its context, so the requests that arrive meanwhile need one each. Those contexts
+     * are kept: closed at the end of the request, as they were, each request of a busy plugin created one.
+     */
+    @Test
+    void theContextsCreatedUnderLoadAreKept_andServeTheNextRequests() throws Exception {
+        var cq = new ContextQueue(engine, null, "test-kept", null, LOGGER, Optional.<MongoClient>empty(), Map.of(), 300, -1);
+        var users = Runtime.getRuntime().availableProcessors() + 6;
+        try {
+            var first = together(cq, users);
+            assertEquals(users, first.size(), "a context for each task that runs at the same time");
+            assertEquals(users, cq.idle(), "all of them are back in the pool");
+
+            var second = together(cq, users);
+            assertEquals(first, second, "the same contexts, none created");
+            assertEquals(users, cq.idle());
+        } finally {
+            cq.close();
+        }
+        assertEquals(0, cq.idle());
+    }
+
+    @Test
+    void theContextsNotUsedForAWhileAreClosed_butNotTheFirstOnes() throws Exception {
+        var cq = new ContextQueue(engine, null, "test-idle", null, LOGGER, Optional.<MongoClient>empty(), Map.of(), 300, -1);
+        var kept = Runtime.getRuntime().availableProcessors();
+        try {
+            together(cq, kept + 6);
+            assertEquals(kept + 6, cq.idle());
+
+            cq.closeIdle(System.currentTimeMillis() + 299_000);
+            assertEquals(kept + 6, cq.idle(), "not old enough yet");
+
+            cq.closeIdle(System.currentTimeMillis() + 301_000);
+            assertEquals(kept, cq.idle(), "the ones of the start stay, whatever their age");
+
+            // the pool still works, and grows again when needed
+            assertEquals(kept + 2, together(cq, kept + 2).size());
+        } finally {
+            cq.close();
+        }
+    }
+
+    /** With a limit, the tasks beyond it wait for a context to come back: the plugin never has more. */
+    @Test
+    void withALimitThePluginNeverHasMoreContexts_andTheOtherRequestsWait() throws Exception {
+        var limit = 2;
+        var cq = new ContextQueue(engine, null, "test-limit", null, LOGGER, Optional.<MongoClient>empty(), Map.of(), 300, limit);
+        var running = new java.util.concurrent.atomic.AtomicInteger();
+        var most = new java.util.concurrent.atomic.AtomicInteger();
+        var used = java.util.concurrent.ConcurrentHashMap.<org.graalvm.polyglot.Context>newKeySet();
+        var failure = new AtomicReference<Throwable>();
+        try {
+            var threads = IntStream.range(0, 12).mapToObj(i -> Thread.ofVirtual().unstarted(() -> {
+                try {
+                    cq.executeWithContext((ContextQueue.VoidContextTask) ctx -> {
+                        used.add(ctx);
+                        most.accumulateAndGet(running.incrementAndGet(), Math::max);
+                        Thread.sleep(20);
+                        running.decrementAndGet();
+                    });
+                } catch (Throwable t) {
+                    failure.compareAndSet(null, t);
+                }
+            })).toList();
+            for (var t : threads) t.start();
+            for (var t : threads) t.join();
+
+            assertNull(failure.get(), () -> "a task failed: " + failure.get());
+            assertTrue(most.get() <= limit, "at most " + limit + " at once, they were " + most.get());
+            assertTrue(used.size() <= limit, "at most " + limit + " contexts, they were " + used.size());
+        } finally {
+            cq.close();
+        }
+    }
+
+    @Test
+    void aContextGivenBackAfterThePluginIsUndeployedIsClosed() throws Exception {
+        var cq = new ContextQueue(engine, null, "test-closed", null, LOGGER, Optional.<MongoClient>empty(), Map.of(), 300, -1);
+        var held = new AtomicReference<org.graalvm.polyglot.Context>();
+        cq.executeWithContext((ContextQueue.VoidContextTask) ctx -> {
+            held.set(ctx);
+            cq.close(); // the plugin is undeployed while its request runs
+        });
+        assertEquals(0, cq.idle(), "not kept by a pool that nobody will close again");
+        // a closed context refuses to run
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> held.get().eval("js", "1"));
+    }
 }
