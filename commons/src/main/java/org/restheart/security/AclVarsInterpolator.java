@@ -844,6 +844,32 @@ public class AclVarsInterpolator {
     }
 
     /** Every ACL variable outside a quoted string replaced by a placeholder value. */
+    /**
+     * @param predicate a predicate
+     * @return the variables in it, as they are written: {@code @user.roles}, {@code @now}; none inside quotes
+     */
+    public static java.util.List<String> predicateVars(final String predicate) {
+        final var ret = new java.util.ArrayList<String>();
+        if (predicate != null) {
+            final var m = ANY_ACL_VAR.matcher(normalizeQuotes(predicate));
+            while (m.find()) {
+                if (m.group(1) != null) {
+                    ret.add(m.group(1));
+                }
+            }
+        }
+        return ret;
+    }
+
+    /**
+     * @param predicate a predicate with no variable
+     * @param classLoader finds the predicates that plugins add to the language
+     * @return the predicate, parsed as the one of a permission is
+     */
+    public static Predicate parsePredicate(final String predicate, final ClassLoader classLoader) {
+        return PredicateParser.parse(normalizeQuotes(predicate), classLoader);
+    }
+
     static String maskVars(String predicate) {
         if (predicate == null) {
             return null;

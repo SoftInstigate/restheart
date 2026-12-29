@@ -129,7 +129,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
                 continue;
             }
             try {
-                if (interceptor.resolve(request, response)) {
+                if (interceptor.predicate().test(request) && interceptor.resolve(request, response)) {
                     if (applicableInterceptors == null) {
                         applicableInterceptors = new ArrayList<>(inteceptors.size());
                     }
@@ -216,7 +216,7 @@ public class ResponseInterceptorsExecutor extends PipelinedHandler {
                 continue;
             }
             try {
-                if (interceptor.resolve(request, response)) {
+                if (interceptor.predicate().test(request) && interceptor.resolve(request, response)) {
                     if (applicableAsyncInterceptors == null) {
                         applicableAsyncInterceptors = new ArrayList<>(inteceptors.size());
                     }

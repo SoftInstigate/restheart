@@ -45,10 +45,14 @@ public class JSInterceptor<R extends Request<?>, S extends Response<?>> extends 
     // annotation, and the registry runs an interceptor at the point this field names
     private final InterceptPoint interceptPoint;
     private final String pluginClass;
+    private final org.restheart.plugins.InterceptorPredicate predicate;
+    private final boolean hasResolve;
 
     public JSInterceptor(PluginDefinition definition, RhRuntime runtime, Configuration config, Optional<MongoClient> mclient) {
         super(definition, runtime, config, mclient);
         this.interceptPoint = definition.interceptPoint();
+        this.predicate = org.restheart.plugins.InterceptorPredicate.of(definition.predicate(), definition.interceptPoint(), JSInterceptor.class.getClassLoader());
+        this.hasResolve = definition.hasResolve();
         this.pluginClass = definition.pluginClass() != null ? definition.pluginClass() : definition.contentKind().key();
     }
 
@@ -63,7 +67,14 @@ public class JSInterceptor<R extends Request<?>, S extends Response<?>> extends 
 
     @Override
     public boolean resolve(R request, S response) {
-        return invokeResolve(request, response);
+        // with a predicate and no resolve() nothing is asked to the script
+        return !hasResolve || invokeResolve(request, response);
+    }
+
+    /** The predicate of the definition: the server evaluates it before resolve(), without entering JavaScript. */
+    @Override
+    public org.restheart.plugins.InterceptorPredicate predicate() {
+        return predicate;
     }
 
     /**

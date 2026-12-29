@@ -38,8 +38,17 @@ function __define(kind, def) {
     if (typeof def.handle !== "function") {
         throw new TypeError(`${def.name ?? kind}: handle(req, res) must be a function`);
     }
-    if (kind === "interceptor" && typeof def.resolve !== "function") {
-        throw new TypeError(`${def.name ?? kind}: an interceptor needs resolve(req, res)`);
+    if (kind === "interceptor") {
+        // which requests it applies to: a predicate that the server evaluates, the function resolve, or both
+        if (def.predicate != null && typeof def.predicate !== "string") {
+            throw new TypeError(`${def.name ?? kind}: predicate must be a string`);
+        }
+        if (def.resolve != null && typeof def.resolve !== "function") {
+            throw new TypeError(`${def.name ?? kind}: resolve(req, res) must be a function`);
+        }
+        if (def.predicate == null && def.resolve == null) {
+            throw new TypeError(`${def.name ?? kind}: an interceptor needs a predicate or resolve(req, res)`);
+        }
     }
     return Object.freeze({ ...def, __kind: kind, __sdk: true });
 }

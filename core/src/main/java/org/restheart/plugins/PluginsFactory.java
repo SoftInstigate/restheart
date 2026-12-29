@@ -234,6 +234,16 @@ public class PluginsFactory {
         if (interceptorsCache == null) {
             var validPlugins = PluginsScanner.interceptors().stream().filter(p -> ProvidersChecker.checkDependencies(LOGGER, validProviders, p)).collect(Collectors.toList());
             interceptorsCache = createPlugins(validPlugins, "Interceptor", Bootstrapper.getConfiguration());
+            // an interceptor with a wrong predicate is not registered: it would fail at each request
+            interceptorsCache.removeIf(interceptor -> {
+                try {
+                    interceptor.instance().predicate();
+                    return false;
+                } catch (final IllegalArgumentException wrong) {
+                    LOGGER.error("Interceptor {} not registered: {}", interceptor.name(), wrong.getMessage());
+                    return true;
+                }
+            });
         }
 
         return interceptorsCache;

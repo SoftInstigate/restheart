@@ -16,7 +16,8 @@ Background:
     [
         'sdkRequest', 'sdkEcho', 'sdkContentString', 'sdkContentJson', 'sdkContentBson', 'sdkContentBytes',
         'sdkErrors', 'sdkWebhook', 'sdkEncode', 'sdkResource', 'sdkLogger', 'sdkConfig', 'sdkHttp', 'sdkMongo',
-        'sdkProviders', 'sdkStringInterceptor', 'sdkJsonInterceptor', 'sdkMongoInterceptor', 'sdkCsvInterceptor'
+        'sdkProviders', 'sdkStringInterceptor', 'sdkJsonInterceptor', 'sdkMongoInterceptor', 'sdkCsvInterceptor',
+        'sdkPredicate', 'sdkPredicateOnlyInterceptor', 'sdkPredicateResolveInterceptor', 'sdkPredicateVarsInterceptor'
     ]
     """
 
@@ -290,6 +291,63 @@ Scenario: sdkUnavailable: a plugin importing what the sdk does not provide is no
     Given path '/sdk/unavailable'
     When method GET
     Then status 404
+
+# ---- interceptors that say which requests they apply to with a predicate (#889)
+
+Scenario: sdkPredicateOnlyInterceptor: a predicate and no resolve(), the interceptor applies where the predicate holds
+    Given path '/sdk/predicate'
+    When method GET
+    Then status 200
+    And match response.ok == true
+    And match response.predicateOnly == true
+    # its predicate asks for GET
+    Given path '/sdk/predicate'
+    And request {}
+    When method POST
+    Then status 200
+    And match response.ok == true
+    And match response.predicateOnly == '#notpresent'
+
+Scenario: sdkPredicateResolveInterceptor: with a predicate and resolve() both must hold, and resolve() is asked only where the predicate holds
+    Given path '/sdk/predicate'
+    When method GET
+    Then status 200
+    And match header X-Resolve-Asked == 'yes'
+    And match response.predicateAndResolve == '#notpresent'
+    Given path '/sdk/predicate'
+    And param both = 'yes'
+    When method GET
+    Then status 200
+    And match response.predicateAndResolve == true
+    # another json service: the predicate does not hold, so resolve() is not even asked
+    Given path '/sdk/content/json'
+    And request { n: 1 }
+    When method POST
+    Then status 200
+    And match karate.response.header('X-Resolve-Asked') == null
+
+Scenario: sdkPredicateVarsInterceptor: a predicate with a variable of the permissions is evaluated with the values of each request
+    Given path '/sdk/predicate'
+    And param mark = 'yes'
+    When method GET
+    Then status 200
+    And match response.predicateVars == true
+    Given path '/sdk/predicate'
+    And param mark = 'no'
+    When method GET
+    Then status 200
+    And match response.predicateVars == '#notpresent'
+    Given path '/sdk/predicate'
+    When method GET
+    Then status 200
+    And match response.predicateVars == '#notpresent'
+
+Scenario: sdkPredicateWrongInterceptor: an interceptor whose predicate does not parse is not deployed
+    # deployed, it would mark every response of the json services; the log says what is wrong in the predicate
+    Given path '/sdk/predicate'
+    When method GET
+    Then status 200
+    And match response.wrongPredicate == '#notpresent'
 
 # ---- interceptors on the MongoDB service and the csv loader
 

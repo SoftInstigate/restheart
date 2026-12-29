@@ -139,7 +139,7 @@ public class RequestInterceptorsExecutor extends PipelinedHandler {
 
                 boolean resolved;
                 try {
-                    resolved = interceptor.resolve(request, response);
+                    resolved = interceptor.predicate().test(request) && interceptor.resolve(request, response);
                 } catch (Exception ex) {
                     LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", interceptor.getClass().getSimpleName(), httpExchange.path(), interceptPoint, ex);
 

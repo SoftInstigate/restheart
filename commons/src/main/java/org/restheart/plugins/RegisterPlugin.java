@@ -227,6 +227,20 @@ public @interface RegisterPlugin {
      */
     InterceptPoint interceptPoint() default InterceptPoint.REQUEST_AFTER_AUTH;
 
+    /**
+     * For an interceptor: which requests it applies to, as a predicate in the language of the permissions, for
+     * example {@code method(GET) and path-template('/{db}/notes')}. The server evaluates it, and calls
+     * {@link Interceptor#resolve} only for the requests it holds for; an interceptor that says everything with
+     * the predicate does not need to write {@code resolve}.
+     *
+     * <p>The predicate may use the variables of the permissions, as {@code @user.roles}: then it is evaluated
+     * with their values at each request. {@code @user} is not there for an interceptor that runs before the
+     * authentication: such a predicate is refused when the plugin is registered, as one that does not parse.</p>
+     *
+     * @return the predicate, empty for none: the interceptor is asked with {@code resolve} about every request
+     */
+    String predicate() default "";
+
 
     /**
      * Forces the interceptor to always execute, bypassing dontIntercept settings.

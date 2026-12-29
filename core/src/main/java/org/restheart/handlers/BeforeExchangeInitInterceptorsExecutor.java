@@ -128,7 +128,7 @@ public class BeforeExchangeInitInterceptorsExecutor extends PipelinedHandler {
         List<WildcardInterceptor> applicableInterceptors = null;
         for (var ri : interceptors) {
             try {
-                if (ri.resolve(request, response)) {
+                if (ri.predicate().test(request) && ri.resolve(request, response)) {
                     if (applicableInterceptors == null) {
                         applicableInterceptors = new ArrayList<>(interceptors.size());
                     }

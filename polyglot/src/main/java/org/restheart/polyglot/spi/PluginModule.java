@@ -233,9 +233,17 @@ public final class PluginModule {
             return new PluginDefinition(kind, sdk, name, description, uri, secured, matchPolicy, null, contentKind, pluginClass, pluginPath, pluginRoot, contextOptions);
         }
 
+        // which requests the interceptor applies to: a predicate that the server evaluates, the function resolve, or both
+        String predicate = null;
+        if (options.hasMember("predicate") && !options.getMember("predicate").isNull()) {
+            if (!options.getMember("predicate").isString() || options.getMember("predicate").asString().isBlank()) {
+                throw new IllegalArgumentException(where + ": 'predicate' must be a string, as \"method(GET) and path-prefix('/notes')\"");
+            }
+            predicate = options.getMember("predicate").asString();
+        }
         var resolve = resolve(ns);
-        if (resolve == null) {
-            throw new IllegalArgumentException(where + ": missing the function 'resolve(req, res)'");
+        if (resolve == null && predicate == null) {
+            throw new IllegalArgumentException(where + ": missing 'predicate' or the function 'resolve(req, res)'");
         }
 
         var interceptPoint = InterceptPoint.REQUEST_AFTER_AUTH;
@@ -247,7 +255,14 @@ public final class PluginModule {
             }
         }
 
-        return new PluginDefinition(kind, sdk, name, description, null, false, null, interceptPoint, contentKind, pluginClass, pluginPath, pluginRoot, contextOptions);
+        try {
+            // checked here, where a wrong definition is refused: the interceptor parses it again for itself
+            org.restheart.plugins.InterceptorPredicate.of(predicate, interceptPoint, PluginModule.class.getClassLoader());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException(where + ": " + e.getMessage());
+        }
+
+        return new PluginDefinition(kind, sdk, name, description, null, false, null, interceptPoint, contentKind, pluginClass, pluginPath, pluginRoot, contextOptions, predicate, resolve != null);
     }
 
     private static ContentKind contentKind(Value options, Kind kind, String where) {

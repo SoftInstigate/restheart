@@ -51,6 +51,8 @@ import org.restheart.plugins.RegisterPlugin.MATCH_POLICY;
  * @param pluginPath the module file
  * @param pluginRoot the directory with the plugin's {@code package.json}
  * @param contextOptions the context options the plugin needs ({@code js.commonjs-require} and its cwd)
+ * @param predicate for an interceptor, the predicate that says which requests it applies to; null for none
+ * @param hasResolve for an interceptor, whether the module has the function {@code resolve}
  *
  * @author Andrea Di Cesare {@literal <andrea@softinstigate.com>}
  */
@@ -66,7 +68,15 @@ public record PluginDefinition(Kind kind,
                                String pluginClass,
                                Path pluginPath,
                                Path pluginRoot,
-                               Map<String, String> contextOptions) {
+                               Map<String, String> contextOptions,
+                               String predicate,
+                               boolean hasResolve) {
+
+    /** A definition with no predicate, whose module has {@code resolve} if it is an interceptor. */
+    public PluginDefinition(Kind kind, boolean sdk, String name, String description, String uri, boolean secured, MATCH_POLICY matchPolicy,
+            InterceptPoint interceptPoint, ContentKind contentKind, String pluginClass, Path pluginPath, Path pluginRoot, Map<String, String> contextOptions) {
+        this(kind, sdk, name, description, uri, secured, matchPolicy, interceptPoint, contentKind, pluginClass, pluginPath, pluginRoot, contextOptions, null, true);
+    }
 
     /**
      * The two kinds of polyglot plugins.

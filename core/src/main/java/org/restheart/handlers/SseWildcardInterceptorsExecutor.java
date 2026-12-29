@@ -169,7 +169,7 @@ public class SseWildcardInterceptorsExecutor extends PipelinedHandler {
             for (var ri : this.wildcardInterceptors) {
                 boolean resolved;
                 try {
-                    resolved = ri.resolve(request, response);
+                    resolved = ri.predicate().test(request) && ri.resolve(request, response);
                 } catch (Exception ex) {
                     LOGGER.warn("Error resolving interceptor {} for {} on intercept point {}", ri.getClass().getSimpleName(), httpExchange.path(), interceptPoint, ex);
 

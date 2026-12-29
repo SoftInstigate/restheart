@@ -19,13 +19,18 @@
         "sdk-http.mjs",
         "sdk-mongo.mjs",
         "sdk-providers.mjs",
-        "sdk-unavailable.mjs"
+        "sdk-unavailable.mjs",
+        "sdk-predicate.mjs"
     ],
     "rh:interceptors": [
         "hello-interceptor.mjs",
         "sdk-interceptor-string.mjs",
         "sdk-interceptor-json.mjs",
         "sdk-interceptor-mongo.mjs",
-        "sdk-interceptor-csv.mjs"
+        "sdk-interceptor-csv.mjs",
+        "sdk-predicate-only.mjs",
+        "sdk-predicate-resolve.mjs",
+        "sdk-predicate-vars.mjs",
+        "sdk-predicate-wrong.mjs"
     ]
 }

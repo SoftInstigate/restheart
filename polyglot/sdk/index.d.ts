@@ -217,8 +217,15 @@ declare module "restheart:sdk" {
         /** Default `"string"`. An interceptor runs on the requests of the services with the same kind. */
         contentKind?: K;
         handle(req: Request<K>, res: Response<K>): void;
-        /** Whether to run `handle` on this request. */
-        resolve(req: Request<K>, res: Response<K>): boolean;
+        /**
+         * Which requests the interceptor applies to, as a predicate in the language of the permissions:
+         * `"method(GET) and path-template('/{db}/notes')"`. The server evaluates it without running the plugin,
+         * and calls `resolve`, if there is one, only for the requests it holds for. It may use the variables of
+         * the permissions, as `@user.roles`; `@user` is not there before the authentication.
+         */
+        predicate?: string;
+        /** Whether to run `handle` on this request. Optional with a `predicate`; one of the two is needed. */
+        resolve?(req: Request<K>, res: Response<K>): boolean;
     }
 
     /** A service plugin. */

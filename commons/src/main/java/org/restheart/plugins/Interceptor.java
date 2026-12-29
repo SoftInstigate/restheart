@@ -153,5 +153,18 @@ public interface Interceptor<R extends Request<?>, S extends Response<?>> extend
      * @param response the response object to evaluate
      * @return true if this interceptor should handle the request, false to skip it
      */
-    public boolean resolve(final R request, final S response);
+    default boolean resolve(final R request, final S response) {
+        return true;
+    }
+
+    /**
+     * The predicate that says which requests the interceptor applies to, evaluated by the server before
+     * {@link #resolve}: the one of the {@link RegisterPlugin} annotation. An interceptor applies to a request
+     * when its predicate holds and its {@code resolve} returns true.
+     *
+     * @return the predicate, {@link InterceptorPredicate#NONE} if the interceptor declares none
+     */
+    default InterceptorPredicate predicate() {
+        return InterceptorPredicate.of(getClass());
+    }
 }
