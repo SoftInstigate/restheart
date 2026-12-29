@@ -89,4 +89,27 @@ public class RequestLoggerTest {
     private boolean matchesPattern(String requestPath, String pattern) throws Exception {
         return (Boolean) matchesPatternMethod.invoke(requestLogger, requestPath, pattern);
     }
+
+    /** The dump of a request, of requests-log-mode 2, reads headers that most requests do not have. */
+    @Test
+    void theDumpOfARequestWithoutCookiesAndWithoutContentHeadersDoesNotFail() throws Exception {
+        final var exchange = new org.restheart.http.InMemoryExchange("GET", "/coll?a=1", null);
+
+        final var cookies = RequestLogger.class.getDeclaredMethod("getQueryParameters", org.restheart.http.HttpExchange.class, StringBuilder.class);
+        cookies.setAccessible(true);
+        final var sb = new StringBuilder();
+        cookies.invoke(requestLogger, exchange, sb);
+        org.junit.jupiter.api.Assertions.assertFalse(sb.toString().contains("cookie="));
+
+        final var values = RequestLogger.class.getDeclaredMethod("values", org.restheart.http.HttpExchange.class, String.class);
+        values.setAccessible(true);
+        org.junit.jupiter.api.Assertions.assertNull(values.invoke(null, exchange, "Content-Encoding"));
+
+        exchange.requestHeaders().add("Cookie", "a=1; b=2");
+        exchange.requestHeaders().add("Content-Type", "application/json");
+        final var withCookies = new StringBuilder();
+        cookies.invoke(requestLogger, exchange, withCookies);
+        org.junit.jupiter.api.Assertions.assertTrue(withCookies.toString().contains("cookie=a=1") && withCookies.toString().contains("cookie=b=2"));
+        org.junit.jupiter.api.Assertions.assertEquals(java.util.List.of("application/json"), values.invoke(null, exchange, "Content-Type"));
+    }
 }

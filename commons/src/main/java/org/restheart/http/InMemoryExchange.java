@@ -193,7 +193,11 @@ public final class InMemoryExchange implements HttpExchange {
 
     @Override
     public String requestCookie(final String name) {
-        for (final var header : requestHeaders.all("Cookie")) {
+        final var headers = requestHeaders.all("Cookie");
+        if (headers == null) {
+            return null; // no header of that name
+        }
+        for (final var header : headers) {
             for (final var cookie : header.split(";")) {
                 if (cookie.strip().startsWith(name + "=")) {
                     return cookie.strip().substring(name.length() + 1);

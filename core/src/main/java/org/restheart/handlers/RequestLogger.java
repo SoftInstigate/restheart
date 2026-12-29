@@ -286,7 +286,8 @@ public class RequestLogger extends PipelinedHandler {
     }
 
     private Map<String, Deque<String>> getQueryParameters(final HttpExchange exchange, final StringBuilder sb) {
-        exchange.requestHeaders().all("Cookie").stream()
+        final var cookieHeaders = exchange.requestHeaders().all("Cookie");
+        (cookieHeaders == null ? List.<String>of() : cookieHeaders).stream()
                 .flatMap(cookies -> Arrays.stream(cookies.split(";")))
                 .map(String::strip)
                 .filter(cookie -> !cookie.isEmpty())
@@ -446,7 +447,7 @@ public class RequestLogger extends PipelinedHandler {
     /** The values of a header of the request, or null when it has none. */
     private static List<String> values(final HttpExchange exchange, final String header) {
         final var values = exchange.requestHeaders().all(header);
-        return values.isEmpty() ? null : values;
+        return values == null || values.isEmpty() ? null : values;
     }
 
     /** What the response declares, or -1. */
