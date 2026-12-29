@@ -192,7 +192,22 @@ public class PredicateExpressionParser {
         return token.getToken();
     }
 
+    /**
+     * the predicates a class loader knows, found once: looking for them reads the service files of every jar, and
+     * a predicate was parsed at each request that a permission was asked about
+     */
+    private static final Map<ClassLoader, Map<String, PredicateBuilder>> BUILDERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     private static Map<String, PredicateBuilder> loadPredicateBuilders(final ClassLoader classLoader) {
+        var ret = BUILDERS.get(classLoader);
+        if (ret == null) {
+            ret = java.util.Collections.unmodifiableMap(findPredicateBuilders(classLoader));
+            BUILDERS.put(classLoader, ret);
+        }
+        return ret;
+    }
+
+    private static Map<String, PredicateBuilder> findPredicateBuilders(final ClassLoader classLoader) {
         ServiceLoader<PredicateBuilder> loader = ServiceLoader.load(PredicateBuilder.class, classLoader);
         final Map<String, PredicateBuilder> ret = new HashMap<>();
         for (PredicateBuilder builder : loader) {
