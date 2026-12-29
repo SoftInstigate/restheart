@@ -91,7 +91,7 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
         wrapped = new ServiceWrapper<>(service);
     }
 
-    private PipelinedWrappingHandler(final PipelinedHandler next, final PipelinedHandler handler, final boolean ofRestHeart) {
+    private PipelinedWrappingHandler(final PipelinedHandler next, final PipelinedHandler handler) {
         super(next);
         wrapped = handler;
     }
@@ -101,7 +101,7 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      * @return the wrapping handler, with no next handler
      */
     public static PipelinedWrappingHandler wrap(final PipelinedHandler handler) {
-        return new PipelinedWrappingHandler(null, handler, true);
+        return new PipelinedWrappingHandler(null, handler);
     }
 
     /**
@@ -110,7 +110,7 @@ public class PipelinedWrappingHandler extends PipelinedHandler {
      * @return the wrapping handler
      */
     public static PipelinedWrappingHandler wrap(final PipelinedHandler next, final PipelinedHandler handler) {
-        return new PipelinedWrappingHandler(next, handler, true);
+        return new PipelinedWrappingHandler(next, handler);
     }
 
     /**

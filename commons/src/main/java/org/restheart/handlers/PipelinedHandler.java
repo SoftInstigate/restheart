@@ -116,12 +116,6 @@ public abstract class PipelinedHandler {
      * @param exchange the HTTP server exchange containing request and response information
      * @throws Exception if an error occurs during request processing
      */
-    /**
-     * Handles the request.
-     *
-     * @param exchange the exchange of the request
-     * @throws Exception in case of any error
-     */
     public abstract void handleRequest(HttpExchange exchange) throws Exception;
 
     /**
@@ -153,20 +147,6 @@ public abstract class PipelinedHandler {
         this.next = next;
     }
 
-    /**
-     * Forwards the request to the next handler in the pipeline.
-     * 
-     * <p>This convenience method safely forwards the request to the next handler
-     * if one exists. If there is no next handler (i.e., this is the last handler
-     * in the chain), the method returns without throwing an exception.</p>
-     * 
-     * <p>Handlers typically call this method at the end of their
-     * {@link #handleRequest(HttpExchange)} implementation to continue
-     * the pipeline processing.</p>
-     *
-     * @param exchange the HTTP server exchange to forward
-     * @throws Exception if the next handler throws an exception during processing
-     */
     /**
      * @return the handler this one runs inside itself, before the next one, or null if it runs none: a handler
      *         that wraps another one overrides this, so that {@link #describe()} can show it
@@ -211,6 +191,20 @@ public abstract class PipelinedHandler {
         return ret.toString();
     }
 
+    /**
+     * Forwards the request to the next handler in the pipeline.
+     * 
+     * <p>This convenience method safely forwards the request to the next handler
+     * if one exists. If there is no next handler (i.e., this is the last handler
+     * in the chain), the method returns without throwing an exception.</p>
+     * 
+     * <p>Handlers typically call this method at the end of their
+     * {@link #handleRequest(HttpExchange)} implementation to continue
+     * the pipeline processing.</p>
+     *
+     * @param exchange the HTTP server exchange to forward
+     * @throws Exception if the next handler throws an exception during processing
+     */
     protected void next(HttpExchange exchange) throws Exception {
         if (this.next != null) {
             this.next.handleRequest(exchange);
