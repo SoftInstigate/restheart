@@ -177,15 +177,12 @@ public class ChangeStreamWorker implements Runnable {
             } else {
                 LOGGER.error("Change Stream Worker {} died due to exception", key, t);
             }
-
-            closeAllWebSocketSessions();
-            closeAllSseSessions();
         } finally {
             synchronized (this) {
                 ended = true;
                 ChangeStreamWorkers.getInstance().remove(this);
             }
-            // a stream that ended by itself, as when its collection is dropped: who listens has to know
+            // a stream that ended by itself, as when its collection is dropped, or by an error: who listens has to know
             closeAllWebSocketSessions();
             closeAllSseSessions();
             LOGGER.debug("Change stream worker ended");
@@ -218,7 +215,7 @@ public class ChangeStreamWorker implements Runnable {
                             key, REOPEN_DELAY_MS, me);
                 }
 
-                if (this.websocketSessions.isEmpty() && this.sseSessions.isEmpty()) {
+                if (endsWithNoSessions()) {
                     return;
                 }
 
@@ -237,7 +234,7 @@ public class ChangeStreamWorker implements Runnable {
         final var changeStream = startChangeStream();
 
         changeStream.forEach(changeEvent -> {
-            if (this.websocketSessions.isEmpty() && this.sseSessions.isEmpty()) {
+            if (endsWithNoSessions()) {
                 // no sessions left — self-terminate
                 LambdaUtils.throwsSneakyException(new NoMoreSessionsException());
             }
@@ -310,11 +307,6 @@ public class ChangeStreamWorker implements Runnable {
     }
 
     /**
-     * Removes the worker from the registry, closes all sessions, and interrupts
-     * the handling virtual thread. Called on graceful shutdown or when the stream
-     * definition is invalidated.
-     */
-    /**
      * @param session a session that wants the events of this stream
      * @return false if the worker has ended or is ending: the session needs another worker
      */
@@ -338,6 +330,24 @@ public class ChangeStreamWorker implements Runnable {
         return true;
     }
 
+    /**
+     * The worker itself found that it has no sessions, at an event or at an error of the stream, and ends. Seeing
+     * that there are none and refusing the next ones is one step: a session that joined between the two would be
+     * closed with the worker, right after it was accepted.
+     *
+     * @return true if the worker has no sessions: it has ended, and takes none from now on
+     */
+    synchronized boolean endsWithNoSessions() {
+        if (!websocketSessions.isEmpty() || !sseSessions.isEmpty()) {
+            return false;
+        }
+        if (!ended) {
+            ended = true;
+            ChangeStreamWorkers.getInstance().remove(this);
+        }
+        return true;
+    }
+
     /** Ends the worker if it has no session left. */
     synchronized void terminateIfIdle() {
         if (!ended && websocketSessions.isEmpty() && sseSessions.isEmpty()) {
@@ -351,6 +361,11 @@ public class ChangeStreamWorker implements Runnable {
         }
     }
 
+    /**
+     * Removes the worker from the registry, closes all sessions, and interrupts
+     * the handling virtual thread. Called on graceful shutdown or when the stream
+     * definition is invalidated.
+     */
     void close() {
         synchronized (this) {
             ended = true;

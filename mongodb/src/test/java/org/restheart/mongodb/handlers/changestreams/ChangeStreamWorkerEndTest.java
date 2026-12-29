@@ -133,4 +133,28 @@ public class ChangeStreamWorkerEndTest {
         assertFalse(worker.join(mock(ServerSentEventConnection.class)));
         assertTrue(registry.get(key).isEmpty());
     }
+
+    /**
+     * The worker ends by itself when an event, or an error of the stream, finds it without sessions. A session that
+     * joins right then is refused, and gets a new worker: accepted, it would be closed with the worker.
+     */
+    @Test
+    void aWorkerThatFindsItselfWithoutSessionsTakesNoneFromThenOn() {
+        final var worker = worker();
+        assertTrue(registry.put(worker));
+
+        final var session = mock(ServerSentEventConnection.class);
+        assertTrue(worker.join(session));
+        assertFalse(worker.endsWithNoSessions(), "with a session it goes on");
+        assertTrue(worker.join(mock(ServerSentEventConnection.class)));
+        assertSame(worker, registry.get(key).orElseThrow());
+
+        worker.sseSessions().clear();
+        assertTrue(worker.endsWithNoSessions());
+
+        assertFalse(worker.join(mock(ServerSentEventConnection.class)), "the session that arrives now needs another worker");
+        assertTrue(worker.sseSessions().isEmpty());
+        assertTrue(registry.get(key).isEmpty(), "and finds none, so that it starts one");
+        assertTrue(worker.endsWithNoSessions(), "asked again, the answer is the same");
+    }
 }
