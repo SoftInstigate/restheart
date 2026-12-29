@@ -42,4 +42,16 @@ public interface ExchangeAttribute {
      * @return The attribute
      */
     String readAttribute(Request<?> request);
+
+    /**
+     * The values of the attribute, for one that may have more than one: a variable whose value is a list, as the
+     * roles of a user. A predicate that takes a list of values reads its arguments with this.
+     *
+     * @param request the request
+     * @return the values; by default the one of {@link #readAttribute(Request)}, none if that is null
+     */
+    default java.util.List<String> readAttributeValues(final Request<?> request) {
+        final var value = readAttribute(request);
+        return value == null ? java.util.List.of() : java.util.List.of(value);
+    }
 }

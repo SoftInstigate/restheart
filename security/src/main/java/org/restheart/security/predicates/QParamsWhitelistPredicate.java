@@ -69,7 +69,7 @@ public class QParamsWhitelistPredicate implements Predicate {
 
         @Override
         public Map<String, Class<?>> parameters() {
-            return Collections.<String, Class<?>>singletonMap("whitelist", String[].class);
+            return Collections.<String, Class<?>>singletonMap("whitelist", org.restheart.predicate.Argument[].class);
         }
 
         @Override
@@ -83,8 +83,11 @@ public class QParamsWhitelistPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(Map<String, Object> config) {
-            return new QParamsWhitelistPredicate((String[]) config.get("whitelist"));
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                return new QParamsWhitelistPredicate((String[]) config.get("whitelist"));
+            });
         }
     }
 }

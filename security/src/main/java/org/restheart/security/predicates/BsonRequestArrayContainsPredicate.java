@@ -123,8 +123,8 @@ public class BsonRequestArrayContainsPredicate implements Predicate {
         @Override
         public Map<String, Class<?>> parameters() {
             var params = Maps.<String, Class<?>>newHashMap();
-            params.put("key", String.class);
-            params.put("values", String[].class);
+            params.put("key", org.restheart.predicate.Argument.class);
+            params.put("values", org.restheart.predicate.Argument[].class);
             return params;
         }
 
@@ -139,8 +139,11 @@ public class BsonRequestArrayContainsPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(Map<String, Object> config) {
-            return new BsonRequestArrayContainsPredicate((String) config.get("key"), (String[]) config.get("values"));
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                return new BsonRequestArrayContainsPredicate((String) config.get("key"), (String[]) config.get("values"));
+            });
         }
     }
 }

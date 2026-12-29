@@ -112,7 +112,7 @@ public class BsonRequestPropEqualsPredicate implements Predicate {
         @Override
         public Map<String, Class<?>> parameters() {
             var params = Maps.<String, Class<?>>newHashMap();
-            params.put("key", String.class);
+            params.put("key", org.restheart.predicate.Argument.class);
             params.put("value", ExchangeAttribute.class);
             return params;
         }
@@ -128,8 +128,11 @@ public class BsonRequestPropEqualsPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(Map<String, Object> config) {
-            return new BsonRequestPropEqualsPredicate((String) config.get("key"), (ExchangeAttribute) config.get("value"));
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                return new BsonRequestPropEqualsPredicate((String) config.get("key"), (ExchangeAttribute) config.get("value"));
+            });
         }
     }
 }

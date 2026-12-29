@@ -67,7 +67,7 @@ public class InPredicate implements Predicate {
         @Override
         public Map<String, Class<?>> parameters() {
             var params = Maps.<String, Class<?>>newHashMap();
-            params.put("array", String[].class);
+            params.put("array", org.restheart.predicate.Argument[].class);
             params.put("value", ExchangeAttribute.class);
             return params;
         }
@@ -83,8 +83,11 @@ public class InPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(Map<String, Object> config) {
-            return new InPredicate((String[]) config.get("array"), (ExchangeAttribute) config.get("value"));
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                return new InPredicate((String[]) config.get("array"), (ExchangeAttribute) config.get("value"));
+            });
         }
     }
 }

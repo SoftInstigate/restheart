@@ -107,7 +107,7 @@ public class PathPrefixPredicate implements Predicate {
 
         @Override
         public Map<String, Class<?>> parameters() {
-            return Collections.<String, Class<?>>singletonMap("path", String[].class);
+            return Collections.<String, Class<?>>singletonMap("path", org.restheart.predicate.Argument[].class);
         }
 
         @Override
@@ -121,9 +121,12 @@ public class PathPrefixPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(final Map<String, Object> config) {
-            String[] path = (String[]) config.get("path");
-            return new PathPrefixPredicate(path);
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                String[] path = (String[]) config.get("path");
+                return new PathPrefixPredicate(path);
+            });
         }
     }
 

@@ -91,7 +91,7 @@ public class ContainsPredicate implements Predicate {
         public Map<String, Class<?>> parameters() {
             final Map<String, Class<?>> params = new HashMap<>();
             params.put("value", ExchangeAttribute.class);
-            params.put("search", String[].class);
+            params.put("search", org.restheart.predicate.Argument[].class);
             return params;
         }
 
@@ -109,10 +109,13 @@ public class ContainsPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(final Map<String, Object> config) {
-            String[] search = (String[]) config.get("search");
-            ExchangeAttribute values = (ExchangeAttribute) config.get("value");
-            return new ContainsPredicate(values, search);
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                String[] search = (String[]) config.get("search");
+                ExchangeAttribute values = (ExchangeAttribute) config.get("value");
+                return new ContainsPredicate(values, search);
+            });
         }
     }
 }

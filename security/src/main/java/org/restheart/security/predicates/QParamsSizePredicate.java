@@ -62,7 +62,7 @@ public class QParamsSizePredicate implements Predicate {
 
         @Override
         public Map<String, Class<?>> parameters() {
-            return Collections.<String, Class<?>>singletonMap("size", Integer.class);
+            return Collections.<String, Class<?>>singletonMap("size", org.restheart.predicate.Argument.class);
         }
 
         @Override
@@ -76,8 +76,11 @@ public class QParamsSizePredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(Map<String, Object> config) {
-            return new QParamsSizePredicate((Integer) config.get("size"));
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                return new QParamsSizePredicate(Integer.valueOf((String) config.get("size")));
+            });
         }
     }
 }

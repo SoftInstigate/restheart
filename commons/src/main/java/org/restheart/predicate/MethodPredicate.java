@@ -77,7 +77,7 @@ public class MethodPredicate implements Predicate {
 
         @Override
         public Map<String, Class<?>> parameters() {
-            return Collections.<String, Class<?>>singletonMap("value", String[].class);
+            return Collections.<String, Class<?>>singletonMap("value", org.restheart.predicate.Argument[].class);
         }
 
         @Override
@@ -91,9 +91,12 @@ public class MethodPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(final Map<String, Object> config) {
-            String[] methods = (String[]) config.get("value");
-            return new MethodPredicate(methods);
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                String[] methods = (String[]) config.get("value");
+                return new MethodPredicate(methods);
+            });
         }
     }
 }

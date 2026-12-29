@@ -44,6 +44,14 @@ public class ExchangeAttributes {
         return new ExchangeAttributeParser(Collections.<ExchangeAttributeWrapper>emptyList());
     }
 
+    /**
+     * @param more attributes of whoever parses, recognised before those of the language
+     * @return a parser of attributes that knows them too
+     */
+    public static ExchangeAttributeParser parser(final java.util.List<ExchangeAttributeBuilder> more) {
+        return new ExchangeAttributeParser(Collections.<ExchangeAttributeWrapper>emptyList(), more);
+    }
+
     public static ExchangeAttributeParser parser(ExchangeAttributeWrapper... wrappers) {
         return new ExchangeAttributeParser(Arrays.asList(wrappers));
     }

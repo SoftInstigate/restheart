@@ -74,8 +74,17 @@ public class ExchangeAttributeParser {
     private final List<ExchangeAttributeWrapper> wrappers;
 
     ExchangeAttributeParser(List<ExchangeAttributeWrapper> wrappers) {
+        this(wrappers, Collections.emptyList());
+    }
+
+    /**
+     * @param wrappers what wraps each attribute
+     * @param more attributes of whoever parses, asked before those of the language: the variables of a predicate
+     */
+    ExchangeAttributeParser(List<ExchangeAttributeWrapper> wrappers, List<ExchangeAttributeBuilder> more) {
         this.wrappers = wrappers;
-        final List<ExchangeAttributeBuilder> builders = new ArrayList<>(BUILDERS);
+        final List<ExchangeAttributeBuilder> builders = new ArrayList<>(more);
+        builders.addAll(BUILDERS);
         //sort with highest priority first
         Collections.sort(builders, new Comparator<ExchangeAttributeBuilder>() {
             @Override

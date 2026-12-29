@@ -100,7 +100,7 @@ public class PathTemplatePredicate implements Predicate {
         @Override
         public Map<String, Class<?>> parameters() {
             final Map<String, Class<?>> params = new HashMap<>();
-            params.put("value", String.class);
+            params.put("value", org.restheart.predicate.Argument.class);
             params.put("match", ExchangeAttribute.class);
             return params;
         }
@@ -118,13 +118,16 @@ public class PathTemplatePredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(final Map<String, Object> config) {
-            ExchangeAttribute match = (ExchangeAttribute) config.get("match");
-            if (match == null) {
-                match = ExchangeAttributes.relativePath();
-            }
-            String value = (String) config.get("value");
-            return new PathTemplatePredicate(value, match);
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                ExchangeAttribute match = (ExchangeAttribute) config.get("match");
+                if (match == null) {
+                    match = ExchangeAttributes.relativePath();
+                }
+                String value = (String) config.get("value");
+                return new PathTemplatePredicate(value, match);
+            });
         }
     }
 

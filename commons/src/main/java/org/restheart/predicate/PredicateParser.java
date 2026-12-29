@@ -58,4 +58,14 @@ public class PredicateParser {
         return PredicateExpressionParser.parsePredicate(string, classLoader);
     }
 
+    /**
+     * @param string the predicate
+     * @param classLoader finds the predicates that plugins add to the language
+     * @param attributes parses the arguments that are read from the request
+     * @return the predicate
+     */
+    public static Predicate parse(final String string, final ClassLoader classLoader, final org.restheart.attribute.ExchangeAttributeParser attributes) {
+        return PredicateExpressionParser.parsePredicate(string, classLoader, attributes);
+    }
+
 }

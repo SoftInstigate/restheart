@@ -71,10 +71,16 @@ public class PredicateExpressionParser {
     public static final String FALSE = "false";
 
     public static Predicate parsePredicate(String string, ClassLoader classLoader) {
+        return parsePredicate(string, classLoader, ExchangeAttributes.parser());
+    }
+
+    /** The start of the reference to a variable, that who parses a predicate with variables puts in their place. */
+    public static final String VARIABLE_REFERENCE = "%{@:";
+
+    public static Predicate parsePredicate(String string, ClassLoader classLoader, final ExchangeAttributeParser attributeParser) {
         Deque<Token> tokens = tokenize(string);
         Node node = parse(string, tokens);
         Map<String, PredicateBuilder> predicateBuilders = loadPredicateBuilders(classLoader);
-        final ExchangeAttributeParser attributeParser = ExchangeAttributes.parser();
         return handlePredicateNode(string, node, predicateBuilders, attributeParser);
     }
 
@@ -164,7 +170,16 @@ public class PredicateExpressionParser {
             return array;
         }
 
+        if (type == Argument.class) {
+            return Argument.of(token.getToken(), attributeParser);
+        }
+
         if (type == String.class) {
+            if (token.getToken().contains(VARIABLE_REFERENCE)) {
+                // a predicate of a plugin that takes a fixed string here: it would compare the reference, not the value
+                throw error(string, token.getPosition(), "a variable cannot be used in this argument: the predicate takes a fixed value there. "
+                        + "A predicate that accepts variables declares the argument as an ExchangeAttribute");
+            }
             return token.getToken();
         } else if (type.equals(Boolean.class) || type.equals(boolean.class)) {
             return Boolean.valueOf(token.getToken());

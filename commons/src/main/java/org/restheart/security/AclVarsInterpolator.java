@@ -41,6 +41,7 @@ import org.slf4j.LoggerFactory;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import org.restheart.attribute.ExchangeAttribute;
 import org.restheart.attribute.ExchangeAttributes;
 import org.restheart.predicate.Predicate;
 import org.restheart.predicate.PredicateParser;
@@ -840,7 +841,7 @@ public class AclVarsInterpolator {
      * required to be valid predicate syntax, which they never were.
      */
     public static void validatePredicate(String predicate, ClassLoader classLoader) {
-        PredicateParser.parse(maskVars(normalizeQuotes(predicate)), classLoader);
+        compilePredicate(predicate, classLoader);
     }
 
     /** Every ACL variable outside a quoted string replaced by a placeholder value. */
@@ -867,7 +868,7 @@ public class AclVarsInterpolator {
      * @return the predicate, parsed as the one of a permission is
      */
     public static Predicate parsePredicate(final String predicate, final ClassLoader classLoader) {
-        return PredicateParser.parse(normalizeQuotes(predicate), classLoader);
+        return compilePredicate(predicate, classLoader);
     }
 
     static String maskVars(String predicate) {
@@ -894,43 +895,158 @@ public class AclVarsInterpolator {
     }
 
     /**
-     * The predicates with no variable, parsed: their text is the same at each request, and so is what it parses
-     * to. Empty for a predicate with an {@code @}, whose text may change with the request. The predicates are those
-     * of the permissions and of the interceptors, a number that does not grow with the requests; should a
-     * deployment keep changing them, the map is emptied when it has too many.
+     * The predicates, compiled: a predicate is parsed once, and its variables are attributes that read their
+     * value from each request. The predicates are those of the permissions and of the interceptors, a number
+     * that does not grow with the requests; should a deployment keep changing them, the map is emptied when it
+     * has too many.
      */
-    private static final java.util.concurrent.ConcurrentHashMap<PredicateKey, Optional<Predicate>> PARSED = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final int MAX_PARSED = 10_000;
+    private static final java.util.concurrent.ConcurrentHashMap<PredicateKey, Predicate> COMPILED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int MAX_COMPILED = 10_000;
 
-    private static Optional<Predicate> parsedOnce(final String predicate, final ClassLoader classLoader) {
-        final var key = new PredicateKey(predicate, classLoader);
-        var ret = PARSED.get(key);
-        if (ret == null) {
-            // no @ at all: nothing in the text can be a variable, whatever the rules on quotes say
-            ret = predicate.indexOf('@') < 0
-                    ? Optional.of(PredicateParser.parse(normalizeQuotes(predicate), classLoader))
-                    : Optional.empty();
-            if (PARSED.size() >= MAX_PARSED) {
-                PARSED.clear();
+    /**
+     * A variable of a predicate, as an attribute: its value is read from the request each time the predicate is
+     * evaluated, and never kept from one request to the next. The value is never parsed, so it cannot change
+     * what the predicate means, whatever characters it has.
+     */
+    static final class VarAttribute implements ExchangeAttribute {
+        private final String expr;
+
+        VarAttribute(final String expr) {
+            this.expr = expr;
+        }
+
+        /** @return the value, null if the variable has none for this request */
+        private BsonValue value(final Request<?> request) {
+            if (expr.startsWith("@user.")) {
+                return property(getAccountDocument(request), expr.substring("@user.".length()));
+            } else if (expr.startsWith("@request.body.")) {
+                try {
+                    return property(getRequestBodyDocument(request), expr.substring("@request.body.".length()));
+                } catch (BadRequestException bre) {
+                    return null;
+                }
             }
-            PARSED.put(key, ret);
+            if (AclVarsRegistryImpl.getInstance().resolver(varName(expr)).isEmpty()) {
+                // not a variable, when the request is evaluated: the text itself, as an @ in an address
+                return new BsonString(expr);
+            }
+            final var resolved = resolveVar(request, expr);
+            return resolved == null || resolved.isNull() ? null : resolved;
+        }
+
+        private static BsonValue property(final BsonDocument document, final String path) {
+            if (document == null || document.isEmpty()) {
+                return null;
+            }
+            // the value at the path, as the keys of the flattened document give it
+            return BsonUtils.flatten(document, true).get(path);
+        }
+
+        /**
+         * @return the value as the string a predicate compares; for a variable with no value a random string,
+         *         new each time: it is equal to nothing, so a predicate on it does not hold
+         */
+        @Override
+        public String readAttribute(final Request<?> request) {
+            final var value = value(request);
+            if (value == null) {
+                return nextToken();
+            } else if (isJsonPrimitive(value)) {
+                return jsonPrimitiveValue(value);
+            } else if (isJsonArray(value)) {
+                return value.asArray().stream().filter(AclVarsInterpolator::isJsonPrimitive).map(AclVarsInterpolator::jsonPrimitiveValue)
+                        .collect(Collectors.joining(","));
+            }
+            return nextToken();
+        }
+
+        /** @return the values of a list, one for each of its elements; otherwise the one value */
+        @Override
+        public java.util.List<String> readAttributeValues(final Request<?> request) {
+            final var value = value(request);
+            if (value != null && isJsonArray(value)) {
+                return value.asArray().stream().filter(AclVarsInterpolator::isJsonPrimitive).map(AclVarsInterpolator::jsonPrimitiveValue).toList();
+            }
+            return java.util.List.of(readAttribute(request));
+        }
+
+        @Override
+        public String toString() {
+            return expr;
+        }
+    }
+
+
+    /**
+     * Parses a predicate once. Each variable, outside quotes, becomes a reference to an attribute that reads it
+     * from the request.
+     *
+     * @param predicate the predicate
+     * @param classLoader finds the predicates that plugins add to the language
+     * @return the predicate, to evaluate on any request
+     */
+    public static Predicate compilePredicate(final String predicate, final ClassLoader classLoader) {
+        final var key = new PredicateKey(predicate, classLoader);
+        var ret = COMPILED.get(key);
+        if (ret == null) {
+            final var vars = new java.util.ArrayList<ExchangeAttribute>();
+            final var m = ANY_ACL_VAR.matcher(normalizeQuotes(predicate));
+            final var text = new StringBuilder();
+            while (m.find()) {
+                // whatever looks like a variable: whether one resolves it is asked at each request, since a plugin
+                // may register its variables after the permissions are read
+                if (m.group(1) != null) {
+                    m.appendReplacement(text, Matcher.quoteReplacement(org.restheart.predicate.PredicateExpressionParser.VARIABLE_REFERENCE + vars.size() + "}"));
+                    vars.add(new VarAttribute(m.group(1)));
+                }
+            }
+            m.appendTail(text);
+
+            final org.restheart.attribute.ExchangeAttributeBuilder references = new org.restheart.attribute.ExchangeAttributeBuilder() {
+                @Override
+                public String name() {
+                    return "variable of a predicate";
+                }
+
+                @Override
+                public ExchangeAttribute build(final String token) {
+                    final var start = org.restheart.predicate.PredicateExpressionParser.VARIABLE_REFERENCE;
+                    return token.startsWith(start) && token.endsWith("}") ? vars.get(Integer.parseInt(token.substring(start.length(), token.length() - 1))) : null;
+                }
+
+                @Override
+                public int priority() {
+                    return 0;
+                }
+            };
+            ret = PredicateParser.parse(text.toString(), classLoader, ExchangeAttributes.parser(java.util.List.of(references)));
+            if (COMPILED.size() >= MAX_COMPILED) {
+                COMPILED.clear();
+            }
+            COMPILED.put(key, ret);
         }
         return ret;
     }
 
+    /**
+     * @param request the request, not used: the predicate reads its variables from the one it is evaluated on
+     * @param predicate the predicate
+     * @param classLoader finds the predicates that plugins add to the language
+     * @return the predicate, parsed once
+     */
     public static Predicate interpolatePredicate(Request<?> request, String predicate, ClassLoader classLoader) throws ConfigurationException {
-        if (predicate != null) {
-            final Optional<Predicate> parsed;
-            try {
-                parsed = parsedOnce(predicate, classLoader);
-            } catch (Throwable t) {
-                throw new ConfigurationException("Wrong permission: invalid predicate " + predicate, t);
-            }
-            if (parsed.isPresent()) {
-                return parsed.get();
-            }
+        try {
+            return compilePredicate(predicate, classLoader);
+        } catch (Throwable t) {
+            throw new ConfigurationException("Wrong permission: invalid predicate " + predicate, t);
         }
+    }
 
+    /**
+     * The way of before: the values of the variables written in the text of the predicate, and the text parsed,
+     * at each request. Kept to check that the compiled predicate gives the same answers.
+     */
+    static Predicate interpolatePredicateByText(Request<?> request, String predicate, ClassLoader classLoader) throws ConfigurationException {
         var a = getAccountDocument(request);
 
         try {

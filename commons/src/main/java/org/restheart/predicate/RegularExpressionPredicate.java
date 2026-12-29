@@ -120,7 +120,7 @@ public class RegularExpressionPredicate implements Predicate {
         @Override
         public Map<String, Class<?>> parameters() {
             final Map<String, Class<?>> params = new HashMap<>();
-            params.put("pattern", String.class);
+            params.put("pattern", org.restheart.predicate.Argument.class);
             params.put("value", ExchangeAttribute.class);
             params.put("full-match", Boolean.class);
             params.put("case-sensitive", Boolean.class);
@@ -140,15 +140,18 @@ public class RegularExpressionPredicate implements Predicate {
         }
 
         @Override
-        public Predicate build(final Map<String, Object> config) {
-            ExchangeAttribute value = (ExchangeAttribute) config.get("value");
-            if (value == null) {
-                value = ExchangeAttributes.relativePath();
-            }
-            Boolean fullMatch = (Boolean) config.get("full-match");
-            Boolean caseSensitive = (Boolean) config.get("case-sensitive");
-            String pattern = (String) config.get("pattern");
-            return new RegularExpressionPredicate(pattern, value, fullMatch == null ? false : fullMatch, caseSensitive == null ? true : caseSensitive);
+        public Predicate build(final Map<String, Object> arguments) {
+            // the arguments may have variables: see Argument
+            return org.restheart.predicate.Argument.predicate(arguments, config -> {
+                ExchangeAttribute value = (ExchangeAttribute) config.get("value");
+                if (value == null) {
+                    value = ExchangeAttributes.relativePath();
+                }
+                Boolean fullMatch = (Boolean) config.get("full-match");
+                Boolean caseSensitive = (Boolean) config.get("case-sensitive");
+                String pattern = (String) config.get("pattern");
+                return new RegularExpressionPredicate(pattern, value, fullMatch == null ? false : fullMatch, caseSensitive == null ? true : caseSensitive);
+            });
         }
     }
 }
