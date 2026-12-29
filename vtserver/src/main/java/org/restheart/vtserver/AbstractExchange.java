@@ -130,7 +130,7 @@ abstract class AbstractExchange implements HttpExchange {
     /** Reads a piece of the body of the request: -1 at its end. */
     abstract int readBody(byte[] dst, int offset, int length) throws IOException;
 
-    /** @return the rest of the body, when it is in the buffer of the connection already; null otherwise */
+    /** @return a copy of the rest of the body, when it is in the buffer of the connection already; null otherwise */
     MemorySegment bufferedBody() throws IOException {
         return null;
     }
@@ -525,18 +525,32 @@ abstract class AbstractExchange implements HttpExchange {
                 broken();
             }
         } else if (!started) {
-            started = true;
-            try {
+            respondEmpty();
+        }
+        completed();
+    }
+
+    /**
+     * Sends the response with no body. Its length is zero whatever the headers say: a handler that failed after
+     * setting the length of what it was going to send would leave the client waiting for those bytes.
+     */
+    private void respondEmpty() {
+        started = true;
+        try {
+            if ("HEAD".equals(method())) {
+                // the headers of a HEAD are those of the GET: the length is that of the body that is not sent
                 if (!bodiless() && !responseHeaders.contains("Content-Length")) {
                     responseHeaders.set("Content-Length", 0);
                 }
-                respond(new ByteBuffer[0], 0);
-            } catch (final IOException e) {
-                LOGGER.debug("Cannot send the response, the client is gone", e);
-                broken();
+            } else if (!bodiless()) {
+                responseHeaders.set("Content-Length", 0);
+                responseHeaders.remove("Content-Encoding");
             }
+            respond(new ByteBuffer[0], 0);
+        } catch (final IOException e) {
+            LOGGER.debug("Cannot send the response, the client is gone", e);
+            broken();
         }
-        completed();
     }
 
     @Override
@@ -597,7 +611,10 @@ abstract class AbstractExchange implements HttpExchange {
             if (!closed) {
                 closed = true;
                 if (out == null && !started) {
-                    end(); // nothing was written
+                    // nothing was written: the response has no body. Not end(), which closes this stream and, finding
+                    // it closed, would send nothing
+                    respondEmpty();
+                    completed();
                     return;
                 }
                 out().close();

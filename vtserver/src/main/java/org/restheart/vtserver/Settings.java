@@ -80,11 +80,21 @@ record Settings(int bufferSize, long maxBodySize, long maxMultipartSize, int max
                 || configuration.toMap().get("connection-options") instanceof Map<?, ?> old && Boolean.TRUE.equals(old.get("ENABLE_HTTP2"));
     }
 
+    /** how many headers a request may have when max-headers says no limit */
+    static final int MAX_HEADERS_WITH_NO_LIMIT = 1000;
+
+    private static int none(final int limit, final int whenNone) {
+        return limit > 0 ? limit : whenNone;
+    }
+
     static Settings of(final Configuration configuration) {
         final var http = configuration.httpOptions();
         final var core = configuration.coreModule();
-        return new Settings(BUFFER_SIZE, http.maxBodySize(), http.maxMultipartBodySize(), http.maxHeaderSize(), http.maxHeaders(), http.maxParameters(),
-                http.maxCookies(), StandardCharsets.UTF_8, http.allowUnescapedCharsInUrl(),
+        // a limit that is not positive means none, as HttpOptions says. The headers have one anyway: each connection
+        // keeps the memory for the positions of as many headers as the limit
+        return new Settings(BUFFER_SIZE, http.maxBodySize(), http.maxMultipartBodySize(), none(http.maxHeaderSize(), Integer.MAX_VALUE),
+                none(http.maxHeaders(), MAX_HEADERS_WITH_NO_LIMIT), none(http.maxParameters(), Integer.MAX_VALUE),
+                none(http.maxCookies(), Integer.MAX_VALUE), StandardCharsets.UTF_8, http.allowUnescapedCharsInUrl(),
                 http.idleTimeout(), http.requestParseTimeout(), http.noRequestTimeout(), core.responseCompression(), core.forceGzipEncoding());
     }
 }

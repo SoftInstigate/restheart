@@ -207,12 +207,21 @@ final class TlsTransport implements Transport {
     }
 
     @Override
+    public void deadline(final Deadline deadline) {
+        socket.deadline(deadline);
+    }
+
+    @Override
     public void close() {
-        // the alert that says the end is not a cut; without waiting for a write that may be blocked
+        // the alert that says the end is not a cut, if the socket takes it now: a client that reads nothing must not
+        // hold who closes, which may be the thread that watches the deadlines of every connection
         if (writing.tryLock()) {
             try {
                 engine.closeOutbound();
-                wrap(ByteBuffer.allocate(0));
+                netOut.clear();
+                engine.wrap(ByteBuffer.allocate(0), netOut);
+                netOut.flip();
+                socket.writeNow(netOut);
             } catch (final IOException e) {
                 // the client is gone
             } finally {

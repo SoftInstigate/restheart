@@ -163,6 +163,7 @@ public final class VtServer implements HttpServer {
             final var selector = readiness[Math.floorMod(accepted.getAndIncrement(), readiness.length)];
             final Transport transport = tls == null ? new Transport.Plain(channel, selector) : new TlsTransport(channel, selector, tls, "http/1.1");
             final var deadline = deadlines.add(transport);
+            transport.deadline(deadline);
             deadline.in(settings.noRequestTimeout());
             transport.onReadable(() -> open(transport, deadline));
         } catch (final Throwable t) {

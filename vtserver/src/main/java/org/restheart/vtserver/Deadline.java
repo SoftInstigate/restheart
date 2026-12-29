@@ -32,6 +32,8 @@ final class Deadline {
 
     private final Transport transport;
     private volatile long at = Long.MAX_VALUE;
+    /** the time given by the last {@link #in(long)}, 0 if none */
+    private volatile long millis;
 
     private Deadline(final Transport transport) {
         this.transport = transport;
@@ -40,8 +42,20 @@ final class Deadline {
     /** @param millis from now; none if not positive */
     void in(final long millis) {
         final long next = millis <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + millis;
+        this.millis = Math.max(0, millis);
         if (next != at) {
             at = next;
+        }
+    }
+
+    /**
+     * Something moved: the time that was given starts again. A write of many bytes to a slow client calls it each
+     * time some of them go, so that the time is that of a connection on which nothing moves, not that of the write.
+     */
+    void moved() {
+        final long given = millis;
+        if (given > 0) {
+            at = System.currentTimeMillis() + given;
         }
     }
 
@@ -62,7 +76,7 @@ final class Deadline {
                         final long now = System.currentTimeMillis();
                         for (final var d : open) {
                             if (d.at < now) {
-                                d.transport.close();
+                                d.transport.close(); // never waits: this thread is the one of every connection
                             }
                         }
                     }

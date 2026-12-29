@@ -56,15 +56,19 @@ interface Transport extends AutoCloseable {
 
     InetSocketAddress local();
 
-    /** Closes the connection, whatever thread is reading or writing. */
+    /** Closes the connection, whatever thread is reading or writing, and without waiting for the client. */
     @Override
     void close();
+
+    /** @param deadline told each time a write that is not over yet sends some bytes */
+    void deadline(Deadline deadline);
 
     final class Plain implements Transport {
         private final SocketChannel channel;
         private final InetSocketAddress peer;
         private final InetSocketAddress local;
         private final Readiness.Entry readiness;
+        private Deadline deadline;
 
         Plain(final SocketChannel channel, final Readiness readiness) throws IOException {
             this.channel = channel;
@@ -100,15 +104,19 @@ interface Transport extends AutoCloseable {
 
         @Override
         public void write(final ByteBuffer... src) throws IOException {
+            // a write that the socket takes whole, the usual one, does not touch the deadline
             if (src.length == 1) {
                 while (src[0].hasRemaining()) {
                     if (channel.write(src[0]) == 0) {
                         readiness.awaitWritable();
+                    } else if (deadline != null && src[0].hasRemaining()) {
+                        deadline.moved();
                     }
                 }
                 return;
             }
             int first = 0;
+            boolean moved = false;
             while (true) {
                 while (first < src.length && !src[first].hasRemaining()) {
                     first++;
@@ -116,10 +124,24 @@ interface Transport extends AutoCloseable {
                 if (first == src.length) {
                     return;
                 }
-                if (channel.write(src, first, src.length - first) == 0) {
+                if (moved && deadline != null) {
+                    deadline.moved();
+                }
+                moved = channel.write(src, first, src.length - first) != 0;
+                if (!moved) {
                     readiness.awaitWritable();
                 }
             }
+        }
+
+        /** Writes what the socket takes now, without waiting. */
+        void writeNow(final ByteBuffer src) throws IOException {
+            channel.write(src);
+        }
+
+        @Override
+        public void deadline(final Deadline deadline) {
+            this.deadline = deadline;
         }
 
         @Override

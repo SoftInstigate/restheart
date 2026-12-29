@@ -38,20 +38,34 @@ final class SseStream extends LongLived implements SseConnection {
         this.out = out;
     }
 
-    @Override
-    public void send(final String data, final String event, final String id) {
+    /**
+     * @return the text with a space for each line break: in the id or in the name of an event a line break would
+     *         start another field, or another event, that who chose the text would have written
+     */
+    static String oneLine(final String text) {
+        return text.indexOf('\n') < 0 && text.indexOf('\r') < 0 ? text : text.replace('\r', ' ').replace('\n', ' ');
+    }
+
+    /** @return the event as it goes on the stream, with the empty line that ends it */
+    static String text(final String data, final String event, final String id) {
         final var text = new StringBuilder((data == null ? 0 : data.length()) + 64);
         if (id != null) {
-            text.append("id:").append(id).append('\n');
+            text.append("id:").append(oneLine(id)).append('\n');
         }
         if (event != null) {
-            text.append("event:").append(event).append('\n');
+            text.append("event:").append(oneLine(event)).append('\n');
         }
         if (data != null) {
-            // an event of more lines has a field for each of them
-            text.append("data:").append(data.indexOf('\n') < 0 ? data : data.replace("\n", "\ndata:")).append('\n');
+            // an event of more lines has a field for each of them; a line ends with \n, \r\n or \r
+            final var lines = data.indexOf('\r') < 0 ? data : data.replace("\r\n", "\n").replace('\r', '\n');
+            text.append("data:").append(lines.indexOf('\n') < 0 ? lines : lines.replace("\n", "\ndata:")).append('\n');
         }
-        final var bytes = text.append('\n').toString().getBytes(StandardCharsets.UTF_8);
+        return text.append('\n').toString();
+    }
+
+    @Override
+    public void send(final String data, final String event, final String id) {
+        final var bytes = text(data, event, id).getBytes(StandardCharsets.UTF_8);
         write(() -> {
             out.write(bytes);
             out.flush();

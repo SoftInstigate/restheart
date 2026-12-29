@@ -56,7 +56,10 @@ final class Http1Connection {
     // the layout of the result of rh_h1_head, see rh_http1.c
     private static final int METHOD_AT = 0, URL_AT = 2, VERSION = 4, KEEP_ALIVE = 5, CHUNKED = 6, HEADERS = 7, LENGTH = 8, FIRST_HEADER = 10;
     private static final int TOO_MANY_HEADERS = -1000;
-    /** what is left of a refused body is read up to here, so that the client gets to read the response */
+    /**
+     * what is left of a body that was not read, or was refused, is read up to here, so that the client gets to read the
+     * response; with more than this the connection is closed, or a client could have the server read without end
+     */
     private static final int MAX_DISCARDED = 1024 * 1024;
 
     /** how many requests of a client that does not wait for the responses are served before the other connections */
@@ -165,6 +168,7 @@ final class Http1Connection {
         }
     }
 
+    /** The time is that of a client that takes nothing: it starts again each time some bytes go, see {@link Deadline#moved()}. */
     private void output(final ByteBuffer... src) throws IOException {
         deadline.in(settings.idleTimeout());
         try {
@@ -247,6 +251,13 @@ final class Http1Connection {
             return null;
         }
         final long length = Integer.toUnsignedLong(span(LENGTH)) | (long) span(LENGTH + 1) << 32;
+        if (length < 0 && requestHeaders.contains("Content-Length")) {
+            // a length from 2^63 on, that the parser takes: here it is negative, and 2^64-1 is the -1 of no length at all.
+            // Read as no body, the bytes of the body would be the next request, one that a proxy in front has never seen
+            LOGGER.debug("Content-Length too large from {}", transport.peer());
+            refuse(400, "Bad Request");
+            return null;
+        }
         try {
             return new Http1Exchange(string(head, METHOD_AT, StandardCharsets.ISO_8859_1), string(head, URL_AT, settings.urlCharset()), requestHeaders,
                     version == 11, span(KEEP_ALIVE) != 0, span(CHUNKED) != 0, length);
@@ -426,11 +437,14 @@ final class Http1Connection {
             if (chunked || left > in.remaining()) {
                 return null;
             }
-            final var ret = inMemory.asSlice(in.position(), left).asReadOnly();
-            in.position(in.position() + (int) left);
+            // a copy, as for the head: the next request uses the buffer, and who reads the content after the response,
+            // as an interceptor that runs then, would read the bytes of that request
+            final var ret = new byte[(int) left];
+            MemorySegment.copy(inMemory, ValueLayout.JAVA_BYTE, in.position(), ret, 0, ret.length);
+            in.position(in.position() + ret.length);
             left = 0;
             bodyEnded = true;
-            return ret;
+            return MemorySegment.ofArray(ret);
         }
 
         @Override
@@ -512,9 +526,9 @@ final class Http1Connection {
             }
             if (!bodyEnded && !continueExpected) {
                 final var rest = new byte[16 * 1024];
-                long max = keepAlive ? Long.MAX_VALUE : MAX_DISCARDED;
+                long max = MAX_DISCARDED;
                 int n;
-                while (max > 0 && (n = readBody(rest, 0, rest.length)) >= 0) {
+                while (max > 0 && (n = readBody(rest, 0, (int) Math.min(rest.length, max))) >= 0) {
                     max -= n;
                 }
             }
