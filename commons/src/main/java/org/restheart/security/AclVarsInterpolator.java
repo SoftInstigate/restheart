@@ -863,7 +863,48 @@ public class AclVarsInterpolator {
         return sb.toString();
     }
 
+    /** A predicate and the class loader that finds its predicates. */
+    private record PredicateKey(String predicate, ClassLoader classLoader) {
+    }
+
+    /**
+     * The predicates with no variable, parsed: their text is the same at each request, and so is what it parses
+     * to. Empty for a predicate with an {@code @}, whose text may change with the request. The predicates are
+     * those of the permissions, a number that does not grow with the requests; should a deployment keep changing
+     * them, the map is emptied when it has too many.
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<PredicateKey, Optional<Predicate>> PARSED = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int MAX_PARSED = 10_000;
+
+    private static Optional<Predicate> parsedOnce(final String predicate, final ClassLoader classLoader) {
+        final var key = new PredicateKey(predicate, classLoader);
+        var ret = PARSED.get(key);
+        if (ret == null) {
+            // no @ at all: nothing in the text can be a variable, whatever the rules on quotes say
+            ret = predicate.indexOf('@') < 0
+                    ? Optional.of(PredicateParser.parse(normalizeQuotes(predicate), classLoader))
+                    : Optional.empty();
+            if (PARSED.size() >= MAX_PARSED) {
+                PARSED.clear();
+            }
+            PARSED.put(key, ret);
+        }
+        return ret;
+    }
+
     public static Predicate interpolatePredicate(Request<?> request, String predicate, ClassLoader classLoader) throws ConfigurationException {
+        if (predicate != null) {
+            final Optional<Predicate> parsed;
+            try {
+                parsed = parsedOnce(predicate, classLoader);
+            } catch (Throwable t) {
+                throw new ConfigurationException("Wrong permission: invalid predicate " + predicate, t);
+            }
+            if (parsed.isPresent()) {
+                return parsed.get();
+            }
+        }
+
         var a = getAccountDocument(request);
 
         try {
@@ -930,11 +971,19 @@ public class AclVarsInterpolator {
      * token via {@link #nextToken()}, exactly like {@link #removeUnboundVariables(String, String)}
      * does for {@code @user.}/{@code @request.body.}.
      */
-    private static String interpolateResolverExpr(Request<?> request, String predicate, String resolverName) {
-        var regex = "\\\\\"|\"(?:\\\\\"|[^\"])*\"|'(?:\\\\'|[^'])*'|(@" + Pattern.quote(resolverName)
-                + "(?![A-Za-z0-9_])(?:\\.[A-Za-z0-9_.]+|\\([^)]*\\)|\\[[^\\]]*\\])?)";
+    /** the expression that finds the uses of a variable, by the name of the variable: compiled once */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> RESOLVER_EXPR = new java.util.concurrent.ConcurrentHashMap<>();
+    /** the expression that finds the unbound variables of a prefix, by prefix: compiled once */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> UNBOUND_EXPR = new java.util.concurrent.ConcurrentHashMap<>();
 
-        var m = Pattern.compile(regex).matcher(predicate);
+    private static String interpolateResolverExpr(Request<?> request, String predicate, String resolverName) {
+        // a predicate that does not name the variable has nothing to substitute: most of them
+        if (predicate.indexOf("@" + resolverName) < 0) {
+            return predicate;
+        }
+
+        var m = RESOLVER_EXPR.computeIfAbsent(resolverName, name -> Pattern.compile("\\\\\"|\"(?:\\\\\"|[^\"])*\"|'(?:\\\\'|[^'])*'|(@" + Pattern.quote(name)
+                + "(?![A-Za-z0-9_])(?:\\.[A-Za-z0-9_.]+|\\([^)]*\\)|\\[[^\\]]*\\])?)")).matcher(predicate);
         var sb = new StringBuilder();
 
         while (m.find()) {
@@ -1198,6 +1247,10 @@ public class AclVarsInterpolator {
         if (variableValues == null || variableValues.isEmpty()) {
             return predicate;
         }
+        // a predicate that does not use the variables of this prefix stays as it is: no need to list them
+        if (predicate == null || predicate.indexOf(prefix) < 0) {
+            return predicate;
+        }
 
         var flatten = BsonUtils.flatten(variableValues, true);
 
@@ -1212,17 +1265,18 @@ public class AclVarsInterpolator {
         // interpolate primitive values
         sortedKeys.stream().filter(key -> flatten.get(key) != null)
                 .filter(key -> isJsonPrimitive(flatten.get(key)))
-                .forEach(key -> ret[0] = ret[0].replaceAll(Pattern.quote(prefix.concat(key)),
-                        Matcher.quoteReplacement(quote(jsonPrimitiveValue(flatten.get(key))))));
+                .filter(key -> ret[0].contains(prefix.concat(key)))
+                .forEach(key -> ret[0] = ret[0].replace(prefix.concat(key), quote(jsonPrimitiveValue(flatten.get(key)))));
 
         // interpolate arrays
         sortedKeys.stream().filter(key -> flatten.get(key) != null)
                 .filter(key -> isJsonArray(flatten.get(key)))
-                .forEach(key -> ret[0] = ret[0].replaceAll(Pattern.quote(prefix.concat(key)),
-                        Matcher.quoteReplacement(jsonArrayValue(flatten.get(key).asArray()))));
+                .filter(key -> ret[0].contains(prefix.concat(key)))
+                .forEach(key -> ret[0] = ret[0].replace(prefix.concat(key), jsonArrayValue(flatten.get(key).asArray())));
 
         // remove unboud variables
-        flatten.keySet().stream().forEach(key -> ret[0] = removeUnboundVariables(prefix, ret[0]));
+        // once: it was done again for each variable of the account, with the same result
+        ret[0] = removeUnboundVariables(prefix, ret[0]);
 
         return ret[0];
     }
@@ -1437,7 +1491,7 @@ public class AclVarsInterpolator {
         // regex is \\"|"(?:\\"|[^"])*"|\\'|'(?:\\'|[^'])*'|(@user[^)|^,]*)
         // where @user is the prefix
 
-        var regex = Pattern.compile(RUV_REGEX.replaceAll("@placeholder", prefix));
+        var regex = UNBOUND_EXPR.computeIfAbsent(prefix, p -> Pattern.compile(RUV_REGEX.replaceAll("@placeholder", p)));
 
         var m = regex.matcher(predicate);
 
