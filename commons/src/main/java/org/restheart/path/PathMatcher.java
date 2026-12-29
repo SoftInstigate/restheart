@@ -70,12 +70,12 @@ public class PathMatcher<T> {
     public PathMatcher() {
     }
 
-    public Set<String> getExactPathMatchesSet(){
+    public Set<String> getExactPathMatchesSet() {
         return Collections.unmodifiableSet(exactPathMatches.keySet());
     }
 
 
-    public Set<String> getPathMatchesSet(){
+    public Set<String> getPathMatchesSet() {
         return Collections.unmodifiableSet(paths.toMap().keySet());
     }
 
@@ -84,7 +84,7 @@ public class PathMatcher<T> {
      * @param path The relative path to match
      * @return The match match. This will never be null, however if none matched its value field will be
      */
-    public PathMatch<T> match(String path){
+    public PathMatch<T> match(String path) {
         if (!exactPathMatches.isEmpty()) {
             T match = getExactPath(path);
             if (match != null) {
@@ -95,7 +95,7 @@ public class PathMatcher<T> {
 
         int length = path.length();
         final int[] lengths = this.lengths;
-        for (int i = 0; i < lengths.length; ++i) {
+        for (int i = 0;i < lengths.length;++i) {
             int pathLength = lengths[i];
             if (pathLength == length) {
                 SubstringMap.SubstringMatch<T> next = paths.get(path, length);
@@ -171,7 +171,7 @@ public class PathMatcher<T> {
         if (PathMatcher.STRING_PATH_SEPARATOR.equals(normalizedPath) && match == null) {
             return this.defaultHandler;
         }
-        if(match == null) {
+        if (match == null) {
             return null;
         }
 

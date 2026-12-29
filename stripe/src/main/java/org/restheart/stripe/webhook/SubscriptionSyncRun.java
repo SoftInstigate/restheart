@@ -59,8 +59,8 @@ public final class SubscriptionSyncRun {
      * @throws SubscriptionSync.Contended        if other syncs wrote first at every attempt
      */
     public static SubscriptionSync.Outcome run(String why, EmailSender emailSender, ServiceRequest<?> req, StripeConfigData conf,
-            SubscriptionOwnerProvider provider, SubscriptionOwner owner, String customerId, SubscriptionReader reader,
-            Map<String, PlanConfig> plans, String defaultPlanId) {
+                                               SubscriptionOwnerProvider provider, SubscriptionOwner owner, String customerId, SubscriptionReader reader,
+                                               Map<String, PlanConfig> plans, String defaultPlanId) {
         var outcome = SubscriptionSync.run(provider, owner, customerId, reader, plans, defaultPlanId);
 
         // every time, also when the state did not change: a sync that failed after the write
@@ -81,8 +81,8 @@ public final class SubscriptionSyncRun {
 
     /** The notifications a change of the stored state calls for. */
     private static void notifyChange(EmailSender emailSender, ServiceRequest<?> req, StripeConfigData conf,
-            SubscriptionOwnerProvider provider, SubscriptionOwner owner, Map<String, PlanConfig> plans,
-            SubscriptionState previous, SubscriptionState current) {
+                                     SubscriptionOwnerProvider provider, SubscriptionOwner owner, Map<String, PlanConfig> plans,
+                                     SubscriptionState previous, SubscriptionState current) {
         if (current.overLimitSince() != null && !current.overLimitSince().equals(previous.overLimitSince())) {
             LOGGER.info("[stripe] entity {} entered over-limit state (plan={})", owner.id(), current.plan());
             var limit = Seats.limit(plans.get(current.plan()), current);

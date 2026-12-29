@@ -64,26 +64,26 @@ public record PlanConfig(
 
     /** A plan whose Checkout takes no promotion code, as every plan did before {@code allow-promotion-codes}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
-            Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity, boolean managedPayments) {
+                      Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity, boolean managedPayments) {
         this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, adjustableQuantity, managedPayments, false);
     }
 
     /** A plan sold without Managed Payments, as every plan was before {@code managed-payments}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
-            Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity) {
+                      Map<String, Object> limits, boolean trialWithoutCard, boolean adjustableQuantity) {
         this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, adjustableQuantity, false);
     }
 
     /** A plan whose Checkout quantity the buyer can change, as every plan did before {@code adjustable-quantity}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
-            Map<String, Object> limits, boolean trialWithoutCard) {
+                      Map<String, Object> limits, boolean trialWithoutCard) {
         this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, trialWithoutCard, true);
     }
 
 
     /** A plan whose trial asks for a card, as every plan did before {@code trial-without-card}. */
     public PlanConfig(String priceIdMonthly, String priceIdAnnual, Integer trialPeriodDays, SeatsConfig seats,
-            Map<String, Object> limits) {
+                      Map<String, Object> limits) {
         this(priceIdMonthly, priceIdAnnual, trialPeriodDays, seats, limits, false);
     }
 

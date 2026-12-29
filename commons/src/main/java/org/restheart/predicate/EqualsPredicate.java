@@ -51,19 +51,19 @@ public class EqualsPredicate implements Predicate {
 
     @Override
     public boolean resolve(final Request<?> value) {
-        if(attributes.length < 2) {
+        if (attributes.length < 2) {
             return true;
         }
         String first = attributes[0].readAttribute(value);
-        for(int i = 1; i < attributes.length; ++i) {
+        for (int i = 1;i < attributes.length;++i) {
             String current = attributes[i].readAttribute(value);
-            if(first == null) {
-                if(current != null) {
+            if (first == null) {
+                if (current != null) {
                     return false;
                 }
-            } else if(current == null) {
+            } else if (current == null) {
                 return false;
-            } else if(!first.equals(current)) {
+            } else if (!first.equals(current)) {
                 return false;
             }
         }
@@ -72,7 +72,7 @@ public class EqualsPredicate implements Predicate {
 
     @Override
     public String toString() {
-        return "equals( {" +  Arrays.asList( attributes ).stream().map(a->a.toString()).collect(Collectors.joining(", ")) + "} )";
+        return "equals( {" + Arrays.asList(attributes).stream().map(a -> a.toString()).collect(Collectors.joining(", ")) + "} )";
     }
 
     public static class Builder implements PredicateBuilder {

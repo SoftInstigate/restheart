@@ -48,10 +48,10 @@ public class ResponseHeadTest {
     @Test
     public void theStatusLineAndTheHeadersInTheOrderTheyWereSet(@TempDir final Path dir) throws Exception {
         try (var server = new TestServer(dir, "", exchange -> {
-            exchange.status(201);
-            exchange.responseHeaders().set("X-First", "1").add("Set-Cookie", "a=1").add("Set-Cookie", "b=2").set("X-Last", "caf\u00e9");
-            exchange.send(new ByteBuffer[] {ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))});
-        })) {
+                 exchange.status(201);
+                 exchange.responseHeaders().set("X-First", "1").add("Set-Cookie", "a=1").add("Set-Cookie", "b=2").set("X-Last", "caf\u00e9");
+                 exchange.send(new ByteBuffer[]{ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))});
+             })) {
             final var response = exchange(server);
             assertTrue(response.startsWith("HTTP/1.1 201 Created\r\n"), response);
             final int first = response.indexOf("X-First: 1\r\n");
@@ -66,10 +66,10 @@ public class ResponseHeadTest {
     @Test
     public void aValueCannotStartAnotherHeader(@TempDir final Path dir) throws Exception {
         try (var server = new TestServer(dir, "", exchange -> {
-            // a line break, and two characters whose low bytes are a line break: U+010D and U+010A
-            exchange.responseHeaders().set("X-Value", "a\r\nInjected: 1").set("X-Wide", "b\u010d\u010aInjected: 2");
-            exchange.send(new ByteBuffer[] {ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))});
-        })) {
+                 // a line break, and two characters whose low bytes are a line break: U+010D and U+010A
+                 exchange.responseHeaders().set("X-Value", "a\r\nInjected: 1").set("X-Wide", "b\u010d\u010aInjected: 2");
+                 exchange.send(new ByteBuffer[]{ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))});
+             })) {
             final var response = exchange(server);
             assertTrue(response.contains("X-Value: a  Injected: 1\r\n"), response);
             assertTrue(response.contains("X-Wide: b??Injected: 2\r\n"), response);
@@ -81,15 +81,15 @@ public class ResponseHeadTest {
     public void aHeadLargerThanTheBufferItIsBuiltIn(@TempDir final Path dir) throws Exception {
         final var value = "v".repeat(300);
         try (var server = new TestServer(dir, "", exchange -> {
-            for (int i = 0; i < 40; i++) {
-                exchange.responseHeaders().set("X-Header-" + i, value + i);
-            }
-            exchange.send(new ByteBuffer[] {ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))});
-        })) {
+                 for (int i = 0;i < 40;i++) {
+                     exchange.responseHeaders().set("X-Header-" + i, value + i);
+                 }
+                 exchange.send(new ByteBuffer[]{ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))});
+             })) {
             // twice on the same server: the second head is built in the buffer the first one enlarged
-            for (int k = 0; k < 2; k++) {
+            for (int k = 0;k < 2;k++) {
                 final var response = exchange(server);
-                for (int i = 0; i < 40; i++) {
+                for (int i = 0;i < 40;i++) {
                     assertTrue(response.contains("X-Header-" + i + ": " + value + i + "\r\n"), "header " + i);
                 }
                 assertEquals("done", response.substring(response.indexOf("\r\n\r\n") + 4));
@@ -117,7 +117,7 @@ public class ResponseHeadTest {
 
     @Test
     public void theConnectionHeaderIsSentOnlyWhenItSaysSomething(@TempDir final Path dir) throws Exception {
-        try (var server = new TestServer(dir, "", exchange -> exchange.send(new ByteBuffer[] {ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))}))) {
+        try (var server = new TestServer(dir, "", exchange -> exchange.send(new ByteBuffer[]{ByteBuffer.wrap("done".getBytes(StandardCharsets.US_ASCII))}))) {
             // HTTP/1.1 keeps the connection open by default: nothing to say
             final var kept = head(server, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n");
             assertTrue(kept.startsWith("HTTP/1.1 200"), kept);

@@ -19,7 +19,6 @@
  */
 package org.restheart.configuration;
 
-import static org.restheart.configuration.Utils.asMap;
 import static org.restheart.configuration.Utils.findOrDefault;
 import static org.restheart.configuration.Utils.overrides;
 

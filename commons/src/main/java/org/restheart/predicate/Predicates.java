@@ -42,7 +42,7 @@ public class Predicates {
      * @param attributes to be compared in the predictor.
      * @return A new EqualsPredicate.
      */
-    public static Predicate equals(final ExchangeAttribute[] attributes){
+    public static Predicate equals(final ExchangeAttribute[] attributes) {
         return new EqualsPredicate(attributes);
     }
 
@@ -50,7 +50,7 @@ public class Predicates {
      * Creates a predicate that returns true if an only if the given predicates all
      * return true.
      */
-    public static  Predicate and(final Predicate... predicates) {
+    public static Predicate and(final Predicate... predicates) {
         return new AndPredicate(predicates);
     }
 
@@ -58,7 +58,7 @@ public class Predicates {
      * Creates a predicate that returns true if any of the given predicates
      * return true.
      */
-    public static  Predicate or(final Predicate... predicates) {
+    public static Predicate or(final Predicate... predicates) {
         return new OrPredicate(predicates);
     }
 
@@ -66,7 +66,7 @@ public class Predicates {
      * Creates a predicate that returns true if the given predicate returns
      * false.
      */
-    public static  Predicate not(final Predicate predicate) {
+    public static Predicate not(final Predicate predicate) {
         return new NotPredicate(predicate);
     }
 
@@ -82,7 +82,7 @@ public class Predicates {
      */
     public static Predicate paths(final String... paths) {
         final PathMatchPredicate[] predicates = new PathMatchPredicate[paths.length];
-        for (int i = 0; i < paths.length; ++i) {
+        for (int i = 0;i < paths.length;++i) {
             predicates[i] = new PathMatchPredicate(paths[i]);
         }
         return or(predicates);
@@ -99,11 +99,11 @@ public class Predicates {
      * Creates a predicate that returns true if the request path ends with any of the provided suffixes.
      */
     public static Predicate suffixes(final String... paths) {
-        if(paths.length == 1) {
+        if (paths.length == 1) {
             return suffix(paths[0]);
         }
         final PathSuffixPredicate[] predicates = new PathSuffixPredicate[paths.length];
-        for (int i = 0; i < paths.length; ++i) {
+        for (int i = 0;i < paths.length;++i) {
             predicates[i] = new PathSuffixPredicate(paths[i]);
         }
         return or(predicates);
@@ -147,14 +147,14 @@ public class Predicates {
     /**
      * Prediction which always returns true
      */
-    public static  Predicate truePredicate() {
+    public static Predicate truePredicate() {
         return TruePredicate.instance();
     }
 
     /**
      * Predicate which always returns false.
      */
-    public static  Predicate falsePredicate() {
+    public static Predicate falsePredicate() {
         return FalsePredicate.instance();
     }
 
@@ -172,7 +172,7 @@ public class Predicates {
      * @param attribute The exchange attribute.
      * @param values The values to check for.
      */
-    public static Predicate contains(final ExchangeAttribute attribute, final String ... values) {
+    public static Predicate contains(final ExchangeAttribute attribute, final String... values) {
         return new ContainsPredicate(attribute, values);
     }
 

@@ -103,8 +103,8 @@ public abstract class ProxyResponse<T> extends Response<T> implements BufferedEx
      * @throws IOException if it cannot be made
      */
     protected abstract T errorContent(int code,
-                                         String httpStatusText,
-                                         String message,
-                                         Throwable t,
-                                         boolean includeStackTrace) throws IOException;
+                                      String httpStatusText,
+                                      String message,
+                                      Throwable t,
+                                      boolean includeStackTrace) throws IOException;
 }

@@ -901,14 +901,14 @@ public class BsonUtils {
 
         @Override
         public void write(final char[] cbuf, final int off, final int len) throws IOException {
-            for (int i = off; i < off + len; i++) {
+            for (int i = off;i < off + len;i++) {
                 write(cbuf[i]);
             }
         }
 
         @Override
         public void write(final String str, final int off, final int len) throws IOException {
-            for (int i = off; i < off + len; i++) {
+            for (int i = off;i < off + len;i++) {
                 write(str.charAt(i));
             }
         }

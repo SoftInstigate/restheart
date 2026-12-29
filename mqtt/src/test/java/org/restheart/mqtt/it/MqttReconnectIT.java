@@ -259,7 +259,7 @@ class MqttReconnectIT extends MqttITBase {
      */
     private static int countOccurrences(String text, String needle) {
         var count = 0;
-        for (var idx = text.indexOf(needle); idx >= 0; idx = text.indexOf(needle, idx + needle.length())) {
+        for (var idx = text.indexOf(needle);idx >= 0;idx = text.indexOf(needle, idx + needle.length())) {
             count++;
         }
         return count;

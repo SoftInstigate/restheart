@@ -43,7 +43,8 @@ public class WebSocketTest {
 
     @Test
     public void aMessageWithinTheLimitIsAccepted_aLargerOneClosesTheConnection(@TempDir final Path dir) throws Exception {
-        try (var server = new TestServer(dir, LIMIT, exchange -> exchange.acceptWebSocket(connection -> { })); var socket = open(server)) {
+        try (var server = new TestServer(dir, LIMIT, exchange -> exchange.acceptWebSocket(connection -> {
+             }));var socket = open(server)) {
             final var in = new DataInputStream(socket.getInputStream());
 
             send(socket, TEXT, new byte[1000]);
@@ -60,7 +61,8 @@ public class WebSocketTest {
 
     @Test
     public void withoutTheOptionTheLimitIsOneMebibyte(@TempDir final Path dir) throws Exception {
-        try (var server = new TestServer(dir, "", exchange -> exchange.acceptWebSocket(connection -> { })); var socket = open(server)) {
+        try (var server = new TestServer(dir, "", exchange -> exchange.acceptWebSocket(connection -> {
+             }));var socket = open(server)) {
             final var in = new DataInputStream(socket.getInputStream());
 
             send(socket, TEXT, new byte[1024 * 1024]);
@@ -82,7 +84,7 @@ public class WebSocketTest {
         socket.getOutputStream().write(("GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                 + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         final var head = new ByteArrayOutputStream();
-        for (int end = 0; end != 0x0d0a0d0a;) {
+        for (int end = 0;end != 0x0d0a0d0a;) {
             final int b = socket.getInputStream().read();
             assertTrue(b >= 0, "the server closed during the handshake: " + head);
             head.write(b);
@@ -104,7 +106,7 @@ public class WebSocketTest {
             frame.write(data.length);
         } else {
             frame.write(0x80 | 127);
-            for (int shift = 56; shift >= 0; shift -= 8) {
+            for (int shift = 56;shift >= 0;shift -= 8) {
                 frame.write((int) ((long) data.length >> shift));
             }
         }

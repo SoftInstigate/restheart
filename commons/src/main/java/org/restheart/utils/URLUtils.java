@@ -19,14 +19,11 @@
  */
 package org.restheart.utils;
 
-import java.util.Map;
 import java.io.UnsupportedEncodingException;
 import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
 
 import org.bson.BsonValue;
-import org.restheart.exchange.Request;
 import org.restheart.exchange.UnsupportedDocumentIdException;
 
 import org.restheart.http.HttpExchange;

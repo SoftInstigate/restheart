@@ -354,36 +354,36 @@ public class RequestLogger extends PipelinedHandler {
                                              final StringBuilder sb,
                                              final long start) {
         exchange.onComplete(() -> {
-                    if (logLevel < 1) {
-                        return;
-                    }
+            if (logLevel < 1) {
+                return;
+            }
 
-                    // restore MDC context
-                    // MDC context is put in the thread context
-                    // A thread switch in the request handling pipeline loses the MDC context.
-                    // TracingInstrumentationHandler adds it to the
-                    // exchange as an Attachment
-                    final var mdcCtx = Response.mdcContext(exchange);
-                    if (mdcCtx != null) {
-                        MDC.setContextMap(mdcCtx);
-                    }
+            // restore MDC context
+            // MDC context is put in the thread context
+            // A thread switch in the request handling pipeline loses the MDC context.
+            // TracingInstrumentationHandler adds it to the
+            // exchange as an Attachment
+            final var mdcCtx = Response.mdcContext(exchange);
+            if (mdcCtx != null) {
+                MDC.setContextMap(mdcCtx);
+            }
 
-                    // note sc is always null if this handler is chained before
-                    // SecurityHandler
-                    final SecurityContext sc = org.restheart.exchange.Exchange.securityContext(exchange);
+            // note sc is always null if this handler is chained before
+            // SecurityHandler
+            final SecurityContext sc = org.restheart.exchange.Exchange.securityContext(exchange);
 
-                    if (logLevel == 1) {
-                        logResponseDetails(exchange, sb, start, sc);
-                    } else if (logLevel >= 2) {
-                        logResponseAuthDetails(sb, exchange, sc);
+            if (logLevel == 1) {
+                logResponseDetails(exchange, sb, start, sc);
+            } else if (logLevel >= 2) {
+                logResponseAuthDetails(sb, exchange, sc);
 
-                        exchange.responseHeaders().forEach((name, value) -> appendHeader(sb, name, value, AUTH_TOKEN_HEADER.toString()));
-                        logResponseSummary(exchange, sb, start);
-                    }
+                exchange.responseHeaders().forEach((name, value) -> appendHeader(sb, name, value, AUTH_TOKEN_HEADER.toString()));
+                logResponseSummary(exchange, sb, start);
+            }
 
-                    RequestPhaseContext.phase(RequestPhaseContext.Phase.STANDALONE);
-                    LOGGER.info(sb.toString());
-                });
+            RequestPhaseContext.phase(RequestPhaseContext.Phase.STANDALONE);
+            LOGGER.info(sb.toString());
+        });
     }
 
     private void logResponseSummary(final HttpExchange exchange, final StringBuilder sb, final long start) {

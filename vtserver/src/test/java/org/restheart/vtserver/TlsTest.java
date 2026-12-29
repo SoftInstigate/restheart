@@ -54,7 +54,7 @@ import org.junit.jupiter.api.io.TempDir;
 /** The listener with TLS: the same requests and answers of the other one, encrypted by the JDK. */
 public class TlsTest {
     private static final String PASSWORD = "changeit";
-    private static final TestServer.Handler ECHO = exchange -> exchange.send(new ByteBuffer[] {ByteBuffer.wrap(exchange.requestBody().bytes())});
+    private static final TestServer.Handler ECHO = exchange -> exchange.send(new ByteBuffer[]{ByteBuffer.wrap(exchange.requestBody().bytes())});
 
     @TempDir
     static Path keys;
@@ -74,7 +74,7 @@ public class TlsTest {
 
         // the certificate is signed by itself: the clients of the tests accept any
         trustAll = SSLContext.getInstance("TLS");
-        trustAll.init(null, new TrustManager[] {new X509TrustManager() {
+        trustAll.init(null, new TrustManager[]{new X509TrustManager() {
             @Override
             public void checkClientTrusted(final X509Certificate[] chain, final String authType) {
             }
@@ -151,11 +151,11 @@ public class TlsTest {
             for (final var protocol : List.of("TLSv1.3", "TLSv1.2")) {
                 try (var socket = connect(server, protocol)) {
                     // a record of TLS holds 16 KB at most: these sizes are below, at and far above it, and none
-                    for (final int size : new int[] {0, 1, 16_383, 16_384, 16_385, 100_000, 1_000_000, 3, 5_000_000}) {
+                    for (final int size : new int[]{0, 1, 16_383, 16_384, 16_385, 100_000, 1_000_000, 3, 5_000_000}) {
                         final var body = random(size, size);
                         assertArrayEquals(body, post(socket, body), protocol + ", " + size + " bytes");
                     }
-                    for (int i = 0; i < 200; i++) {
+                    for (int i = 0;i < 200;i++) {
                         final var body = ("request " + i).getBytes(StandardCharsets.US_ASCII);
                         assertArrayEquals(body, post(socket, body));
                     }
@@ -166,14 +166,14 @@ public class TlsTest {
 
     @Test
     public void manyClientsAtOnce(@TempDir final Path dir) throws Exception {
-        try (var server = new TestServer(dir, "", keystore, PASSWORD, ECHO); var pool = Executors.newFixedThreadPool(32)) {
+        try (var server = new TestServer(dir, "", keystore, PASSWORD, ECHO);var pool = Executors.newFixedThreadPool(32)) {
             final var clients = new ArrayList<Future<Integer>>();
-            for (int c = 0; c < 32; c++) {
+            for (int c = 0;c < 32;c++) {
                 final int client = c;
                 clients.add(pool.submit(() -> {
                     int done = 0;
                     try (var socket = connect(server)) {
-                        for (int i = 0; i < 40; i++) {
+                        for (int i = 0;i < 40;i++) {
                             final var body = random(1 + (client * 977 + i * 131) % 40_000, client * 1000L + i);
                             assertArrayEquals(body, post(socket, body));
                             done++;
@@ -225,7 +225,7 @@ public class TlsTest {
                 assertTrue(!answer.toString(StandardCharsets.US_ASCII).startsWith("HTTP/1.1 200"), "no answer in clear on the port with TLS");
             }
             // clients that connect and leave before the session is agreed, or right after
-            for (int i = 0; i < 20; i++) {
+            for (int i = 0;i < 20;i++) {
                 new Socket("127.0.0.1", server.tlsPort()).close();
                 try (var socket = connect(server)) {
                     socket.startHandshake();

@@ -485,7 +485,7 @@ abstract class AbstractExchange implements HttpExchange {
                         out.write(array, offset, size);
                     }
                 }
-                buffers = new ByteBuffer[] {compressed.buffer()};
+                buffers = new ByteBuffer[]{compressed.buffer()};
                 length = compressed.size();
                 responseHeaders.set("Content-Encoding", encoding.token);
                 responseHeaders.add("Vary", "Accept-Encoding");
@@ -569,7 +569,7 @@ abstract class AbstractExchange implements HttpExchange {
 
         @Override
         public void write(final int b) throws IOException {
-            write(new byte[] {(byte) b}, 0, 1);
+            write(new byte[]{(byte) b}, 0, 1);
         }
 
         @Override
@@ -612,7 +612,7 @@ abstract class AbstractExchange implements HttpExchange {
             return;
         }
         complete = true;
-        for (int i = onComplete.size() - 1; i >= 0; i--) {
+        for (int i = onComplete.size() - 1;i >= 0;i--) {
             try {
                 onComplete.get(i).run();
             } catch (final Throwable t) {

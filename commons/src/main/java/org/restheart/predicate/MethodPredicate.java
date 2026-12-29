@@ -43,7 +43,7 @@ public class MethodPredicate implements Predicate {
 
     MethodPredicate(String[] methods) {
         String[] values = new String[methods.length];
-        for(int i = 0; i < methods.length; ++i) {
+        for (int i = 0;i < methods.length;++i) {
             values[i] = methods[i];
         }
         this.methods = values;
@@ -51,8 +51,8 @@ public class MethodPredicate implements Predicate {
 
     @Override
     public boolean resolve(final Request<?> value) {
-        for(int i =0; i < methods.length; ++i) {
-            if(value.methodName().equalsIgnoreCase(methods[i])) {
+        for (int i = 0;i < methods.length;++i) {
+            if (value.methodName().equalsIgnoreCase(methods[i])) {
                 return true;
             }
         }
@@ -61,10 +61,10 @@ public class MethodPredicate implements Predicate {
 
     @Override
     public String toString() {
-        if( methods.length == 1 ) {
+        if (methods.length == 1) {
             return "method( '" + methods[0] + "' )";
         } else {
-            return "method( {" + Arrays.asList( methods ).stream().map(s->s.toString()).collect(Collectors.joining(", ")) + "} )";
+            return "method( {" + Arrays.asList(methods).stream().map(s -> s.toString()).collect(Collectors.joining(", ")) + "} )";
         }
     }
 

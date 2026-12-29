@@ -28,7 +28,6 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.ByteArrayRequest;
-import org.restheart.utils.InProcessDispatcher;
 
 
 /**

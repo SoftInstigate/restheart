@@ -49,18 +49,18 @@ import io.undertow.util.HttpString;
  */
 class ExchangeAttributesAgreeWithUndertowTest {
     private static final List<String> TOKENS = List.of(
-        "%{RELATIVE_PATH}", "%R", "%{REQUEST_PATH}", "%{REQUEST_URL}", "%U",
-        "%{QUERY_STRING}", "%q", "%{BARE_QUERY_STRING}",
-        "%{q,one}", "%{q,multi}", "%{q,missing}",
-        "%{i,header}", "%{i,Header}", "%{i,missing}",
-        "%{METHOD}", "%m", "%{PROTOCOL}", "%H", "%{SCHEME}", "%{HOST_AND_PORT}",
-        "%{REMOTE_IP}", "%a", "%{REMOTE_USER}", "%u", "%{SECURE}", "%{REQUEST_LINE}", "%r",
-        "${userid}", "$userid", "${missing}",
-        // literals, escapes and mixed strings
-        "plain", "", "100%%", "$$", "/users/${userid}", "%{METHOD} %{REQUEST_PATH}?a=%{q,one}", "x-%{q,missing}-y",
-        "%{q,one}%{q,multi}", "a%mb", "%{i,header}/${userid}",
-        // unknown variables are kept as text
-        "%Z", "%{UNKNOWN}", "%{q}");
+            "%{RELATIVE_PATH}", "%R", "%{REQUEST_PATH}", "%{REQUEST_URL}", "%U",
+            "%{QUERY_STRING}", "%q", "%{BARE_QUERY_STRING}",
+            "%{q,one}", "%{q,multi}", "%{q,missing}",
+            "%{i,header}", "%{i,Header}", "%{i,missing}",
+            "%{METHOD}", "%m", "%{PROTOCOL}", "%H", "%{SCHEME}", "%{HOST_AND_PORT}",
+            "%{REMOTE_IP}", "%a", "%{REMOTE_USER}", "%u", "%{SECURE}", "%{REQUEST_LINE}", "%r",
+            "${userid}", "$userid", "${missing}",
+            // literals, escapes and mixed strings
+            "plain", "", "100%%", "$$", "/users/${userid}", "%{METHOD} %{REQUEST_PATH}?a=%{q,one}", "x-%{q,missing}-y",
+            "%{q,one}%{q,multi}", "a%mb", "%{i,header}/${userid}",
+            // unknown variables are kept as text
+            "%Z", "%{UNKNOWN}", "%{q}");
 
     private static HttpServerExchange exchange(String method, String scheme) throws Exception {
         var exchange = new HttpServerExchange(null);
@@ -74,10 +74,10 @@ class ExchangeAttributesAgreeWithUndertowTest {
         exchange.addQueryParam("multi", "x");
         exchange.addQueryParam("multi", "y");
         exchange.setProtocol(io.undertow.util.Protocols.HTTP_1_1);
-        exchange.setDestinationAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[] {10, 1, 2, 4}), 8443));
+        exchange.setDestinationAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[]{10, 1, 2, 4}), 8443));
         exchange.setRequestScheme(scheme);
         exchange.getRequestHeaders().put(io.undertow.util.Headers.HOST, "example.org:8443");
-        exchange.setSourceAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[] {10, 1, 2, 3}), 4567));
+        exchange.setSourceAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[]{10, 1, 2, 3}), 4567));
         return exchange;
     }
 

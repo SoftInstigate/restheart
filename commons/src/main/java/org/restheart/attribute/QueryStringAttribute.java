@@ -51,7 +51,7 @@ public class QueryStringAttribute implements ExchangeAttribute {
     @Override
     public String readAttribute(final Request<?> request) {
         String qs = request.decodedQueryString();
-        if(qs.isEmpty() || !includeQuestionMark) {
+        if (qs.isEmpty() || !includeQuestionMark) {
             return qs;
         }
         return '?' + qs;
@@ -59,7 +59,7 @@ public class QueryStringAttribute implements ExchangeAttribute {
 
     @Override
     public String toString() {
-        if(includeQuestionMark) {
+        if (includeQuestionMark) {
             return QUERY_STRING;
         } else {
             return BARE_QUERY_STRING;
@@ -77,7 +77,7 @@ public class QueryStringAttribute implements ExchangeAttribute {
         public ExchangeAttribute build(final String token) {
             if (token.equals(QUERY_STRING) || token.equals(QUERY_STRING_SHORT)) {
                 return QueryStringAttribute.INSTANCE;
-            } else if(token.equals(BARE_QUERY_STRING)) {
+            } else if (token.equals(BARE_QUERY_STRING)) {
                 return QueryStringAttribute.BARE_INSTANCE;
             }
             return null;

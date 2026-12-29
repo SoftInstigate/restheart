@@ -46,18 +46,18 @@ public class QueryParameterAttribute implements ExchangeAttribute {
     @Override
     public String readAttribute(final Request<?> request) {
         Deque<String> res = request.qparams().get(parameter);
-        if(res == null) {
+        if (res == null) {
             return null;
-        }else if(res.isEmpty()) {
+        } else if (res.isEmpty()) {
             return "";
-        } else if(res.size() ==1) {
+        } else if (res.size() == 1) {
             return res.getFirst();
         } else {
             StringBuilder sb = new StringBuilder("[");
             int i = 0;
-            for(String s : res) {
+            for (String s : res) {
                 sb.append(s);
-                if(++i != res.size()) {
+                if (++i != res.size()) {
                     sb.append(", ");
                 }
             }

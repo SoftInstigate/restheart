@@ -23,7 +23,6 @@ package org.restheart.configuration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
@@ -37,7 +36,7 @@ import org.junit.jupiter.api.Test;
 public class DefaultConfigurationTest {
     @Test
     public void theOldNamesAreNotThere() {
-        for (var standalone : new boolean[] {true, false}) {
+        for (var standalone : new boolean[]{true, false}) {
             var configuration = Configuration.Builder.build(standalone, true);
             var conf = configuration.toMap();
 

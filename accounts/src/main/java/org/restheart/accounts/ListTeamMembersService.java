@@ -3,7 +3,6 @@ package org.restheart.accounts;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.restheart.plugins.accounts.AccountsConfigData;
-import org.restheart.accounts.util.AppRoles;
 import org.restheart.accounts.util.Errors;
 import org.restheart.exchange.JsonRequest;
 import org.restheart.exchange.JsonResponse;

@@ -35,8 +35,6 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 import org.restheart.buffers.ThreadAwareByteBufferPool;
 import org.restheart.configuration.Configuration;
-import org.restheart.configuration.Utils;
-import org.restheart.exchange.Exchange;
 import org.restheart.exchange.ExchangeKeys;
 import org.restheart.utils.InProcessDispatcher;
 import org.restheart.plugins.RegisterPlugin;
@@ -49,7 +47,6 @@ import org.xnio.Options;
 import org.xnio.Xnio;
 import org.xnio.XnioWorker;
 import io.undertow.Undertow;
-import io.undertow.UndertowOptions;
 import io.undertow.connector.ByteBufferPool;
 import io.undertow.server.handlers.AllowedMethodsHandler;
 import io.undertow.server.handlers.GracefulShutdownHandler;
@@ -248,8 +245,8 @@ public final class UndertowServer implements HttpServer {
     @Override
     public PipelinedHandler staticResources(final java.nio.file.Path directory, final String welcomeFile) {
         return UndertowHandlers.of(io.undertow.Handlers.resource(new io.undertow.server.handlers.resource.FileResourceManager(directory.toFile(), 3))
-                        .addWelcomeFiles(welcomeFile)
-                        .setDirectoryListingEnabled(false));
+                .addWelcomeFiles(welcomeFile)
+                .setDirectoryListingEnabled(false));
     }
 
     @Override

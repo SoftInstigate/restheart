@@ -135,7 +135,7 @@ public class AuthorizersHandler extends PipelinedHandler {
             if (vetoMessage != null) {
                 httpExchange.responseHeaders().set("Content-Type", Exchange.JSON_MEDIA_TYPE);
                 final var message = BsonUtils.toJson(new BsonDocument("message", new BsonString(vetoMessage)));
-                httpExchange.send(new java.nio.ByteBuffer[] {java.nio.ByteBuffer.wrap(message.getBytes(java.nio.charset.StandardCharsets.UTF_8))});
+                httpExchange.send(new java.nio.ByteBuffer[]{java.nio.ByteBuffer.wrap(message.getBytes(java.nio.charset.StandardCharsets.UTF_8))});
             }
 
             httpExchange.end();

@@ -44,7 +44,7 @@ public final class SimpleHeaders implements Headers {
 
     private int find(final String name) {
         final int length = name.length();
-        for (int i = 0; i < size; i++) {
+        for (int i = 0;i < size;i++) {
             final var candidate = names[i];
             // the names are mostly the same constants: the same object, or the same length, before comparing the characters
             if (candidate == name || candidate.length() == length && candidate.equalsIgnoreCase(name)) {
@@ -189,12 +189,12 @@ public final class SimpleHeaders implements Headers {
     @SuppressWarnings("unchecked")
     public void forEach(final BiConsumer<String, String> action) {
         final int expected = changes;
-        for (int i = 0; i < size; i++) {
+        for (int i = 0;i < size;i++) {
             if (values[i] instanceof String value) {
                 action.accept(names[i], value);
             } else {
                 final var list = (List<String>) values[i];
-                for (int k = 0; k < list.size(); k++) {
+                for (int k = 0;k < list.size();k++) {
                     action.accept(names[i], list.get(k));
                 }
             }
@@ -221,7 +221,7 @@ public final class SimpleHeaders implements Headers {
     @Override
     public String toString() {
         final var ret = new StringBuilder("{");
-        for (int i = 0; i < size; i++) {
+        for (int i = 0;i < size;i++) {
             if (i > 0) {
                 ret.append(", ");
             }

@@ -196,7 +196,7 @@ class SdkPluginTest {
                 """);
 
         var exchange = exchange("GET", "/svc/42?limit=10&tag=a&tag=b");
-        
+
         exchange.requestHeaders().set("Content-Type", "text/plain");
         var request = StringRequest.init(exchange);
         request.content("hello");

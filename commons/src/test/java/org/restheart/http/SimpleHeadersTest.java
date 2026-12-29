@@ -97,7 +97,7 @@ public class SimpleHeadersTest {
     @Test
     public void manyHeadersAreKept() {
         final var headers = new SimpleHeaders();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0;i < 100;i++) {
             headers.add("X-" + i, "v" + i);
         }
         assertEquals(100, headers.size());

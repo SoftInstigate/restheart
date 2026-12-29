@@ -543,7 +543,7 @@ class MqttMongoWriterTest {
     @MethodSource("badMongoSinkEntries")
     @DisplayName("onInit() rejects an incomplete or malformed mongo-sink entry, naming the key")
     void testOnInitRejectsBadMongoSinkEntry(String defect, Map<String, Object> entry, String namedKey,
-            String assertionMessage) throws Exception {
+                                            String assertionMessage) throws Exception {
         MqttMongoWriter writer = new MqttMongoWriter(mock(MqttMessageRouter.class));
         Map<String, Object> config = Map.of(
                 "id-strategy", "auto",

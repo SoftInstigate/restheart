@@ -77,7 +77,7 @@ public final class UrlEncodedForm {
         int count = 0;
         int start = 0;
 
-        for (int i = 0; i <= body.length; i++) {
+        for (int i = 0;i <= body.length;i++) {
             if (i < body.length && body[i] != '&') {
                 continue;
             }
@@ -145,7 +145,7 @@ public final class UrlEncodedForm {
     private static String decode(final byte[] body, final int from, final int to, final Charset charset) {
         final var out = new ByteArrayOutputStream(to - from);
 
-        for (int i = from; i < to; i++) {
+        for (int i = from;i < to;i++) {
             final byte b = body[i];
 
             if (b == '+') {

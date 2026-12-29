@@ -33,7 +33,6 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.restheart.security.BaseAccount;
-import org.restheart.utils.InProcessDispatcher;
 
 import org.restheart.plugins.security.AuthMechanism.Outcome;
 import org.restheart.security.SecurityContext;

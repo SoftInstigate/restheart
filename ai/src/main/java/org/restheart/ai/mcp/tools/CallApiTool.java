@@ -23,7 +23,6 @@ package org.restheart.ai.mcp.tools;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +32,6 @@ import java.util.concurrent.TimeoutException;
 
 import org.restheart.ai.mcp.RegisteredMcpAware;
 import org.restheart.ai.mcp.transport.DescriptorRenderer;
-import org.restheart.exchange.Request;
 import org.restheart.plugins.mcp.McpContext;
 import org.restheart.plugins.mcp.McpResource;
 import org.restheart.plugins.mcp.McpResult;

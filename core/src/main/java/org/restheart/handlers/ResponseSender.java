@@ -122,7 +122,7 @@ public class ResponseSender extends PipelinedHandler {
             }
 
             if (response.isContentAvailable()) {
-                httpExchange.send(new java.nio.ByteBuffer[] {ProxyResponse.content(httpExchange).asByteBuffer()});
+                httpExchange.send(new java.nio.ByteBuffer[]{ProxyResponse.content(httpExchange).asByteBuffer()});
             }
 
             httpExchange.end();

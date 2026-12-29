@@ -74,7 +74,7 @@ public class VerifiedJwtsTest {
 
         final var first = verified.verify(token);
         assertEquals("alice", first.getSubject());
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0;i < 5;i++) {
             assertSame(first, verified.verify(token));
         }
         assertEquals(1, verifier.verifications.get());
@@ -159,7 +159,7 @@ public class VerifiedJwtsTest {
         final var verified = new VerifiedJwts(verifier, 10, 60_000, System::currentTimeMillis);
         final var expiresAt = Instant.now().plusSeconds(600);
         final var tokens = new String[200];
-        for (int i = 0; i < tokens.length; i++) {
+        for (int i = 0;i < tokens.length;i++) {
             tokens[i] = token(KEY, "user" + i, expiresAt);
             verified.verify(tokens[i]);
         }

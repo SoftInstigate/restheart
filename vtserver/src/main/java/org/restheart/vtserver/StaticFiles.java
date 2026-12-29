@@ -115,7 +115,7 @@ final class StaticFiles extends PipelinedHandler {
             exchange.end();
             return;
         }
-        try (var in = FileChannel.open(file); var out = exchange.responseStream()) {
+        try (var in = FileChannel.open(file);var out = exchange.responseStream()) {
             in.position(from);
             final var bytes = Channels.newInputStream(in);
             final var buffer = new byte[64 * 1024];
@@ -163,11 +163,11 @@ final class StaticFiles extends PipelinedHandler {
         try {
             if (dash == 0) {
                 final long last = Long.parseLong(range.substring(1));
-                return last == 0 ? new long[] {1, 0} : new long[] {Math.max(0, size - last), size - 1};
+                return last == 0 ? new long[]{1, 0} : new long[]{Math.max(0, size - last), size - 1};
             }
             final long from = Long.parseLong(range.substring(0, dash));
             final long to = dash == range.length() - 1 ? size - 1 : Math.min(size - 1, Long.parseLong(range.substring(dash + 1)));
-            return new long[] {from, to};
+            return new long[]{from, to};
         } catch (final RuntimeException e) {
             return null;
         }

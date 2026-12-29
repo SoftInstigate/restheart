@@ -49,12 +49,12 @@ public class RequestHeaderAttribute implements ExchangeAttribute {
         List<String> header = request.headers().all(requestHeader);
         if (header == null) {
             return null;
-        } else if(header.size() == 1) {
+        } else if (header.size() == 1) {
             return header.getFirst();
         }
         StringBuilder sb = new StringBuilder();
         sb.append("[");
-        for (int i = 0; i < header.size(); ++i) {
+        for (int i = 0;i < header.size();++i) {
             if (i != 0) {
                 sb.append(", ");
             }

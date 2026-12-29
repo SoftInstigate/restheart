@@ -64,15 +64,15 @@ public class AutobahnTest {
         Files.deleteIfExists(reports.resolve("index.json"));
 
         try (var server = new TestServer(dir, "", exchange -> exchange.acceptWebSocket(connection -> {
-            final var stream = (WebSocketStream) connection;
-            stream.receiver = (text, message) -> {
-                if (text) {
-                    stream.send(new String(message, StandardCharsets.UTF_8));
-                } else {
-                    stream.send(message);
-                }
-            };
-        }))) {
+                 final var stream = (WebSocketStream) connection;
+                 stream.receiver = (text, message) -> {
+                     if (text) {
+                         stream.send(new String(message, StandardCharsets.UTF_8));
+                     } else {
+                         stream.send(message);
+                     }
+                 };
+             }))) {
             Files.writeString(work.resolve("fuzzingclient.json"), """
                     { "outdir": "/a/reports",
                       "servers": [ { "agent": "vtServer", "url": "ws://127.0.0.1:%d" } ],

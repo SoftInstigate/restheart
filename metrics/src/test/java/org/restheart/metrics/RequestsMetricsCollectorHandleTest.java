@@ -90,7 +90,7 @@ public class RequestsMetricsCollectorHandleTest {
         SharedMetricRegistries.remove(registry);
         final var collector = collector(template);
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0;i < 5;i++) {
             request(collector, "GET", "/alike/todos", 200, true);
         }
         // without resolve(): the path is matched by handle()

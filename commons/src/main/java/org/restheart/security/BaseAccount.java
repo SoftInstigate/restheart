@@ -20,7 +20,6 @@
 package org.restheart.security;
 
 import com.google.common.collect.Sets;
-import org.restheart.security.Account;
 import java.security.Principal;
 import java.util.LinkedHashSet;
 import java.util.Set;

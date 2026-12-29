@@ -178,8 +178,8 @@ class MqttSseServiceTest {
 
     @ParameterizedTest(name = "Out-of-range QoS {0} in query string falls back to default QoS {1}")
     @CsvSource({
-        "7, 1", // above 2
-        "-1, 2" // below 0
+            "7, 1", // above 2
+            "-1, 2" // below 0
     })
     @DisplayName("Out-of-range QoS above 2 or below 0 in query string falls back to default QoS")
     void testOutOfRangeQosFallsBackToDefault(int queryQos, int defaultQos) throws Exception {

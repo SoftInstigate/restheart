@@ -146,7 +146,7 @@ public class LazyBsonDocumentTest {
                 .append("oid", new org.bson.BsonObjectId(new org.bson.types.ObjectId()))
                 .append("date", new org.bson.BsonDateTime(1L))
                 .append("timestamp", new org.bson.BsonTimestamp(1, 7))
-                .append("binary", new org.bson.BsonBinary(new byte[] {1, 2, 3}))
+                .append("binary", new org.bson.BsonBinary(new byte[]{1, 2, 3}))
                 .append("regex", new org.bson.BsonRegularExpression("^a$", "i"))
                 .append("javascript", new org.bson.BsonJavaScript("x"))
                 .append("scoped", new org.bson.BsonJavaScriptWithScope("x", new BsonDocument("x", new BsonInt32(1))))

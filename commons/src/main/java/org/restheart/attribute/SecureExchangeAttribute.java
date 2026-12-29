@@ -57,7 +57,7 @@ public class SecureExchangeAttribute implements ExchangeAttribute {
 
         @Override
         public ExchangeAttribute build(String token) {
-            if(token.equals(TOKEN) || token.equals(LEGACY_INCORRECT_TOKEN)) {
+            if (token.equals(TOKEN) || token.equals(LEGACY_INCORRECT_TOKEN)) {
                 return INSTANCE;
             }
             return null;

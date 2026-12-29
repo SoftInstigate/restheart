@@ -33,7 +33,6 @@ import org.bson.BsonArray;
 import org.bson.BsonDocument;
 import org.bson.BsonString;
 import org.bson.BsonValue;
-import org.bson.json.JsonMode;
 import org.restheart.exchange.IllegalQueryVariableException;
 import org.restheart.exchange.InvalidMetadataException;
 import org.restheart.exchange.MongoRequest;
@@ -51,7 +50,6 @@ import org.restheart.mongodb.utils.StagesInterpolator.STAGE_OPERATOR;
 import org.restheart.mongodb.utils.VarsInterpolator;
 import org.restheart.mongodb.utils.VarsInterpolator.VAR_OPERATOR;
 import org.restheart.utils.HttpStatus;
-import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -123,7 +121,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
         var csKey = new ChangeStreamWorkerKey(connection.exchange());
         var wss = new WebSocketSession(connection, boundVars(connection.exchange()));
 
-        for (int attempt = 0; attempt < JOIN_ATTEMPTS; attempt++) {
+        for (int attempt = 0;attempt < JOIN_ATTEMPTS;attempt++) {
             var csw = changeStreamWorker(connection.exchange(), null, evaluator);
             if (csw.join(wss)) {
                 keepAlive(connection::keepAlive);
@@ -140,7 +138,7 @@ public class GetChangeStreamHandler extends PipelinedHandler {
     private static void onSse(SseConnection connection, BsonDocument resumeToken, NotifyWhenEvaluator evaluator) {
         var csKey = new ChangeStreamWorkerKey(connection.exchange());
 
-        for (int attempt = 0; attempt < JOIN_ATTEMPTS; attempt++) {
+        for (int attempt = 0;attempt < JOIN_ATTEMPTS;attempt++) {
             var csw = changeStreamWorker(connection.exchange(), resumeToken, evaluator);
             if (csw.join(connection)) {
                 keepAlive(connection::keepAlive);

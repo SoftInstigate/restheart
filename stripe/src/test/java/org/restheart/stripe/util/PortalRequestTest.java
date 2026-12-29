@@ -76,7 +76,7 @@ class PortalRequestTest {
 
     @Test
     void everythingElseNeedsAnActiveSubscription() {
-        for (var body : new String[] { "{seats: 3}", "{interval: 'year'}", "{flow: 'subscription_update'}", "{flow: 'subscription_cancel'}" }) {
+        for (var body : new String[]{"{seats: 3}", "{interval: 'year'}", "{flow: 'subscription_update'}", "{flow: 'subscription_cancel'}"}) {
             assertEquals(HttpStatus.SC_CONFLICT, of(body).check(FREE, PLANS, 1).status(), body);
         }
         assertNull(of("{flow: 'subscription_cancel'}").check(MONTHLY, PLANS, 2));

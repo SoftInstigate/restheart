@@ -149,7 +149,7 @@ public class ServiceExchangeInitializer extends PipelinedHandler {
                 final var message = bre.isJsonMessage()
                         ? bre.getMessage()
                         : BsonUtils.toJson(getErrorDocument(bre.status(), bre.getMessage()));
-                httpExchange.send(new java.nio.ByteBuffer[] {java.nio.ByteBuffer.wrap(message.getBytes(java.nio.charset.StandardCharsets.UTF_8))});
+                httpExchange.send(new java.nio.ByteBuffer[]{java.nio.ByteBuffer.wrap(message.getBytes(java.nio.charset.StandardCharsets.UTF_8))});
                 return;
             } catch (Throwable t) {
                 var initDuration = System.currentTimeMillis() - initStartTime;

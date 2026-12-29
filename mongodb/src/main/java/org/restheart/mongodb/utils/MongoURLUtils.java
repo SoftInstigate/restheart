@@ -20,7 +20,6 @@
  */
 package org.restheart.mongodb.utils;
 
-import java.util.Map;
 import static org.restheart.exchange.ExchangeKeys.FALSE_KEY_ID;
 import static org.restheart.exchange.ExchangeKeys.MAX_KEY_ID;
 import static org.restheart.exchange.ExchangeKeys.MIN_KEY_ID;
@@ -35,7 +34,6 @@ import org.bson.*;
 import org.bson.types.ObjectId;
 import org.restheart.exchange.ExchangeKeys.DOC_ID_TYPE;
 import org.restheart.exchange.MongoRequest;
-import org.restheart.exchange.Request;
 import org.restheart.exchange.UnsupportedDocumentIdException;
 import org.restheart.mongodb.MongoServiceConfiguration;
 import org.restheart.mongodb.MongoServiceConfigurationKeys;

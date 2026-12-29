@@ -71,7 +71,7 @@ public class PluginUtilsNameTest {
     @Test
     public void theInterceptPointsAreThoseOfTheAnnotation_andACallerCannotChangeThem() {
         final var points = PluginUtils.dontIntercept(new Annotated());
-        assertArrayEquals(new InterceptPoint[] {InterceptPoint.RESPONSE, InterceptPoint.REQUEST_AFTER_AUTH}, points);
+        assertArrayEquals(new InterceptPoint[]{InterceptPoint.RESPONSE, InterceptPoint.REQUEST_AFTER_AUTH}, points);
         points[0] = InterceptPoint.ANY;
         assertNotSame(points, PluginUtils.dontIntercept(new Annotated()));
         assertEquals(InterceptPoint.RESPONSE, PluginUtils.dontIntercept(new Annotated())[0]);

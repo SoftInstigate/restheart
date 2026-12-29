@@ -46,9 +46,9 @@ public class CompositeExchangeAttribute implements ExchangeAttribute {
     @Override
     public String readAttribute(Request<?> request) {
         final StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < attributes.length; ++i) {
+        for (int i = 0;i < attributes.length;++i) {
             final String val = attributes[i].readAttribute(request);
-            if(val != null) {
+            if (val != null) {
                 sb.append(val);
             }
         }
@@ -58,7 +58,7 @@ public class CompositeExchangeAttribute implements ExchangeAttribute {
     @Override
     public String toString() {
         final StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < attributes.length; ++i) {
+        for (int i = 0;i < attributes.length;++i) {
             sb.append(attributes[i].toString());
         }
         return sb.toString();

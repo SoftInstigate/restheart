@@ -45,13 +45,13 @@ class PathMatchingAgreesWithUndertowTest {
     private static final List<String> EXACT = List.of("/a", "/a/b/", "/exact", "exact2", "/coll/_size");
 
     private static final List<String> TEMPLATES = List.of("/{tenant}/coll", "/{tenant}/coll/{id}", "/t/{a}/{b}", "/t/fixed/{b}", "/files/*",
-        "/plain", "/{only}", "/trailing/{id}/", "noslash/{x}", "/t/{a}/x/{b}/y");
+            "/plain", "/{only}", "/trailing/{id}/", "noslash/{x}", "/t/{a}/x/{b}/y");
 
     private static final List<String> PROBES = List.of("", "/", "//", "/a", "/a/", "/a/b", "/a/b/", "/a/b/c", "/a/b/c/d", "/a/bc", "/ab", "/abc", "/ab/c",
-        "/coll", "/coll/", "/coll/doc", "/coll/_size", "/db/coll", "/db/coll/doc", "/x//y", "/x//y/z", "/x/y", "/exact", "/exact/", "/exact2", "/other",
-        "/long/path/with/many/segments", "/long/path/with/many/segments/more", "/long/path/with/many", "/t/1/2", "/t/1/2/", "/t/fixed/2", "/t/1/x/2/y",
-        "/t/1/x/2/z", "/acme/coll", "/acme/coll/42", "/acme/coll/42/extra", "/files/a/b/c.txt", "/files/", "/files", "/plain", "/plain/", "/single",
-        "/trailing/7/", "/trailing/7", "/noslash/9", "/a%20b/c", "/a?x=1", "/è/coll");
+            "/coll", "/coll/", "/coll/doc", "/coll/_size", "/db/coll", "/db/coll/doc", "/x//y", "/x//y/z", "/x/y", "/exact", "/exact/", "/exact2", "/other",
+            "/long/path/with/many/segments", "/long/path/with/many/segments/more", "/long/path/with/many", "/t/1/2", "/t/1/2/", "/t/fixed/2", "/t/1/x/2/y",
+            "/t/1/x/2/z", "/acme/coll", "/acme/coll/42", "/acme/coll/42/extra", "/files/a/b/c.txt", "/files/", "/files", "/plain", "/plain/", "/single",
+            "/trailing/7/", "/trailing/7", "/noslash/9", "/a%20b/c", "/a?x=1", "/è/coll");
 
     @Test
     void prefixAndExactPathsMatchAsInUndertow() {

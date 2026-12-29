@@ -43,7 +43,7 @@ import org.restheart.plugins.security.AuthMechanism.Challenge;
  * and the status code of the response is chosen from theirs.</p>
  */
 public final class SecurityContext {
-    private enum State { NOT_ATTEMPTED, ATTEMPTED, AUTHENTICATED, CHALLENGE_SENT }
+    private enum State {NOT_ATTEMPTED, ATTEMPTED, AUTHENTICATED, CHALLENGE_SENT}
 
     private static final int OK = 200, FORBIDDEN = 403;
 

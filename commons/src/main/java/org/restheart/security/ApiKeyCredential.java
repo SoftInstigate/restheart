@@ -23,8 +23,6 @@ package org.restheart.security;
 
 import java.util.Arrays;
 
-import org.restheart.security.Credential;
-
 /**
  * An opaque, self-identifying API key.
  *

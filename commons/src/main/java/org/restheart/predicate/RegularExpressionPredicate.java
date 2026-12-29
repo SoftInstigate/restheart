@@ -79,7 +79,7 @@ public class RegularExpressionPredicate implements Predicate {
     @Override
     public boolean resolve(final Request<?> value) {
         String input = matchAttribute.readAttribute(value);
-        if(input == null) {
+        if (input == null) {
             return false;
         }
         Matcher matcher = pattern.matcher(input);
@@ -95,7 +95,7 @@ public class RegularExpressionPredicate implements Predicate {
         if (matches) {
             Map<String, Object> context = Predicate.context(value);
             int count = matcher.groupCount();
-            for (int i = 0; i <= count; ++i) {
+            for (int i = 0;i <= count;++i) {
                 if (traceEnabled) {
                     LOGGER.trace("Storing regex match group [{}] as [{}] for {}.", i, matcher.group(i), value);
                 }
@@ -107,7 +107,7 @@ public class RegularExpressionPredicate implements Predicate {
 
     @Override
     public String toString() {
-        return "regex( pattern='" + pattern.toString() +  "', value='" + matchAttribute.toString() + "', full-match='" + Boolean.valueOf( this.requireFullMatch ) + "', case-sensitive='" + Boolean.valueOf( ( pattern.flags() & Pattern.CASE_INSENSITIVE ) == Pattern.CASE_INSENSITIVE ) + "' )";
+        return "regex( pattern='" + pattern.toString() + "', value='" + matchAttribute.toString() + "', full-match='" + Boolean.valueOf(this.requireFullMatch) + "', case-sensitive='" + Boolean.valueOf((pattern.flags() & Pattern.CASE_INSENSITIVE) == Pattern.CASE_INSENSITIVE) + "' )";
     }
 
     public static class Builder implements PredicateBuilder {
@@ -142,7 +142,7 @@ public class RegularExpressionPredicate implements Predicate {
         @Override
         public Predicate build(final Map<String, Object> config) {
             ExchangeAttribute value = (ExchangeAttribute) config.get("value");
-            if(value == null) {
+            if (value == null) {
                 value = ExchangeAttributes.relativePath();
             }
             Boolean fullMatch = (Boolean) config.get("full-match");

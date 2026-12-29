@@ -34,14 +34,14 @@ class AndPredicate implements Predicate {
 
     private final Predicate[] predicates;
 
-    AndPredicate(final Predicate ... predicates) {
+    AndPredicate(final Predicate... predicates) {
         this.predicates = predicates;
     }
 
     @Override
     public boolean resolve(final Request<?> value) {
-        for(final Predicate predicate : predicates) {
-            if(!predicate.resolve(value)) {
+        for (final Predicate predicate : predicates) {
+            if (!predicate.resolve(value)) {
                 return false;
             }
         }
@@ -51,8 +51,8 @@ class AndPredicate implements Predicate {
     @Override
     public String toString() {
         StringBuilder result = new StringBuilder();
-        for(final Predicate predicate : predicates) {
-            if( result.length() > 0 ) {
+        for (final Predicate predicate : predicates) {
+            if (result.length() > 0) {
                 result.append(" and ");
             }
             result.append(predicate.toString());

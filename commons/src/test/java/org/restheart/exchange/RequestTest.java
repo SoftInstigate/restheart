@@ -65,9 +65,20 @@ public class RequestTest {
         var tooLarge = new RequestBodySource() {
             private boolean read;
 
-            @Override public boolean isPresent() { return true; }
-            @Override public long length() { return 2; }
-            @Override public InputStream stream() { throw new UnsupportedOperationException(); }
+            @Override
+            public boolean isPresent() {
+                return true;
+            }
+
+            @Override
+            public long length() {
+                return 2;
+            }
+
+            @Override
+            public InputStream stream() {
+                throw new UnsupportedOperationException();
+            }
 
             @Override
             public MemorySegment content() throws IOException {

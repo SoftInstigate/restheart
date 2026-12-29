@@ -53,8 +53,8 @@ public class PathMatchPredicate implements Predicate {
 
     PathMatchPredicate(final String... paths) {
         PathMatcher<Boolean> matcher = new PathMatcher<>();
-        for(String path : paths) {
-            if(!path.startsWith("/")) {
+        for (String path : paths) {
+            if (!path.startsWith("/")) {
                 matcher.addExactPath("/" + path, Boolean.TRUE);
             } else {
                 matcher.addExactPath(path, Boolean.TRUE);
@@ -65,10 +65,10 @@ public class PathMatchPredicate implements Predicate {
 
     public String toString() {
         Set<String> matches = pathMatcher.getExactPathMatchesSet();
-        if( matches.size() == 1 ) {
-            return "path( '" + matches.toArray()[0] +  "' )";
+        if (matches.size() == 1) {
+            return "path( '" + matches.toArray()[0] + "' )";
         } else {
-            return "path( { '" + matches.stream().collect(Collectors.joining("', '")) +  "' } )";
+            return "path( { '" + matches.stream().collect(Collectors.joining("', '")) + "' } )";
         }
     }
 
@@ -78,7 +78,7 @@ public class PathMatchPredicate implements Predicate {
         PathMatcher.PathMatch<Boolean> result = pathMatcher.match(relativePath);
         boolean matches = Boolean.TRUE.equals(result.getValue());
         if (traceEnabled) {
-            LOGGER.trace( "Path(s) [{}] {} input [{}] for {}.", pathMatcher.getExactPathMatchesSet().stream().collect(Collectors.joining(", ")), ( matches ? "MATCH" : "DO NOT MATCH" ), relativePath, value );
+            LOGGER.trace("Path(s) [{}] {} input [{}] for {}.", pathMatcher.getExactPathMatchesSet().stream().collect(Collectors.joining(", ")), ( matches ? "MATCH" : "DO NOT MATCH" ), relativePath, value);
         }
         return matches;
     }

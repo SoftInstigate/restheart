@@ -188,7 +188,7 @@ public final class LazyBsonDocument extends BsonDocument {
             case 0x08 -> p + 1; // boolean
             case 0x0b -> { // regular expression: two strings ended by a zero
                 int q = p;
-                for (int zeros = 0; zeros < 2; q++) {
+                for (int zeros = 0;zeros < 2;q++) {
                     if (b[q] == 0) {
                         zeros++;
                     }
@@ -256,7 +256,7 @@ public final class LazyBsonDocument extends BsonDocument {
                 size = input.readInt32();
                 mark.reset();
             }
-            try (var buffer = new BasicOutputBuffer(size); var writer = new BsonBinaryWriter(buffer)) {
+            try (var buffer = new BasicOutputBuffer(size);var writer = new BsonBinaryWriter(buffer)) {
                 writer.pipe(reader);
                 return new LazyBsonDocument(buffer.getInternalBuffer(), 0, buffer.getPosition());
             }

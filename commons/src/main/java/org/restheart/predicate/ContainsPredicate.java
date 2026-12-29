@@ -57,7 +57,7 @@ public class ContainsPredicate implements Predicate {
         if (attr == null) {
             return false;
         }
-        for (int i = 0; i < values.length; ++i) {
+        for (int i = 0;i < values.length;++i) {
             if (attr.contains(values[i])) {
                 return true;
             }
@@ -77,7 +77,7 @@ public class ContainsPredicate implements Predicate {
 
     @Override
     public String toString() {
-        return "contains( search={" +  String.join(", ", Arrays.asList( values ) ) + "}, value='" + attribute.toString() + "' )";
+        return "contains( search={" + String.join(", ", Arrays.asList(values)) + "}, value='" + attribute.toString() + "' )";
     }
 
     public static class Builder implements PredicateBuilder {

@@ -198,7 +198,7 @@ public abstract class PipelinedHandler {
      */
     public final String describe() {
         final var ret = new StringBuilder();
-        for (var handler = this; handler != null; handler = handler.nextHandler()) {
+        for (var handler = this;handler != null;handler = handler.nextHandler()) {
             if (!ret.isEmpty()) {
                 ret.append(" > ");
             }

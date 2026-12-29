@@ -193,7 +193,7 @@ public class PluginsScanner {
 
         try (var scanResult = classGraph.scan(Runtime.getRuntime().availableProcessors())) {
             INITIALIZERS.addAll(collectPlugins(scanResult, INITIALIZER_CLASS_NAME));
-                HTTP_SERVERS.addAll(collectPlugins(scanResult, HTTP_SERVER_CLASS_NAME));
+            HTTP_SERVERS.addAll(collectPlugins(scanResult, HTTP_SERVER_CLASS_NAME));
             AUTH_MECHANISMS.addAll(collectPlugins(scanResult, AUTHMECHANISM_CLASS_NAME));
             AUTHORIZERS.addAll(collectPlugins(scanResult, AUTHORIZER_CLASS_NAME));
             TOKEN_MANAGERS.addAll(collectPlugins(scanResult, TOKEN_MANAGER_CLASS_NAME));

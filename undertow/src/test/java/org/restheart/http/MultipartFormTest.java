@@ -147,7 +147,7 @@ class MultipartFormTest {
         final var expected = undertow(bytes(FORM), "b").stream().sorted().toList();
         assertEquals(6, expected.size());
 
-        for (int step : new int[] {1, 2, 3, 7, 8192}) {
+        for (int step : new int[]{1, 2, 3, 7, 8192}) {
             assertEquals(expected, ours(slow(bytes(FORM), step), "b").stream().sorted().toList(), "step " + step);
         }
     }

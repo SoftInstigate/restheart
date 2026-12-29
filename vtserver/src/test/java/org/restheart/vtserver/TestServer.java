@@ -48,13 +48,13 @@ final class TestServer implements AutoCloseable {
         final var https = keystore == null
                 ? "  enabled: false"
                 : """
-                    enabled: true
-                    host: 127.0.0.1
-                    port: 0
-                    keystore-path: %s
-                    keystore-password: %s
-                    certificate-password: %s\
-                  """.formatted(keystore, password, password);
+                  enabled: true
+                  host: 127.0.0.1
+                  port: 0
+                  keystore-path: %s
+                  keystore-password: %s
+                  certificate-password: %s\
+                """.formatted(keystore, password, password);
         final var file = Files.writeString(dir.resolve("conf.yml"), """
                 http-listener:
                   enabled: true

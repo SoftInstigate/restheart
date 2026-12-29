@@ -107,7 +107,7 @@ final class Proxy extends PipelinedHandler {
         }
 
         HttpResponse<InputStream> answer = null;
-        for (int i = 0; i < targets.size() && answer == null; i++) {
+        for (int i = 0;i < targets.size() && answer == null;i++) {
             final var target = targets.get(Math.floorMod(next.getAndIncrement(), targets.size()));
             try {
                 answer = client.send(request(exchange, target), BodyHandlers.ofInputStream());
@@ -240,7 +240,7 @@ final class Proxy extends PipelinedHandler {
 
         if (needsContent) {
             final var changed = ProxyResponse.content(exchange);
-            exchange.send(new ByteBuffer[] {ByteBuffer.wrap(changed == null ? new byte[0] : changed.toArray(ValueLayout.JAVA_BYTE))});
+            exchange.send(new ByteBuffer[]{ByteBuffer.wrap(changed == null ? new byte[0] : changed.toArray(ValueLayout.JAVA_BYTE))});
             return;
         }
         final long length = answer.headers().firstValueAsLong("Content-Length").orElse(-1);

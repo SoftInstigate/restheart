@@ -58,8 +58,8 @@ import com.google.gson.JsonParser;
 class SendContentTest {
     /** Texts that cross the edges of UTF-8 and of the regions the writer fills. */
     private static final List<String> TEXTS = List.of("", "plain ascii", "città è perché", "日本語のテキスト", "emoji 😀 and 🇮🇹",
-        "high surrogate at the end \uD83D", "\uDE00 low surrogate alone", "high then letter \uD83Dx", "mixed \u0000 \u007F \u0080 \u07FF \u0800 \uFFFF",
-        "a".repeat(4095) + "è", "a".repeat(4094) + "😀", "è".repeat(5000), "😀".repeat(3000) + "z");
+            "high surrogate at the end \uD83D", "\uDE00 low surrogate alone", "high then letter \uD83Dx", "mixed \u0000 \u007F \u0080 \u07FF \u0800 \uFFFF",
+            "a".repeat(4095) + "è", "a".repeat(4094) + "😀", "è".repeat(5000), "😀".repeat(3000) + "z");
 
     private static byte[] written(String text) throws Exception {
         var body = new BufferedResponseBody();
@@ -99,7 +99,7 @@ class SendContentTest {
 
     private static List<BsonValue> values() {
         var big = new BsonArray();
-        for (int i = 0; i < 2000; i++) {
+        for (int i = 0;i < 2000;i++) {
             big.add(new BsonDocument("i", new BsonInt32(i)).append("s", new BsonString("città " + i)).append("e", new BsonString("😀")));
         }
         var ret = new ArrayList<BsonValue>();
@@ -107,7 +107,7 @@ class SendContentTest {
         ret.add(new BsonDocument("a", new BsonInt32(1)).append("b", new BsonString("è \"quoted\" \\ \n")).append("c", BsonNull.VALUE));
         ret.add(new BsonDocument("d", new BsonDateTime(1_700_000_000_000L)).append("o", new BsonObjectId(new org.bson.types.ObjectId("5f1a2b3c4d5e6f7a8b9c0d1e"))));
         ret.add(new BsonDocument("l", new BsonInt64(1L << 40)).append("x", new BsonDouble(3.25)).append("m", new BsonDecimal128(Decimal128.parse("1.10"))));
-        ret.add(new BsonDocument("bin", new BsonBinary(new byte[] {1, 2, 3})).append("nested", new BsonDocument("arr", new BsonArray(List.of(new BsonInt32(1), new BsonString("z"))))));
+        ret.add(new BsonDocument("bin", new BsonBinary(new byte[]{1, 2, 3})).append("nested", new BsonDocument("arr", new BsonArray(List.of(new BsonInt32(1), new BsonString("z"))))));
         ret.add(new BsonArray());
         ret.add(new BsonArray(List.of(new BsonInt32(1), new BsonString("è"), new BsonDocument("k", BsonNull.VALUE))));
         ret.add(big);

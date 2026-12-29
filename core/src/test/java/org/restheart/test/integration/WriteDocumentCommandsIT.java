@@ -97,7 +97,7 @@ public class WriteDocumentCommandsIT extends AbstactIT {
 
         var all = queries();
         var before = finds();
-        for (int i = 0; i < WRITES; i++) {
+        for (int i = 0;i < WRITES;i++) {
             assertEquals(200, put("there", "", "{\"a\": " + i + "}"));
         }
         var findsOfTheReplacements = finds() - before;

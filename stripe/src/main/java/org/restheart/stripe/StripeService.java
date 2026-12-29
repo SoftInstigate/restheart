@@ -84,7 +84,7 @@ public class StripeService implements Provider<StripeService>, SubscriptionOwner
     public void onInit() {
         this.subscriptionOwnerProvider = accountsConf != null
                 ? new DefaultSubscriptionOwnerProvider(mclient, accountsConf.teamClaimName(), accountsConf.ownershipRole(),
-                        accountsConf.usersCollection())
+                accountsConf.usersCollection())
                 : new DefaultSubscriptionOwnerProvider(mclient, null, null);
 
         LOGGER.info("StripeService initialized with DefaultSubscriptionOwnerProvider (accountsConfig {})",

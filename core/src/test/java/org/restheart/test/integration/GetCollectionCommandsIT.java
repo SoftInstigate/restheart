@@ -49,7 +49,7 @@ public class GetCollectionCommandsIT extends AbstactIT {
         var coll = RHMongoClients.mclient().getDatabase(DB).getCollection(COLL, BsonDocument.class);
         coll.drop();
         var docs = new ArrayList<BsonDocument>();
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0;i < 30;i++) {
             docs.add(new BsonDocument("_id", new BsonInt32(i)));
         }
         coll.insertMany(docs);
@@ -77,7 +77,7 @@ public class GetCollectionCommandsIT extends AbstactIT {
         assertEquals(200, Unirest.get(page("pagesize=10")).basicAuth("admin", "secret").asString().getStatus());
 
         var before = killCursors();
-        for (int i = 0; i < READS; i++) {
+        for (int i = 0;i < READS;i++) {
             // 10 documents of 30, then all the 30: both pages are full
             var response = Unirest.get(page(i % 2 == 0 ? "pagesize=10&page=2" : "pagesize=30")).basicAuth("admin", "secret").asString();
             assertEquals(200, response.getStatus());

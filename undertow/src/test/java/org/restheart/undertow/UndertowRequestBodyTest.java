@@ -113,8 +113,8 @@ class UndertowRequestBodyTest {
         try (var client = HttpClient.newHttpClient()) {
             var uri = URI.create("http://localhost:" + ((InetSocketAddress) server.getListenerInfo().getFirst().getAddress()).getPort());
 
-            for (var chunked : new boolean[] {false, true}) {
-                for (var size : new int[] {100_000, 100_001, 300_000}) {
+            for (var chunked : new boolean[]{false, true}) {
+                for (var size : new int[]{100_000, 100_001, 300_000}) {
                     var bytes = BodyPublishers.ofByteArray(new byte[size]);
                     var request = HttpRequest.newBuilder(uri).POST(chunked ? BodyPublishers.fromPublisher(bytes) : bytes).build();
                     var response = client.send(request, BodyHandlers.ofString());
@@ -133,7 +133,7 @@ class UndertowRequestBodyTest {
     /** A limit of the server smaller than what is read before the service: still a 413, not the 400 of a broken body. */
     @Test
     void aSmallLimitOfTheServerIsA413() throws Exception {
-        for (var blocking : new boolean[] {true, false}) {
+        for (var blocking : new boolean[]{true, false}) {
             var buffer = blocking ? RequestContentBuffer.forBlockingService(65536) : RequestContentBuffer.forNonBlockingService(65536);
             var pipe = PipelinedHandler.pipe(buffer, new PipelinedHandler() {
                 @Override
@@ -153,7 +153,7 @@ class UndertowRequestBodyTest {
 
             try (var client = HttpClient.newHttpClient()) {
                 var uri = URI.create("http://localhost:" + ((InetSocketAddress) server.getListenerInfo().getFirst().getAddress()).getPort());
-                for (var size : new int[] {1000, 1001, 5000}) {
+                for (var size : new int[]{1000, 1001, 5000}) {
                     var request = HttpRequest.newBuilder(uri).POST(BodyPublishers.ofByteArray(new byte[size])).build();
                     assertEquals(size > 1000 ? 413 : 200, client.send(request, BodyHandlers.discarding()).statusCode(), "blocking " + blocking + ", " + size + " bytes");
                 }

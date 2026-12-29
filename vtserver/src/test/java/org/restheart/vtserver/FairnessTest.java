@@ -69,7 +69,7 @@ public class FairnessTest {
         try (var clients = Executors.newFixedThreadPool(CONNECTIONS)) {
             final int port = server.port();
             final List<Callable<Long>> all = new ArrayList<>();
-            for (int i = 0; i < CONNECTIONS; i++) {
+            for (int i = 0;i < CONNECTIONS;i++) {
                 all.add(() -> longestWait(port, REQUEST));
             }
             long max = 0;
@@ -108,11 +108,11 @@ public class FairnessTest {
         try (var clients = Executors.newCachedThreadPool()) {
             try {
                 final int port = server.port();
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0;i < 4;i++) {
                     clients.submit(() -> flood(port, stop));
                 }
                 final var database = new ArrayList<Future<Long>>();
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0;i < 4;i++) {
                     database.add(clients.submit(() -> longestWait(port, new String(REQUEST, StandardCharsets.US_ASCII).replace("GET /", "GET /database").getBytes(StandardCharsets.US_ASCII))));
                 }
                 for (final var wait : database) {
@@ -135,7 +135,7 @@ public class FairnessTest {
         }
         final var channels = new ArrayList<SocketChannel>();
         try (var selector = Selector.open()) {
-            for (int i = 0; i < CONNECTIONS; i++) {
+            for (int i = 0;i < CONNECTIONS;i++) {
                 final var channel = SocketChannel.open(new InetSocketAddress("127.0.0.1", port));
                 channels.add(channel);
                 channel.setOption(StandardSocketOptions.TCP_NODELAY, true);
@@ -193,7 +193,7 @@ public class FairnessTest {
     private static int response(final DataInputStream in, final Socket socket, final byte[] request) throws IOException {
         socket.getOutputStream().write(request);
         int length = 0;
-        for (int end = 0; end != 0x0d0a0d0a; length++) {
+        for (int end = 0;end != 0x0d0a0d0a;length++) {
             end = end << 8 | in.readUnsignedByte();
         }
         return length;

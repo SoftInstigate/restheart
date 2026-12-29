@@ -60,7 +60,7 @@ public final class AutoLicense {
      * @return the licences granted and revoked
      */
     public static Result fit(SubscriptionOwnerProvider provider, SubscriptionOwner owner,
-            Map<String, PlanConfig> plans, String defaultPlanId) {
+                             Map<String, PlanConfig> plans, String defaultPlanId) {
         var state = provider.readSubscription(owner, defaultPlanId);
         var plan = plans == null ? null : plans.get(state.plan());
         if (!enabled(plan)) {
@@ -72,7 +72,7 @@ public final class AutoLicense {
         var revoked = 0;
         if (limit != null) {
             var licensed = provider.licensedUserIds(owner);
-            for (var i = licensed.size() - 1; i >= limit; i--) {
+            for (var i = licensed.size() - 1;i >= limit;i--) {
                 provider.revokeLicense(owner, licensed.get(i));
                 revoked++;
             }

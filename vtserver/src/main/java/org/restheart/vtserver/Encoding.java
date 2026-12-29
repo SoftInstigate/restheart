@@ -31,11 +31,11 @@ import org.restheart.http.Headers;
 /** The compression of a response. */
 enum Encoding {
     GZIP("gzip") {
-        @Override
-        OutputStream wrap(final OutputStream out) throws IOException {
-            return new GZIPOutputStream(out, 8192, true);
-        }
-    },
+    @Override
+    OutputStream wrap(final OutputStream out) throws IOException {
+        return new GZIPOutputStream(out, 8192, true);
+    }
+},
     DEFLATE("deflate") {
         @Override
         OutputStream wrap(final OutputStream out) {
@@ -83,7 +83,7 @@ enum Encoding {
             for (final var item : line.split(",")) {
                 final var parts = item.split(";");
                 double q = 1;
-                for (int i = 1; i < parts.length; i++) {
+                for (int i = 1;i < parts.length;i++) {
                     final var p = parts[i].strip();
                     if (p.startsWith("q=")) {
                         try {

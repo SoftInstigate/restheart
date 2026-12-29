@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 
-
 /**
  * ServiceRequest implementation that handles binary content as byte arrays.
  * <p>

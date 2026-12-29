@@ -52,50 +52,50 @@ import io.undertow.util.HttpString;
 class PredicatesAgreeWithUndertowTest {
     /** Rules that a user may write. Whether each one is valid is for Undertow to say: see {@link #check}. */
     private static final List<String> RULES = List.of(
-        // constants and operators
-        "true", "false", "not true", "not false", "true and false", "true or false", "false or true and false", "(false or true) and false",
-        "not false and true", "not (true and false)", "not not true", "true and (false or (true and not false))",
-        // path
-        "path('/coll/doc one')", "path(/coll)", "path('/coll')", "path({'/coll/doc one', '/other'})", "path('/coll/doc one', '/other')", "path(coll)",
-        "path[/coll]", "path('/coll/doc one/')",
-        // path-prefix
-        "path-prefix('/coll')", "path-prefix(/coll/doc)", "path-prefix('/coll/')", "path-prefix('/other')", "path-prefix({'/x', '/coll'})", "path-prefix(coll)",
-        "path-prefix('/')", "path-prefix('/coll/doc one')",
-        // path-suffix
-        "path-suffix('one')", "path-suffix(' one')", "path-suffix(two)", "path-suffix({'x', 'one'})",
-        // path-template
-        "path-template('/coll/{doc}')", "path-template('/{db}/{doc}')", "path-template('/x/{y}')", "path-template('/coll/{doc}/{more}')",
-        "path-template(value='/coll/{doc}', match='%{REQUEST_PATH}')", "path-template(value='/{a}', match='%{q,one}')",
-        // method
-        "method(GET)", "method(get)", "method(POST)", "method({POST, GET})", "method(POST, GET)", "method('GET')",
-        // equals
-        "equals(%{METHOD}, GET)", "equals({%{METHOD}, GET})", "equals(%{q,one}, 1)", "equals(%{q,missing}, 1)", "equals(%{q,one}, '1', 1)",
-        "equals(%{q,missing}, %{i,missing})", "equals('%{METHOD} x', 'GET x')", "equals(%{q,multi}, '[x, y]')",
-        // contains
-        "contains(search=x, value=%{q,multi})", "contains(search={a, y}, value=%{q,multi})", "contains(value=%{i,header}, search=val)",
-        "contains(value=%{i,missing}, search=val)", "contains(value=%{RELATIVE_PATH}, search={'nope', 'doc'})",
-        // exists
-        "exists(%{q,one})", "exists(%{q,missing})", "exists('%{i,header}')", "exists(${nothing})",
-        // regex
-        "regex(pattern='/coll/(.*)', value=%{RELATIVE_PATH})", "regex(pattern='^/COLL', value=%{RELATIVE_PATH}, case-sensitive=false)",
-        "regex(pattern='^/COLL', value=%{RELATIVE_PATH})", "regex(pattern='coll', value=%{RELATIVE_PATH}, full-match=true)",
-        "regex(pattern='.*coll.*', value=%{RELATIVE_PATH}, full-match=true)", "regex('/coll/.*')", "regex(pattern='(\\d)', value=%{q,one})",
-        // others
-        "idempotent", "idempotent()", "secure", "secure()",
-        // combinations, and the predicate context read back by a later predicate
-        "path-prefix('/coll') and method(GET)", "path-prefix('/coll') and not method(GET)", "path-prefix('/coll') or method(POST)",
-        "path-template('/coll/{doc}') and equals(${doc}, 'doc one')", "path-template('/coll/{doc}') and equals(${doc}, other)",
-        "regex(pattern='/coll/(.*)', value=%{RELATIVE_PATH}) and equals(${1}, 'doc one')", "path-prefix('/coll') and equals(${remaining}, '/doc one')",
-        "method(GET) and (path('/nope') or path-prefix('/coll')) and not exists(%{q,missing})",
-        "path-prefix('/coll') and (method(POST) or equals(%{q,one}, 1)) and contains(value=%{q,multi}, search=y)",
-        "not path-prefix('/other') and not method(POST) and exists(%{i,header})",
-        // layout: spaces, comments, quotes, line breaks
-        "  path-prefix( '/coll' )   and   method( GET )  ", "path-prefix(\"/coll\")", "# a comment\ntrue", "true # not a comment", "path('/it\\'s')",
-        "path-prefix('/coll') and\n   method(GET)", "path-prefix('/coll')\nand method(GET)", "path-prefix('/coll')\nmethod(GET)",
-        // not valid
-        "", "path(", "path)", "and", "path('/a') and", "nope()", "nope", "path-prefix('/a' '/b')", "equals(%{METHOD} GET)", "method(GET) method(POST)",
-        "path-prefix(/a) -> done", "path(nope=/a)", "regex(value=%{METHOD})", "(true", "true)", "not", "path-prefix('/a') or or method(GET)", "path('/a",
-        "contains(search=x)", "{ true }", "true; false");
+            // constants and operators
+            "true", "false", "not true", "not false", "true and false", "true or false", "false or true and false", "(false or true) and false",
+            "not false and true", "not (true and false)", "not not true", "true and (false or (true and not false))",
+            // path
+            "path('/coll/doc one')", "path(/coll)", "path('/coll')", "path({'/coll/doc one', '/other'})", "path('/coll/doc one', '/other')", "path(coll)",
+            "path[/coll]", "path('/coll/doc one/')",
+            // path-prefix
+            "path-prefix('/coll')", "path-prefix(/coll/doc)", "path-prefix('/coll/')", "path-prefix('/other')", "path-prefix({'/x', '/coll'})", "path-prefix(coll)",
+            "path-prefix('/')", "path-prefix('/coll/doc one')",
+            // path-suffix
+            "path-suffix('one')", "path-suffix(' one')", "path-suffix(two)", "path-suffix({'x', 'one'})",
+            // path-template
+            "path-template('/coll/{doc}')", "path-template('/{db}/{doc}')", "path-template('/x/{y}')", "path-template('/coll/{doc}/{more}')",
+            "path-template(value='/coll/{doc}', match='%{REQUEST_PATH}')", "path-template(value='/{a}', match='%{q,one}')",
+            // method
+            "method(GET)", "method(get)", "method(POST)", "method({POST, GET})", "method(POST, GET)", "method('GET')",
+            // equals
+            "equals(%{METHOD}, GET)", "equals({%{METHOD}, GET})", "equals(%{q,one}, 1)", "equals(%{q,missing}, 1)", "equals(%{q,one}, '1', 1)",
+            "equals(%{q,missing}, %{i,missing})", "equals('%{METHOD} x', 'GET x')", "equals(%{q,multi}, '[x, y]')",
+            // contains
+            "contains(search=x, value=%{q,multi})", "contains(search={a, y}, value=%{q,multi})", "contains(value=%{i,header}, search=val)",
+            "contains(value=%{i,missing}, search=val)", "contains(value=%{RELATIVE_PATH}, search={'nope', 'doc'})",
+            // exists
+            "exists(%{q,one})", "exists(%{q,missing})", "exists('%{i,header}')", "exists(${nothing})",
+            // regex
+            "regex(pattern='/coll/(.*)', value=%{RELATIVE_PATH})", "regex(pattern='^/COLL', value=%{RELATIVE_PATH}, case-sensitive=false)",
+            "regex(pattern='^/COLL', value=%{RELATIVE_PATH})", "regex(pattern='coll', value=%{RELATIVE_PATH}, full-match=true)",
+            "regex(pattern='.*coll.*', value=%{RELATIVE_PATH}, full-match=true)", "regex('/coll/.*')", "regex(pattern='(\\d)', value=%{q,one})",
+            // others
+            "idempotent", "idempotent()", "secure", "secure()",
+            // combinations, and the predicate context read back by a later predicate
+            "path-prefix('/coll') and method(GET)", "path-prefix('/coll') and not method(GET)", "path-prefix('/coll') or method(POST)",
+            "path-template('/coll/{doc}') and equals(${doc}, 'doc one')", "path-template('/coll/{doc}') and equals(${doc}, other)",
+            "regex(pattern='/coll/(.*)', value=%{RELATIVE_PATH}) and equals(${1}, 'doc one')", "path-prefix('/coll') and equals(${remaining}, '/doc one')",
+            "method(GET) and (path('/nope') or path-prefix('/coll')) and not exists(%{q,missing})",
+            "path-prefix('/coll') and (method(POST) or equals(%{q,one}, 1)) and contains(value=%{q,multi}, search=y)",
+            "not path-prefix('/other') and not method(POST) and exists(%{i,header})",
+            // layout: spaces, comments, quotes, line breaks
+            "  path-prefix( '/coll' )   and   method( GET )  ", "path-prefix(\"/coll\")", "# a comment\ntrue", "true # not a comment", "path('/it\\'s')",
+            "path-prefix('/coll') and\n   method(GET)", "path-prefix('/coll')\nand method(GET)", "path-prefix('/coll')\nmethod(GET)",
+            // not valid
+            "", "path(", "path)", "and", "path('/a') and", "nope()", "nope", "path-prefix('/a' '/b')", "equals(%{METHOD} GET)", "method(GET) method(POST)",
+            "path-prefix(/a) -> done", "path(nope=/a)", "regex(value=%{METHOD})", "(true", "true)", "not", "path-prefix('/a') or or method(GET)", "path('/a",
+            "contains(search=x)", "{ true }", "true; false");
 
     private static HttpServerExchange exchange(String method) throws Exception {
         var exchange = new HttpServerExchange(null);
@@ -109,7 +109,7 @@ class PredicatesAgreeWithUndertowTest {
         exchange.addQueryParam("multi", "x");
         exchange.addQueryParam("multi", "y");
         exchange.setRequestScheme("https");
-        exchange.setSourceAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[] {10, 1, 2, 3}), 4567));
+        exchange.setSourceAddress(new InetSocketAddress(InetAddress.getByAddress(new byte[]{10, 1, 2, 3}), 4567));
         return exchange;
     }
 

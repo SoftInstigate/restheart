@@ -23,7 +23,6 @@ import org.restheart.http.RequestBody;
 import java.io.IOException;
 
 
-
 /**
  * ServiceRequest implementation that handles plain text content as strings.
  * <p>

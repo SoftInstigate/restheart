@@ -60,7 +60,7 @@ final class BsonJsonWriter {
     private static final boolean[] AS_IS = new boolean[32];
 
     static {
-        for (int type : new int[] {
+        for (int type : new int[]{
             Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER, Character.OTHER_LETTER,
             Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER, Character.SPACE_SEPARATOR,
             Character.CONNECTOR_PUNCTUATION, Character.DASH_PUNCTUATION, Character.START_PUNCTUATION, Character.END_PUNCTUATION,
@@ -302,7 +302,7 @@ final class BsonJsonWriter {
             case 0x07 -> {
                 bytes(OID);
                 room(ROOM);
-                for (int i = p; i < p + 12; i++) {
+                for (int i = p;i < p + 12;i++) {
                     buf[pos++] = HEX[(b[i] >> 4) & 0xf];
                     buf[pos++] = HEX[b[i] & 0xf];
                 }
@@ -477,10 +477,10 @@ final class BsonJsonWriter {
             n = -n;
         }
         int digits = 1;
-        for (long m = n; m >= 10; m /= 10) {
+        for (long m = n;m >= 10;m /= 10) {
             digits++;
         }
-        for (int i = pos + digits - 1; i >= pos; i--) {
+        for (int i = pos + digits - 1;i >= pos;i--) {
             buf[i] = (byte) ('0' + n % 10);
             n /= 10;
         }
@@ -494,7 +494,7 @@ final class BsonJsonWriter {
         while (i < length) {
             room(1);
             final int n = Math.min(length - i, buf.length - pos);
-            for (int k = 0; k < n; k++) {
+            for (int k = 0;k < n;k++) {
                 buf[pos++] = (byte) s.charAt(i++);
             }
         }

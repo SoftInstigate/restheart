@@ -58,7 +58,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import org.restheart.plugins.Interceptor;
 import org.restheart.plugins.InterceptPoint;
-import org.restheart.handlers.ResponseInterceptorsExecutor;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -682,7 +681,7 @@ public final class Bootstrapper {
      * @return a GracefulShutdownHandler
      */
     private static PipelinedHandler getPipeline(final Set<PluginRecord<AuthMechanism>> authMechanisms,
-                                                       final Set<PluginRecord<Authorizer>> authorizers, final PluginRecord<TokenManager> tokenManager) {
+                                                final Set<PluginRecord<Authorizer>> authorizers, final PluginRecord<TokenManager> tokenManager) {
         PluginsRegistryImpl
                 .getInstance()
                 .rootRouter()

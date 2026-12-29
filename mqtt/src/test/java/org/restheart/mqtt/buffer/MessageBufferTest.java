@@ -144,7 +144,7 @@ class MessageBufferTest {
     void testRingOverflowByCountReturnsItsBytes() {
         MessageBuffer buffer = new MessageBuffer(2, Strategy.RING, 0, 1_000_000);
 
-        for (int i = 0; i < 50; i++) {
+        for (int i = 0;i < 50;i++) {
             buffer.offer(new Pending(msg("t", "payload-" + i), () -> {
             }));
         }

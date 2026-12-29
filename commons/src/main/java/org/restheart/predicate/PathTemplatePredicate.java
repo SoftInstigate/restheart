@@ -65,7 +65,7 @@ public class PathTemplatePredicate implements Predicate {
     public boolean resolve(final Request<?> exchange) {
         final Map<String, String> params = new HashMap<>();
         String path = attribute.readAttribute(exchange);
-        if(path == null) {
+        if (path == null) {
             return false;
         }
         boolean result = this.value.matches(path, params);
@@ -74,8 +74,8 @@ public class PathTemplatePredicate implements Predicate {
         }
         if (result) {
             Map<String, Object> context = Predicate.context(exchange);
-            if (traceEnabled ) {
-                params.entrySet().forEach( param -> LOGGER.trace("Storing template match [{}={}] for {}.", param.getKey(), param.getValue(), exchange) );
+            if (traceEnabled) {
+                params.entrySet().forEach(param -> LOGGER.trace("Storing template match [{}={}] for {}.", param.getKey(), param.getValue(), exchange));
             }
             context.putAll(params);
         }
@@ -83,10 +83,10 @@ public class PathTemplatePredicate implements Predicate {
     }
 
     public String toString() {
-        if( attribute == ExchangeAttributes.relativePath() ) {
-            return "path-template( '" + template +  "' )";
+        if (attribute == ExchangeAttributes.relativePath()) {
+            return "path-template( '" + template + "' )";
         } else {
-            return "path-template( value='" + template +  "', match='" + attribute.toString() + "' )";
+            return "path-template( value='" + template + "', match='" + attribute.toString() + "' )";
         }
     }
 

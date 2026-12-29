@@ -51,8 +51,8 @@ class OrPredicate implements Predicate {
     @Override
     public String toString() {
         StringBuilder result = new StringBuilder();
-        for(final Predicate predicate : predicates) {
-            if( result.length() > 0 ) {
+        for (final Predicate predicate : predicates) {
+            if (result.length() > 0) {
                 result.append(" or ");
             }
             result.append(predicate.toString());

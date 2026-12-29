@@ -49,26 +49,26 @@ public class ExchangeAttributeParser {
 
     /** The attributes of the language. Undertow finds them with a ServiceLoader; here the list is fixed. */
     private static final List<ExchangeAttributeBuilder> BUILDERS = List.of(
-        new RelativePathAttribute.Builder(),
-        new RequestPathAttribute.Builder(),
-        new RequestURLAttribute.Builder(),
-        new QueryStringAttribute.Builder(),
-        new QueryParameterAttribute.Builder(),
-        new RequestHeaderAttribute.Builder(),
-        new RequestMethodAttribute.Builder(),
-        new RequestProtocolAttribute.Builder(),
-        new RequestSchemeAttribute.Builder(),
-        new HostAndPortAttribute.Builder(),
-        new RemoteIPAttribute.Builder(),
-        new RemoteUserAttribute.Builder(),
-        new RequestCookieAttribute.Builder(),
-        new SecureExchangeAttribute.Builder(),
-        new RequestLineAttribute.Builder(),
-        new LocalIPAttribute.Builder(),
-        new LocalPortAttribute.Builder(),
-        new LocalServerNameAttribute.Builder(),
-        new DateTimeAttribute.Builder(),
-        new PredicateContextAttribute.Builder());
+            new RelativePathAttribute.Builder(),
+            new RequestPathAttribute.Builder(),
+            new RequestURLAttribute.Builder(),
+            new QueryStringAttribute.Builder(),
+            new QueryParameterAttribute.Builder(),
+            new RequestHeaderAttribute.Builder(),
+            new RequestMethodAttribute.Builder(),
+            new RequestProtocolAttribute.Builder(),
+            new RequestSchemeAttribute.Builder(),
+            new HostAndPortAttribute.Builder(),
+            new RemoteIPAttribute.Builder(),
+            new RemoteUserAttribute.Builder(),
+            new RequestCookieAttribute.Builder(),
+            new SecureExchangeAttribute.Builder(),
+            new RequestLineAttribute.Builder(),
+            new LocalIPAttribute.Builder(),
+            new LocalPortAttribute.Builder(),
+            new LocalServerNameAttribute.Builder(),
+            new DateTimeAttribute.Builder(),
+            new PredicateContextAttribute.Builder());
 
     private final List<ExchangeAttributeBuilder> builders;
     private final List<ExchangeAttributeWrapper> wrappers;
@@ -104,7 +104,7 @@ public class ExchangeAttributeParser {
         int pos = 0;
         int state = 0; //0 = literal, 1 = %, 2 = %{, 3 = $, 4 = ${
         int braceDepth = 0; // Track the depth of curly braces
-        for (int i = 0; i < valueString.length(); ++i) {
+        for (int i = 0;i < valueString.length();++i) {
             char c = valueString.charAt(i);
             switch (state) {
                 case 0: {
@@ -208,7 +208,7 @@ public class ExchangeAttributeParser {
 
     private ExchangeAttribute wrap(ExchangeAttribute attribute) {
         ExchangeAttribute res = attribute;
-        for(ExchangeAttributeWrapper w : wrappers) {
+        for (ExchangeAttributeWrapper w : wrappers) {
             res = w.wrap(res);
         }
         return res;

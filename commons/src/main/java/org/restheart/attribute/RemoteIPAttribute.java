@@ -56,7 +56,7 @@ public class RemoteIPAttribute implements ExchangeAttribute {
             //in this case we just return the IP of the balancer
             address = request.peerAddress().getAddress();
         }
-        if(address == null) {
+        if (address == null) {
             return null;
         }
         return address.getHostAddress();

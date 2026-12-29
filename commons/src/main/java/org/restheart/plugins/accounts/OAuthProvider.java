@@ -63,7 +63,7 @@ public interface OAuthProvider {
      * @return the full authorization URL
      */
     String authorizationUrl(String clientId, String clientSecret,
-                               String callbackUrl, String scope, String state);
+                            String callbackUrl, String scope, String state);
 
     /**
      * Exchanges the authorization code for an access token and fetches the

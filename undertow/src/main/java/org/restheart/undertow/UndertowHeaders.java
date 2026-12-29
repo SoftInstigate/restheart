@@ -37,13 +37,13 @@ final class UndertowHeaders implements Headers {
      * name copies it and computes its hash. The table is fixed, since a client chooses the other names.
      */
     private static final Map<String, HttpString> KNOWN = known(
-        "Accept", "Accept-Encoding", "Accept-Language", "Auth-Token", "Authorization", "Cache-Control", "Connection",
-        "Content-Encoding", "Content-Length", "Content-Type", "Cookie", "Date", "ETag", "Host",
-        "If-Match", "If-None-Match", "Last-Event-ID", "Location", "Origin", "Set-Cookie", "Transfer-Encoding",
-        "Upgrade", "Vary", "WWW-Authenticate", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto",
-        "X-Powered-By",
-        "Access-Control-Allow-Credentials", "Access-Control-Allow-Headers", "Access-Control-Allow-Methods",
-        "Access-Control-Allow-Origin", "Access-Control-Expose-Headers");
+            "Accept", "Accept-Encoding", "Accept-Language", "Auth-Token", "Authorization", "Cache-Control", "Connection",
+            "Content-Encoding", "Content-Length", "Content-Type", "Cookie", "Date", "ETag", "Host",
+            "If-Match", "If-None-Match", "Last-Event-ID", "Location", "Origin", "Set-Cookie", "Transfer-Encoding",
+            "Upgrade", "Vary", "WWW-Authenticate", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto",
+            "X-Powered-By",
+            "Access-Control-Allow-Credentials", "Access-Control-Allow-Headers", "Access-Control-Allow-Methods",
+            "Access-Control-Allow-Origin", "Access-Control-Expose-Headers");
 
     private final HeaderMap map;
 

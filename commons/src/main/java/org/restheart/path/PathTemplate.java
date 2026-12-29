@@ -66,12 +66,12 @@ public class PathTemplate implements Comparable<PathTemplate> {
 
     public static PathTemplate create(final String inputPath) {
         // a path is required
-        if(inputPath == null) {
+        if (inputPath == null) {
             throw new IllegalArgumentException("Path must be specified");
         }
 
         // prepend a "/" if none is present
-        if(!inputPath.startsWith("/")) {
+        if (!inputPath.startsWith("/")) {
             return PathTemplate.create("/" + inputPath);
         }
 
@@ -89,7 +89,7 @@ public class PathTemplate implements Comparable<PathTemplate> {
         //4 expecting either template or segment
         //5 in segment
 
-        for (int i = 0; i < path.length(); ++i) {
+        for (int i = 0;i < path.length();++i) {
             final int c = path.charAt(i);
             switch (state) {
                 case 0: {
@@ -160,7 +160,7 @@ public class PathTemplate implements Comparable<PathTemplate> {
         switch (state) {
             case 1:
                 trailingSlash = true;
-                //fall through
+            //fall through
             case 0: {
                 base = path;
                 break;
@@ -179,8 +179,8 @@ public class PathTemplate implements Comparable<PathTemplate> {
             }
         }
         final Set<String> templates = new HashSet<>();
-        for(Part part : parts) {
-            if(part.template) {
+        for (Part part : parts) {
+            if (part.template) {
                 templates.add(part.part);
             }
         }
@@ -206,7 +206,7 @@ public class PathTemplate implements Comparable<PathTemplate> {
             if (!path.startsWith(startBase)) {
                 return false;
             }
-            pathParameters.put("*", path.substring(indexOf,path.length()));
+            pathParameters.put("*", path.substring(indexOf, path.length()));
             return true;
         }
 
@@ -218,11 +218,11 @@ public class PathTemplate implements Comparable<PathTemplate> {
         if (!template) {
             return path.length() == baseLength;
         }
-        if(trailingSlash) {
+        if (trailingSlash) {
             //the template has a trailing slash
             //we verify this first as it is cheap
             //and it simplifies the matching algorithm below
-            if(path.charAt(path.length() -1 ) != '/') {
+            if (path.charAt(path.length() - 1) != '/') {
                 return false;
             }
         }
@@ -231,7 +231,7 @@ public class PathTemplate implements Comparable<PathTemplate> {
         PathTemplate.Part current = parts.get(currentPartPosition);
         int stringStart = baseLength;
         int i;
-        for (i = baseLength; i < path.length(); ++i) {
+        for (i = baseLength;i < path.length();++i) {
             final char currentChar = path.charAt(i);
             if (currentChar == '?' || current.part.equals("*")) {
                 break;
@@ -259,7 +259,7 @@ public class PathTemplate implements Comparable<PathTemplate> {
 
         String result = path.substring(stringStart, i);
         if (current.part.equals("*")) {
-            pathParameters.put(current.part, path.substring(stringStart,path.length()));
+            pathParameters.put(current.part, path.substring(stringStart, path.length()));
             return true;
         }
         if (current.template) {
@@ -317,7 +317,7 @@ public class PathTemplate implements Comparable<PathTemplate> {
 
         //the first path with a non-template element
         int i = 0;
-        for (; ; ) {
+        for (;;) {
             if (parts.size() == i) {
                 if (o.parts.size() == i) {
                     return base.compareTo(o.base);

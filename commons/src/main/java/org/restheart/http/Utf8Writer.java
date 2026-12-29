@@ -53,7 +53,7 @@ public final class Utf8Writer extends Writer {
 
     @Override
     public void write(final char[] cbuf, final int off, final int len) throws IOException {
-        for (int i = off, end = off + len; i < end; i++) {
+        for (int i = off, end = off + len;i < end;i++) {
             put(cbuf[i]);
         }
     }
@@ -61,7 +61,7 @@ public final class Utf8Writer extends Writer {
     @Override
     public void write(final String str, final int off, final int len) throws IOException {
         if (len < LONG) {
-            for (int i = off, end = off + len; i < end; i++) {
+            for (int i = off, end = off + len;i < end;i++) {
                 put(str.charAt(i));
             }
             return;

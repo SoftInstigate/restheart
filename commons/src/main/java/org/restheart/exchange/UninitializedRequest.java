@@ -26,7 +26,6 @@ import java.io.IOException;
 import java.util.function.Consumer;
 
 
-
 /**
  * ServiceRequest implementation that represents an uninitialized request state.
  * <p>

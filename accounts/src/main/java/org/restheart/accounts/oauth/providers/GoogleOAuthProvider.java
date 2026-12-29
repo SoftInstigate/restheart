@@ -61,7 +61,7 @@ public class GoogleOAuthProvider implements OAuthProvider, Initializer {
 
     @Override
     public String authorizationUrl(String clientId, String clientSecret,
-                                      String callbackUrl, String scope, String state) {
+                                   String callbackUrl, String scope, String state) {
         return buildService(clientId, clientSecret, callbackUrl, scope).getAuthorizationUrl(state);
     }
 

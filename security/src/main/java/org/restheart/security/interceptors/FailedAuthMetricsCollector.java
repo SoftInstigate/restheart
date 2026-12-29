@@ -39,7 +39,6 @@ import com.codahale.metrics.Slf4jReporter;
 import com.codahale.metrics.Slf4jReporter.LoggingLevel;
 
 
-
 /**
  * Collects metrics for failed authentication attempts.
  * <p>

@@ -77,7 +77,7 @@ final class TlsTransport implements Transport {
     }
 
     private void tasks() {
-        for (var task = engine.getDelegatedTask(); task != null; task = engine.getDelegatedTask()) {
+        for (var task = engine.getDelegatedTask();task != null;task = engine.getDelegatedTask()) {
             task.run();
         }
     }

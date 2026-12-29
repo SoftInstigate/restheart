@@ -191,10 +191,10 @@ class MqttConfigTest {
 
     @ParameterizedTest(name = "{0}:// resolves to default port {1}, tls={2}, webSocket={3}")
     @CsvSource({
-        "ssl, 8883, true, false",
-        "mqtts, 8883, true, false",
-        "ws, 80, false, true",
-        "wss, 443, true, true"
+            "ssl, 8883, true, false",
+            "mqtts, 8883, true, false",
+            "ws, 80, false, true",
+            "wss, 443, true, true"
     })
     @DisplayName("ssl://, mqtts://, ws:// and wss:// resolve to their transport and default port")
     void testSchemeDefaultsPortAndTransport(String scheme, int port, boolean tls, boolean webSocket) {

@@ -239,7 +239,7 @@ public final class MultipartForm implements AutoCloseable {
 
         @Override
         public void write(final int b) throws IOException {
-            write(new byte[] {(byte) b}, 0, 1);
+            write(new byte[]{(byte) b}, 0, 1);
         }
 
         @Override
@@ -306,7 +306,7 @@ public final class MultipartForm implements AutoCloseable {
                 int i = from;
                 final int last = to - delimiter.length;
 
-                for (; i <= last; i++) {
+                for (;i <= last;i++) {
                     if (buffer[i] == '\r' && java.util.Arrays.equals(buffer, i, i + delimiter.length, delimiter, 0, delimiter.length)) {
                         out.write(buffer, from, i - from);
                         from = i + delimiter.length;
@@ -355,7 +355,7 @@ public final class MultipartForm implements AutoCloseable {
             while (true) {
                 final var line = new ByteArrayOutputStream(80);
 
-                for (int b = read(); b != '\n'; b = read()) {
+                for (int b = read();b != '\n';b = read()) {
                     if (++size > MAX_HEADERS_SIZE) {
                         throw new IllegalArgumentException("the headers of a part of the form are too large");
                     }

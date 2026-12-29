@@ -81,28 +81,115 @@ public final class InMemoryExchange implements HttpExchange {
         return responseBody == null && stream != null ? stream.toByteArray() : responseBody;
     }
 
-    @Override public String method() { return method; }
-    @Override public String path() { return path; }
-    @Override public String relativePath() { return relativePath; }
-    @Override public void relativePath(final String relativePath) { this.relativePath = relativePath; }
-    @Override public String resolvedPath() { return resolvedPath; }
-    @Override public void resolvedPath(final String resolvedPath) { this.resolvedPath = resolvedPath; }
-    @Override public String queryString() { return queryString; }
-    @Override public void queryString(final String queryString) { this.queryString = queryString; }
-    @Override public String decodedQueryString() { return URLDecoder.decode(queryString, StandardCharsets.UTF_8); }
-    @Override public Map<String, Deque<String>> queryParameters() { return queryParameters; }
-    @Override public String uri() { return path; }
-    @Override public String url() { return "http://" + hostAndPort() + path; }
-    @Override public String scheme() { return "http"; }
-    @Override public String protocol() { return "HTTP/1.1"; }
-    @Override public String hostName() { return hostAndPort().replaceFirst(":\\d+$", ""); }
-    @Override public String hostAndPort() { return requestHeaders.contains("Host") ? requestHeaders.first("Host") : "localhost"; }
-    @Override public boolean isSecure() { return false; }
-    @Override public boolean isConnectionSecure() { return false; }
-    @Override public InetSocketAddress remoteAddress() { return new InetSocketAddress("127.0.0.1", 0); }
-    @Override public InetSocketAddress peerAddress() { return remoteAddress(); }
-    @Override public InetSocketAddress localAddress() { return new InetSocketAddress("127.0.0.1", 0); }
-    @Override public Headers requestHeaders() { return requestHeaders; }
+    @Override
+    public String method() {
+        return method;
+    }
+
+    @Override
+    public String path() {
+        return path;
+    }
+
+    @Override
+    public String relativePath() {
+        return relativePath;
+    }
+
+    @Override
+    public void relativePath(final String relativePath) {
+        this.relativePath = relativePath;
+    }
+
+    @Override
+    public String resolvedPath() {
+        return resolvedPath;
+    }
+
+    @Override
+    public void resolvedPath(final String resolvedPath) {
+        this.resolvedPath = resolvedPath;
+    }
+
+    @Override
+    public String queryString() {
+        return queryString;
+    }
+
+    @Override
+    public void queryString(final String queryString) {
+        this.queryString = queryString;
+    }
+
+    @Override
+    public String decodedQueryString() {
+        return URLDecoder.decode(queryString, StandardCharsets.UTF_8);
+    }
+
+    @Override
+    public Map<String, Deque<String>> queryParameters() {
+        return queryParameters;
+    }
+
+    @Override
+    public String uri() {
+        return path;
+    }
+
+    @Override
+    public String url() {
+        return "http://" + hostAndPort() + path;
+    }
+
+    @Override
+    public String scheme() {
+        return "http";
+    }
+
+    @Override
+    public String protocol() {
+        return "HTTP/1.1";
+    }
+
+    @Override
+    public String hostName() {
+        return hostAndPort().replaceFirst(":\\d+$", "");
+    }
+
+    @Override
+    public String hostAndPort() {
+        return requestHeaders.contains("Host") ? requestHeaders.first("Host") : "localhost";
+    }
+
+    @Override
+    public boolean isSecure() {
+        return false;
+    }
+
+    @Override
+    public boolean isConnectionSecure() {
+        return false;
+    }
+
+    @Override
+    public InetSocketAddress remoteAddress() {
+        return new InetSocketAddress("127.0.0.1", 0);
+    }
+
+    @Override
+    public InetSocketAddress peerAddress() {
+        return remoteAddress();
+    }
+
+    @Override
+    public InetSocketAddress localAddress() {
+        return new InetSocketAddress("127.0.0.1", 0);
+    }
+
+    @Override
+    public Headers requestHeaders() {
+        return requestHeaders;
+    }
 
     @Override
     public String requestCookie(final String name) {
@@ -116,7 +203,10 @@ public final class InMemoryExchange implements HttpExchange {
         return null;
     }
 
-    @Override public long requestContentLength() { return requestBody.length; }
+    @Override
+    public long requestContentLength() {
+        return requestBody.length;
+    }
 
     @Override
     public RequestBody requestBody() {
@@ -124,18 +214,52 @@ public final class InMemoryExchange implements HttpExchange {
         final var body = replaced == null ? requestBody : replaced;
 
         return new MeteredRequestBody(this, new RequestBodySource() {
-            @Override public boolean isPresent() { return body.length > 0; }
-            @Override public long length() { return body.length; }
-            @Override public MemorySegment content() { return MemorySegment.ofArray(body); }
-            @Override public byte[] bytes() { return body; }
-            @Override public InputStream stream() { return new ByteArrayInputStream(body); }
+            @Override
+            public boolean isPresent() {
+                return body.length > 0;
+            }
+
+            @Override
+            public long length() {
+                return body.length;
+            }
+
+            @Override
+            public MemorySegment content() {
+                return MemorySegment.ofArray(body);
+            }
+
+            @Override
+            public byte[] bytes() {
+                return body;
+            }
+
+            @Override
+            public InputStream stream() {
+                return new ByteArrayInputStream(body);
+            }
         });
     }
 
-    @Override public int status() { return status; }
-    @Override public void status(final int status) { this.status = status; }
-    @Override public Headers responseHeaders() { return responseHeaders; }
-    @Override public boolean isResponseStarted() { return complete; }
+    @Override
+    public int status() {
+        return status;
+    }
+
+    @Override
+    public void status(final int status) {
+        this.status = status;
+    }
+
+    @Override
+    public Headers responseHeaders() {
+        return responseHeaders;
+    }
+
+    @Override
+    public boolean isResponseStarted() {
+        return complete;
+    }
 
     @Override
     public void send(final ByteBuffer[] body) {
@@ -196,9 +320,28 @@ public final class InMemoryExchange implements HttpExchange {
         onComplete.add(action);
     }
 
-    @Override public boolean isComplete() { return complete; }
-    @Override public boolean isResponseComplete() { return complete; }
-    @Override public String requestId() { return "in-memory"; }
-    @Override public ExchangeState state() { return state; }
-    @Override public Map<String, Object> attachments() { return attachments; }
+    @Override
+    public boolean isComplete() {
+        return complete;
+    }
+
+    @Override
+    public boolean isResponseComplete() {
+        return complete;
+    }
+
+    @Override
+    public String requestId() {
+        return "in-memory";
+    }
+
+    @Override
+    public ExchangeState state() {
+        return state;
+    }
+
+    @Override
+    public Map<String, Object> attachments() {
+        return attachments;
+    }
 }

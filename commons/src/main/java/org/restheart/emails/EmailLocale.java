@@ -138,7 +138,7 @@ public final class EmailLocale {
             var tag = parts[0].strip();
             var q = 1d;
 
-            for (var i = 1; i < parts.length; i++) {
+            for (var i = 1;i < parts.length;i++) {
                 var param = parts[i].strip();
                 if (param.startsWith("q=") || param.startsWith("Q=")) {
                     try {

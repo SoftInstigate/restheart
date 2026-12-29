@@ -102,7 +102,7 @@ public interface HttpServer extends ConfigurablePlugin {
      * @throws UnsupportedOperationException if this server has no proxy: RESTHeart stops at startup and says so
      */
     default PipelinedHandler proxy(org.restheart.configuration.ProxiedResource resource, java.util.List<java.net.URI> targets, PipelinedHandler onResponse,
-                           boolean needsContent, PipelinedHandler sender, Configuration configuration) throws java.security.GeneralSecurityException {
+                                   boolean needsContent, PipelinedHandler sender, Configuration configuration) throws java.security.GeneralSecurityException {
         throw new UnsupportedOperationException("this HTTP server has no reverse proxy");
     }
 

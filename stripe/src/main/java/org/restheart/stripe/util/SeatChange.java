@@ -34,9 +34,11 @@ import org.restheart.utils.HttpStatus;
 public final class SeatChange {
 
     /** Why the change is refused: the HTTP status and the message. */
-    public record Refusal(int status, String message) {}
+    public record Refusal(int status, String message) {
+    }
 
-    private SeatChange() {}
+    private SeatChange() {
+    }
 
     /**
      * @param state         the team's subscription

@@ -10,8 +10,6 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.MongoRequest;
 
-import org.restheart.security.Account;
-
 /**
  * What {@code @roles} resolves to, and — the part that actually bit — what it
  * becomes once interpolated into a predicate string.

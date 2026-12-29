@@ -79,18 +79,18 @@ public class PredicateExpressionParser {
     }
 
     private static Predicate handlePredicateNode(String contents, Node node, Map<String, PredicateBuilder> handlerBuilders, ExchangeAttributeParser parser) {
-        if(node instanceof AndNode) {
-            AndNode andNode = (AndNode)node;
+        if (node instanceof AndNode) {
+            AndNode andNode = (AndNode) node;
             return Predicates.and(handlePredicateNode(contents, andNode.getLeft(), handlerBuilders, parser), handlePredicateNode(contents, andNode.getRight(), handlerBuilders, parser));
-        } else if(node instanceof OrNode) {
-            OrNode orNode = (OrNode)node;
+        } else if (node instanceof OrNode) {
+            OrNode orNode = (OrNode) node;
             return Predicates.or(handlePredicateNode(contents, orNode.getLeft(), handlerBuilders, parser), handlePredicateNode(contents, orNode.getRight(), handlerBuilders, parser));
-        } else if(node instanceof NotNode) {
-            NotNode orNode = (NotNode)node;
+        } else if (node instanceof NotNode) {
+            NotNode orNode = (NotNode) node;
             return Predicates.not(handlePredicateNode(contents, orNode.getNode(), handlerBuilders, parser));
-        } else if(node instanceof ExpressionNode) {
+        } else if (node instanceof ExpressionNode) {
             return handlePredicateExpressionNode(contents, (ExpressionNode) node, handlerBuilders, parser);
-        }else if(node instanceof OperatorNode) {
+        } else if (node instanceof OperatorNode) {
             switch (node.getToken().getToken()) {
                 case TRUE: {
                     return Predicates.truePredicate();
@@ -111,24 +111,24 @@ public class PredicateExpressionParser {
         }
         Map<String, Object> parameters = new HashMap<>();
         Set<String> requiredParameters = builder.requiredParameters();
-        requiredParameters = requiredParameters == null? Collections.emptySet() : new HashSet<>(requiredParameters);
+        requiredParameters = requiredParameters == null ? Collections.emptySet() : new HashSet<>(requiredParameters);
 
-        for(Map.Entry<String, Node> val : node.getValues().entrySet()) {
+        for (Map.Entry<String, Node> val : node.getValues().entrySet()) {
             String name = val.getKey();
-            if(name == null) {
-                if(builder.defaultParameter() == null) {
+            if (name == null) {
+                if (builder.defaultParameter() == null) {
                     throw error(contents, token.getPosition(), "default parameter not supported");
                 }
                 name = builder.defaultParameter();
             }
             Class<?> type = builder.parameters().get(name);
-            if(type == null) {
+            if (type == null) {
                 throw error(contents, val.getValue().getToken().getPosition(), "unknown parameter " + name);
             }
-            if(val.getValue() instanceof ValueNode) {
+            if (val.getValue() instanceof ValueNode) {
                 parameters.put(name, coerceToType(contents, val.getValue().getToken(), type, parser));
-            } else if(val.getValue() instanceof ArrayNode) {
-                parameters.put(name, readArrayType(contents, name, (ArrayNode)val.getValue(), parser, type));
+            } else if (val.getValue() instanceof ArrayNode) {
+                parameters.put(name, readArrayType(contents, name, (ArrayNode) val.getValue(), parser, type));
             } else {
                 throw error(contents, val.getValue().getToken().getPosition(), "unexpected node " + val.getValue());
             }
@@ -147,11 +147,11 @@ public class PredicateExpressionParser {
 
         Class<?> componentType = type.getComponentType();
         final List<Object> values = new ArrayList<>();
-        for(Token token : value.getValues()) {
+        for (Token token : value.getValues()) {
             values.add(coerceToType(string, token, componentType, parser));
         }
         Object array = Array.newInstance(componentType, values.size());
-        for (int i = 0; i < values.size(); ++i) {
+        for (int i = 0;i < values.size();++i) {
             Array.set(array, i, values.get(i));
         }
         return array;
@@ -222,15 +222,15 @@ public class PredicateExpressionParser {
 
         while (!tokens.isEmpty()) {
             Token token = tokens.poll();
-            if(token.getToken().equals("{")) {
+            if (token.getToken().equals("{")) {
                 output.push(parse(string, tokens, false));
-            } else if(token.getToken().equals("}")) {
-                if(topLevel) {
+            } else if (token.getToken().equals("}")) {
+                if (topLevel) {
                     throw error(string, token.getPosition(), "Unexpected token");
                 }
                 break;
-            } else if(token.getToken().equals("\n") || token.getToken().equals(";")) {
-                if(token.getToken().equals(";") && tokens.peek()!=null && tokens.peek().getToken().equals(ELSE)) {
+            } else if (token.getToken().equals("\n") || token.getToken().equals(";")) {
+                if (token.getToken().equals(";") && tokens.peek() != null && tokens.peek().getToken().equals(ELSE)) {
                     // something() -> predicate; ELSE predicate; - dont end processing since its followed by ELSE and its singular block
                     continue;
                 } else if (token.getToken().equals("\n") && tokens.peek() != null && isOperator(tokens.peek().getToken())) {
@@ -244,7 +244,7 @@ public class PredicateExpressionParser {
                 if (token.getToken().equals("(")) {
                     operatorStack.push(token);
                 } else if (token.getToken().equals(")")) {
-                    for (; ; ) {
+                    for (;;) {
                         Token op = operatorStack.pop();
                         if (op == null) {
                             throw error(string, token.getPosition(), "Unexpected end of input");
@@ -280,7 +280,7 @@ public class PredicateExpressionParser {
             }
         }
         handleLineEnd(string, operatorStack, output, blocks);
-        if(blocks.size() == 1) {
+        if (blocks.size() == 1) {
             return blocks.get(0);
         } else {
             return new BlockNode(new Token("", 0), blocks);
@@ -295,7 +295,7 @@ public class PredicateExpressionParser {
             }
             output.push(new OperatorNode(op));
         }
-        if(output.isEmpty()) {
+        if (output.isEmpty()) {
             return;
         }
         //now we have our tokens for this line
@@ -325,7 +325,7 @@ public class PredicateExpressionParser {
                 Node n2 = null;
                 Node elseBranch = null;
                 final Node popped = tokens.pop();
-                if(popped.getToken().getToken().equals(ELSE)) {
+                if (popped.getToken().getToken().equals(ELSE)) {
                     elseBranch = n1;
                     n1 = collapseOutput(tokens.pop(), tokens);
                     n2 = collapseOutput(tokens.pop(), tokens);
@@ -333,7 +333,7 @@ public class PredicateExpressionParser {
                     n2 = collapseOutput(popped, tokens);
                 }
                 return new PredicateOperatorNode(token.getToken(), n2, n1, elseBranch);
-            }  else {
+            } else {
                 return token;
             }
         } else {
@@ -386,7 +386,7 @@ public class PredicateExpressionParser {
                         throw error(string, string.length(), "Unexpected end of input");
                     }
                     if (value.getToken().equals("{")) {
-                        values.put(next.getToken(), new ArrayNode(value, readArrayType(string, tokens,"}")));
+                        values.put(next.getToken(), new ArrayNode(value, readArrayType(string, tokens, "}")));
                     } else {
                         if (isOperator(value.getToken()) || isSpecialChar(value.getToken())) {
                             throw error(string, value.getPosition(), "Unexpected token");
@@ -436,7 +436,7 @@ public class PredicateExpressionParser {
     private static List<Token> readArrayType(final String string, final Deque<Token> tokens, String expectedEndToken) {
         final List<Token> values = new ArrayList<>();
         Token token = tokens.poll();
-        if(token.getToken().equals(expectedEndToken)) {
+        if (token.getToken().equals(expectedEndToken)) {
             return Collections.emptyList();
         }
         while (token != null) {
@@ -523,12 +523,12 @@ public class PredicateExpressionParser {
                 switch (c) {
                     case '#':
                         final Token previous = ret.peekLast();
-                        if(previous == null ||(previous != null && previous.getToken().equals("\n"))) {
+                        if (previous == null || (previous != null && previous.getToken().equals("\n"))) {
                             //its either first line ever or new line
                             pos++;
                             while (pos < string.length()) {
                                 char skip = string.charAt(pos);
-                                if(skip == '\n' || skip == '\r') {
+                                if (skip == '\n' || skip == '\r') {
                                     break;
                                 }
                                 pos++;
@@ -548,7 +548,7 @@ public class PredicateExpressionParser {
                     }
                     case '\r':
                     case '\n': {
-                        if(braceCount>0) {
+                        if (braceCount > 0) {
                             break;
                         } else if (current.length() != 0) {
                             ret.add(new Token(current.toString(), pos));
@@ -640,7 +640,7 @@ public class PredicateExpressionParser {
     private static IllegalStateException error(final String string, int pos, String reason) {
         StringBuilder b = new StringBuilder();
         int linePos = 0;
-        for (int i = 0; i < string.length(); ++i) {
+        for (int i = 0;i < string.length();++i) {
             if (string.charAt(i) == '\n') {
                 if (i >= pos) {
                     //truncate the string at the error line
@@ -654,7 +654,7 @@ public class PredicateExpressionParser {
             b.append(string.charAt(i));
         }
         b.append('\n');
-        for (int i = 0; i < linePos; ++i) {
+        for (int i = 0;i < linePos;++i) {
             b.append(' ');
         }
         b.append('^');

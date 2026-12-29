@@ -37,7 +37,6 @@ import org.restheart.security.AuthCookie;
 import static org.restheart.security.authenticators.AuthCookieHandler.enabled;
 
 
-
 /**
  * Sets the rh_auth_token cookie when the URL is /token/cookie
  * (or legacy: when the URL contains the qparam ?set-auth-cookie)

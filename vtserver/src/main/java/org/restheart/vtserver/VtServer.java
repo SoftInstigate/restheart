@@ -52,7 +52,6 @@ import org.restheart.plugins.RegisterPlugin;
 import org.restheart.utils.BootstrapLogger;
 import org.restheart.utils.HttpStatus;
 import org.restheart.utils.InProcessDispatcher;
-import org.restheart.utils.ThreadsUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -100,7 +99,7 @@ public final class VtServer implements HttpServer {
         NativeLibrary.load(Settings.nativeLibraryDirectory(configuration));
         deadlines.start();
         final var selectors = new Readiness[Settings.selectors(configuration)];
-        for (int i = 0; i < selectors.length; i++) {
+        for (int i = 0;i < selectors.length;i++) {
             selectors[i] = new Readiness(Settings.nonBlockingOnSelector(configuration));
         }
         readiness = selectors;
@@ -274,7 +273,8 @@ public final class VtServer implements HttpServer {
     }
 
     void webSocket(final HttpExchange exchange, final java.io.InputStream in, final java.io.OutputStream out, final Runnable closer, final Consumer<WebSocketConnection> onConnect) {
-        final var stream = new WebSocketStream(exchange, in, out, closer, webSocketMaxMessageSize, (text, message) -> { });
+        final var stream = new WebSocketStream(exchange, in, out, closer, webSocketMaxMessageSize, (text, message) -> {
+        });
         onConnect.accept(stream);
         stream.receive();
     }

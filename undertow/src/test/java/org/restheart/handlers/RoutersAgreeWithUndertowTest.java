@@ -48,8 +48,8 @@ class RoutersAgreeWithUndertowTest {
     private static final List<String> TEMPLATES = List.of("/{tenant}/coll", "/{tenant}/coll/{id}", "/fixed/{id}", "/files/*", "/plain");
 
     private static final List<String> PATHS = List.of("/", "", "/ping", "/ping/", "/ping/x", "/pingx", "/api", "/api/", "/api/v1/x", "/api/v2", "/api/v2/x",
-        "/api/v2/status", "/api/v2/status/x", "/db", "/db/coll", "/db/coll/doc", "/db/_size", "/db2/coll", "/tokens", "/tokens/abc", "/a/b/c", "/a/b/c/d",
-        "/a/b", "/health", "/health/x", "/nothing/here", "/acme/coll", "/acme/coll/42", "/acme/coll/42/x", "/fixed/7", "/files/a/b.txt", "/plain", "/plain/x");
+            "/api/v2/status", "/api/v2/status/x", "/db", "/db/coll", "/db/coll/doc", "/db/_size", "/db2/coll", "/tokens", "/tokens/abc", "/a/b/c", "/a/b/c/d",
+            "/a/b", "/health", "/health/x", "/nothing/here", "/acme/coll", "/acme/coll/42", "/acme/coll/42/x", "/fixed/7", "/files/a/b.txt", "/plain", "/plain/x");
 
     /** What a handler saw when the router called it. */
     private static HttpHandler recorder(String name, List<String> calls) {

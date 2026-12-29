@@ -48,7 +48,7 @@ public class BufferedResponseBodyTest {
     public void smallArraysAfterTheFirstAreCopiedInOneChunk() throws Exception {
         final var body = new BufferedResponseBody();
         body.write(ascii("["));
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0;i < 10;i++) {
             body.write(ascii("{\"n\": " + i + "},"));
         }
         body.write(ascii("{}]"));

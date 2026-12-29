@@ -32,7 +32,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.restheart.exchange.JsonRequest;
 import org.restheart.exchange.JsonResponse;
-import org.restheart.exchange.Request;
 import org.restheart.plugins.JsonService;
 import org.restheart.plugins.PluginRecord;
 import org.restheart.plugins.PluginsRegistry;

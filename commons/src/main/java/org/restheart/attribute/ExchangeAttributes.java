@@ -44,7 +44,7 @@ public class ExchangeAttributes {
         return new ExchangeAttributeParser(Collections.<ExchangeAttributeWrapper>emptyList());
     }
 
-    public static ExchangeAttributeParser parser(ExchangeAttributeWrapper ... wrappers) {
+    public static ExchangeAttributeParser parser(ExchangeAttributeWrapper... wrappers) {
         return new ExchangeAttributeParser(Arrays.asList(wrappers));
     }
 
@@ -104,9 +104,9 @@ public class ExchangeAttributes {
         return new ConstantExchangeAttribute(value);
     }
 
-    public static String  resolve(final Request<?> request, final ExchangeAttribute[] attributes) {
+    public static String resolve(final Request<?> request, final ExchangeAttribute[] attributes) {
         final StringBuilder result = new StringBuilder();
-        for (int i = 0; i < attributes.length; ++i) {
+        for (int i = 0;i < attributes.length;++i) {
             final String str = attributes[i].readAttribute(request);
             if (str != null) {
                 result.append(str);

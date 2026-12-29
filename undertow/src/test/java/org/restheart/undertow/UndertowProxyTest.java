@@ -145,9 +145,9 @@ class UndertowProxyTest {
         final var pipe = onRequest == null
                 ? PipelinedHandler.pipe(entry, proxy)
                 : PipelinedHandler.pipe(entry, handler(e -> {
-                    ProxyRequest.content(e, e.requestBody().content());
-                    onRequest.on(e);
-                }), proxy);
+            ProxyRequest.content(e, e.requestBody().content());
+            onRequest.on(e);
+        }), proxy);
         front = Undertow.builder().addHttpListener(0, "localhost").setHandler(UndertowHandlers.undertow(pipe)).build();
         front.start();
     }
@@ -179,7 +179,9 @@ class UndertowProxyTest {
 
     @Test
     void theContentOfTheRequestIsReadAndPassedOn() throws Exception {
-        proxy(e -> { }, false, e -> { });
+        proxy(e -> {
+        }, false, e -> {
+        });
 
         assertArrayEquals(LARGE, post("/a", BodyPublishers.ofByteArray(LARGE)).body());
 
@@ -195,7 +197,8 @@ class UndertowProxyTest {
     @Test
     void anInterceptorChangesTheContentOfTheRequest() throws Exception {
         for (final var changed : List.of("x".getBytes(), new byte[0], LARGE)) {
-            proxy(e -> ByteArrayProxyRequest.of(e).writeContent(changed), false, e -> { });
+            proxy(e -> ByteArrayProxyRequest.of(e).writeContent(changed), false, e -> {
+            });
             assertArrayEquals(changed, post("/a", BodyPublishers.ofString("something else")).body());
             assertEquals("" + changed.length, length);
             assertArrayEquals(changed, post("/a", chunked("something else".getBytes())).body());
@@ -223,7 +226,8 @@ class UndertowProxyTest {
 
     @Test
     void aResponseTooLargeToBeHeldIsAnError() throws Exception {
-        proxy(null, true, e -> { });
+        proxy(null, true, e -> {
+        });
 
         final var most = org.restheart.exchange.Exchange.MAX_CONTENT_SIZE;
         assertEquals(most, post("/a?size=" + most, BodyPublishers.noBody()).body().length);
@@ -239,7 +243,7 @@ class UndertowProxyTest {
     void aLargeResponseIsHeldAndSentWhole() throws Exception {
         proxy(null, true, e -> assertTrue(ByteArrayProxyResponse.of(e).isContentAvailable()));
 
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0;i < 5;i++) {
             final var response = post("/a", BodyPublishers.ofByteArray(LARGE));
             assertArrayEquals(LARGE, response.body());
             assertEquals("" + LARGE.length, response.headers().firstValue("Content-Length").orElseThrow());

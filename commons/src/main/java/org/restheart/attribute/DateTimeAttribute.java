@@ -75,16 +75,17 @@ public class DateTimeAttribute implements ExchangeAttribute {
             @Override
             protected SimpleDateFormat initialValue() {
                 final SimpleDateFormat format = new SimpleDateFormat(dateFormat);
-                if(timezone != null) {
+                if (timezone != null) {
                     format.setTimeZone(TimeZone.getTimeZone(timezone));
                 }
                 return format;
             }
         };
     }
+
     @Override
     public String readAttribute(final Request<?> request) {
-        if(dateFormat == null) {
+        if (dateFormat == null) {
             return COMMON_LOG_PATTERN_FORMAT.get().format(new Date());
         } else {
             final SimpleDateFormat dateFormat = this.cachedFormat.get();
@@ -111,7 +112,7 @@ public class DateTimeAttribute implements ExchangeAttribute {
             if (token.equals(DATE_TIME) || token.equals(DATE_TIME_SHORT)) {
                 return DateTimeAttribute.INSTANCE;
             }
-            if(token.startsWith(CUSTOM_TIME) && token.endsWith("}")) {
+            if (token.startsWith(CUSTOM_TIME) && token.endsWith("}")) {
                 return new DateTimeAttribute(token.substring(CUSTOM_TIME.length(), token.length() - 1));
             }
             return null;

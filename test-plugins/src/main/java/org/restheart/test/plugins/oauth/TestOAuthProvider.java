@@ -75,7 +75,7 @@ public class TestOAuthProvider implements OAuthProvider, Initializer {
      */
     @Override
     public String authorizationUrl(String clientId, String clientSecret,
-                                      String callbackUrl, String scope, String state) {
+                                   String callbackUrl, String scope, String state) {
         return "http://localhost/test-oauth/authorize?state=" + state
                 + "&client_id=" + clientId + "&scope=" + scope;
     }

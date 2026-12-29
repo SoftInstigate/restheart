@@ -41,10 +41,25 @@ public class MeteredRequestBodyTest {
 
     private static RequestBody chunked(final HttpExchange exchange) {
         return new MeteredRequestBody(exchange, new RequestBodySource() {
-            @Override public boolean isPresent() { return true; }
-            @Override public long length() { return -1; }
-            @Override public InputStream stream() { return new ByteArrayInputStream(TEN); }
-            @Override public MemorySegment content() { return MemorySegment.ofArray(TEN); }
+            @Override
+            public boolean isPresent() {
+                return true;
+            }
+
+            @Override
+            public long length() {
+                return -1;
+            }
+
+            @Override
+            public InputStream stream() {
+                return new ByteArrayInputStream(TEN);
+            }
+
+            @Override
+            public MemorySegment content() {
+                return MemorySegment.ofArray(TEN);
+            }
         });
     }
 

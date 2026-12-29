@@ -74,7 +74,8 @@ class SecurityContextTest {
         int code = -1;
     }
 
-    private record Ctx(SecurityContext sc, Status response) {}
+    private record Ctx(SecurityContext sc, Status response) {
+    }
 
     private static Ctx context(AuthMechanism... mechanisms) {
         var exchange = new InMemoryExchange("GET", "/", null);

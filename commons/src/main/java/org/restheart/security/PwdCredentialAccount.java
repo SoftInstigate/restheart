@@ -19,7 +19,6 @@
  */
 package org.restheart.security;
 
-import org.restheart.security.PasswordCredential;
 import java.util.Set;
 
 /**

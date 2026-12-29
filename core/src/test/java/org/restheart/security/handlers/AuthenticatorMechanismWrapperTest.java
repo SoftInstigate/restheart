@@ -61,7 +61,7 @@ public class AuthenticatorMechanismWrapperTest {
 
     @Test
     public void authenticatedAndNotAttemptedAreThoseOfTheMechanism() {
-        for (final var outcome : new AuthMechanism.Outcome[] {AuthMechanism.Outcome.AUTHENTICATED, AuthMechanism.Outcome.NOT_ATTEMPTED}) {
+        for (final var outcome : new AuthMechanism.Outcome[]{AuthMechanism.Outcome.AUTHENTICATED, AuthMechanism.Outcome.NOT_ATTEMPTED}) {
             final var mechanism = new Mechanism(outcome);
             // the account is read only for the debug log, which is off in the tests
             assertEquals(outcome, new AuthenticatorMechanismWrapper(mechanism).authenticate(null, null));

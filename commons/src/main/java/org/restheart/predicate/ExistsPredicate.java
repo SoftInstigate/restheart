@@ -50,7 +50,7 @@ public class ExistsPredicate implements Predicate {
     @Override
     public boolean resolve(final Request<?> value) {
         final String att = attribute.readAttribute(value);
-        if(att == null) {
+        if (att == null) {
             return false;
         }
         return !att.isEmpty();

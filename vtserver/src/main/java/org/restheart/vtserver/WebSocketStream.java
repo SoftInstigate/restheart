@@ -91,7 +91,7 @@ final class WebSocketStream extends LongLived implements WebSocketConnection {
         write(() -> {
             if (!closeSent) {
                 closeSent = true;
-                frame(CLOSE, code == 0 ? new byte[0] : new byte[] {(byte) (code >> 8), (byte) code});
+                frame(CLOSE, code == 0 ? new byte[0] : new byte[]{(byte) (code >> 8), (byte) code});
             }
         });
     }
@@ -157,7 +157,7 @@ final class WebSocketStream extends LongLived implements WebSocketConnection {
             }
             final var mask = need(4);
             final var data = need((int) length);
-            for (int i = 0; i < data.length; i++) {
+            for (int i = 0;i < data.length;i++) {
                 data[i] ^= mask[i & 3];
             }
 

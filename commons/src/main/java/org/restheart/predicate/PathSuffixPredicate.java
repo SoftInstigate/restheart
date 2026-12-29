@@ -49,7 +49,7 @@ public class PathSuffixPredicate implements Predicate {
     }
 
     PathSuffixPredicate(final String suffix) {
-            this.suffix = suffix;
+        this.suffix = suffix;
     }
 
     @Override
@@ -62,7 +62,7 @@ public class PathSuffixPredicate implements Predicate {
     }
 
     public String toString() {
-        return "path-suffix( '" + suffix +  "' )";
+        return "path-suffix( '" + suffix + "' )";
     }
 
     public static class Builder implements PredicateBuilder {

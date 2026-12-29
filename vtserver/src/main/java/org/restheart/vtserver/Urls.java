@@ -48,7 +48,7 @@ final class Urls {
     private static String decode(final String s, final Charset charset, final boolean path) {
         final var out = new StringBuilder(s.length());
         final var bytes = new ByteArrayOutputStream();
-        for (int i = 0; i < s.length();) {
+        for (int i = 0;i < s.length();) {
             final char c = s.charAt(i);
             if (c != '%') {
                 out.append(c == '+' && !path ? ' ' : c);
@@ -88,7 +88,7 @@ final class Urls {
         // alphabetical in Undertow, which uses a TreeMap: the order shows in the rebuilt query string
         final var ret = new java.util.TreeMap<String, Deque<String>>();
         int count = 0;
-        for (int from = 0; from < query.length();) {
+        for (int from = 0;from < query.length();) {
             int to = query.indexOf('&', from);
             if (to < 0) {
                 to = query.length();
@@ -110,7 +110,7 @@ final class Urls {
 
     /** @return true if the target has characters a URL must encode */
     static boolean hasUnescaped(final String target) {
-        for (int i = 0; i < target.length(); i++) {
+        for (int i = 0;i < target.length();i++) {
             final char c = target.charAt(i);
             if (c <= 32 || c >= 127 || "\"#<>\\^`{|}".indexOf(c) >= 0) {
                 return true;

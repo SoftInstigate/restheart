@@ -106,7 +106,7 @@ final class Http1Connection {
 
     /** Serves the requests that have arrived. @return true if the connection stays open, waiting for another one */
     boolean serve() throws Throwable {
-        for (int served = 0; ; served++) {
+        for (int served = 0;;served++) {
             if (served == MAX_IN_A_ROW) {
                 transport.mayWait(); // the other connections have waited enough
             }
@@ -316,7 +316,7 @@ final class Http1Connection {
         need(length);
         final var to = head;
         int at = headLength;
-        for (int i = 0; i < length; i++) {
+        for (int i = 0;i < length;i++) {
             final char c = text.charAt(i);
             to[at++] = c > 0xff ? (byte) '?' : value && (c == '\r' || c == '\n') ? (byte) ' ' : (byte) c;
         }
@@ -600,7 +600,7 @@ final class Http1Connection {
 
             @Override
             public void write(final int b) throws IOException {
-                write(new byte[] {(byte) b}, 0, 1);
+                write(new byte[]{(byte) b}, 0, 1);
             }
 
             @Override
@@ -618,12 +618,12 @@ final class Http1Connection {
 
             private void emit(final ByteBuffer more, final boolean last) throws IOException {
                 final int n = size + more.remaining();
-                final var parts = new ByteBuffer[] {
-                    headSent ? ByteBuffer.allocate(0) : out.flip(),
-                    ByteBuffer.wrap(chunks && n > 0 ? (Integer.toHexString(n) + "\r\n").getBytes(StandardCharsets.US_ASCII) : new byte[0]),
-                    ByteBuffer.wrap(pending, 0, size),
-                    more,
-                    ByteBuffer.wrap(!chunks ? new byte[0] : n > 0 ? last ? "\r\n0\r\n\r\n".getBytes(StandardCharsets.US_ASCII) : new byte[] {'\r', '\n'} : last ? LAST_CHUNK : new byte[0])
+                final var parts = new ByteBuffer[]{
+                        headSent ? ByteBuffer.allocate(0) : out.flip(),
+                        ByteBuffer.wrap(chunks && n > 0 ? (Integer.toHexString(n) + "\r\n").getBytes(StandardCharsets.US_ASCII) : new byte[0]),
+                        ByteBuffer.wrap(pending, 0, size),
+                        more,
+                        ByteBuffer.wrap(!chunks ? new byte[0] : n > 0 ? last ? "\r\n0\r\n\r\n".getBytes(StandardCharsets.US_ASCII) : new byte[]{'\r', '\n'} : last ? LAST_CHUNK : new byte[0])
                 };
                 headSent = true;
                 output(parts);
@@ -717,7 +717,7 @@ final class Http1Connection {
     private final class RawOutput extends OutputStream {
         @Override
         public void write(final int b) throws IOException {
-            write(new byte[] {(byte) b}, 0, 1);
+            write(new byte[]{(byte) b}, 0, 1);
         }
 
         @Override

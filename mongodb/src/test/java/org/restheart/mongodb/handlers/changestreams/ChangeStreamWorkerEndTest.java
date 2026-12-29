@@ -87,7 +87,7 @@ public class ChangeStreamWorkerEndTest {
         // what the handler does: ask for the worker of the stream until one takes the session
         final var session = mock(SseConnection.class);
         ChangeStreamWorker joined = null;
-        for (int attempt = 0; attempt < 5 && joined == null; attempt++) {
+        for (int attempt = 0;attempt < 5 && joined == null;attempt++) {
             final var candidate = registry.get(key).orElseGet(() -> {
                 made.incrementAndGet();
                 final var fresh = worker();

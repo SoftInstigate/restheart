@@ -93,7 +93,7 @@ public class ChangeStreamReconnectIT extends AbstactIT {
 
         try (var client = HttpClient.newHttpClient()) {
             var previous = new Session(client);
-            for (int round = 0; round < ROUNDS; round++) {
+            for (int round = 0;round < ROUNDS;round++) {
                 // the only session of the stream is cut off, and another arrives in the same moment
                 previous.drop();
                 final var session = new Session(client);

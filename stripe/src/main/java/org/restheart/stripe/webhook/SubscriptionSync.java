@@ -106,8 +106,8 @@ public final class SubscriptionSync {
      * @throws Contended        if other syncs wrote first at every attempt
      */
     public static Outcome run(SubscriptionOwnerProvider provider, SubscriptionOwner owner, String customerId,
-            SubscriptionReader reader, Map<String, PlanConfig> plans, String defaultPlanId) {
-        for (var attempt = 1; attempt <= ATTEMPTS; attempt++) {
+                              SubscriptionReader reader, Map<String, PlanConfig> plans, String defaultPlanId) {
+        for (var attempt = 1;attempt <= ATTEMPTS;attempt++) {
             // the revision first, then Stripe: what Stripe answers is newer than every write up to this revision
             var stored = provider.readStoredSubscription(owner, defaultPlanId);
             var previous = stored.state();
@@ -171,7 +171,7 @@ public final class SubscriptionSync {
 
     /** The state of a subscription read from Stripe. */
     static SubscriptionState stateOf(Subscription subscription, SubscriptionState previous, int licensedCount,
-            Map<String, PlanConfig> plans) {
+                                     Map<String, PlanConfig> plans) {
         var items = subscription.getItems() != null && subscription.getItems().getData() != null
                 ? subscription.getItems().getData()
                 : List.<SubscriptionItem>of();
@@ -212,7 +212,7 @@ public final class SubscriptionSync {
      * never had one, otherwise the default plan, as canceled.
      */
     static SubscriptionState withoutSubscription(SubscriptionState previous, int licensedCount,
-            Map<String, PlanConfig> plans, String defaultPlanId) {
+                                                 Map<String, PlanConfig> plans, String defaultPlanId) {
         if (previous.stripeSubscriptionId() == null) {
             return previous;
         }

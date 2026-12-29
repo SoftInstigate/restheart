@@ -46,7 +46,7 @@ final class RequestHeaders implements Headers {
     private Headers map() {
         if (map == null) {
             map = new SimpleHeaders();
-            for (int i = 0; i < spans.length; i += 4) {
+            for (int i = 0;i < spans.length;i += 4) {
                 map.add(new String(head, spans[i], spans[i + 1], StandardCharsets.ISO_8859_1), value(i));
             }
         }
@@ -59,11 +59,11 @@ final class RequestHeaders implements Headers {
 
     private int find(final String name, final int from) {
         final int length = name.length();
-        next: for (int i = from; i < spans.length; i += 4) {
+        next: for (int i = from;i < spans.length;i += 4) {
             if (spans[i + 1] != length) {
                 continue;
             }
-            for (int k = 0, at = spans[i]; k < length; k++) {
+            for (int k = 0, at = spans[i];k < length;k++) {
                 final int a = head[at + k];
                 final int b = name.charAt(k);
                 if (a != b && (lower(a) != lower(b))) {
@@ -100,7 +100,7 @@ final class RequestHeaders implements Headers {
             return map.all(name);
         }
         List<String> ret = null;
-        for (int i = find(name, 0); i >= 0; i = find(name, i + 4)) {
+        for (int i = find(name, 0);i >= 0;i = find(name, i + 4)) {
             if (ret == null) {
                 ret = new ArrayList<>(2);
             }

@@ -56,12 +56,12 @@ public class PathTemplateMatcher<T> {
 
     public PathMatchResult<T> match(final String path) {
         String normalizedPath = "".equals(path) ? "/" : path;
-        if(!normalizedPath.startsWith("/"))
-            normalizedPath = "/"+ normalizedPath;
+        if (!normalizedPath.startsWith("/"))
+            normalizedPath = "/" + normalizedPath;
         final Map<String, String> params = new LinkedHashMap<>();
         int length = normalizedPath.length();
         final int[] lengths = this.lengths;
-        for (int i = 0; i < lengths.length; ++i) {
+        for (int i = 0;i < lengths.length;++i) {
             int pathLength = lengths[i];
             if (pathLength == length) {
                 Set<PathTemplateHolder> entry = pathTemplateMap.get(normalizedPath);
@@ -174,7 +174,7 @@ public class PathTemplateMatcher<T> {
     public Set<PathTemplate> getPathTemplates() {
         Set<PathTemplate> templates = new HashSet<>();
         for (Set<PathTemplateHolder> holders : pathTemplateMap.values()) {
-            for (PathTemplateHolder holder: holders) {
+            for (PathTemplateHolder holder : holders) {
                 templates.add(holder.template);
             }
         }
@@ -215,7 +215,7 @@ public class PathTemplateMatcher<T> {
     public synchronized T get(String template) {
         PathTemplate pathTemplate = PathTemplate.create(template);
         Set<PathTemplateHolder> values = pathTemplateMap.get(trimBase(pathTemplate));
-        if(values == null) {
+        if (values == null) {
             return null;
         }
         for (PathTemplateHolder next : values) {

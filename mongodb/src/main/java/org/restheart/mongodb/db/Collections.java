@@ -310,8 +310,8 @@ class Collections {
 
             // a copy: the driver goes on changing its list
             return curBatch == null
-                ? new ArrayList<>()
-                : curBatch.stream().filter(Objects::nonNull).collect(Collectors.toCollection(ArrayList::new));
+                    ? new ArrayList<>()
+                    : curBatch.stream().filter(Objects::nonNull).collect(Collectors.toCollection(ArrayList::new));
         } catch (NoSuchFieldException | IllegalAccessException | ClassCastException | IllegalArgumentException ex) {
             LOGGER.warn("cannot access field Cursor.curBatch ", ex);
             return null;
@@ -325,8 +325,8 @@ class Collections {
         var registry = bytesRegistry;
         if (registry == null) {
             registry = org.bson.codecs.configuration.CodecRegistries.fromRegistries(
-                org.bson.codecs.configuration.CodecRegistries.fromCodecs(new org.restheart.utils.LazyBsonDocument.LazyCodec()),
-                coll.getCodecRegistry());
+                    org.bson.codecs.configuration.CodecRegistries.fromCodecs(new org.restheart.utils.LazyBsonDocument.LazyCodec()),
+                    coll.getCodecRegistry());
             bytesRegistry = registry;
         }
         return coll.withDocumentClass(org.restheart.utils.LazyBsonDocument.class).withCodecRegistry(registry);

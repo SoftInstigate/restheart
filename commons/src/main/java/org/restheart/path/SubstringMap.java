@@ -57,7 +57,7 @@ public class SubstringMap<V> {
     }
 
     private SubstringMatch<V> get(String key, int length, boolean exact) {
-        if(key.length() < length) {
+        if (key.length() < length) {
             throw new IllegalArgumentException();
         }
         Object[] table = this.table;
@@ -65,8 +65,8 @@ public class SubstringMap<V> {
         int pos = tablePos(table, hash);
         int start = pos;
         while (table[pos] != null) {
-            if(exact) {
-                if(table[pos].equals(key)) {
+            if (exact) {
+                if (table[pos].equals(key)) {
                     return (SubstringMatch<V>) table[pos + 1];
                 }
             } else {
@@ -75,10 +75,10 @@ public class SubstringMap<V> {
                 }
             }
             pos += 2;
-            if(pos >= table.length) {
+            if (pos >= table.length) {
                 pos = 0;
             }
-            if(pos == start) {
+            if (pos == start) {
                 return null;
             }
         }
@@ -90,11 +90,11 @@ public class SubstringMap<V> {
     }
 
     private boolean doEquals(String s1, String s2, int length) {
-        if(s1.length() != length || s2.length() < length) {
+        if (s1.length() != length || s2.length() < length) {
             return false;
         }
-        for(int i = 0; i < length; ++i) {
-            if(s1.charAt(i) != s2.charAt(i)) {
+        for (int i = 0;i < length;++i) {
+            if (s1.charAt(i) != s2.charAt(i)) {
                 return false;
             }
         }
@@ -106,7 +106,7 @@ public class SubstringMap<V> {
         Object[] newTable;
         if (table.length / (double) size < 4 && table.length != Integer.MAX_VALUE) {
             newTable = new Object[table.length << 1];
-            for (int i = 0; i < table.length; i += 2) {
+            for (int i = 0;i < table.length;i += 2) {
                 if (table[i] != null) {
                     doPut(newTable, (String) table[i], table[i + 1]);
                 }
@@ -127,7 +127,7 @@ public class SubstringMap<V> {
         //the value is not present anyway
         V value = null;
         Object[] newTable = new Object[table.length];
-        for (int i = 0; i < table.length; i += 2) {
+        for (int i = 0;i < table.length;i += 2) {
             if (table[i] != null && !table[i].equals(key)) {
                 doPut(newTable, (String) table[i], table[i + 1]);
             } else if (table[i] != null) {
@@ -136,10 +136,10 @@ public class SubstringMap<V> {
             }
         }
         this.table = newTable;
-        if(value == null) {
+        if (value == null) {
             return null;
         }
-        return ((SubstringMatch<V>)value).getValue();
+        return ((SubstringMatch<V>) value).getValue();
     }
 
     private void doPut(Object[] newTable, String key, Object value) {
@@ -158,9 +158,9 @@ public class SubstringMap<V> {
     public Map<String, V> toMap() {
         Map<String, V> map = new HashMap<>();
         Object[] t = this.table;
-        for(int i = 0; i < t.length; i += 2) {
-            if(t[i] != null) {
-                map.put((String)t[i], ((SubstringMatch<V>)t[i+1]).value);
+        for (int i = 0;i < t.length;i += 2) {
+            if (t[i] != null) {
+                map.put((String) t[i], ((SubstringMatch<V>) t[i + 1]).value);
             }
         }
         return map;
@@ -176,7 +176,7 @@ public class SubstringMap<V> {
             return 0;
         }
         int h = 0;
-        for (int i = 0; i < length; i++) {
+        for (int i = 0;i < length;i++) {
             h = 31 * h + value.charAt(i);
         }
         return h;

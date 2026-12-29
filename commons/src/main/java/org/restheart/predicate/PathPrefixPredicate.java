@@ -55,8 +55,8 @@ public class PathPrefixPredicate implements Predicate {
 
     PathPrefixPredicate(final String... paths) {
         PathMatcher<Boolean> matcher = new PathMatcher<>();
-        for(String path : paths) {
-            if(!path.startsWith("/")) {
+        for (String path : paths) {
+            if (!path.startsWith("/")) {
                 matcher.addPrefixPath("/" + path, Boolean.TRUE);
             } else {
                 matcher.addPrefixPath(path, Boolean.TRUE);
@@ -75,9 +75,9 @@ public class PathPrefixPredicate implements Predicate {
         if (traceEnabled) {
             LOGGER.trace("Path prefix(s) [{}] {} input [{}] for {}.", pathMatcher.getPathMatchesSet().stream().collect(Collectors.joining(", ")), (matches ? "MATCH" : "DO NOT MATCH" ), relativePath, value);
         }
-        if(matches) {
+        if (matches) {
             Map<String, Object> context = Predicate.context(value);
-            if (traceEnabled && result.getRemaining().length() > 0 ) {
+            if (traceEnabled && result.getRemaining().length() > 0) {
                 LOGGER.trace("Storing \"remaining\" string of [{}] for {}.", result.getRemaining(), value);
             }
             context.put("remaining", result.getRemaining());
@@ -91,10 +91,10 @@ public class PathPrefixPredicate implements Predicate {
 
     public String toString() {
         Set<String> matches = pathMatcher.getPathMatchesSet();
-        if( matches.size() == 1 ) {
-            return "path-prefix( '" + matches.toArray()[0] +  "' )";
+        if (matches.size() == 1) {
+            return "path-prefix( '" + matches.toArray()[0] + "' )";
         } else {
-            return "path-prefix( { '" + matches.stream().collect(Collectors.joining("', '")) +  "' } )";
+            return "path-prefix( { '" + matches.stream().collect(Collectors.joining("', '")) + "' } )";
         }
     }
 

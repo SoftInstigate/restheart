@@ -59,7 +59,6 @@ import org.restheart.utils.MongoServiceAttachments;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import org.restheart.handlers.PathTemplateRouter;
 import org.restheart.path.PathTemplateMatch;
 
 /**
