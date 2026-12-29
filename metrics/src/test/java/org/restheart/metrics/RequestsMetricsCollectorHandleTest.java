@@ -129,4 +129,40 @@ public class RequestsMetricsCollectorHandleTest {
         assertEquals(1, timers.size());
         assertEquals(1, timers.values().iterator().next().getCount());
     }
+
+    /** With the wildcard in the key each path would add a timer to the ones the collector knows, and none would leave. */
+    @Test
+    public void theRestOfThePathIsNotInTheKeyOfATimer_soManyPathsDoNotMakeManyKeys() throws Exception {
+        final var template = "/many/*";
+        final var registry = METRICS_REGISTRIES_PREFIX.concat(template);
+        SharedMetricRegistries.remove(registry);
+        final var collector = collector(template);
+
+        for (int i = 0;i < 1000;i++) {
+            request(collector, "GET", "/many/doc" + i + "/" + i, 200, true);
+        }
+
+        assertEquals(1, collector.knownTimers(), "one key for a thousand paths");
+        final var timers = SharedMetricRegistries.getOrCreate(registry).getTimers();
+        assertEquals(1, timers.size());
+        assertEquals(1000, timers.values().iterator().next().getCount());
+    }
+
+    @Test
+    public void theParametersWithANameStayInTheKey_theWildcardDoesNot() throws Exception {
+        final var template = "/named/{coll}/*";
+        final var registry = METRICS_REGISTRIES_PREFIX.concat(template);
+        SharedMetricRegistries.remove(registry);
+        final var collector = collector(template);
+
+        for (int i = 0;i < 100;i++) {
+            request(collector, "GET", "/named/todos/" + i, 200, true);
+            request(collector, "GET", "/named/notes/" + i, 200, true);
+        }
+
+        assertEquals(2, collector.knownTimers(), "a key for each collection");
+        assertEquals(2, SharedMetricRegistries.getOrCreate(registry).getTimers().size());
+        assertEquals(Map.of("coll", "todos"), RequestsMetricsCollector.namedParameters(Map.of("coll", "todos", "*", "1/2")));
+        assertEquals(Map.of(), RequestsMetricsCollector.namedParameters(Map.of("*", "1/2")));
+    }
 }

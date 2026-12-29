@@ -39,6 +39,7 @@ import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.SharedMetricRegistries;
 import com.codahale.metrics.Timer;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -187,7 +188,8 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
     /**
      * What makes a timer: a request with the same template, method, status, parameters of the path and custom
      * labels is timed by the same timer. It is the key that finds the timer, in place of its name, a string
-     * that was built from these at each request.
+     * that was built from these at each request. The parameters are those in the name, so not the wildcard
+     * {@code *}, which is the rest of the path: with it each path would have a key of its own, kept for ever.
      */
     private record TimerKey(String template, Object method, int status, Map<String, String> parameters, List<MetricLabel> customLabels) {
     }
@@ -203,7 +205,7 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         var status = response.status() > 0 ? response.status() : 200;
         var customLabels = Metrics.getMetricLabels(request);
 
-        final var key = new TimerKey(pathTemplate.getMatchedTemplate(), request.method(), status, pathTemplate.getParameters(), customLabels);
+        final var key = new TimerKey(pathTemplate.getMatchedTemplate(), request.method(), status, namedParameters(pathTemplate.getParameters()), customLabels);
         var registered = timers.get(key);
 
         // a registry that was removed and made again does not hold the timer any more
@@ -216,6 +218,24 @@ public class RequestsMetricsCollector implements WildcardInterceptor {
         }
 
         registered.timer().update(duration, TimeUnit.MILLISECONDS);
+    }
+
+    /** @return the parameters that are labels of the timer: all but the wildcard; the same map when it has none */
+    static Map<String, String> namedParameters(final Map<String, String> parameters) {
+        if (!parameters.containsKey("*")) {
+            return parameters;
+        }
+        if (parameters.size() == 1) {
+            return Map.of();
+        }
+        final var ret = new HashMap<>(parameters);
+        ret.remove("*");
+        return ret;
+    }
+
+    /** @return how many timers are known by their key */
+    int knownTimers() {
+        return timers.size();
     }
 
     /** @return the name of the timer of a request, with its labels: it is built once for each timer */
