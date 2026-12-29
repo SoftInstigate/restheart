@@ -162,4 +162,34 @@ class UndertowRequestBodyTest {
             }
         }
     }
+
+    /**
+     * A handler that did not say it waits, on a thread that may: the body is the whole body. The receiver of Undertow
+     * that does not wait returns before the bytes have arrived, and the body looked empty.
+     */
+    @Test
+    void theWholeBodyIsReadAlsoWhenTheHandlerDidNotSayItWaits() throws Exception {
+        var server = Undertow.builder().addHttpListener(0, "localhost").setHandler(new io.undertow.server.HttpHandler() {
+            @Override
+            public void handleRequest(final io.undertow.server.HttpServerExchange ex) throws Exception {
+                if (ex.isInIoThread()) {
+                    ex.dispatch(this); // to a thread that may wait, without saying that it will
+                    return;
+                }
+                ex.getResponseSender().send(Integer.toString(UndertowHttpExchange.of(ex).requestBody().bytes().length));
+            }
+        }).build();
+        server.start();
+
+        try (var client = HttpClient.newHttpClient()) {
+            var uri = URI.create("http://localhost:" + ((InetSocketAddress) server.getListenerInfo().getFirst().getAddress()).getPort());
+            for (var size : new int[]{10, 1_500_000}) {
+                var response = client.send(HttpRequest.newBuilder(uri).POST(BodyPublishers.ofByteArray(new byte[size])).build(), BodyHandlers.ofString());
+                assertEquals(200, response.statusCode());
+                assertEquals(Integer.toString(size), response.body());
+            }
+        } finally {
+            server.stop();
+        }
+    }
 }

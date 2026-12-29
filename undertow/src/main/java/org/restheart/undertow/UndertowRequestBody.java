@@ -72,6 +72,11 @@ final class UndertowRequestBody implements RequestBodySource {
         if (buffered != null) {
             return buffered;
         }
+        // on a thread that may wait, the read waits for the whole body, as stream() does. On the thread of the I/O it
+        // cannot: there the receiver of Undertow gives the body only if it has all arrived already
+        if (!exchange.isBlocking() && !exchange.isInIoThread()) {
+            exchange.startBlocking();
+        }
         final var received = new byte[1][];
         final var failure = new IOException[1];
         exchange.getRequestReceiver().receiveFullBytes(
@@ -82,7 +87,13 @@ final class UndertowRequestBody implements RequestBodySource {
         } else if (failure[0] != null) {
             throw failure[0];
         }
-        return received[0] == null ? new byte[0] : received[0];
+        if (received[0] == null) {
+            // the receiver returned before the end of the body, which is still arriving: an empty body here would
+            // be taken for the body of the request, by a service or by the backend of a proxy
+            throw new IOException("The body of the request has not arrived yet, and this thread cannot wait for it: "
+                    + "it must be read by a blocking service, or be within the limit of what is read in advance");
+        }
+        return received[0];
     }
 
     @Override

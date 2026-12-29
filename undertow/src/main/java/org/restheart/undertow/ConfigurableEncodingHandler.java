@@ -29,7 +29,6 @@ import io.undertow.server.handlers.encoding.DeflateEncodingProvider;
 import io.undertow.server.handlers.encoding.EncodingHandler;
 import io.undertow.server.handlers.encoding.GzipEncodingProvider;
 import io.undertow.util.Headers;
-import java.util.Arrays;
 
 import org.restheart.exchange.ByteArrayProxyResponse;
 import org.restheart.exchange.Exchange;
@@ -68,19 +67,34 @@ public class ConfigurableEncodingHandler extends EncodingHandler {
         this.compression = configuration.coreModule().responseCompression();
     }
 
+    /**
+     * @param acceptedEncodings the values of the Accept-Encoding headers of a request, null if it has none
+     * @return true if gzip or deflate is among them, whatever the spaces around it and its weight
+     */
+    static boolean acceptsGzipOrDeflate(final Iterable<String> acceptedEncodings) {
+        if (acceptedEncodings == null) {
+            return false;
+        }
+        for (final var values : acceptedEncodings) {
+            for (final var value : values.split(",")) {
+                final var encoding = value.split(";", 2)[0].strip();
+                if (Headers.GZIP.toString().equalsIgnoreCase(encoding) || Headers.DEFLATE.toString().equalsIgnoreCase(encoding)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     public void handleRequest(HttpServerExchange exchange) throws Exception {
         if (!compression) {
             // response compression disabled: skip the encoding, whatever Accept-Encoding says
             getNext().handleRequest(exchange);
         } else if (forceCompression) {
-            var acceptedEncodings = exchange.getRequestHeaders().get(Headers.ACCEPT_ENCODING_STRING);
-
-            for (String values : acceptedEncodings) {
-                if (Arrays.stream(values.split(",")).anyMatch((v) -> Headers.GZIP.toString().equals(v) || Headers.DEFLATE.toString().equals(v))) {
-                    super.handleRequest(exchange);
-                    return;
-                }
+            if (acceptsGzipOrDeflate(exchange.getRequestHeaders().get(Headers.ACCEPT_ENCODING_STRING))) {
+                super.handleRequest(exchange);
+                return;
             }
 
             Exchange.markInError(UndertowHttpExchange.of(exchange));

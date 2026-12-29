@@ -66,6 +66,11 @@ public interface HttpExchange {
     /** @return the query string, decoded */
     String decodedQueryString();
 
+    /** @return the charset the server decodes the path and the query parameters with: who encodes them again uses it */
+    default java.nio.charset.Charset urlCharset() {
+        return java.nio.charset.StandardCharsets.UTF_8;
+    }
+
     /** @return the query parameters, decoded; the map can be changed */
     Map<String, Deque<String>> queryParameters();
 

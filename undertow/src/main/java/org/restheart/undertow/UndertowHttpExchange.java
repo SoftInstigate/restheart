@@ -120,6 +120,16 @@ public final class UndertowHttpExchange implements HttpExchange {
     }
 
     @Override
+    public java.nio.charset.Charset urlCharset() {
+        final var name = exchange.getConnection().getUndertowOptions().get(io.undertow.UndertowOptions.URL_CHARSET);
+        try {
+            return name == null ? java.nio.charset.StandardCharsets.UTF_8 : java.nio.charset.Charset.forName(name);
+        } catch (final IllegalArgumentException unknown) {
+            return java.nio.charset.StandardCharsets.UTF_8;
+        }
+    }
+
+    @Override
     public String queryString() {
         return exchange.getQueryString();
     }

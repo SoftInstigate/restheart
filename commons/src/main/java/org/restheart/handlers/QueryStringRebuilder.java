@@ -97,12 +97,14 @@ public class QueryStringRebuilder extends PipelinedHandler {
             state.originalQueryString = exchange.queryString();
         }
 
+        // the charset of the server, or a parameter that is not ASCII would reach a proxied backend in other bytes
+        final var charset = exchange.urlCharset();
         final var rebuilt = new StringJoiner("&");
         new TreeMap<>(exchange.queryParameters()).forEach((name, values) -> {
             if (values.isEmpty()) {
                 rebuilt.add(name + "=");
             }
-            values.forEach(value -> rebuilt.add(name + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8)));
+            values.forEach(value -> rebuilt.add(name + "=" + URLEncoder.encode(value, charset)));
         });
         exchange.queryString(rebuilt.toString());
 

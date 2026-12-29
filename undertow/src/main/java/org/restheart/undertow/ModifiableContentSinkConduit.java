@@ -109,7 +109,7 @@ final class ModifiableContentSinkConduit extends AbstractStreamSinkConduit<Strea
 
     @Override
     public long write(ByteBuffer[] dsts, int offs, int len) throws IOException {
-        for (int i = offs;i < len;++i) {
+        for (int i = offs;i < offs + len;++i) {
             if (dsts[i].hasRemaining()) {
                 return write(dsts[i]);
             }
