@@ -77,88 +77,62 @@ public class AclVarsInterpolatorTest {
     public void tearDown() {
     }
 
-    @Test
-    public void testRemoveUnboundVariablesOne() {
-        var prefix = "@user";
-        var predicate = "path-template(/user/{tenant}/*) and in(${tenant), @user.tenants )";
-
-        assertFalse(AclVarsInterpolator.removeUnboundVariables(prefix, predicate).contains("@user"));
+    private static org.restheart.exchange.BsonRequest post(final String body) {
+        final var exchange = new org.restheart.http.InMemoryExchange("POST", "/coll", body.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        exchange.requestHeaders().set("Content-Type", "application/json");
+        return org.restheart.exchange.BsonRequest.init(exchange);
     }
 
-    @Test
-    public void testRemoveUnboundVariablesTwo() {
-        var prefix = "@user";
-        var predicate = "path-template(/user/{tenant}/*) and in(${tenant), @user.tenants) or equal(@user.other, ${tenant})";
-
-        assertFalse(AclVarsInterpolator.removeUnboundVariables(prefix, predicate).contains("@user"));
+    private static boolean holds(final String predicate, final org.restheart.exchange.Request<?> request) {
+        return AclVarsInterpolator.interpolatePredicate(request, predicate, AclVarsInterpolatorTest.class.getClassLoader()).resolve(request);
     }
 
+    /** A variable with no value is never equal to anything, not even to another one with no value, or to its own name. */
     @Test
-    public void testRemoveUnboundVariablesQuotes() {
-        var prefix = "@user";
-        var predicate = "path-template(@user.tenants, /user/{tenant}/*) equals(\"@user.tenants\", ${tenant})";
-
-        assertTrue(AclVarsInterpolator.removeUnboundVariables(prefix, predicate).contains("\"@user.tenants\""));
+    public void aVariableWithNoValueIsEqualToNothing() {
+        final var request = post("{ \"amount\": 5000 }");
+        assertFalse(holds("equals(@user.tenant, 'x')", request));
+        assertFalse(holds("equals(@user.tenant, @user.other)", request));
+        assertFalse(holds("equals(@user.tenant, '@user.tenant')", request));
+        assertFalse(holds("equals(@request.body.missing, @request.body.alsoMissing)", request));
     }
 
+    /** What is inside quotes is text: the name of a variable written there is not replaced with its value. */
     @Test
-    public void testRemoveUnboundVariablesNoVars() {
-        var prefix = "@user";
-        var predicate = "method(GET)";
-        var expected = "method(GET)";
-
-        assertEquals(expected, AclVarsInterpolator.removeUnboundVariables(prefix, predicate));
+    public void aVariableInsideQuotesIsText() {
+        final var request = post("{ \"amount\": 5000 }");
+        assertTrue(holds("equals(\"@request.body.amount\", '@request.body.amount')", request));
+        assertFalse(holds("equals('@request.body.amount', '5000')", request));
+        assertTrue(holds("equals(@request.body.amount, '5000')", request));
     }
 
     @Test
     public void testInterpolatePredicateWithRequestBody() {
-        // Test that @request.body variables are properly interpolated in predicates
-        var predicate = "method(POST) and equals(@request.body.amount, '5000')";
-        var requestBody = new BsonDocument().append("amount", new BsonInt32(5000));
-
-        var interpolated = AclVarsInterpolator.interpolatePredicate(predicate, "@request.body.", requestBody);
-
-        // The @request.body.amount should be replaced with the actual value
-        assertTrue(interpolated.contains("'5000'"));
-        assertFalse(interpolated.contains("@request.body.amount"));
+        assertTrue(holds("method(POST) and equals(@request.body.amount, '5000')", post("{ \"amount\": 5000 }")));
+        assertFalse(holds("method(POST) and equals(@request.body.amount, '5000')", post("{ \"amount\": 1 }")));
     }
 
     @Test
     public void testInterpolatePredicateWithNestedRequestBody() {
-        // Test nested property access with @request.body
-        var predicate = "equals(@request.body.transaction.amount, '10000')";
-        var requestBody = new BsonDocument()
-                .append("transaction", new BsonDocument()
-                        .append("amount", new BsonInt32(10000))
-                        .append("currency", new BsonString("EUR")));
-
-        // Flatten the document for interpolation
-        var flattened = org.restheart.utils.BsonUtils.flatten(requestBody, true);
-        var interpolated = AclVarsInterpolator.interpolatePredicate(predicate, "@request.body.", flattened);
-
-        // The nested property should be interpolated
-        assertTrue(interpolated.contains("'10000'"));
-        assertFalse(interpolated.contains("@request.body.transaction.amount"));
+        assertTrue(holds("equals(@request.body.transaction.amount, '10000')", post("{ \"transaction\": { \"amount\": 10000, \"currency\": \"EUR\" } }")));
+        assertFalse(holds("equals(@request.body.transaction.amount, '10000')", post("{ \"transaction\": { \"amount\": 1 } }")));
     }
 
     @Test
     public void testInterpolatePredicateWithArrayIndex() {
-        // Test array index access with @request.body
-        var predicate = "equals(@request.body.roles.0, 'user')";
-        var requestBody = new BsonDocument()
-                .append("_id", new BsonString("a@acme.com"))
-                .append("roles", new org.bson.BsonArray(java.util.List.of(
-                        new BsonString("user"),
-                        new BsonString("admin")
-                )));
+        assertTrue(holds("equals(@request.body.roles.0, 'user')", post("{ \"roles\": [\"user\", \"admin\"] }")));
+        assertTrue(holds("equals(@request.body.roles.1, 'admin')", post("{ \"roles\": [\"user\", \"admin\"] }")));
+        assertFalse(holds("equals(@request.body.roles.0, 'admin')", post("{ \"roles\": [\"user\", \"admin\"] }")));
+    }
 
-        // Flatten the document for interpolation
-        var flattened = org.restheart.utils.BsonUtils.flatten(requestBody, true);
-        var interpolated = AclVarsInterpolator.interpolatePredicate(predicate, "@request.body.", flattened);
-
-        // The array element should be interpolated
-        assertTrue(interpolated.contains("'user'"));
-        assertFalse(interpolated.contains("@request.body.roles.0"));
+    /** A value is compared as it is, whatever characters it has: it is never parsed as a piece of the predicate. */
+    @Test
+    public void aValueWithQuotesAndParenthesesIsComparedAsItIs() {
+        final var request = post("{ \"name\": \"O'Brien\", \"trick\": \"x') or method(POST\" }");
+        assertTrue(holds("equals(@request.body.name, \"O'Brien\")", request));
+        assertTrue(holds("equals(@request.body.name, @request.body.name)", request));
+        // read as text of the predicate, the value would close equals() and add a condition that holds
+        assertFalse(holds("equals(@request.body.trick, 'y')", request));
     }
 
     @Test

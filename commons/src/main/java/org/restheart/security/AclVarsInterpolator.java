@@ -871,25 +871,6 @@ public class AclVarsInterpolator {
         return compilePredicate(predicate, classLoader);
     }
 
-    static String maskVars(String predicate) {
-        if (predicate == null) {
-            return null;
-        }
-
-        var m = ANY_ACL_VAR.matcher(predicate);
-        var sb = new StringBuilder();
-
-        while (m.find()) {
-            if (m.group(1) != null) {
-                m.appendReplacement(sb, Matcher.quoteReplacement("'x'"));
-            }
-        }
-
-        m.appendTail(sb);
-
-        return sb.toString();
-    }
-
     /** A predicate and the class loader that finds its predicates. */
     private record PredicateKey(String predicate, ClassLoader classLoader) {
     }
@@ -939,7 +920,30 @@ public class AclVarsInterpolator {
                 return null;
             }
             // the value at the path, as the keys of the flattened document give it
-            return BsonUtils.flatten(document, true).get(path);
+            final var flat = BsonUtils.flatten(document, true).get(path);
+            return flat != null ? flat : element(document, path);
+        }
+
+        /** @return the value at a path that goes through a list by the position of an element, as roles.0; null if there is none */
+        private static BsonValue element(final BsonDocument document, final String path) {
+            BsonValue at = document;
+            for (final var key : path.split("\\.")) {
+                if (at == null) {
+                    return null;
+                } else if (at.isDocument()) {
+                    at = at.asDocument().get(key);
+                } else if (at.isArray()) {
+                    try {
+                        final int index = Integer.parseInt(key);
+                        at = index >= 0 && index < at.asArray().size() ? at.asArray().get(index) : null;
+                    } catch (NumberFormatException notAPosition) {
+                        return null;
+                    }
+                } else {
+                    return null;
+                }
+            }
+            return at;
         }
 
         /**
@@ -1019,7 +1023,12 @@ public class AclVarsInterpolator {
                     return 0;
                 }
             };
-            ret = PredicateParser.parse(text.toString(), classLoader, ExchangeAttributes.parser(java.util.List.of(references)));
+            // a quote inside a literal was replaced with a placeholder, for the parser to read the literal as one
+            // piece: the literal gets its quotes back, once, to be compared with values that have them
+            final org.restheart.attribute.ExchangeAttributeWrapper quotesBack = attribute -> attribute instanceof org.restheart.attribute.ConstantExchangeAttribute constant
+                    ? new org.restheart.attribute.ConstantExchangeAttribute(restoreQuotes(constant.readAttribute(null)))
+                    : attribute;
+            ret = PredicateParser.parse(text.toString(), classLoader, ExchangeAttributes.parser(java.util.List.of(references), quotesBack));
             if (COMPILED.size() >= MAX_COMPILED) {
                 COMPILED.clear();
             }
@@ -1039,120 +1048,6 @@ public class AclVarsInterpolator {
             return compilePredicate(predicate, classLoader);
         } catch (Throwable t) {
             throw new ConfigurationException("Wrong permission: invalid predicate " + predicate, t);
-        }
-    }
-
-    /**
-     * The way of before: the values of the variables written in the text of the predicate, and the text parsed,
-     * at each request. Kept to check that the compiled predicate gives the same answers.
-     */
-    static Predicate interpolatePredicateByText(Request<?> request, String predicate, ClassLoader classLoader) throws ConfigurationException {
-        var a = getAccountDocument(request);
-
-        try {
-            // Normalize quotes in the predicate by replacing them with placeholder
-            var interpolatedPredicate = normalizeQuotes(predicate);
-
-            // Interpolate @user variables
-            if (a != null && !a.isEmpty()) {
-                interpolatedPredicate = interpolatePredicate(interpolatedPredicate, "@user.", a);
-            }
-
-            // Interpolate @request.body variables
-            BsonDocument requestBody = null;
-            try {
-                requestBody = getRequestBodyDocument(request);
-            } catch (BadRequestException bre) {
-                // nothing to do
-            }
-
-            if (requestBody != null && !requestBody.isEmpty()) {
-                interpolatedPredicate = interpolatePredicate(interpolatedPredicate, "@request.body.", requestBody);
-            }
-
-            // Any other registered VarResolver — built-in ones beyond @user/@request.body
-            // (@request's metadata form, @filter, @now, @mongoPermissions, @rnd, @qparams) and any
-            // custom one a plugin registered. @user is fully handled above; @request is handled
-            // above for its .body form and completed here for everything else (bare @request,
-            // metadata properties).
-            interpolatedPredicate = interpolateOtherVars(request, interpolatedPredicate);
-
-            return PredicateParser.parse(interpolatedPredicate, classLoader);
-        } catch (Throwable t) {
-            throw new ConfigurationException("Wrong permission: invalid predicate " + predicate, t);
-        }
-    }
-
-    /**
-     * Interpolates every registered {@link VarResolver} other than {@code user} — which
-     * {@link #interpolatePredicate(Request, String, ClassLoader)} already fully handles via the
-     * flatten-based {@code @user.} substitution above — directly against {@link #resolveVar},
-     * one full expression at a time. This is what makes built-ins beyond {@code @user}/
-     * {@code @request.body} (bare {@code @request}, {@code @filter}, {@code @now},
-     * {@code @mongoPermissions}, {@code @rnd}, {@code @qparams}) and any custom resolver usable in
-     * an ACL {@code predicate} string, not just in {@code readFilter}/{@code mergeRequest}.
-     */
-    private static String interpolateOtherVars(Request<?> request, String predicate) {
-        var result = predicate;
-
-        for (var name : AclVarsRegistryImpl.getInstance().names()) {
-            if ("user".equals(name)) {
-                continue;
-            }
-            result = interpolateResolverExpr(request, result, name);
-        }
-
-        return result;
-    }
-
-    /**
-     * Substitutes every occurrence of {@code @<resolverName>...} in {@code predicate} — as a
-     * bare variable, a dotted property path, or a {@code (...)}/{@code [...]} argument — with its
-     * resolved value formatted as a predicate literal, ignoring occurrences inside quoted strings.
-     * Unresolved occurrences (see {@link VarResolver} failure semantics) are replaced with a random
-     * token via {@link #nextToken()}, exactly like {@link #removeUnboundVariables(String, String)}
-     * does for {@code @user.}/{@code @request.body.}.
-     */
-    /** the expression that finds the uses of a variable, by the name of the variable: compiled once */
-    private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> RESOLVER_EXPR = new java.util.concurrent.ConcurrentHashMap<>();
-    /** the expression that finds the unbound variables of a prefix, by prefix: compiled once */
-    private static final java.util.concurrent.ConcurrentHashMap<String, Pattern> UNBOUND_EXPR = new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static String interpolateResolverExpr(Request<?> request, String predicate, String resolverName) {
-        // a predicate that does not name the variable has nothing to substitute: most of them
-        if (predicate.indexOf("@" + resolverName) < 0) {
-            return predicate;
-        }
-
-        var m = RESOLVER_EXPR.computeIfAbsent(resolverName, name -> Pattern.compile("\\\\\"|\"(?:\\\\\"|[^\"])*\"|'(?:\\\\'|[^'])*'|(@" + Pattern.quote(name)
-                + "(?![A-Za-z0-9_])(?:\\.[A-Za-z0-9_.]+|\\([^)]*\\)|\\[[^\\]]*\\])?)")).matcher(predicate);
-        var sb = new StringBuilder();
-
-        while (m.find()) {
-            if (!m.group().startsWith("\"") && !m.group().startsWith("'")) {
-                var resolved = resolveVar(request, m.group());
-                var replacement = resolved.isNull() ? nextToken() : formatForPredicate(resolved);
-                m.appendReplacement(sb, Matcher.quoteReplacement(replacement));
-            }
-        }
-
-        m.appendTail(sb);
-
-        return sb.toString();
-    }
-
-    /**
-     * Formats a resolved {@link BsonValue} as an Undertow predicate literal. A document (or any
-     * other non-primitive, non-array value) has no valid predicate literal representation — it is
-     * treated as unresolved rather than injecting invalid syntax into the predicate.
-     */
-    private static String formatForPredicate(BsonValue value) {
-        if (isJsonPrimitive(value)) {
-            return quote(jsonPrimitiveValue(value));
-        } else if (isJsonArray(value)) {
-            return jsonArrayValue(value.asArray());
-        } else {
-            return nextToken();
         }
     }
 
@@ -1347,82 +1242,6 @@ public class AclVarsInterpolator {
         };
     }
 
-    /**
-     * Interpolates variables in a predicate string by substituting them with values from a BSON document.
-     *
-     * <p>
-     * This method performs variable substitution in Undertow predicate expressions by replacing
-     * variable references with their actual values. It handles different data types appropriately:
-     * </p>
-     * <ul>
-     * <li><strong>Primitive values:</strong> Strings, numbers, booleans are properly quoted</li>
-     * <li><strong>Arrays:</strong> Converted to comma-separated lists suitable for predicates</li>
-     * <li><strong>Nested properties:</strong> Accessed via flattened dot notation</li>
-     * <li><strong>Null/missing values:</strong> Variables are removed from the predicate</li>
-     * </ul>
-     *
-     * <h3>Variable Resolution Process</h3>
-     * <ol>
-     * <li>The variableValues document is flattened to handle nested properties</li>
-     * <li>Primitive values are interpolated with appropriate quoting</li>
-     * <li>Arrays are converted to predicate-compatible format</li>
-     * <li>Unbound variables (not found in variableValues) are removed</li>
-     * </ol>
-     *
-     * <h3>Example</h3>
-     *
-     * <pre>{@code
-     * // Given predicate: "roles[@user.roles] and equals[@user.department, 'IT']"
-     * // And variableValues: { "roles": ["admin", "user"], "department": "IT" }
-     * // Result: "roles[admin,user] and equals['IT', 'IT']"
-     * }</pre>
-     *
-     * @param predicate
-     *            The predicate string containing placeholder variables to interpolate
-     * @param prefix
-     *            The variable prefix to look for (e.g., '@user.' or '@request.')
-     * @param variableValues
-     *            The BSON document containing the variable values to substitute
-     * @return The interpolated predicate string with all variables replaced
-     */
-    static String interpolatePredicate(String predicate, String prefix, BsonDocument variableValues) {
-        if (variableValues == null || variableValues.isEmpty()) {
-            return predicate;
-        }
-        // a predicate that does not use the variables of this prefix stays as it is: no need to list them
-        if (predicate == null || predicate.indexOf(prefix) < 0) {
-            return predicate;
-        }
-
-        var flatten = BsonUtils.flatten(variableValues, true);
-
-        String[] ret = {predicate};
-
-        // Sort keys by length in descending order to replace longer paths first
-        // This prevents @user._id from becoming 'user'._id when @user is replaced first
-        var sortedKeys = flatten.keySet().stream()
-                .sorted((a, b) -> Integer.compare(b.length(), a.length()))
-                .toList();
-
-        // interpolate primitive values
-        sortedKeys.stream().filter(key -> flatten.get(key) != null)
-                .filter(key -> isJsonPrimitive(flatten.get(key)))
-                .filter(key -> ret[0].contains(prefix.concat(key)))
-                .forEach(key -> ret[0] = ret[0].replace(prefix.concat(key), quote(jsonPrimitiveValue(flatten.get(key)))));
-
-        // interpolate arrays
-        sortedKeys.stream().filter(key -> flatten.get(key) != null)
-                .filter(key -> isJsonArray(flatten.get(key)))
-                .filter(key -> ret[0].contains(prefix.concat(key)))
-                .forEach(key -> ret[0] = ret[0].replace(prefix.concat(key), jsonArrayValue(flatten.get(key).asArray())));
-
-        // remove unboud variables
-        // once: it was done again for each variable of the account, with the same result
-        ret[0] = removeUnboundVariables(prefix, ret[0]);
-
-        return ret[0];
-    }
-
     private static boolean isJsonPrimitive(BsonValue value) {
         return value.isNull() || value.isBoolean() || value.isNumber() || value.isString() || value.isObjectId()
                 || value.isTimestamp() || value.isDateTime();
@@ -1461,28 +1280,6 @@ public class AclVarsInterpolator {
             default -> throw new IllegalArgumentException(
                     "Cannot use in predicate field of type " + value.getBsonType());
         };
-    }
-
-    /**
-     * Converts a BSON array to a comma-separated string suitable for use in predicates.
-     *
-     * <p>
-     * This method transforms a BSON array into a format compatible with Undertow predicates,
-     * where array elements are separated by commas without spaces.
-     * </p>
-     *
-     * @param array
-     *            The BSON array to convert
-     * @return A comma-separated string representation of the array elements
-     */
-    private static String jsonArrayValue(BsonArray array) {
-        var sb = new StringBuilder();
-        sb.append("{");
-        sb.append(array.stream().filter(e -> isJsonPrimitive(e)).map(e -> quote(jsonPrimitiveValue(e)))
-                .collect(Collectors.joining(",")));
-        sb.append("}");
-
-        return sb.toString();
     }
 
     /**
@@ -1582,23 +1379,6 @@ public class AclVarsInterpolator {
     }
 
     /**
-     * Wraps a string value in single quotes for use in predicates.
-     * Replaces any quotes within the string with appropriate placeholders.
-     *
-     * @param s
-     *            The string to quote
-     * @return The string wrapped in single quotes with internal quotes replaced by placeholders
-     */
-    private static String quote(String s) {
-        // Replace quotes and backslashes with placeholders: the value stays inside its literal
-        var escaped = s.replace("\\", BACKSLASH_PLACEHOLDER)
-                .replace("'", SINGLE_QUOTE_PLACEHOLDER).replace("\"", DOUBLE_QUOTE_PLACEHOLDER);
-        return "'".concat(escaped).concat("'");
-    }
-
-    private static final String RUV_REGEX = "\\\\\"|\"(?:\\\\\"|[^\"])*\"|'(?:\\\\'|[^'])*'|(@placeholder[^)|^,]*)";
-
-    /**
      * Random number generator for creating unique tokens during variable substitution.
      */
     private static final Random RND_GENERATOR = new Random();
@@ -1616,39 +1396,6 @@ public class AclVarsInterpolator {
      */
     private static String nextToken() {
         return new BigInteger(256, RND_GENERATOR).toString(Character.MAX_RADIX);
-    }
-
-    /**
-     * remove the unbound variables from the predicate
-     *
-     * @param prefix
-     *            the prefix such as @user, or @now
-     * @param predicate
-     *            the predicate
-     * @return the predicate without the unbound variables
-     */
-    static String removeUnboundVariables(String prefix, String predicate) {
-        // matches prefix until , or ) in a way that we can ignore matches that are inside quotes
-        // inspired by https://stackoverflow.com/a/23667311/4481670
-        // regex is \\"|"(?:\\"|[^"])*"|\\'|'(?:\\'|[^'])*'|(@user[^)|^,]*)
-        // where @user is the prefix
-
-        var regex = UNBOUND_EXPR.computeIfAbsent(prefix, p -> Pattern.compile(RUV_REGEX.replaceAll("@placeholder", p)));
-
-        var m = regex.matcher(predicate);
-
-        var sb = new StringBuilder();
-
-        while (m.find()) {
-            // we ignore the strings delimited by "
-            if (!m.group().startsWith("\"") && !m.group().startsWith("'")) {
-                m.appendReplacement(sb, nextToken());
-            }
-        }
-
-        m.appendTail(sb);
-
-        return sb.toString();
     }
 
     @SuppressWarnings("unchecked")
