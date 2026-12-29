@@ -96,9 +96,9 @@ public record HttpOptions(int maxHeaderSize, long maxBodySize, long maxMultipart
                 (int) number(options, "max-headers", 200),
                 (int) number(options, "max-parameters", 1000),
                 (int) number(options, "max-cookies", 200),
-                (int) number(options, "idle-timeout", -1),
-                (int) number(options, "request-parse-timeout", -1),
-                (int) number(options, "no-request-timeout", -1),
+                (int) number(options, "idle-timeout", 60_000),
+                (int) number(options, "request-parse-timeout", 30_000),
+                (int) number(options, "no-request-timeout", 900_000),
                 flag(options, ALLOW_UNESCAPED_KEY, true));
     }
 

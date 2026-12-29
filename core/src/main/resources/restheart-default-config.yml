@@ -1484,14 +1484,23 @@ http-options:
   max-parameters: 1000
   max-cookies: 200
 
-  # After how long a connection on which nothing moves is closed, in milliseconds. -1 for never.
-  idle-timeout: -1
+  # The three timeouts below close the connections of clients that are late. None of them applies while
+  # a service is working on a request, however long it takes, nor to a stream of events or a WebSocket.
+  # Until version 9 their default was -1, never.
+
+  # How long a client may send or take nothing while its request body is read or the response is sent
+  # to it, in milliseconds. -1 for no limit.
+  idle-timeout: 60000
 
   # How long the headers of a request may take to arrive, in milliseconds. -1 for no limit.
-  request-parse-timeout: -1
+  request-parse-timeout: 30000
 
   # After how long a connection with no request in progress is closed, in milliseconds. -1 for never.
-  no-request-timeout: -1
+  # Keep it longer than the idle timeout of the load balancer or proxy in front of RESTHeart, which
+  # must be the one that closes an unused connection: otherwise it may send a request on a
+  # connection that RESTHeart has just closed, and the client gets a 502. The default, 15 minutes,
+  # is longer than the defaults of the common load balancers (60 seconds to 10 minutes).
+  no-request-timeout: 900000
 
   # true to allow unescaped characters in URL
   allow-unescaped-characters-in-url: true

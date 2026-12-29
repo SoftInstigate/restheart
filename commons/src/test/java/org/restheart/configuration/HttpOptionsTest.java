@@ -37,6 +37,20 @@ public class HttpOptionsTest {
         assertTrue(options.allowUnescapedCharsInUrl());
         assertEquals(-1, options.maxBodySize());
         assertEquals(200, options.maxHeaders());
+        // a client that is late is not waited for ever
+        assertEquals(60_000, options.idleTimeout());
+        assertEquals(30_000, options.requestParseTimeout());
+        assertEquals(900_000, options.noRequestTimeout());
+    }
+
+    @Test
+    public void theTimeoutsCanBeSwitchedOff() {
+        var options = HttpOptions.build(Map.of(
+                "http-options", Map.of("idle-timeout", -1, "request-parse-timeout", -1, "no-request-timeout", -1)), true);
+
+        assertEquals(-1, options.idleTimeout());
+        assertEquals(-1, options.requestParseTimeout());
+        assertEquals(-1, options.noRequestTimeout());
     }
 
     @Test

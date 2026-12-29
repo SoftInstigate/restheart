@@ -22,6 +22,7 @@ package org.restheart.vtserver;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.DataInputStream;
@@ -138,6 +139,63 @@ public class ConnectionsTest {
             assertEquals("ok", new String(response(new DataInputStream(served.getInputStream())), StandardCharsets.US_ASCII));
             assertEquals(-1, served.getInputStream().read(), "after a request");
             assertEquals(-1, silent.getInputStream().read(), "before any request");
+        }
+    }
+
+    /** @return true if the server closes the connection, false if it is still open after two seconds */
+    private static boolean closedByTheServer(final Socket socket) throws IOException {
+        socket.setSoTimeout(2_000);
+        try {
+            final var in = socket.getInputStream();
+            while (in.read() >= 0) {
+                // an answer of refusal may come before the close
+            }
+            return true;
+        } catch (final java.net.SocketTimeoutException stillOpen) {
+            return false;
+        } catch (final IOException reset) {
+            return true;
+        }
+    }
+
+    @Test
+    public void headersThatDoNotArrive_andABodyThatStops_closeTheConnectionInTime() throws Exception {
+        final var options = """
+                http-options:
+                  request-parse-timeout: 500
+                  idle-timeout: 500
+                  no-request-timeout: -1
+                """;
+        try (var server = new TestServer(dir, options, ECHO)) {
+            try (var half = connect(server)) {
+                half.getOutputStream().write(ascii("GET / HTTP/1.1\r\nHost: a\r\n"));
+                assertTrue(closedByTheServer(half), "half of the headers, then nothing");
+            }
+            try (var stalled = connect(server)) {
+                stalled.getOutputStream().write(ascii("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 100\r\n\r\nhello"));
+                assertTrue(closedByTheServer(stalled), "a body that stops halfway");
+            }
+            // with no-request-timeout off, a connection with no request stays open
+            try (var silent = connect(server)) {
+                assertFalse(closedByTheServer(silent), "nothing sent, and no timeout for that");
+            }
+        }
+    }
+
+    @Test
+    public void aServiceThatTakesLongerThanTheTimeoutsIsNotInterrupted() throws Exception {
+        final var options = """
+                http-options:
+                  request-parse-timeout: 300
+                  idle-timeout: 300
+                  no-request-timeout: 300
+                """;
+        try (var server = new TestServer(dir, options, exchange -> {
+            exchange.runBlocking(() -> Thread.sleep(1_500));
+            exchange.send(new ByteBuffer[] {ByteBuffer.wrap(ascii("done"))});
+        }); var socket = connect(server)) {
+            socket.getOutputStream().write(ascii("GET / HTTP/1.1\r\nHost: a\r\n\r\n"));
+            assertEquals("done", new String(response(new DataInputStream(socket.getInputStream())), StandardCharsets.US_ASCII));
         }
     }
 
