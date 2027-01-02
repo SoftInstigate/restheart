@@ -39,6 +39,7 @@ import org.restheart.exchange.Request;
 import org.restheart.exchange.ServiceRequest;
 import org.restheart.exchange.StringRequest;
 import org.restheart.polyglot.spi.proxy.BsonProxy;
+import org.restheart.polyglot.spi.proxy.ContentWrites;
 import org.restheart.polyglot.spi.proxy.HeadersProxy;
 import org.restheart.polyglot.spi.proxy.JsonProxy;
 import org.restheart.polyglot.spi.proxy.MapProxy;
@@ -75,6 +76,7 @@ public class RhRequest implements ProxyObject {
 
     private final Request<?> request;
     private final ContentKind kind;
+    private ContentWrites writes;
     private RhMongoRequest mongo;
 
     /**
@@ -84,6 +86,34 @@ public class RhRequest implements ProxyObject {
     public RhRequest(Request<?> request, ContentKind kind) {
         this.request = request;
         this.kind = kind;
+    }
+
+    private ContentWrites writes() {
+        if (writes == null) {
+            writes = new ContentWrites();
+        }
+        return writes;
+    }
+
+    /**
+     * Converts the guest objects the plugin assigned in the content, when the handler returned. To call with the
+     * context of the plugin entered.
+     *
+     * @throws IllegalArgumentException when one cannot be converted
+     */
+    public void settle() {
+        if (writes != null) {
+            writes.convert();
+        }
+    }
+
+    /**
+     * Gives up the guest objects the plugin assigned in the content, when the handler failed.
+     */
+    public void discard() {
+        if (writes != null) {
+            writes.discard();
+        }
     }
 
     /**
@@ -204,8 +234,8 @@ public class RhRequest implements ProxyObject {
 
         return switch (kind) {
             case STRING -> content instanceof String s ? s : String.valueOf(content);
-            case JSON -> content instanceof JsonElement j ? JsonProxy.toGuest(j) : Native.wrap(content);
-            case BSON, MONGO, CSV -> content instanceof BsonValue b ? BsonProxy.toGuest(b) : Native.wrap(content);
+            case JSON -> content instanceof JsonElement j ? JsonProxy.writable(j, writes()) : Native.wrap(content);
+            case BSON, MONGO, CSV -> content instanceof BsonValue b ? BsonProxy.writable(b, writes()) : Native.wrap(content);
             case BYTES -> content;
         };
     }

@@ -27,6 +27,7 @@
         "sdk-interceptor-string.mjs",
         "sdk-interceptor-json.mjs",
         "sdk-interceptor-mongo.mjs",
+        "sdk-interceptor-inplace.mjs",
         "sdk-interceptor-csv.mjs",
         "sdk-predicate-only.mjs",
         "sdk-predicate-resolve.mjs",

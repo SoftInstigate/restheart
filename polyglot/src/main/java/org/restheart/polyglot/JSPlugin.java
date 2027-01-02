@@ -162,7 +162,17 @@ public abstract class JSPlugin {
             contextQueue.executeWithContext(ctx -> {
                 var ns = PluginModule.namespace(ctx, moduleSource);
                 var handle = PluginModule.handle(ns);
-                handle.executeVoid(adaptRequest(request), adaptResponse(response));
+                var req = adaptRequest(request);
+                var res = adaptResponse(response);
+
+                try {
+                    handle.executeVoid(req, res);
+                } catch (RuntimeException e) {
+                    discard(req, res);
+                    throw e;
+                }
+
+                settle(req, res);
             });
         } catch (Exception e) {
             GuestErrors.handle(e, response, name(), LOGGER);
@@ -188,7 +198,18 @@ public abstract class JSPlugin {
                     return false;
                 }
 
-                Value ret = resolve.execute(adaptRequest(request), adaptResponse(response));
+                var req = adaptRequest(request);
+                var res = adaptResponse(response);
+                Value ret;
+
+                try {
+                    ret = resolve.execute(req, res);
+                } catch (RuntimeException e) {
+                    discard(req, res);
+                    throw e;
+                }
+
+                settle(req, res);
 
                 if (ret != null && ret.isBoolean()) {
                     return ret.asBoolean();
@@ -202,6 +223,32 @@ public abstract class JSPlugin {
             LOGGER.error("error on interceptor {} resolve()", name(), e);
             request.inError(true);
             return false;
+        }
+    }
+
+    /**
+     * The guest objects the plugin assigned in the content become part of it when the handler returns: until then a
+     * field holds the object itself, that the plugin can still change.
+     */
+    private static void settle(Object req, Object res) {
+        try {
+            if (req instanceof RhRequest r) {
+                r.settle();
+            }
+        } finally {
+            if (res instanceof RhResponse r) {
+                r.settle();
+            }
+        }
+    }
+
+    private static void discard(Object req, Object res) {
+        if (req instanceof RhRequest r) {
+            r.discard();
+        }
+
+        if (res instanceof RhResponse r) {
+            r.discard();
         }
     }
 

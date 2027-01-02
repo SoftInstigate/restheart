@@ -193,7 +193,15 @@ public final class GuestValues {
         return new BsonDouble(v.asDouble());
     }
 
-    private static BsonValue extended(String key, Value inner) {
+    /**
+     * The BSON value an object of extended JSON with one key stands for.
+     *
+     * @param key the key, as {@code $oid}
+     * @param inner its value
+     * @return the BSON value
+     * @throws IllegalArgumentException when the value is not valid for the key
+     */
+    public static BsonValue extended(String key, Value inner) {
         try {
             return switch (key) {
                 case "$oid" -> new BsonObjectId(new ObjectId(inner.asString()));
@@ -239,7 +247,14 @@ public final class GuestValues {
         };
     }
 
-    private static BsonValue mapToBson(Map<?, ?> m) {
+    /**
+     * A map as BSON: the value of extended JSON it stands for when it has one of its keys alone, a document otherwise.
+     *
+     * @param m the map
+     * @return the BSON value
+     * @throws IllegalArgumentException when the map is a wrong value of extended JSON
+     */
+    public static BsonValue mapToBson(Map<?, ?> m) {
         if (m.size() == 1) {
             var key = String.valueOf(m.keySet().iterator().next());
             if (EXTENDED_KEYS.contains(key)) {

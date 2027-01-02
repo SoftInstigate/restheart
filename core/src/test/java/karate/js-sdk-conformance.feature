@@ -16,7 +16,7 @@ Background:
     [
         'sdkRequest', 'sdkEcho', 'sdkContentString', 'sdkContentJson', 'sdkContentBson', 'sdkContentBytes',
         'sdkErrors', 'sdkWebhook', 'sdkEncode', 'sdkResource', 'sdkLogger', 'sdkConfig', 'sdkHttp', 'sdkMongo',
-        'sdkProviders', 'sdkStringInterceptor', 'sdkJsonInterceptor', 'sdkMongoInterceptor', 'sdkCsvInterceptor',
+        'sdkProviders', 'sdkStringInterceptor', 'sdkJsonInterceptor', 'sdkMongoInterceptor', 'sdkInPlaceInterceptor', 'sdkCsvInterceptor',
         'sdkPredicate', 'sdkPredicateOnlyInterceptor', 'sdkPredicateResolveInterceptor', 'sdkPredicateVarsInterceptor'
     ]
     """
@@ -379,6 +379,46 @@ Scenario: sdkMongoInterceptor: req.mongo on GET /test-sdk/icoll/{id}, res.conten
     Then status 200
     And match response == '#[1]'
     And match response[0].injected == '#notpresent'
+
+Scenario: sdkInPlaceInterceptor: the documents of a page are changed where they are, with no res.content = ...
+    * header Authorization = admin
+    Given path '/test-sdk/inplace'
+    When method PUT
+    Then assert responseStatus == 201 || responseStatus == 200
+
+    * header Authorization = admin
+    Given path '/test-sdk/inplace/doc1'
+    And param wm = 'upsert'
+    And request { n0: 1, secret: 's', tags: ['a'], sub: { x: 'as it was', y: 1 }, ref: { $oid: '507f1f77bcf86cd799439011' }, kept: { $numberLong: '9007199254740993' } }
+    When method PUT
+    Then assert responseStatus == 201 || responseStatus == 200
+
+    * header Authorization = admin
+    Given path '/test-sdk/inplace'
+    And param rep = 's'
+    When method GET
+    Then status 200
+    And match response == '#[1]'
+    And match response[0]._id == 'doc1'
+    And match response[0].seen == true
+    And match response[0].n == 2
+    And match response[0].secret == '#notpresent'
+    And match response[0].tags == ['a', 'z']
+    And match response[0].sub == { x: 'changed', y: 1 }
+    # the object was changed after it was assigned, and the field read back was the object itself
+    And match response[0].extra == { step: 2, same: true }
+    And match response[0].ref == { $oid: '507f1f77bcf86cd799439012' }
+    # a field the plugin did not touch is as it was: an int64 that a JavaScript number cannot hold, with every digit
+    And match response[0].kept == 9007199254740993
+
+    # the document in the collection is not changed: the interceptor changed the response
+    * header Authorization = admin
+    Given path '/test-sdk/inplace/doc1'
+    When method GET
+    Then status 200
+    And match response.seen == '#notpresent'
+    And match response.secret == 's'
+    And match response.ref == { $oid: '507f1f77bcf86cd799439011' }
 
 Scenario: sdkCsvInterceptor: req.content of the csv loader as an array of documents
     * header Authorization = admin

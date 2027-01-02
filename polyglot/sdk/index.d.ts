@@ -131,7 +131,11 @@ declare module "restheart:sdk" {
         readonly queryAll: QueryAll;
         readonly headers: Headers;
         readonly account: Account | null;
-        /** The content, typed by the content kind. Assignable in a request interceptor. */
+        /**
+         * The content, typed by the content kind. A `bson`, `mongo`, `csv` or `json` content is changed where it
+         * is: `req.content.seen = true` and `req.content.tags.push("a")` write in the content itself, which is the
+         * cheapest way to change it. Assigning `req.content` replaces it, in a request interceptor.
+         */
         content: Content<K>;
         contentType: string | null;
         /** The MongoDB part, for `contentKind: "mongo"`; `null` otherwise. */
@@ -167,7 +171,11 @@ declare module "restheart:sdk" {
     export interface Response<K extends ContentKind = "string"> {
         statusCode: number;
         readonly headers: Headers;
-        /** The content, typed by the content kind. */
+        /**
+         * The content, typed by the content kind. A `bson`, `mongo` or `json` content is changed where it is:
+         * `for (const doc of res.content) doc.seen = true` writes in the documents themselves, which is the cheapest
+         * way to change them. Assigning `res.content` replaces it.
+         */
         content: Content<K>;
         contentType: string | null;
         /** The Java `org.restheart.exchange.Response`, the escape hatch. */
