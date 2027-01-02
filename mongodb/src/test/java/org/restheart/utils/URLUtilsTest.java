@@ -21,8 +21,12 @@
 package org.restheart.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
+import org.bson.BsonBoolean;
+import org.bson.BsonDateTime;
 import org.bson.BsonDouble;
 import org.bson.BsonInt32;
 import org.bson.BsonObjectId;
@@ -30,6 +34,9 @@ import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.bson.types.ObjectId;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.restheart.exchange.ExchangeKeys.DOC_ID_TYPE;
 import org.restheart.exchange.MongoRequest;
 import org.restheart.exchange.UnsupportedDocumentIdException;
 import org.restheart.mongodb.utils.MongoURLUtils;
@@ -89,6 +96,38 @@ public class URLUtilsTest {
         String expResult = "/a/b/c";
         String result = MongoURLUtils.getParentPath(path);
         assertEquals(expResult, result);
+    }
+
+    @Test
+    public void testGetBooleanDocumentIdFromUri() throws UnsupportedDocumentIdException {
+        assertEquals(BsonBoolean.TRUE, MongoURLUtils.getDocumentIdFromURI("_true", DOC_ID_TYPE.BOOLEAN));
+        assertEquals(BsonBoolean.FALSE, MongoURLUtils.getDocumentIdFromURI("_FALSE", DOC_ID_TYPE.BOOLEAN));
+        assertNull(MongoURLUtils.getDocumentIdFromURI(null, DOC_ID_TYPE.BOOLEAN));
+    }
+
+    @Test
+    public void testRejectInvalidBooleanDocumentId() {
+        assertThrows(UnsupportedDocumentIdException.class,
+                () -> MongoURLUtils.getDocumentIdFromURI("invalid", DOC_ID_TYPE.BOOLEAN));
+    }
+
+    @Test
+    public void testGetNumberAndDateDocumentIdFromUri() throws UnsupportedDocumentIdException {
+        assertEquals(new BsonInt32(100), MongoURLUtils.getDocumentIdFromURI("100", DOC_ID_TYPE.NUMBER));
+        assertEquals(new BsonDouble(1.5), MongoURLUtils.getDocumentIdFromURI("1.5", DOC_ID_TYPE.NUMBER));
+        assertEquals(new BsonDateTime(100), MongoURLUtils.getDocumentIdFromURI("100", DOC_ID_TYPE.DATE));
+        assertEquals(new BsonDateTime(100), MongoURLUtils.getDocumentIdFromURI("{\"$date\":100}", DOC_ID_TYPE.DATE));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "invalid", "", " ", "true", "'x'", "{", "[1", "[1]", "{\"a\":1}", "{\"$oid\":\"x\"}",
+            "{\"$date\":\"x\"}", "{\"$numberInt\":\"x\"}", "{\"$numberLong\":\"x\"}", "{\"$numberDecimal\":\"x\"}",
+            "{\"$binary\":\"x\"}", "{\"$uuid\":\"x\"}" })
+    public void testRejectInvalidNumberAndDateDocumentId(String id) {
+        assertThrows(UnsupportedDocumentIdException.class,
+                () -> MongoURLUtils.getDocumentIdFromURI(id, DOC_ID_TYPE.NUMBER));
+        assertThrows(UnsupportedDocumentIdException.class,
+                () -> MongoURLUtils.getDocumentIdFromURI(id, DOC_ID_TYPE.DATE));
     }
 
     /**
