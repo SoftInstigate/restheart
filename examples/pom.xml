@@ -32,6 +32,7 @@
         <module>custom-metrics-example</module>
         <module>sse-clock</module>
         <module>mqtt-logger</module>
+        <module>mstash-auth</module>
     </modules>
 
     <dependencyManagement>
