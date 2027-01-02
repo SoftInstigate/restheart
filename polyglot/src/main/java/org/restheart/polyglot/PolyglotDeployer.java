@@ -203,9 +203,19 @@ public class PolyglotDeployer implements Initializer {
         try {
             final var watcher = new DirectoryWatcher(pluginsDirectory, (path, kind) -> {
                 try {
+                    // A file or a directory is gone, with the plugins deployed from it. A directory that is deleted
+                    // cannot be asked whether it was one, so this comes before the checks on what the path is
+                    if ("ENTRY_DELETE".equals(kind.name())) {
+                        undeployUnder(path);
+                        return;
+                    }
+
                     // Handle directory creation (e.g., copying a plugin directory)
                     if (Files.isDirectory(path) && "ENTRY_CREATE".equals(kind.name())) {
                         LOGGER.info("New plugin directory detected: {}", path);
+                        // a directory that replaces one with the same name: what was deployed from the old one goes,
+                        // also where the events of its deletion did not arrive, or the interceptors would run twice
+                        undeployUnder(path);
                         if (!checkSpiVersion(path)) {
                             return;
                         }
@@ -255,7 +265,6 @@ public class PolyglotDeployer implements Initializer {
                                     }
                                 }
                             }
-                            case "ENTRY_DELETE" -> undeploy(path);
                             default -> {
                             }
                         }
@@ -633,8 +642,23 @@ public class PolyglotDeployer implements Initializer {
     }
 
     private void undeploy(final Path pluginPath) {
-        undeployServices(pluginPath);
-        undeployInterceptors(pluginPath);
+        // the plugins are known by their absolute path
+        final var path = pluginPath.toAbsolutePath();
+        undeployServices(path);
+        undeployInterceptors(path);
+    }
+
+    /**
+     * Undeploys the plugin deployed from a file, or every plugin deployed from the files of a directory.
+     *
+     * @param path a plugin file or a directory, that may no longer exist
+     */
+    private void undeployUnder(final Path path) {
+        final var root = path.toAbsolutePath();
+
+        for (final var deployed : DEPLOYEES.keySet().stream().filter(p -> p.startsWith(root)).toList()) {
+            undeploy(deployed);
+        }
     }
 
     private void undeployServices(final Path pluginPath) {
