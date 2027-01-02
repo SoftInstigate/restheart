@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.Objects;
 
 import org.bson.*;
+import org.bson.json.JsonParseException;
 import org.bson.types.ObjectId;
 import org.restheart.exchange.ExchangeKeys.DOC_ID_TYPE;
 import org.restheart.exchange.MongoRequest;
@@ -308,7 +309,7 @@ public class MongoURLUtils extends URLUtils {
     }
 
     private static BsonNumber getIdAsNumber(final String id) throws IllegalArgumentException {
-        final var ret = BsonUtils.parse(id);
+        final var ret = parseId(id, "number");
 
         if (ret.isNumber()) {
             return ret.asNumber();
@@ -318,7 +319,7 @@ public class MongoURLUtils extends URLUtils {
     }
 
     private static BsonDateTime getIdAsDate(final String id) throws IllegalArgumentException {
-        final var ret = BsonUtils.parse(id);
+        final var ret = parseId(id, "date");
 
         if (ret.isDateTime()) {
             return ret.asDateTime();
@@ -327,9 +328,28 @@ public class MongoURLUtils extends URLUtils {
         } else if (ret.isInt64()) {
             return new BsonDateTime(ret.asInt64().getValue());
         } else {
-            throw new IllegalArgumentException("The id is not a valid number " + id);
+            throw new IllegalArgumentException("The id is not a valid date " + id);
         }
 
+    }
+
+    /**
+     * Parses an id, reporting one that is blank or not valid JSON as an IllegalArgumentException
+     */
+    private static BsonValue parseId(final String id, final String type) throws IllegalArgumentException {
+        final BsonValue ret;
+
+        try {
+            ret = BsonUtils.parse(id);
+        } catch (final JsonParseException jpe) {
+            throw new IllegalArgumentException("The id is not a valid " + type + " " + id, jpe);
+        }
+
+        if (ret == null) {
+            throw new IllegalArgumentException("The id is not a valid " + type + " " + id);
+        }
+
+        return ret;
     }
 
     private static BsonBoolean getIdAsBoolean(final String id) throws IllegalArgumentException {
