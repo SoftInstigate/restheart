@@ -128,6 +128,12 @@ public class CopyFolderRecursively {
      */
     public void ensure(String name, List<String> plugins) throws IOException, InterruptedException {
         if (DEPLOYED.add(name)) {
+            if (Files.exists(Paths.get(projectRoot(), "core/target/plugins/" + name))) {
+                // left by a previous run and deployed when RESTHeart started: its plugins are registered, so
+                // awaiting them below would return before the deployer has replaced them with the new ones
+                remove(name, plugins);
+            }
+
             copyFolder(name);
         }
 
@@ -168,6 +174,49 @@ public class CopyFolderRecursively {
         }
 
         awaitDeployed(plugins);
+    }
+
+    /**
+     * Copies a plugins directory in place of the one that is there, as a deployment that deletes the directory of
+     * a plugin and copies the new one does, then waits until RESTHeart has registered the given plugins.
+     *
+     * <p>The plugins of the directory that was deleted stayed deployed, and those of the new one were deployed
+     * next to them: an interceptor ran twice.</p>
+     *
+     * @param name    the directory under {@code polyglot/src/test/resources}
+     * @param plugins the names of the services and interceptors to wait for
+     */
+    public void replace(String name, List<String> plugins) throws IOException, InterruptedException {
+        copyFolder(name);
+        // the plugins of the old directory are registered until the deployer sees that it is gone: what is awaited
+        // below is the new ones
+        Thread.sleep(3000);
+        awaitDeployed(plugins);
+    }
+
+    /**
+     * Deletes a plugins directory and waits until RESTHeart has none of the given plugins registered.
+     *
+     * @param name    the directory under {@code core/target/plugins}
+     * @param plugins the names of the services and interceptors that must go
+     */
+    public void remove(String name, List<String> plugins) throws IOException, InterruptedException {
+        delete(Paths.get(projectRoot(), "core/target/plugins/" + name));
+
+        var deadline = System.nanoTime() + DEPLOY_TIMEOUT.toNanos();
+
+        try (var client = HttpClient.newHttpClient()) {
+            var request = HttpRequest.newBuilder(DEPLOYED_PLUGINS).timeout(Duration.ofSeconds(5)).GET().build();
+
+            while (missing(client, request, plugins, Set.of()).size() < plugins.size()) {
+                if (System.nanoTime() > deadline) {
+                    throw new IllegalStateException("plugins still deployed " + DEPLOY_TIMEOUT.toSeconds()
+                            + " seconds after their directory was deleted, see core/restheart.log");
+                }
+
+                Thread.sleep(POLL_INTERVAL);
+            }
+        }
     }
 
     private static void awaitDeployed(Collection<String> plugins) throws InterruptedException {

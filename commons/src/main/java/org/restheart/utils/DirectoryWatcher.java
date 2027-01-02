@@ -31,6 +31,7 @@ import java.nio.file.WatchEvent.Kind;
 import java.nio.file.WatchKey;
 import java.nio.file.WatchService;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
@@ -120,7 +121,6 @@ public class DirectoryWatcher implements Runnable {
      * directories become invalid.</p>
      */
     @Override
-    @SuppressWarnings("unchecked")
     public void run() {
         while (true) {
             WatchKey key;
@@ -138,57 +138,73 @@ public class DirectoryWatcher implements Runnable {
                 continue;
             }
 
-            for (WatchEvent<?> event : key.pollEvents()) {
-                var kind = event.kind();
-
-                // Context for the event is the file or directory that was affected
-                var ev = (WatchEvent<Path>) event;
-                var name = ev.context();
-                var child = dir.resolve(name);
-
-                if (kind.equals(ENTRY_CREATE) && Files.isDirectory(child)) {
-                    LOGGER.debug("Directory created: {}", child);
-                    try {
-                        if (!child.getFileName().toString().equals("node_modules")) {
-                            registerDirectoryAndSubdirectories(child);
-                        }
-                    } catch (IOException e) {
-                        LambdaUtils.throwsSneakyException(e);
-                    }
-                    this.onEvent.accept(child, ENTRY_CREATE);
-                } else if (kind.equals(ENTRY_CREATE) && Files.isRegularFile(child)) {
-                    // a new file: where the watch service polls, as on macOS, it gets no ENTRY_MODIFY (#804)
-                    LOGGER.debug("File created: {}", child);
-                    this.onEvent.accept(child, ENTRY_CREATE);
-                } else if (kind.equals(ENTRY_MODIFY) && Files.isRegularFile(child)) {
-                    LOGGER.debug("File modified: {}", child);
-                    this.onEvent.accept(child, ENTRY_MODIFY);
-                } else if (kind.equals(ENTRY_DELETE)) {
-                    LOGGER.debug("File or directory deleted: {}", child);
-                    this.onEvent.accept(child, ENTRY_DELETE);
-
-                    // If a directory is deleted, we should stop watching it
-                    if (Files.isDirectory(child)) {
-                        var childKey = keys.entrySet().stream()
-                                .filter(entry -> entry.getValue().equals(child))
-                                .map(Map.Entry::getKey)
-                                .findFirst().orElse(null);
-
-                        if (childKey != null) {
-                            childKey.cancel();
-                            keys.remove(childKey);
-                        }
-                    }
-                }
-            }
+            deliver(dir, key.pollEvents());
 
             // Reset the key -- this step is critical to receive further watch events
             boolean valid = key.reset();
             if (!valid) {
+                // the directory is gone. What happened in it after the events were read above is still queued on
+                // the key, that is never signalled again: the files deleted with the directory would be lost
+                deliver(dir, key.pollEvents());
                 keys.remove(key); // Remove the key if it is no longer valid
                 if (keys.isEmpty()) {
                     break; // Exit if there are no more directories to watch
                 }
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void deliver(Path dir, List<WatchEvent<?>> events) {
+        for (WatchEvent<?> event : events) {
+            var kind = event.kind();
+
+            if (!kind.equals(ENTRY_CREATE) && !kind.equals(ENTRY_MODIFY) && !kind.equals(ENTRY_DELETE)) {
+                // OVERFLOW: it has no path
+                LOGGER.warn("Events lost watching {}", dir);
+                continue;
+            }
+
+            // Context for the event is the file or directory that was affected
+            var ev = (WatchEvent<Path>) event;
+            var name = ev.context();
+            var child = dir.resolve(name);
+
+            if (kind.equals(ENTRY_CREATE) && Files.isDirectory(child)) {
+                LOGGER.debug("Directory created: {}", child);
+                try {
+                    if (!child.getFileName().toString().equals("node_modules")) {
+                        registerDirectoryAndSubdirectories(child);
+                    }
+                } catch (IOException e) {
+                    LambdaUtils.throwsSneakyException(e);
+                }
+                this.onEvent.accept(child, ENTRY_CREATE);
+            } else if (kind.equals(ENTRY_CREATE) && Files.isRegularFile(child)) {
+                // a new file: where the watch service polls, as on macOS, it gets no ENTRY_MODIFY (#804)
+                LOGGER.debug("File created: {}", child);
+                this.onEvent.accept(child, ENTRY_CREATE);
+            } else if (kind.equals(ENTRY_MODIFY) && Files.isRegularFile(child)) {
+                LOGGER.debug("File modified: {}", child);
+                this.onEvent.accept(child, ENTRY_MODIFY);
+            } else if (kind.equals(ENTRY_DELETE)) {
+                // If a directory is deleted, we stop watching it. It is no longer there to ask whether it was a
+                // directory: it was one if it is watched. A directory that took its place is registered by its own
+                // event, that comes after this one
+                var childKey = keys.entrySet().stream()
+                        .filter(entry -> entry.getValue().equals(child))
+                        .map(Map.Entry::getKey)
+                        .findFirst().orElse(null);
+
+                if (childKey != null) {
+                    // what was deleted in it comes before its own deletion
+                    deliver(child, childKey.pollEvents());
+                    childKey.cancel();
+                    keys.remove(childKey);
+                }
+
+                LOGGER.debug("File or directory deleted: {}", child);
+                this.onEvent.accept(child, ENTRY_DELETE);
             }
         }
     }

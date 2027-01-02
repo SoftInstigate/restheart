@@ -1,0 +1,13 @@
+{
+    "name": "restheart-test-js-plugins-replaced",
+    "description": "a plugins directory that is deleted and replaced while RESTHeart runs: its plugins are deployed once",
+    "rh:spi": 1,
+    "rh:services": [
+        "replaced-service.mjs"
+    ],
+    "rh:interceptors": [
+        "replaced-interceptor-a.mjs",
+        "replaced-interceptor-b.mjs",
+        "replaced-interceptor-c.mjs"
+    ]
+}
